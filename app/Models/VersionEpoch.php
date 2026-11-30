@@ -6,6 +6,7 @@ namespace Modules\Core\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Core\Contracts\NotServedByCrud;
 use Modules\Core\Database\Factories\VersionEpochFactory;
 use Modules\Core\Enums\CoreTables;
 use Override;
@@ -21,7 +22,7 @@ use Override;
  * @property array<string, mixed> $definition
  * @property \Carbon\CarbonImmutable $first_seen_at
  */
-final class VersionEpoch extends Model
+final class VersionEpoch extends Model implements NotServedByCrud
 {
     /** @use HasFactory<VersionEpochFactory> */
     use HasFactory;

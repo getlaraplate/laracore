@@ -506,6 +506,16 @@ trait HasVersions
     }
 
     /**
+     * The attributes stored encrypted in the history, read back in clear by a recovery.
+     *
+     * @return list<string>
+     */
+    public function encryptedVersionableAttributes(): array
+    {
+        return array_values($this->encryptedVersionable);
+    }
+
+    /**
      * The current revision of the record: the latest version set that wrote a row of it, its own columns, its
      * translations or its links. A revert takes it back as the expected revision, so a change made since the caller
      * read it is refused instead of overwritten.
@@ -568,7 +578,12 @@ trait HasVersions
             $translations = $this->translations();
             $parent_key = $translations->getForeignKeyName();
 
-            foreach ($translations->withoutGlobalScopes()->orderBy($translations->getRelated()->getKeyName())->get() as $translation) {
+            // Every scope off but the bin: a locale removed earlier is not part of the record (it would come back alive
+            // on a recovery).
+            $locales = $translations->withoutGlobalScopes()->orderBy($translations->getRelated()->getKeyName())->get()
+                ->reject(static fn (Model $translation): bool => method_exists($translation, 'trashed') && $translation->trashed());
+
+            foreach ($locales as $translation) {
                 $locale_image = $translation instanceof Model && method_exists($translation, 'imageOnOwner')
                     ? $translation->imageOnOwner()
                     : Arr::except($translation->getAttributes(), [$translation->getKeyName(), $parent_key, 'locale', 'created_at', 'updated_at']);

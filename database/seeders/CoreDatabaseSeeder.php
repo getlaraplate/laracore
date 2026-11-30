@@ -104,6 +104,7 @@ final class CoreDatabaseSeeder extends Seeder implements DeclaresSeedDependencie
             self::setting('crud.dynamic_entities', false, SettingTypeEnum::Boolean, 'core', 'Enable dynamic entities'),
             self::setting('expose_api', false, SettingTypeEnum::Boolean, 'core', 'Expose the API: gates every /api route, Core and modules'),
             self::setting('soft_deletes.expiration_days', 0, SettingTypeEnum::Integer, 'soft_deletes', 'Days before soft-deleted records are purged (0 = never)'),
+            self::setting('hard_deletes.expiration_days', 30, SettingTypeEnum::Integer, 'hard_deletes', 'Days before the snapshots of records deleted for good are purged (0 = never)'),
             self::setting('translations.cache.enabled', true, SettingTypeEnum::Boolean, 'translations', 'Cache translation results'),
             self::setting('notifications.enabled', true, SettingTypeEnum::Boolean, 'notifications', 'Enable pending approval notifications'),
             self::setting('notifications.channels', ['database'], SettingTypeEnum::Json, 'notifications', 'Approval notification channels', ['mail', 'database']),
@@ -832,6 +833,24 @@ final class CoreDatabaseSeeder extends Seeder implements DeclaresSeedDependencie
                 'parameters' => [],
                 'schedule' => '*/4 * * * *',
                 'description' => 'Rimuove reset password tokens scaduti',
+                'is_active' => true,
+            ],
+            // Records left in the bin past `soft_deletes.expiration_days` are deleted for good (a no-op while it is 0),
+            // then the snapshots older than `hard_deletes.expiration_days` are purged (D35).
+            [
+                'name' => 'clearExpiredModels',
+                'command' => 'model:clear-expired',
+                'parameters' => [],
+                'schedule' => '0 3 * * *',
+                'description' => 'Delete for good the records left in the bin past their expiration',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'purgeDeletedVersions',
+                'command' => 'versions:purge-deleted',
+                'parameters' => [],
+                'schedule' => '30 3 * * *',
+                'description' => 'Purge the expired snapshots of records deleted for good',
                 'is_active' => true,
             ],
             [

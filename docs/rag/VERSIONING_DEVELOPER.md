@@ -117,6 +117,24 @@ $report = $post->revertToVersion($version->id, $expected);                    //
 `VersionStrategy` is `Modules\Core\Enums\VersionStrategy`: `DIFF` stores only what changed, `SNAPSHOT` stores the
 whole image on every change.
 
+## Recover a record deleted for good
+
+```php
+$report = app(HardDeleteRecovery::class)->recover(Post::class, $id);   // Modules\Core\Versioning\HardDeleteRecovery
+$report->record;          // the record, same key
+$report->skippedSubjects; // per relation, the linked records gone since
+```
+
+```bash
+php artisan versions:recover "Modules\CMS\Models\Content" 42
+```
+
+- Only until the snapshot expires (`hard_deletes.expiration_days`, 30 by default).
+- For superadmins and the console: the method checks no permission, so call it only from such a context.
+- Refusals: `RecoveryRefusedException` with `no-snapshot`, `key-taken`, `missing-required-value` (the columns in
+  `$columns`), `not-versioned`. Comments, ratings and media files do not come back. Details in `MODULE.md`,
+  *Recovering a record deleted for good*.
+
 ## Turn versioning off for a table
 
 Setting `versioning.strategy.{table}` to `false` deletes the history of the table, by a queued job, except the

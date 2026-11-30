@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use Modules\Core\Casts\CrudRequestData;
 use Modules\Core\Casts\IParsableRequest;
 use Modules\Core\Models\DynamicEntity;
+use Modules\Core\Services\Crud\CrudEntityGuard;
 use Nwidart\Modules\Facades\Module;
 use Override;
 
@@ -102,6 +103,7 @@ abstract class CrudRequest extends FormRequest implements IParsableRequest
 
         /** @phpstan-ignore method.notFound */
         $this->model = DynamicEntity::resolve($entity, $connection, [], null, $module);
+        CrudEntityGuard::assertServed($this->model);
         $this->primaryKey = $this->model->getKeyName();
 
         /** @phpstan-ignore method.notFound */
