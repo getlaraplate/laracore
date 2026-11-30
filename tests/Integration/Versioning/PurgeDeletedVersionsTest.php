@@ -55,6 +55,7 @@ function purge_deleted_snapshot(object $test, int $days_ago): int
     $test->travelBack();
 
     return (int) Version::query()
+        ->without('versionable')
         ->where('change_type', VersionChangeType::Deleted->value)
         ->whereNull('relation_path')
         ->where('versionable_id', $document->getKey())

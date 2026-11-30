@@ -109,7 +109,7 @@ it('recreates a record with its key, columns, locales and origin, as a baseline 
     $set = VersionSet::query()->findOrFail($report->revision);
 
     expect($report->record->getKey())->toBe($id)
-        ->and(TranslatedDocument::query()->findOrFail($id)->code)->toBe('doc')
+        ->and(TranslatedDocument::query()->withoutGlobalScopes()->findOrFail($id)->code)->toBe('doc')
         ->and(TranslatedDocumentTranslation::query()->where('translated_document_id', $id)->orderBy('locale')->get()->map(fn (TranslatedDocumentTranslation $translation): array => [$translation->locale, $translation->title])->all())
         ->toBe([['en', 'Title'], ['it', 'Titolo']])
         ->and(RecordOrigin::query()->where('referable_id', $id)->where('referable_type', $document->getMorphClass())->value('external_id'))->toBe('ext-1')
@@ -144,7 +144,7 @@ it('refuses a record whose key is taken, writing nothing and keeping the snapsho
 
     expect(fn () => app(HardDeleteRecovery::class)->recover(TranslatedDocument::class, $id))
         ->toThrow(RecoveryRefusedException::class, 'Another record now uses the key')
-        ->and(TranslatedDocument::query()->findOrFail($id)->code)->toBe('squatter')
+        ->and(TranslatedDocument::query()->withoutGlobalScopes()->findOrFail($id)->code)->toBe('squatter')
         ->and(recovery_snapshot_of(TranslatedDocument::class, $id))->not->toBeNull();
 });
 
@@ -193,7 +193,7 @@ it('lets a superadmin recover a model whose write guard would ask insert', funct
 
     app(HardDeleteRecovery::class)->recover(TranslatedDocument::class, $id);
 
-    expect(TranslatedDocument::query()->whereKey($id)->exists())->toBeTrue();
+    expect(TranslatedDocument::query()->withoutGlobalScopes()->whereKey($id)->exists())->toBeTrue();
 });
 
 it('writes cast columns back as stored, never through their casts again', function (): void {
@@ -273,7 +273,7 @@ it('skips and names an import origin another record holds now', function (): voi
     $report = app(HardDeleteRecovery::class)->recover(TranslatedDocument::class, $id);
 
     expect($report->skippedOrigins)->toBe([$origin])
-        ->and(TranslatedDocument::query()->findOrFail($id)->code)->toBe('doc')
+        ->and(TranslatedDocument::query()->withoutGlobalScopes()->findOrFail($id)->code)->toBe('doc')
         ->and(RecordOrigin::query()->where('referable_id', $reimported->getKey())->exists())->toBeTrue();
 });
 
