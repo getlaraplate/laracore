@@ -49,7 +49,7 @@ afterEach(function (): void {
 
 function deleted_records_superadmin(): User
 {
-    $superadmin = User::factory()->create();
+    $superadmin = User::factory()->create(['timezone' => null]);
     $superadmin->assignRole(Role::findOrCreate(config('permission.roles.superadmin'), 'web'));
 
     return $superadmin;
@@ -84,7 +84,7 @@ it('lists the snapshots of records deleted for good to a superadmin', function (
 
 it('is closed to anybody but a superadmin', function (): void {
     deleted_records_snapshot_row('hidden');
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(User::factory()->create(['timezone' => null]));
 
     expect(DeletedRecords::canAccess())->toBeFalse();
 
@@ -101,7 +101,7 @@ it('recovers a record and drops its row from the page', function (): void {
         ->assertNotified()
         ->assertCanNotSeeTableRecords([$row]);
 
-    expect(TranslatedDocument::query()->whereKey($id)->value('code'))->toBe('back');
+    expect(TranslatedDocument::query()->withoutGlobalScopes()->whereKey($id)->toBase()->value('code'))->toBe('back');
 });
 
 it('shows a refusal and writes nothing when the key is taken', function (): void {
@@ -114,7 +114,7 @@ it('shows a refusal and writes nothing when the key is taken', function (): void
         ->callTableAction('recover', $row)
         ->assertNotified();
 
-    expect(TranslatedDocument::query()->whereKey($id)->value('code'))->toBe('squatter')
+    expect(TranslatedDocument::query()->withoutGlobalScopes()->whereKey($id)->toBase()->value('code'))->toBe('squatter')
         ->and(VersionSet::query()->whereKey($row->version_set_id)->exists())->toBeTrue();
 });
 
@@ -127,6 +127,6 @@ it('tells the superadmin that the record is gone when the purge removed its snap
 
     $page->callMountedTableAction()->assertNotified();
 
-    expect(TranslatedDocument::query()->whereKey($row->versionable_id)->exists())->toBeFalse();
+    expect(TranslatedDocument::query()->withoutGlobalScopes()->whereKey($row->versionable_id)->exists())->toBeFalse();
 });
 

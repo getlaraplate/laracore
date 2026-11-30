@@ -31,6 +31,6 @@ it('seeds the expiry setting and the two cron rows once, keeping an administrato
     $kept = CronJob::query()->withoutGlobalScopes()->where('name', 'purgeDeletedVersions')->sole();
 
     expect(CronJob::query()->withoutGlobalScopes()->where('name', 'purgeDeletedVersions')->count())->toBe(1)
-        ->and($kept->schedule)->toBe('15 4 * * *')
+        ->and($kept->getRawOriginal('schedule'))->toBe('15 4 * * *')
         ->and((bool) $kept->is_active)->toBeFalse();
 });
