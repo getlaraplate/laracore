@@ -71,7 +71,7 @@ final readonly class HistoryCompactor
                 [$rewritten, $removed_rows] = $this->mergeStretch($root, $plan, $anchor);
                 $doomed_sets = [
                     ...$plan->setsBeforeAnchor,
-                    ...$this->setIds($this->anchors->setsOf($root)->whereIn('id', $plan->stretch)->whereDoesntHave('versions')),
+                    ...$this->setIds($this->anchors->setsOf($root)->where('id', '>', $plan->anchor)->where('id', '<=', $cutoff)->whereDoesntHave('versions')),
                 ];
             }
 
@@ -127,11 +127,22 @@ final readonly class HistoryCompactor
                 continue;
             }
 
+            // Compacted already, with nothing left to merge into it: a second run at the same cut-off changes nothing.
+            if ($stretch->count() === 1 && $last->compacted_at !== null) {
+                continue;
+            }
+
             $this->rewrite($last, $stretch, $before, $after);
             $rewritten++;
         }
 
-        return [$rewritten, $this->deleteRows($root, $doomed)];
+        $removed = $this->deleteRows($root, $doomed);
+
+        // A cut-off at the anchor itself merges nothing; its rows are marked all the same, so the history still says
+        // where it was cut (D46).
+        $this->versionsOf($root)->where('version_set_id', $plan->cutoff)->whereNull('compacted_at')->update(['compacted_at' => now()]);
+
+        return [$rewritten, $removed];
     }
 
     /**
@@ -299,6 +310,11 @@ final readonly class HistoryCompactor
      */
     private static function streamKey(Version $row): string
     {
-        return ($row->relation_path ?? '') . "\0" . json_encode($row->subject_key, JSON_THROW_ON_ERROR);
+        // A key written as 5 by one event and as "5" by another is one subject, as the replay reads it.
+        $subject = is_array($row->subject_key)
+            ? array_map(static fn (mixed $value): mixed => is_int($value) ? (string) $value : $value, $row->subject_key)
+            : $row->subject_key;
+
+        return ($row->relation_path ?? '') . "\0" . json_encode($subject, JSON_THROW_ON_ERROR);
     }
 }

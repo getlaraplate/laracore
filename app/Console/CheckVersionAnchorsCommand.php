@@ -6,6 +6,7 @@ namespace Modules\Core\Console;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Core\Enums\VersionCaptureQuality;
 use Modules\Core\Enums\VersionChangeType;
 use Modules\Core\Enums\VersionSetKind;
 use Modules\Core\Enums\VersionStrategy;
@@ -17,8 +18,8 @@ use Modules\Core\Versioning\HistoryRoots;
 use Override;
 
 /**
- * Lists the live records whose history does not start from a complete image (D18): the earliest set left is not a
- * baseline, or holds no image of the record's columns. A history like that cannot be rebuilt from its start, and a
+ * Lists the live records whose history does not start from a complete anchor (D18, D47): the earliest set left is not
+ * a baseline, was not captured atomically, or holds no image of the record's columns. A history like that cannot be rebuilt from its start, and a
  * compaction has no anchor for it. Records deleted for good are left out: their snapshot is their history (D35).
  */
 final class CheckVersionAnchorsCommand extends Command
@@ -77,6 +78,12 @@ final class CheckVersionAnchorsCommand extends Command
 
         if ($earliest->kind !== VersionSetKind::Baseline) {
             return sprintf('the earliest revision, %d, is not a baseline', (int) $earliest->getKey());
+        }
+
+        // A baseline captured less than atomically may miss a change committed beside it: no compaction starts from it
+        // (D47). A plain model created outside an application transaction has one.
+        if ($earliest->capture !== VersionCaptureQuality::Atomic) {
+            return sprintf('the earliest revision, %d, was not captured atomically', (int) $earliest->getKey());
         }
 
         $has_image = $record->versions()

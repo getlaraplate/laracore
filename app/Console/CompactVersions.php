@@ -42,10 +42,13 @@ final class CompactVersions extends Command
 
     public function handle(HistoryCompactor $compactor, CompactionPlanner $planner, AggregateAnchors $anchors, HistoryRoots $roots): int
     {
-        $older_than = $this->option('older-than');
-        $keep = $this->option('keep');
+        // Present is what counts: `--older-than` given with no value is a mistake to report, not an option left out.
+        $by_age = $this->input->hasParameterOption('--older-than');
+        $by_count = $this->input->hasParameterOption('--keep');
+        $older_than = $by_age ? (string) $this->option('older-than') : null;
+        $keep = $by_count ? (string) $this->option('keep') : null;
 
-        if (($older_than === null) === ($keep === null)) {
+        if ($by_age === $by_count) {
             $this->error('Give exactly one of --older-than=<days> and --keep=<count>. No version was written.');
 
             return self::FAILURE;

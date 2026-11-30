@@ -18,7 +18,9 @@ use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationRoot;
 use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
 use Modules\Core\Tests\Stubs\Versioning\TranslatedDocument;
 use Modules\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
+use Modules\Core\Versioning\AggregateAnchors;
 use Modules\Core\Versioning\Exceptions\CompactionRefusedException;
+use Modules\Core\Versioning\Exceptions\RevertRefusedException;
 use Modules\Core\Versioning\HistoryCompactor;
 use Modules\Core\Versioning\VersionEpochs;
 
@@ -252,4 +254,68 @@ it('changes nothing when the cut-off is the anchor and nothing comes before it',
 
     expect($report->changedNothing())->toBeTrue()
         ->and(Version::query()->whereNotNull('compacted_at')->exists())->toBeFalse();
+});
+
+it('reads a link written once with a numeric string key and once with an integer key as one link', function (): void {
+    $root = CoveredRelationRoot::query()->create(['title' => 'Created']);
+    $subject = (int) VersionedRelationSubject::query()->create(['name' => 'a'])->getKey();
+    // attach() keeps the key as given, detach() reads it back from the pivot.
+    $root->categories()->attach((string) $subject, ['position' => 1]);
+    $root->categories()->detach($subject);
+    $root->update(['title' => 'Cut']);
+    $cut = (int) $root->currentRevision();
+    $states = CompactionStates::atEach($root, [$cut]);
+
+    app(HistoryCompactor::class)->compact($root, $cut);
+
+    expect(CompactionStates::atEach($root, [$cut]))->toBe($states)
+        ->and($states[$cut]['links']['categories'])->toBe([]);
+});
+
+it('keeps the states identical when two locales added in the stretch are changed in another order', function (): void {
+    $document = TranslatedDocument::query()->create(['code' => 'first']);
+    $document->setTranslation('de', ['title' => 'Hallo', 'body' => 'Text']);
+    $document->setTranslation('it', ['title' => 'Ciao', 'body' => 'Corpo']);
+    $document->setTranslation('de', ['title' => 'Hallo wieder']);
+    $cut = (int) $document->currentRevision();
+    $states = CompactionStates::atEach($document, [$cut]);
+
+    app(HistoryCompactor::class)->compact($document, $cut);
+
+    expect(CompactionStates::atEach($document, [$cut]))->toBe($states);
+});
+
+it('changes nothing when run again at the same cut-off', function (): void {
+    [$root, $sets] = CompactionScenarios::linkedRecord();
+    app(HistoryCompactor::class)->compact($root, $sets['cut']);
+    $rows = Version::query()->without('versionable')->orderBy('id')->get(['id', 'contents', 'compacted_at'])->toArray();
+
+    $report = app(HistoryCompactor::class)->compact($root, $sets['cut']);
+
+    expect($report->changedNothing())->toBeTrue()
+        ->and(Version::query()->without('versionable')->orderBy('id')->get(['id', 'contents', 'compacted_at'])->toArray())->toBe($rows);
+});
+
+it('marks the anchor as the cut-off when the compaction at the anchor only deletes the sets before it', function (): void {
+    [$root, $sets] = CompactionScenarios::linkedRecord();
+
+    $report = app(HistoryCompactor::class)->compact($root, $sets['baseline']);
+
+    expect($report->setsRemoved)->toBe(3)
+        ->and(VersionSet::query()->whereKey([$sets['created'], $sets['attach a'], $sets['attach b']])->exists())->toBeFalse()
+        ->and(app(AggregateAnchors::class)->compactedBefore($root))->toBe($sets['baseline']);
+});
+
+it('refuses the revert of a single row kept before the cut-off', function (): void {
+    $root = CoveredRelationRoot::query()->create(['title' => 'Created']);
+    $created = (int) $root->currentRevision();
+    $root->update(['title' => 'First']);
+    $cut = (int) $root->currentRevision();
+    $root->update(['title' => 'Second']);
+    app(HistoryCompactor::class)->compact($root, $cut);
+    $creation = Version::query()->without('versionable')->where('version_set_id', $created)->whereNull('relation_path')->firstOrFail();
+
+    expect(fn (): bool => $creation->revert())
+        ->toThrow(RevertRefusedException::class, 'The history before this revision was compacted.')
+        ->and($root->fresh()->title)->toBe('Second');
 });

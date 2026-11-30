@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Modules\Core\Enums\VersionCaptureQuality;
 use Modules\Core\Enums\VersionSetKind;
 use Modules\Core\Models\Version;
 use Modules\Core\Models\VersionSet;
@@ -75,6 +76,15 @@ it('lists a record whose earliest revision is not a baseline, and fails', functi
         ->expectsOutputToContain(sprintf('%s #%s: the earliest revision, %d, is not a baseline', CoveredRelationRoot::class, (string) $root->getKey(), $created))
         ->doesntExpectOutputToContain(sprintf('%s #%s:', CoveredRelationRoot::class, (string) $healthy->getKey()))
         ->expectsOutputToContain('1 record(s) whose history does not start from a complete image.')
+        ->assertExitCode(1);
+});
+
+it('lists a record whose earliest baseline was not captured atomically', function (): void {
+    [$root, $created] = check_anchors_record();
+    VersionSet::query()->whereKey($created)->toBase()->update(['capture' => VersionCaptureQuality::BestEffort->value]);
+
+    $this->artisan('versions:check-anchors', ['--model' => CoveredRelationRoot::class])
+        ->expectsOutputToContain(sprintf('%s #%s: the earliest revision, %d, was not captured atomically', CoveredRelationRoot::class, (string) $root->getKey(), $created))
         ->assertExitCode(1);
 });
 

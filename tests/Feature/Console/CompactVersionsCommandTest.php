@@ -86,6 +86,7 @@ it('refuses to run without exactly one of --older-than and --keep, and writes no
 })->with([
     'neither' => [[]],
     'both' => [['--older-than' => '30', '--keep' => '2']],
+    'an age with no value beside a count' => [['--older-than' => null, '--keep' => '2']],
 ]);
 
 it('refuses a limit that is not a whole number and an id without a model', function (): void {

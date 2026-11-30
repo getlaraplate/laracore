@@ -153,7 +153,11 @@ final readonly class AggregateAnchors
             }
         }
 
-        return array_filter($locales, static fn (?array $fields): bool => $fields !== null);
+        $locales = array_filter($locales, static fn (?array $fields): bool => $fields !== null);
+        // By locale, not by the revision that first named it: a compaction moves where a stream first appears.
+        ksort($locales);
+
+        return $locales;
     }
 
     /**
@@ -180,7 +184,9 @@ final readonly class AggregateAnchors
                 }
             }
 
-            $links[$descriptor->relation] = array_filter($members, static fn (?array $pivot): bool => $pivot !== null);
+            $members = array_filter($members, static fn (?array $pivot): bool => $pivot !== null);
+            ksort($members);
+            $links[$descriptor->relation] = $members;
         }
 
         return $links;
