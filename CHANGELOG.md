@@ -1,7 +1,32 @@
-# Changelog
+## [2.5.0] - 2026-11-30
 
-All notable changes to this project will be documented in this file.
+### 🚀 Features
 
+- *(versioning)* One revert implementation, every check under the root's lock (D48, D56)
+- *(versioning)* Revert the translations by locale
+- *(versioning)* The complete revert, offered only when coverage, capture and epoch allow it
+- *(versioning)* The revert context marks the translation event (D36)
+- *(versioning)* A revert that needs approval becomes one request (D26)
+- *(versioning)* The history and revert permissions (D26, D27)
+- *(crud)* The revert route
+- *(crud)* Refuse a relation sync when the membership the form loaded changed (D40)
+
+### 🐛 Bug Fixes
+
+- *(versioning)* The final review of the revert
+- *(versioning)* The minor findings of the revert review
+
+### 📚 Documentation
+
+- *(versioning)* Reverting to a revision, its modes and its refusals
+- *(versioning)* The revert context and the revert as one approval request
+- *(crud)* The revert route and the history permission
+- *(crud)* The membership a form loaded, compared before a relation sync
+- *(versioning)* The checks of a revert request, its permission and the bin
+
+### 🧪 Testing
+
+- *(core)* Fake the declared permissions with a real manifest, not a mock of the final class
 ## [2.4.0] - 2026-11-27
 
 ### 🚀 Features
@@ -33,12 +58,18 @@ All notable changes to this project will be documented in this file.
 - *(seeding)* Pick a versioning model when stamping a derived setting
 - *(core)* Pin the UTC contract of the application and the API dates
 
+### ⚙️ Miscellaneous Tasks
+
+- *(release)* V2.4.0
 ## [2.3.0] - 2026-11-27
 
 ### 🚀 Features
 
 - *(tests)* Add db2-spike.php for testing DB2 ODBC connections and schema management
 
+### ⚙️ Miscellaneous Tasks
+
+- *(release)* V2.3.0
 ## [2.2.1] - 2026-11-27
 
 ### 🐛 Bug Fixes
@@ -47,12 +78,18 @@ All notable changes to this project will be documented in this file.
 - *(core)* Keep a new place point on spatial drivers and align the decimals to it
 - *(core)* Clear the place decimals when its point is cleared on spatial drivers
 
+### ⚙️ Miscellaneous Tasks
+
+- *(release)* V2.2.1
 ## [2.2.0] - 2026-11-26
 
 ### 🚀 Features
 
 - *(core)* Move a subtree to the parent its column names, so plain saves converge
 
+### ⚙️ Miscellaneous Tasks
+
+- *(release)* V2.2.0
 ## [2.1.0] - 2026-11-26
 
 ### 🚀 Features
@@ -63,12 +100,18 @@ All notable changes to this project will be documented in this file.
 
 - *(core)* Take the hierarchy lock with a locking read before the snapshot read
 
+### ⚙️ Miscellaneous Tasks
+
+- *(release)* V2.1.0
 ## [2.0.1] - 2026-11-25
 
 ### 🐛 Bug Fixes
 
 - *(core)* What typed model columns found in Core
 
+### ⚙️ Miscellaneous Tasks
+
+- *(release)* V2.0.1
 ## [2.0.0] - 2026-11-25
 
 ### 🚀 Features
@@ -98,13 +141,6 @@ All notable changes to this project will be documented in this file.
 - *(core)* Drop a batch path once what it was built from changes
 - *(core)* Settings are read on behalf of the application
 
-### 🚜 Refactor
-
-- *(core)* Closure table trait with the full hierarchy relations
-- *(core)* Roles and taxonomies on the closure table
-- *(core)* [**breaking**] Compute no hierarchy paths
-- *(core)* [**breaking**] Drop the name path of TreeCollection
-
 ### 📚 Documentation
 
 - *(models)* Every model declares its columns as @property tags
@@ -128,6 +164,13 @@ All notable changes to this project will be documented in this file.
 - *(core)* Let the batch path join enter the taxonomies by key
 - *(core)* Tree paths below a node come from the rows already loaded
 
+### 🚜 Refactor
+
+- *(core)* Closure table trait with the full hierarchy relations
+- *(core)* Roles and taxonomies on the closure table
+- *(core)* [**breaking**] Compute no hierarchy paths
+- *(core)* [**breaking**] Drop the name path of TreeCollection
+
 ### 🎨 Styling
 
 - *(filament)* Apply Pint to HasTable
@@ -144,7 +187,12 @@ All notable changes to this project will be documented in this file.
 
 - Remove the patch backups committed by mistake
 - *(core)* Drop staudenmeir/laravel-adjacency-list
+- *(release)* V2.0.0
 
+### 💼 Other
+
+- Master into refactor/closure-table-hierarchies
+- Master into refactor/closure-table-hierarchies
 ## [1.83.0] - 2026-11-24
 
 ### 🚀 Features
@@ -186,7 +234,7 @@ All notable changes to this project will be documented in this file.
 ### ⚙️ Miscellaneous Tasks
 
 - *(cache)* Drop the cleanup of the flush hash no release shipped
-
+- *(release)* V1.83.0
 ## [1.82.0] - 2026-11-23
 
 ### 🚀 Features
@@ -212,10 +260,6 @@ All notable changes to this project will be documented in this file.
 - *(cache)* A flush a memcached store refuses degrades the index
 - *(cache)* No modules table flag kept for good, the CRUD doc names the rollback flush
 
-### 🚜 Refactor
-
-- *(cache)* One remember helper for values cached through the label index
-
 ### 📚 Documentation
 
 - *(versioning)* Switching versioning off and on
@@ -228,6 +272,10 @@ All notable changes to this project will be documented in this file.
 
 - *(cache)* LabelledCache::forget() computes the key without reading the value
 
+### 🚜 Refactor
+
+- *(cache)* One remember helper for values cached through the label index
+
 ### 🧪 Testing
 
 - *(versioning)* Switched back on, versioning anchors each record at its first save
@@ -235,6 +283,9 @@ All notable changes to this project will be documented in this file.
 - *(cache)* The flush outside a transaction, the scope reset, members on Redis
 - *(crud)* A rolled back write misses the cached list once, as M4 flushes it
 
+### ⚙️ Miscellaneous Tasks
+
+- *(release)* V1.82.0
 ## [1.81.0] - 2026-11-19
 
 ### 🚀 Features
@@ -264,13 +315,6 @@ All notable changes to this project will be documented in this file.
 - *(cache)* Flush the modifiable record on approval writes
 - *(search)* Filter dates and nulls on Typesense
 
-### 🚜 Refactor
-
-- *(crud)* Split requested relation paths into display and membership
-- *(cache)* Move remaining tag users to labels
-- *(cache)* Share one active cron loader between warm and scheduler
-- *(cache)* Scope the pending label set to the request, typed script replies
-
 ### 📚 Documentation
 
 - *(cache)* Membership labels and the response cache
@@ -283,6 +327,13 @@ All notable changes to this project will be documented in this file.
 - *(cache)* Flush the labels of a transaction once after its commit
 - *(cache)* Flush Redis labels in one script, keep flush records for the store window
 - *(cache)* Count label stats in one script on a Redis stats store
+
+### 🚜 Refactor
+
+- *(crud)* Split requested relation paths into display and membership
+- *(cache)* Move remaining tag users to labels
+- *(cache)* Share one active cron loader between warm and scheduler
+- *(cache)* Scope the pending label set to the request, typed script replies
 
 ### 🎨 Styling
 
@@ -298,6 +349,9 @@ All notable changes to this project will be documented in this file.
 - *(crud)* Add tests for modify route to ensure it rejects multiple keys
 - *(core)* Purge check on batch seeder without a Redis server
 
+### ⚙️ Miscellaneous Tasks
+
+- *(release)* V1.81.0
 ## [1.80.0] - 2026-11-18
 
 ### 🚀 Features
@@ -520,18 +574,6 @@ All notable changes to this project will be documented in this file.
 - *(search)* The Scout driver's Elasticsearch clients honour ELASTIC_COMPATIBLE_WITH
 - The minors of the env:fill review (multibyte write, CRLF, secret names, cache failure, read-only check)
 
-### 🚜 Refactor
-
-- *(core)* The placeholder resolver of the ACL filters is a shared helper
-- *(core)* Share the ACL scope walk between the save rule and the use-time check
-- *(crud)* Match translated properties on the request locale only
-- Seed the vector model under the openai_compatible provider
-- *(core)* Read the vector profile instead of core.search.vector
-- *(versioning)* Read the aggregate as rows once
-- *(core)* Rename the engine capability to offersVectorSearch
-- *(crud)* Name the operator conversions fromInput like the other enums
-- *(search)* The service and the reindex job resolve the Elasticsearch client of the container
-
 ### 📚 Documentation
 
 - *(search)* Search modes, degradation and retries
@@ -578,6 +620,18 @@ All notable changes to this project will be documented in this file.
 - *(core)* Evaluation dataset and report for the live user documentation index
 - *(core)* Extended entity search and list
 
+### 🚜 Refactor
+
+- *(core)* The placeholder resolver of the ACL filters is a shared helper
+- *(core)* Share the ACL scope walk between the save rule and the use-time check
+- *(crud)* Match translated properties on the request locale only
+- Seed the vector model under the openai_compatible provider
+- *(core)* Read the vector profile instead of core.search.vector
+- *(versioning)* Read the aggregate as rows once
+- *(core)* Rename the engine capability to offersVectorSearch
+- *(crud)* Name the operator conversions fromInput like the other enums
+- *(search)* The service and the reindex job resolve the Elasticsearch client of the container
+
 ### 🧪 Testing
 
 - *(core)* Check the soft delete through deleted_at, apply Pint
@@ -601,12 +655,12 @@ All notable changes to this project will be documented in this file.
 - Rename the repository and package from laraplate-<module> to lara<module>
 - *(seeders)* Report every seeding step with one summary line
 - *(seeders)* Benchmark the whole seeding run once
+- *(release)* Drop the public release instructions
 - Prefix perf:bench with test:
 - *(core)* Drop the search.vector settings
 - Drop the license-compliance-checker repository
 - Keep the third-party licenses in NOTICES/
-- *(deps)* Require Laravel 13 and its compatible package majors
-
+- *(release)* V1.80.0
 ## [1.79.0] - 2026-10-07
 
 ### 🚀 Features
@@ -653,45 +707,6 @@ All notable changes to this project will be documented in this file.
 - *(crud)* Update validation excludes the record from its own unique checks
 - *(core)* CrudService resolves the key of a form request that was never validated
 
-### 💼 Other
-
-- Make module-enumerating Core tests module-agnostic
-
-Permission manifest, permission refresh, seed graph, capability scanner,
-Filament plugin/trait resolution and runtime setting tests no longer name
-CMS, AI, ERP, MES or SAO classes. They loop installed modules or use Core
-stubs. Module-specific assertions moved into each module. The domain action
-permission coverage check moved to the application integration suite.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_016bQ9UWLJjnRQA6sGEYNGPL
-- Resolve App-namespace entities in fetchAvailableEntities
-
-The entity class was built by swapping the module segment, so an App type
-resolved a nonexistent Modules\App\Models\Entity. It now uses the same
-resolution as presets and presettables.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_016bQ9UWLJjnRQA6sGEYNGPL
-- Test dynamic entities with Core-owned App fixtures
-
-Core tests no longer use CMS or ERP entities, presets and contents.
-Fixtures live in stubs/App (App\\Casts\\EntityType, App\\Models\\Entity,
-Preset, Pivot\\Presettable, Page, Author): Core resolves concrete dynamic
-entity classes by module convention, and the App namespace is the one a
-fixture outside a module resolves to. Adds a regression test for App
-entity resolution in fetchAvailableEntities. The CMS presettable case
-moved to CMS.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_016bQ9UWLJjnRQA6sGEYNGPL
-
-### 🚜 Refactor
-
-- *(search)* Delete the orphaned SentenceTransformers embedding generator
-- *(core)* Benchmark output goes to the console only, not to the log
-- *(core)* The pre-processing events own their cache key and its lifetime
-
 ### 📚 Documentation
 
 - *(core)* Describe the RestrictsCrudWrites guard on generic CRUD
@@ -707,6 +722,12 @@ Claude-Session: https://claude.ai/code/session_016bQ9UWLJjnRQA6sGEYNGPL
 
 - *(core)* Superadmin permissions from the registrar cache, cached modification tab counts; fix Horizon widget counts
 
+### 🚜 Refactor
+
+- *(search)* Delete the orphaned SentenceTransformers embedding generator
+- *(core)* Benchmark output goes to the console only, not to the log
+- *(core)* The pre-processing events own their cache key and its lifetime
+
 ### 🧪 Testing
 
 - *(core)* Preset versioning follows the preset's connection
@@ -717,6 +738,9 @@ Claude-Session: https://claude.ai/code/session_016bQ9UWLJjnRQA6sGEYNGPL
 - *(search)* Cover the once-per-key memo of the profile index
 - *(core)* The vector model context test reads config through the same repository as the code, and the index ownership rule allows the embedding switch
 
+### ⚙️ Miscellaneous Tasks
+
+- *(release)* V1.79.0
 ## [1.78.0] - 2026-09-29
 
 ### 🚀 Features
@@ -792,43 +816,23 @@ Claude-Session: https://claude.ai/code/session_016bQ9UWLJjnRQA6sGEYNGPL
 - *(settings)* Re-apply the settings overlay before every queued job
 - *(settings)* Skip the settings overlay for jobs on the sync queue
 
-### 💼 Other
+### 📚 Documentation
 
-- *(core)* Settings follow the shared approval write rule; superadmin writes are never captured
-- Add deterministic media metadata extraction on create
+- *(rag)* Describe how the module is released from the application
+- The dev toolchain is the application's, not this module's
+- *(core)* Say what composer check does and does not answer
+- *(core)* Attribute the locking code derived from MIT libraries
+- *(core)* Attribute the approvals code derived from laravel-approval
+- Approvals cover deletes and restores
+- *(settings)* Setting actions and command-managed choices
+- *(media)* Media search, owner visibility, surrogate and lifecycle
+- Media gallery and curation Filament surface (media analysis Task 14)
 
-Task 2 of the media AI analysis plan (M2, M3a, M15). MetadataExtractor reads
-embedded metadata per mime (IPTC/EXIF for images, getid3 for audio/video,
-smalot/pdfparser for PDFs) into a MediaMetadata DTO, degrading to the content
-hash on any malformed file. MediaMetadataService merges it into Spatie
-custom_properties with a _provenance map so it never overwrites a human edit and
-always refreshes content_hash + technical data; wired via a MediaMetadataObserver
-on create. Adds getid3 and smalot/pdfparser (approved). Unit tests (6).
+### ⚡ Performance
 
-Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
-- Add generic searchable-contributor seam (M4a)
-
-Task 4 of the media AI analysis plan. A Core-owned ISearchableContributor
-contract + SearchableContributorRegistry (singleton, keyed by target model
-class, subclass-aware) let another module add fields and mapping to a searchable
-model's document without Core referencing it. Wired generically into the
-Searchable trait (toSearchableArray merges contributor fields with base keys
-winning; getSchemaDefinition adds contributor mapping) as a no-op until a
-contributor registers. Unit tests + stubs; existing search behavior unchanged.
-
-Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
-- Make Media searchable and embeddable (M5)
-
-Task 5 of the media AI analysis plan. Media now uses the Core Searchable trait
-and implements IEmbeddableModel/ISearchableModel: a computed searchable_embed_text
-accessor composes the custom_properties surrogate (description + keywords) with
-AI-contributed text, and toSearchableArray ships facets (mime, track, collection,
-keywords, description) from day one. Indexing is gated on claim via
-shouldBeSearchable (draft-owned media stay out of the index). Extends the
-contributor seam with embeddableText so AI text can join the standalone vector
-without Core referencing AI. Feature tests (6).
-
-Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+- *(migrations)* Index all foreign-key and row-scoping columns
+- *(core)* Eager-load relations once on the bulk indexing path
+- *(core)* Honor toSearchableWith on the bulk indexing path
 
 ### 🚜 Refactor
 
@@ -860,24 +864,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - *(core)* Modifications carry an operation instead of is_update
 - *(core)* Streamline backend module record creation and insertion
 
-### 📚 Documentation
-
-- *(rag)* Describe how the module is released from the application
-- The dev toolchain is the application's, not this module's
-- *(core)* Say what composer check does and does not answer
-- *(core)* Attribute the locking code derived from MIT libraries
-- *(core)* Attribute the approvals code derived from laravel-approval
-- Approvals cover deletes and restores
-- *(settings)* Setting actions and command-managed choices
-- *(media)* Media search, owner visibility, surrogate and lifecycle
-- Media gallery and curation Filament surface (media analysis Task 14)
-
-### ⚡ Performance
-
-- *(migrations)* Index all foreign-key and row-scoping columns
-- *(core)* Eager-load relations once on the bulk indexing path
-- *(core)* Honor toSearchableWith on the bulk indexing path
-
 ### 🧪 Testing
 
 - Classify what UnitShell was holding, and say why five stay
@@ -894,7 +880,11 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - *(core)* Nothing references the laravel-approval package any more
 - *(core)* Drop the laravel-approval requirement, the code is ours
 - *(settings)* Drop translation provider settings now owned by AI
+- *(release)* V1.78.0
 
+### 💼 Other
+
+- *(core)* Settings follow the shared approval write rule; superadmin writes are never captured
 ## [1.77.0] - 2026-09-15
 
 ### 🚀 Features
@@ -935,7 +925,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 
 - The module carries functionality, not the toolchain
 - Core declares the runtime dependencies the application used to pin
-
+- *(release)* V1.77.0
 ## [1.76.0] - 2026-09-12
 
 ### 🚀 Features
@@ -961,14 +951,17 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - *(search)* Scout:check-index delegates to the engine's checkIndex
 - *(search)* Apply vector search on paginate(), not just search()
 
-### 🚜 Refactor
-
-- *(table)* Update validity and timestamp column formatting in HasTable trait
-
 ### 📚 Documentation
 
 - *(core)* Correct the standard-stack env line
 
+### 🚜 Refactor
+
+- *(table)* Update validity and timestamp column formatting in HasTable trait
+
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.76.0
 ## [1.75.0] - 2026-09-09
 
 ### 🚀 Features
@@ -996,12 +989,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - *(core)* Add public isEmbeddable() so external listeners can query embeddability without touching protected/private model internals
 - *(search)* Recover indexing when the coordination event expired
 
-### 🚜 Refactor
-
-- *(core)* Let HasPlace own the place eager load
-- *(core)* [**breaking**] Remove the deprecated grid surface
-- *(core)* Update ProgressBarReporter to improve label handling and message formatting
-
 ### 📚 Documentation
 
 - *(core)* Reference the real scout:* commands in the vector enablement runbook
@@ -1012,12 +999,21 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - *(core)* Scope dynamic contents and entities to the request
 - *(core)* Memoize the presettable fields snapshot hydration
 
+### 🚜 Refactor
+
+- *(core)* Let HasPlace own the place eager load
+- *(core)* [**breaking**] Remove the deprecated grid surface
+- *(core)* Update ProgressBarReporter to improve label handling and message formatting
+
 ### 🧪 Testing
 
 - *(core)* Assert the seeded vector dimension is 384 (deterministic, seed-state independent)
 - *(core)* Stub orchestrated-vector capability now that vector search is enabled by default
 - *(core)* ES-gated integration test asserting createIndex applies the dense_vector embedding mapping
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.75.0
 ## [1.74.0] - 2026-09-01
 
 ### 🚀 Features
@@ -1037,6 +1033,10 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - *(core)* Stop appending path on every model serialization
 - *(core)* Cache HasPlace relation and eager-load place on lists
 
+### 📚 Documentation
+
+- *(core)* Record process-level vs request-level cache rules
+
 ### 🚜 Refactor
 
 - *(core)* Enhance DynamicContentsService cache management and metadata handling
@@ -1044,10 +1044,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - *(core)* Scope permission memoization to the request instead of the process
 - *(core)* Key the permission existence memo independently of the model class
 - *(core)* Bound the closure-table depth cache to the request
-
-### 📚 Documentation
-
-- *(core)* Record process-level vs request-level cache rules
 
 ### 🧪 Testing
 
@@ -1058,14 +1054,12 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ⚙️ Miscellaneous Tasks
 
 - *(core)* Enable the Spatie permission reset listener for long-lived workers
-
 ## [1.73.4] - 2026-08-26
 
 ### 🐛 Bug Fixes
 
 - *(tests)* Expect six SQLite permission name triggers
 - *(core)* Refuse committed swagger paths before generation
-
 ## [1.73.3] - 2026-08-26
 
 ### 🐛 Bug Fixes
@@ -1075,13 +1069,16 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### 🚜 Refactor
 
 - *(core)* Update BatchSeeder and DynamicContentsService for improved cache handling
+## [1.73.2] - 2026-08-26
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.73.2
 ## [1.73.1] - 2026-08-26
 
 ### 🐛 Bug Fixes
 
 - *(core)* Enhance PermissionsRefreshCommand to handle stale model classes
-
 ## [1.73.0] - 2026-08-25
 
 ### 🚀 Features
@@ -1131,14 +1128,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - *(core)* Resolve the default presettable from the entity enum, not the table name
 - *(core)* Invalidate dynamic-content metadata cache on model writes
 
-### 🚜 Refactor
-
-- *(core)* Extract reusable runParallelTasks helper from BatchSeeder
-- *(core)* Resolve fingerprints through the shared chain
-- *(core)* Drop the authoring-surface hack (superseded by role-scoped ACLs)
-- *(core)* Unify media upload into one endpoint with server-minted token
-- *(core)* Rename permissions.module column to module_name
-
 ### 📚 Documentation
 
 - *(core)* Mark cross-cutting user guides for assistant module scope
@@ -1155,17 +1144,37 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - *(core)* Short-circuit per-row select check on list, count facets in SQL
 - *(core)* Optional list total via look-ahead pagination (totals flag)
 
+### 🚜 Refactor
+
+- *(core)* Extract reusable runParallelTasks helper from BatchSeeder
+- *(core)* Resolve fingerprints through the shared chain
+- *(core)* Drop the authoring-surface hack (superseded by role-scoped ACLs)
+- *(core)* Unify media upload into one endpoint with server-minted token
+- *(core)* Rename permissions.module column to module_name
+
 ### 🧪 Testing
 
 - *(core)* Fix stale QueryBuilder signature and yaml-dependent swagger test
 - *(core)* Stop the namespaced config() override from shadowing sibling commands
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.73.0
+- Bump version to v1.73.0
 ## [1.72.1] - 2026-08-07
 
 ### 🐛 Bug Fixes
 
 - *(crud)* Normalize freshness timestamps and expose created/updated_at
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.72.1
+## [1.72.0] - 2026-08-06
+
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.72.0
 ## [1.71.0] - 2026-08-06
 
 ### 🚀 Features
@@ -1186,7 +1195,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ⚡ Performance
 
 - *(core)* Resolve entities via a basename index instead of a scan
-
 ## [1.70.0] - 2026-08-06
 
 ### 🚀 Features
@@ -1210,10 +1218,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - *(http)* Wrap list collections as JsonResource in ResponseBuilder
 - *(grids)* Resolve grid action from route name instead of URL tail
 
-### 🚜 Refactor
-
-- *(tests)* Replace superadmin modifier with author in modification tests
-
 ### 📚 Documentation
 
 - *(core)* Document versioned relation membership
@@ -1222,6 +1226,9 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 
 - *(crud)* Drop redundant queries and cache model discovery
 
+### 🚜 Refactor
+
+- *(tests)* Replace superadmin modifier with author in modification tests
 ## [1.69.3] - 2026-08-05
 
 ### 🚀 Features
@@ -1241,7 +1248,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### 📚 Documentation
 
 - *(core)* Document operations array in grid config endpoints
-
 ## [1.69.2] - 2026-08-04
 
 ### 🚀 Features
@@ -1253,7 +1259,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - *(core)* Keep Console app_path overrides inert until sandboxed
 - *(i18n)* Restore flag mappings in locale files for consistency
 - *(schedule)* Use live Schema::hasTable for cron job loading
-
 ## [1.69.1] - 2026-08-04
 
 ### 🐛 Bug Fixes
@@ -1264,7 +1269,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ⚙️ Miscellaneous Tasks
 
 - *(models)* Update docblocks for SeedRun and User models to include IdeHelper mixins
-
 ## [1.69.0] - 2026-08-03
 
 ### 🚀 Features
@@ -1290,7 +1294,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 
 - *(core)* Seeding orchestration and reconciliation
 - *(core)* Document imported record identities
-
 ## [1.68.1] - 2026-08-01
 
 ### 🚀 Features
@@ -1305,7 +1308,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ⚡ Performance
 
 - *(core)* Reconcile Core settings in one pass, drop duplicate model scan
-
 ## [1.68.0] - 2026-08-01
 
 ### 🚀 Features
@@ -1327,7 +1329,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 
 - *(core)* Pin backfill's update-list scope and exercise restore/backfill at scale
 - *(core)* Tie each capability flag to its own trait constant
-
 ## [1.67.0] - 2026-07-31
 
 ### 🚀 Features
@@ -1351,19 +1352,18 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - *(core)* Stop dropping model observers registered during provider boot
 - *(core)* Keep the optimistic locking column out of the versionable image
 
-### 🚜 Refactor
-
-- *(core)* Build permission names through PermissionName
-
 ### 📚 Documentation
 
 - *(core)* Document the domain action surface
+
+### 🚜 Refactor
+
+- *(core)* Build permission names through PermissionName
 
 ### 🧪 Testing
 
 - *(core)* Cover CoreDatabaseSeeder behaviour instead of its source text
 - *(core)* Assert dependsOn edges, not just sort position, in seeder graph builder
-
 ## [1.66.0] - 2026-07-30
 
 ### 🚀 Features
@@ -1384,7 +1384,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 
 - *(core)* Enforce database connection affinity
 - *(core)* Reject falsy connection names
-
 ## [1.65.0] - 2026-07-29
 
 ### 🚀 Features
@@ -1403,13 +1402,11 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### 🚜 Refactor
 
 - *(filament)* Wire HasForm into resource form schemas
-
 ## [1.64.1] - 2026-07-28
 
 ### 🐛 Bug Fixes
 
 - *(core)* Preserve model-owned validation connections
-
 ## [1.64.0] - 2026-07-22
 
 ### 🚀 Features
@@ -1430,21 +1427,20 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - *(core)* Enforce version set state invariants
 - *(core)* Finalize nested version set safety
 
-### 🚜 Refactor
-
-- *(core)* Centralize synchronous version writes
-
 ### 📚 Documentation
 
 - *(core)* Document forced version settings
 - *(core)* Document module import framework
 - *(core)* Clarify importer connection affinity
 
+### 🚜 Refactor
+
+- *(core)* Centralize synchronous version writes
+
 ### 🧪 Testing
 
 - *(core)* Characterize version history writers
 - *(core)* Isolate explicit version dispatch assertion
-
 ## [1.63.0] - 2026-07-21
 
 ### 🚀 Features
@@ -1469,7 +1465,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - *(graph)* Move fixtures to PSR-4 stubs
 - Guard model connection affinity
 - *(core)* Isolate application content registry
-
 ## [1.62.0] - 2026-07-14
 
 ### 🚀 Features
@@ -1482,7 +1477,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### 📚 Documentation
 
 - *(search)* Explain explicit query syntax rationale
-
 ## [1.61.0] - 2026-07-14
 
 ### 🚀 Features
@@ -1492,25 +1486,21 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### 📚 Documentation
 
 - *(core)* Document graph system
-
 ## [1.60.3] - 2026-07-14
 
 ### 🧪 Testing
 
 - *(tests)* Update graph traversal test to use 'core' namespace for relations
-
 ## [1.60.2] - 2026-07-14
 
 ### 🚜 Refactor
 
 - *(tests)* Introduce stubs for graph traversal and enhance SQLite vector search tests
-
 ## [1.60.1] - 2026-07-13
 
 ### 🚜 Refactor
 
 - *(core)* Optimize license handling and caching in dynamic content service
-
 ## [1.60.0] - 2026-07-13
 
 ### 🚀 Features
@@ -1526,7 +1516,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 
 - *(core)* Harden model embeddings migration
 - *(core)* Apply advanced filters to keyword search engines
-
 ## [1.59.0] - 2026-07-12
 
 ### 🚀 Features
@@ -1545,6 +1534,10 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - *(core)* Add materialized graph edge store
 - *(core)* Add orchestrated scout search
 
+### 🐛 Bug Fixes
+
+- *(core)* Encode array attributes before json validation rules
+
 ### 🚜 Refactor
 
 - *(core)* Update command descriptions, improve model checks, and enhance table widget functionality
@@ -1557,19 +1550,11 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ◀️ Revert
 
 - *(core)* Defer materialized graph edge store
-
-## [1.58.8] - 2026-07-10
-
-### 🐛 Bug Fixes
-
-- *(core)* Encode array attributes before json validation rules
-
 ## [1.58.7] - 2026-07-10
 
 ### 🧪 Testing
 
 - *(tests)* Add test-only models for PresetVersioningService coverage
-
 ## [1.58.6] - 2026-07-09
 
 ### 🚀 Features
@@ -1580,7 +1565,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### 🧪 Testing
 
 - *(core)* Close >=60% coverage tier with behavioral tests
-
 ## [1.58.5] - 2026-07-09
 
 ### 🚀 Features
@@ -1590,49 +1574,41 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### 🐛 Bug Fixes
 
 - *(locking)* Update updateSettingsTable method to accept enabled parameter
-
 ## [1.58.4] - 2026-07-09
 
 ### ⚙️ Miscellaneous Tasks
 
 - *(tests)* Add unit tests for extendable module models to ensure they remain non-final
-
 ## [1.58.3] - 2026-07-09
 
 ### 🐛 Bug Fixes
 
 - *(core)* Keep exception context callback safe for all throwables
-
 ## [1.58.2] - 2026-07-09
 
 ### 🚀 Features
 
 - *(core)* Unify validation errors and translation registration
-
 ## [1.58.1] - 2026-07-08
 
 ### 🚜 Refactor
 
 - *(core)* Update CRUD operation constants and enhance validation context handling
-
 ## [1.58.0] - 2026-07-08
 
 ### 🚀 Features
 
 - *(core)* Implement search mode functionality in CRUD operations
-
 ## [1.57.1] - 2026-07-07
 
 ### 🐛 Bug Fixes
 
 - *(core)* Enhance locking commands and migration stubs
-
 ## [1.57.0] - 2026-07-07
 
 ### 🚀 Features
 
 - *(core)* Add polymorphic record origins registry
-
 ## [1.56.2] - 2026-07-07
 
 ### 🧪 Testing
@@ -1642,65 +1618,56 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ⚙️ Miscellaneous Tasks
 
 - *(core)* Normalize PHPDoc spacing in model docblocks
-
+- Bump version to v1.56.2
 ## [1.56.1] - 2026-07-01
 
 ### 🧪 Testing
 
 - *(core)* Streamline database availability check and enhance benchmark tests
-
 ## [1.56.0] - 2026-06-30
 
 ### 🚀 Features
 
 - *(core)* Filter internal command list
-
 ## [1.55.4] - 2026-06-30
 
 ### 🐛 Bug Fixes
 
 - *(core)* Harden CRUD module resolution and inspector caching
-
 ## [1.55.3] - 2026-06-30
 
 ### 🚀 Features
 
 - *(core)* Guard generic-CRUD writes on models that restrict them
-
-### 💼 Other
-
-- Add internal route list filter
-
 ## [1.55.2] - 2026-06-30
 
 ### 🚜 Refactor
 
 - *(core)* Enhance PHPStan configuration and improve type handling
-
 ## [1.55.1] - 2026-06-28
 
 ### 🚜 Refactor
 
 - *(core)* Enhance type declarations and method visibility across models and traits
-
 ## [1.55.0] - 2026-06-28
 
 ### 🚀 Features
 
 - *(core)* Add tabular csv exporter
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.55.0
 ## [1.54.8] - 2026-06-27
 
 ### 🚜 Refactor
 
 - *(core)* Remove redundant concern imports
-
 ## [1.54.7] - 2026-06-27
 
 ### 🚜 Refactor
 
 - *(core)* Introduce domain exception hierarchy and auth exceptions
-
 ## [1.54.6] - 2026-06-26
 
 ### 🚜 Refactor
@@ -1711,7 +1678,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ⚙️ Miscellaneous Tasks
 
 - *(core)* Release v1.54.5
-
+- Bump version to v1.54.6
 ## [1.54.5] - 2026-06-23
 
 ### 🐛 Bug Fixes
@@ -1724,13 +1691,11 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - *(core)* Move command traits from Helpers to Console/Concerns
 - *(core)* Move database traits from Helpers to Database concerns
 - *(core)* Move HasCrudOperations to Services/Crud/Concerns
-
 ## [1.54.4] - 2026-06-11
 
 ### 🚜 Refactor
 
 - *(swagger)* Enhance Swagger documentation handling and path resolution
-
 ## [1.54.3] - 2026-06-11
 
 ### 🐛 Bug Fixes
@@ -1744,7 +1709,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ⚙️ Miscellaneous Tasks
 
 - *(swagger)* Adjust padding for route display in SwaggerGenerateCommand
-
 ## [1.54.2] - 2026-05-30
 
 ### 🐛 Bug Fixes
@@ -1754,13 +1718,11 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### 🧪 Testing
 
 - *(settings)* Update runtime settings definitions and enhance test expectations
-
 ## [1.54.1] - 2026-05-28
 
 ### 🐛 Bug Fixes
 
 - *(permissions)* Streamline permission handling in PermissionsRefreshCommand
-
 ## [1.54.0] - 2026-05-28
 
 ### 🚀 Features
@@ -1772,44 +1734,32 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 
 - *(tests)* Enhance testing structure and add integration tests
 - *(SearchEngineHealthTableWidget)* Improve error handling and index checking
-
 ## [1.53.2] - 2026-05-21
 
 ### 🚜 Refactor
 
 - *(settings)* Unify settings retrieval and cache management
 - *(settings)* Improve cache management for settings by group
-
 ## [1.53.1] - 2026-05-18
 
 ### 🐛 Bug Fixes
 
 - *(command)* Enhance CreateEntityCommand with module resolution and entity type handling
-
 ## [1.53.0] - 2026-05-17
 
 ### 🚀 Features
 
 - *(validity)* Implement user account validity checks and enhance moderation features
-
 ## [1.52.2] - 2026-05-15
 
 ### 🚜 Refactor
 
 - *(requests)* Unify entity resolution across request classes
-
 ## [1.52.1] - 2026-05-15
 
 ### 🚀 Features
 
 - *(core)* Enhance cache warming command and model structure
-
-## [1.52.0] - 2026-05-15
-
-### ⚙️ Miscellaneous Tasks
-
-- *(deps)* Update package dependencies and improve type consistency
-
 ## [1.51.0] - 2026-05-09
 
 ### 🚀 Features
@@ -1824,37 +1774,34 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 
 - *(core)* Prevent negative padding values in swagger generation and add validation helper
 
+### 📚 Documentation
+
+- *(module)* Enhance MODULE.md with detailed core functionalities and mermaid diagrams
+
 ### 🚜 Refactor
 
 - *(cache)* Enhance cache management and type safety
 - *(console)* Update command descriptions to use green color coding
 
-### 📚 Documentation
-
-- *(module)* Enhance MODULE.md with detailed core functionalities and mermaid diagrams
-
 ### ⚙️ Miscellaneous Tasks
 
 - *(rules)* Remove deprecated rule files and add module context
-
+- Bump version to v1.51.0
 ## [1.50.0] - 2026-05-04
 
 ### 🚀 Features
 
 - *(locking)* Enhance locking commands with settings management
-
 ## [1.49.1] - 2026-05-01
 
 ### 🚜 Refactor
 
 - *(translations)* Update pagination translations for multiple languages
-
 ## [1.49.0] - 2026-05-01
 
 ### 🚀 Features
 
 - *(soft-deletes)* Implement SoftDeletes functionality with commands and traits
-
 ## [1.48.2] - 2026-05-01
 
 ### 🐛 Bug Fixes
@@ -1866,18 +1813,27 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 
 - *(core)* Enhance type safety and improve test configurations
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.48.2
 ## [1.48.1] - 2026-04-29
 
 ### 🐛 Bug Fixes
 
 - Correct module naming and update test references
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.48.1
 ## [1.48.0] - 2026-04-29
 
 ### 🚀 Features
 
 - *(core)* Introduce Field resource and related pages for dynamic content management
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.48.0
 ## [1.47.3] - 2026-04-28
 
 ### 🚜 Refactor
@@ -1889,7 +1845,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 
 - Update testbench modules and enhance dynamic content handling
 - *(core)* Cleanup leftover testbench gitlinks and stale comments
-
+- Bump version to v1.47.3
 ## [1.47.2] - 2026-04-24
 
 ### 🐛 Bug Fixes
@@ -1899,13 +1855,11 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### 🚜 Refactor
 
 - Improve model class handling and caching mechanisms
-
 ## [1.47.1] - 2026-04-23
 
 ### 🚜 Refactor
 
 - Enhance model caching and relationship handling
-
 ## [1.47.0] - 2026-04-23
 
 ### 🚀 Features
@@ -1913,19 +1867,24 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - Add migrations for teams fields, user grid configs, presettables, and fieldables
 - Implement Taxonomy and TaxonomyTranslation models with migrations
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.47.0
 ## [1.46.1] - 2026-04-18
 
 ### 🚜 Refactor
 
 - Update Taxonomy model namespace and enhance validation rules
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.46.1
 ## [1.46.0] - 2026-04-18
 
 ### 🚀 Features
 
 - Implement geocoding services and models for location management
 - Add Taxonomy model for hierarchical content management
-
 ## [1.45.0] - 2026-04-17
 
 ### 🚀 Features
@@ -1935,7 +1894,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### 🚜 Refactor
 
 - Remove unnecessary comments in ACL and Field models, and clean up migration for entity presets relation table
-
 ## [1.44.0] - 2026-04-16
 
 ### 🚀 Features
@@ -1949,7 +1907,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### 🧪 Testing
 
 - Add unit tests for version strategy and dynamic contents cache management
-
 ## [1.43.0] - 2026-04-16
 
 ### 🚀 Features
@@ -1967,7 +1924,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 
 - Update return type annotation and improve dynamic class resolution in Entity model
 - Standardize model rules and enhance dynamic class resolution
-
 ## [1.42.0] - 2026-04-02
 
 ### 🚀 Features
@@ -1977,13 +1933,16 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ⚙️ Miscellaneous Tasks
 
 - Update bootstrap path in phpunit.xml and enhance README for testing instructions
-
+- Bump version to v1.42.0
 ## [1.41.5] - 2026-04-01
 
 ### 🚜 Refactor
 
 - Improve translation handling in Factory class
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.41.5
 ## [1.41.4] - 2026-04-01
 
 ### 🚀 Features
@@ -2009,7 +1968,14 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - Expand ModelMakeCommand coverage and stabilize runtime branches
 - *(core)* Reorganize suites and improve console command coverage
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.41.4
 ## [1.41.3] - 2026-03-24
+
+### 🚀 Features
+
+- Add FiltersGroupCast for JSON attribute handling and update composer.json
 
 ### 🚜 Refactor
 
@@ -2018,13 +1984,11 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ⚙️ Miscellaneous Tasks
 
 - *(core)* Align ACL model, expand tests, and harden services
-
 ## [1.41.2] - 2026-03-14
 
 ### 🚜 Refactor
 
 - Enhance caching logic and improve type hints across commands and requests
-
 ## [1.41.1] - 2026-03-13
 
 ### 🚀 Features
@@ -2043,7 +2007,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 
 ### 🧪 Testing
 
-- Tests
 - Fortify Actions coverage, HandleSocialLoginAction 100%, remove setAccessible, fix getClass deprecation
 - Add unit tests for Auth, Services (AclResolver, ApprovalNotification, Authorization, Crud, DynamicEntity, Versioning)
 - Add helper and search tests; type coverage 100%; fix TreeCollection null key
@@ -2053,7 +2016,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 
 - Type coverage al 98% e fix compatibilità override Laravel
 - Update composer.json dependencies and improve command class type hints
-
 ## [1.41.0] - 2026-03-09
 
 ### 🚀 Features
@@ -2080,16 +2042,11 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - Remove composer.lock and update .gitignore
 - Sync working tree - casts, controller, requests, models, tests, config
 - Ignore root build/ directory (PHPUnit coverage output)
-
 ## [1.40.0] - 2026-03-05
 
 ### 🚀 Features
 
 - Add make:model-translatable artisan command
-
-### 💼 Other
-
-- Added composer.lock
 
 ### 🚜 Refactor
 
@@ -2098,23 +2055,20 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ⚙️ Miscellaneous Tasks
 
 - Update license to AGPL-3.0 and enhance composer.json
-
 ## [1.39.0] - 2026-02-25
 
 ### 🚀 Features
 
 - Add fetch duration measurement for table records and update pagination translations
-
 ## [1.38.0] - 2026-02-24
 
 ### 🚀 Features
 
 - Introduce ModelMetadata and HelpersCache for improved model inspection and caching
 
-### 💼 Other
+### ⚙️ Miscellaneous Tasks
 
-- Set composer package type as laravel-module
-
+- Bump version to v1.38.0
 ## [1.37.0] - 2026-02-17
 
 ### 🚀 Features
@@ -2124,7 +2078,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ⚙️ Miscellaneous Tasks
 
 - Add livewire/livewire dependency to composer.json
-
 ## [1.36.1] - 2026-01-30
 
 ### 🐛 Bug Fixes
@@ -2134,7 +2087,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ⚙️ Miscellaneous Tasks
 
 - Update dependencies in composer.json
-
+- Bump version to v1.36.1
 ## [1.36.0] - 2026-01-30
 
 ### 🚀 Features
@@ -2147,50 +2100,42 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - Simplify DocsController and introduce RouteServiceProvider override
 - Replace PermissionChecker with AuthorizationService for permission handling
 - Enhance ModificationsTable configuration and clean up HasTable trait
-
 ## [1.35.0] - 2026-01-22
 
 ### 🚜 Refactor
 
 - Restructure Core module components and enhance documentation
-
 ## [1.34.0] - 2026-01-21
 
 ### 🚀 Features
 
 - Introduce MoveEmbeddingTable command and ModelEmbedding model
-
 ## [1.33.2] - 2026-01-21
 
 ### 🚜 Refactor
 
 - Deprecate AI configuration in README and update documentation
 - Enhance CRUD helper and service for computed methods and relations
-
 ## [1.33.1] - 2026-01-15
 
 ### 🚜 Refactor
 
 - Enhance ModuleDocGenerator to support abstract FormRequest classes
-
 ## [1.33.0] - 2026-01-15
 
 ### 🚜 Refactor
 
 - Update command descriptions and remove deprecated files
-
 ## [1.32.1] - 2026-01-14
 
 ### 🚜 Refactor
 
 - Enhance CRUD operations and introduce DTOs for improved data handling
-
 ## [1.32.0] - 2026-01-12
 
 ### 🚜 Refactor
 
 - Update RecentActivityWidget and HasTable trait for improved functionality
-
 ## [1.31.0] - 2026-01-09
 
 ### 🚀 Features
@@ -2201,37 +2146,37 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 
 - Update permission handling and error management in search index functions
 - Update user model references and enhance documentation structure
-
 ## [1.30.8] - 2025-12-22
 
 ### 🚜 Refactor
 
 - Enhance BatchSeeder and Searchable trait functionality
-
 ## [1.30.7] - 2025-12-22
 
 ### ⚙️ Miscellaneous Tasks
 
 - Update dependencies and version constraints in composer files
-
 ## [1.30.6] - 2025-12-22
 
 ### 🚜 Refactor
 
 - Update Elasticsearch client configuration for improved clarity
+## [1.30.5] - 2025-12-22
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.30.5
 ## [1.30.4] - 2025-12-22
+
+### 📚 Documentation
+
+- Update README and implement PHP attributes for type safety
 
 ### 🚜 Refactor
 
 - Update closures to static functions for improved performance and consistency
 - Remove #[Override] attributes from getAttribute and setAttribute methods in HasTranslations trait
 - Update Elasticsearch configuration and improve BatchSeeder logic
-
-### 📚 Documentation
-
-- Update README and implement PHP attributes for type safety
-
 ## [1.30.3] - 2025-12-19
 
 ### 🚜 Refactor
@@ -2242,19 +2187,17 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ⚙️ Miscellaneous Tasks
 
 - Update cliff.toml to modify commit filtering settings
-
+- Bump version to v1.30.3
 ## [1.30.2] - 2025-12-19
 
 ### ⚙️ Miscellaneous Tasks
 
 - Update cliff.toml and version.sh for improved commit parsing and version update handling
-
 ## [1.30.1] - 2025-12-19
 
 ### 🚜 Refactor
 
 - Improve index creation logic and enhance Elasticsearch service tests
-
 ## [1.30.0] - 2025-12-17
 
 ### 🚜 Refactor
@@ -2267,7 +2210,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 
 - Update Pest dependencies and improve README documentation
 - Update PHP version requirement and refactor action classes for improved type safety
-
 ## [1.29.0] - 2025-12-13
 
 ### 🚀 Features
@@ -2281,25 +2223,25 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - Clean up code structure and enhance readability across multiple files
 - Update PHPStan configuration and enhance model traits with type annotations
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.29.0
 ## [1.28.1] - 2025-12-05
 
 ### 🚜 Refactor
 
 - Enhance vector search capabilities in Elasticsearch and Typesense engines
 - Improve batch seeding process with enhanced progress reporting and error handling
-
 ## [1.28.0] - 2025-12-03
 
 ### 🚜 Refactor
 
 - Enhance batch seeding process with parallel execution and improved error handling
-
 ## [1.27.0] - 2025-12-02
 
 ### 🚜 Refactor
 
 - Enhance translation services and clean up dependencies
-
 ## [1.26.0] - 2025-11-17
 
 ### 🚜 Refactor
@@ -2308,7 +2250,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - Remove Compoships overrides and clean up composer dependencies
 - Update database transaction handling and enhance batch processing
 - Remove password hashing from user creation and updates
-
 ## [1.25.0] - 2025-10-21
 
 ### 🚜 Refactor
@@ -2321,25 +2262,21 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ⚙️ Miscellaneous Tasks
 
 - Code lint with pint and rector
-
 ## [1.24.0] - 2025-10-14
 
 ### 🚀 Features
 
 - Update composer dependencies and enhance project configuration
-
 ## [1.23.0] - 2025-10-13
 
 ### 🚀 Features
 
 - Introduce SearchEngineHealthTableWidget and enhance CacheHealth page
-
 ## [1.22.0] - 2025-10-01
 
 ### 🚀 Features
 
 - Add HorizonHealth page and corresponding view for Laravel Horizon integration
-
 ## [1.21.0] - 2025-09-30
 
 ### 🚀 Features
@@ -2358,7 +2295,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ⚙️ Miscellaneous Tasks
 
 - Update versioning mechanism in composer.json and enhance version.sh script
-
+- Bump version to v1.21.0
 ## [1.20.0] - 2025-09-27
 
 ### 🚀 Features
@@ -2372,13 +2309,13 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ⚙️ Miscellaneous Tasks
 
 - Update changelog for version v1.19.2
-
+- Update changelog for version v1.19.2
+- Bump version to v1.20.0
 ## [1.19.2] - 2025-09-25
 
 ### 🐛 Bug Fixes
 
 - Ensure URL protocol and handle embeddings count mismatch
-
 ## [1.19.1] - 2025-09-20
 
 ### 🐛 Bug Fixes
@@ -2389,6 +2326,9 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 
 - Introduce HasRecords and HasTable traits to streamline resource management
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.19.1
 ## [1.19.0] - 2025-09-19
 
 ### 🚜 Refactor
@@ -2397,19 +2337,25 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - Enhance Filament resource configurations and improve code structure
 - Update BaseTable to enhance functionality and improve query handling
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.19.0
+## [1.18.0] - 2025-09-05
+
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.18.0
 ## [1.17.0] - 2025-08-19
 
 ### 🚜 Refactor
 
 - Enhance resource configurations and improve column handling
-
 ## [1.16.1] - 2025-08-18
 
 ### 🚜 Refactor
 
 - Improve code readability and structure across multiple files
 - Enhance method validation and error handling in CrudHelper
-
 ## [1.16.0] - 2025-08-07
 
 ### 🚀 Features
@@ -2420,13 +2366,16 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ⚙️ Miscellaneous Tasks
 
 - Update composer.json and enhance BatchSeeder functionality
-
+- Bump version to v1.16.0
 ## [1.15.1] - 2025-07-24
 
 ### 🐛 Bug Fixes
 
 - Update git cliff command in version.sh for changelog generation
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.15.1
 ## [1.15.0] - 2025-07-24
 
 ### 🚀 Features
@@ -2437,9 +2386,9 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 
 - Update post-commit hook script path for correct execution
 
-### 💼 Other
+### 📚 Documentation
 
-- Update README.md with complete configuration documentation
+- Update README.md with caution note and clarify project status
 
 ### 🚜 Refactor
 
@@ -2455,16 +2404,12 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - Update BatchSeeder and HasValidations for improved functionality and clarity
 - Update module.json and improve code formatting across multiple files
 
-### 📚 Documentation
-
-- Update README.md with caution note and clarify project status
-
 ### ⚙️ Miscellaneous Tasks
 
 - Add changelog and configuration for git-cliff
 - Add configuration files for static analysis and code formatting
 - Add versioning scripts to composer.json for improved version management
-
+- Bump version to v1.15.0
 ## [1.14.2] - 2025-05-05
 
 ### 🚜 Refactor
@@ -2474,6 +2419,9 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - Fix method signature for improved type safety in ResponseBuilder
 - Enhance type safety and code clarity in multiple classes
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.14.2
 ## [1.14.1] - 2025-05-05
 
 ### 🚀 Features
@@ -2488,153 +2436,212 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - Streamline code structure and enhance type safety
 - Improve code clarity and consistency in various classes
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.14.1
 ## [1.14.0] - 2025-04-10
 
 ### 🚀 Features
 
 - Enable model embedding generation for AI integration
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.14.0
 ## [1.13.1] - 2025-04-07
 
 ### 🚜 Refactor
 
 - Enhance CommonMigrationFunctions and introduce CustomSoftDeletingScope
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to v1.13.1
 ## [1.13.0] - 2025-04-06
 
 ### 🚀 Features
 
 - Introduce BatchSeeder and DevCoreDatabaseSeeder for efficient data seeding
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 1.13.0
 ## [1.12.3] - 2025-04-06
 
 ### 🚜 Refactor
 
 - Update PermissionsRefreshCommand and HasSeedersUtils for improved clarity and functionality
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 1.12.3
 ## [1.12.2] - 2025-04-05
 
 ### ⚙️ Miscellaneous Tasks
 
 - Update PHP version requirement and refactor code for consistency
-
+- Bump version to 1.12.2
 ## [1.12.1] - 2025-03-31
 
 ### 🚀 Features
 
 - Add AddRouteCommentsCommand for automatic route comment generation
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 1.12.1
 ## [1.12.0] - 2025-03-31
 
 ### 🚀 Features
 
 - Enhance caching functionality and add route comments command
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 1.12.0
 ## [1.11.0] - 2025-03-28
 
 ### 🚜 Refactor
 
 - Update command imports and enhance model creation logic
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 1.11.0
 ## [1.10.0] - 2025-03-20
 
 ### 🚀 Features
 
 - Implement Elasticsearch job management
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 1.10.0
 ## [1.9.0] - 2025-03-11
 
 ### 🚀 Features
 
 - Add command to clear expired soft-deleted models
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 1.9.0
 ## [1.8.1] - 2025-03-07
 
 ### 🚀 Features
 
 - Enhance authentication configuration and CrudController
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 1.8.1
 ## [1.8.0] - 2025-03-07
 
 ### ⚙️ Miscellaneous Tasks
 
 - Update project dependencies and configuration files
-
+- Bump version to 1.8.0
 ## [1.7.3] - 2025-03-03
 
 ### 🚜 Refactor
 
 - Add type hints to User model relationships
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 1.7.3
 ## [1.7.2] - 2025-02-28
 
 ### 🚜 Refactor
 
 - Modernize code with PHP 8.x comparison and method improvements
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 1.7.2
 ## [1.7.1] - 2025-02-28
 
 ### 🚜 Refactor
 
 - Modernize PHP codebase with PHP 8.x features and code quality improvements
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 1.7.1
 ## [1.7.0] - 2025-02-28
 
 ### 🚀 Features
 
 - Add LDAP support and enhance console commands
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 1.7.0
 ## [1.6.0] - 2025-02-26
 
 ### 🚀 Features
 
 - Implement flexible authentication providers with LDAP and Socialite support
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 1.6.0
 ## [1.5.0] - 2025-02-21
 
 ### 🚜 Refactor
 
 - Extract CRUD operations to a reusable trait and optimize Elasticsearch query generation
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 1.5.0
 ## [1.4.0] - 2025-02-19
 
 ### 🚜 Refactor
 
 - Improve dependency injection and benchmarking across core components
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 1.4.0
 ## [1.3.0] - 2025-02-18
 
 ### 🚀 Features
 
 - Enhance cache management and dependency injection
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 1.3.0
 ## [1.2.0] - 2025-02-16
 
 ### 🚀 Features
 
 - Improve Grid processing and add benchmarking utility
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 1.2.0
 ## [1.1.1] - 2025-02-04
 
 ### 🚀 Features
 
 - Improve user creation and error handling
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 1.1.1
 ## [1.1.0] - 2025-01-29
 
 ### 🚀 Features
 
 - Improve Swagger documentation generation and configuration
 
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 1.1.0
 ## [1.0.0] - 2025-01-25
 
 ### 🚀 Features
 
 - Enhance version management script with composer.json update
-
-### 💼 Other
-
-- Init project
-- Add version and git hooks scripts to composer.json
-
-<!-- generated by git-cliff -->
