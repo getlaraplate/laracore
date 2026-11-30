@@ -11,6 +11,7 @@ use Modules\Core\Enums\VersionSetKind;
 use Modules\Core\Enums\VersionStrategy;
 use Modules\Core\Models\Version;
 use Modules\Core\Models\VersionSet;
+use Modules\Core\Tests\Stubs\Versioning\CompactionScenarios;
 use Modules\Core\Tests\Stubs\Versioning\CompactionStates;
 use Modules\Core\Tests\Stubs\Versioning\Relations\CoveredRelationRoot;
 use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationRoot;
@@ -101,43 +102,6 @@ function merged_diff_rows(int $after, int $upTo, ?string $relationPath, ?array $
         ->all();
 }
 
-/**
- * A covered root whose links are part of a baseline set, then changed in every way a link can change before the cut-off,
- * and once more after it.
- *
- * @return array{CoveredRelationRoot, array<string, int>, array<string, int>}
- */
-function merged_diff_linked_record(): array
-{
-    $root = CoveredRelationRoot::query()->create(['title' => 'Created']);
-    $sets = ['created' => (int) $root->currentRevision()];
-    $subjects = [];
-
-    foreach (['a', 'b', 'c', 'd'] as $name) {
-        $subjects[$name] = (int) VersionedRelationSubject::query()->create(['name' => $name])->getKey();
-    }
-
-    $step = static function (string $name, Closure $write) use ($root, &$sets): void {
-        $write();
-        $sets[$name] = (int) $root->currentRevision();
-    };
-
-    $step('attach a', fn (): mixed => $root->categories()->attach($subjects['a'], ['position' => 1]));
-    $step('attach b', fn (): mixed => $root->categories()->attach($subjects['b'], ['position' => 2]));
-    // A set captured less than atomically makes the next atomic change carry a baseline: the anchor (D45 rule 1).
-    VersionSet::query()->whereKey($sets['attach b'])->toBase()->update(['capture' => VersionCaptureQuality::BestEffort->value]);
-    $step('baseline', fn (): mixed => $root->update(['title' => 'Base']));
-    $step('move a', fn (): mixed => $root->categories()->updateExistingPivot($subjects['a'], ['position' => 5]));
-    $step('attach c', fn (): mixed => $root->categories()->attach($subjects['c'], ['position' => 3]));
-    $step('attach d', fn (): mixed => $root->categories()->attach($subjects['d'], ['position' => 4]));
-    $step('detach d', fn (): mixed => $root->categories()->detach($subjects['d']));
-    $step('detach b', fn (): mixed => $root->categories()->detach($subjects['b']));
-    $step('cut', fn (): mixed => $root->update(['title' => 'Cut']));
-    $step('later', fn (): mixed => $root->categories()->attach($subjects['d'], ['position' => 6]));
-
-    return [$root, $sets, $subjects];
-}
-
 it('merges the root columns of the stretch into one row at the cut-off and deletes the sets it emptied', function (): void {
     $root = CoveredRelationRoot::query()->create(['title' => 'Created']);
     $sets = [(int) $root->currentRevision()];
@@ -171,7 +135,7 @@ it('merges the root columns of the stretch into one row at the cut-off and delet
 });
 
 it('keeps one row per link: merged, created, gone with its removal, or none when it came and went', function (): void {
-    [$root, $sets, $subjects] = merged_diff_linked_record();
+    [$root, $sets, $subjects] = CompactionScenarios::linkedRecord();
     $states = CompactionStates::atEach($root, [$sets['cut'], $sets['later']]);
 
     expect(VersionSet::query()->findOrFail($sets['baseline'])->kind)->toBe(VersionSetKind::Baseline);
@@ -194,27 +158,8 @@ it('keeps one row per link: merged, created, gone with its removal, or none when
 });
 
 it('keeps one row per locale: merged, created, gone with its removal, or none when it came and went', function (): void {
-    $document = TranslatedDocument::query()->create(['code' => 'first']);
-    $created = (int) $document->currentRevision();
-    $document->setTranslation('fr', ['title' => 'Bonjour', 'body' => 'Corps']);
-    $document->setTranslation('en', ['title' => 'Hello', 'body' => 'Body']);
-    VersionSet::query()->whereKey((int) $document->currentRevision())->toBase()->update(['capture' => VersionCaptureQuality::BestEffort->value]);
-    $document->update(['code' => 'base']);
-    $baseline = (int) $document->currentRevision();
-    $document->setTranslation('en', ['title' => 'Hello again']);
-    $document->setTranslation('de', ['title' => 'Hallo', 'body' => 'Text']);
-    $document->setTranslation('it', ['title' => 'Ciao', 'body' => 'Corpo']);
-
-    foreach (['it', 'fr'] as $locale) {
-        $translation = $document->translations()->where('locale', $locale)->firstOrFail();
-        $translation->recordOnHistoryOf($document);
-        $translation->delete();
-    }
-
-    $document->update(['code' => 'cut']);
-    $cut = (int) $document->currentRevision();
-    $document->setTranslation('en', ['title' => 'Later']);
-    $later = (int) $document->currentRevision();
+    [$document, $sets] = CompactionScenarios::translatedDocument();
+    ['created' => $created, 'baseline' => $baseline, 'cut' => $cut, 'later' => $later] = $sets;
     $states = CompactionStates::atEach($document, [$cut, $later]);
 
     expect(VersionSet::query()->findOrFail($baseline)->kind)->toBe(VersionSetKind::Baseline);
@@ -275,7 +220,7 @@ it('leaves a null link on a revert set that pointed at a set the compaction dele
 });
 
 it('keeps the states identical when a record is compacted a second time at a later cut-off', function (): void {
-    [$root, $sets] = merged_diff_linked_record();
+    [$root, $sets] = CompactionScenarios::linkedRecord();
     $states = CompactionStates::atEach($root, [$sets['cut'], $sets['later']]);
 
     app(HistoryCompactor::class)->compact($root, $sets['attach d']);

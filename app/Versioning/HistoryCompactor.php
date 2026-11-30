@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Modules\Core\Cache\Labels\CacheLabelInvalidator;
 use Modules\Core\Enums\VersionChangeType;
+use Modules\Core\Enums\VersionSetKind;
 use Modules\Core\Enums\VersionStrategy;
 use Modules\Core\Models\Concerns\HasVersions;
 use Modules\Core\Models\Version;
@@ -23,6 +24,9 @@ use Modules\Core\Versioning\Exceptions\CompactionRefusedException;
  * locale, each link) keeps one row, its last up to R, rewritten in place with the merged change and marked
  * `compacted_at`; the sets of that stretch left with no row are deleted. The state rebuilt at R and at every later
  * revision does not change; no revision before R can be reverted to any more (D46).
+ *
+ * The snapshot rewrite, an option, forgets the original values as well: set R is rewritten as the image of the record
+ * as of R and stored as a baseline, the record's new anchor, and every set before it is deleted (D64).
  */
 final readonly class HistoryCompactor
 {
@@ -38,16 +42,17 @@ final readonly class HistoryCompactor
     ) {}
 
     /**
-     * Compacts in one transaction, the record locked, every check done before any write.
+     * Compacts in one transaction, the record locked, every check done before any write: by a merged diff, or with
+     * `$snapshot` by a snapshot rewrite of set R.
      *
      * @param  Model&HasVersions  $root
      *
      * @throws CompactionRefusedException before any write
      */
-    public function compact(Model $root, int $cutoff): CompactionReport
+    public function compact(Model $root, int $cutoff, bool $snapshot = false): CompactionReport
     {
         /** @var CompactionReport $report */
-        $report = $root->getConnection()->transaction(function () use ($root, $cutoff): CompactionReport {
+        $report = $root->getConnection()->transaction(function () use ($root, $cutoff, $snapshot): CompactionReport {
             // The lock every writer of the record takes first (D48): no revision is added while the stretch is merged.
             $root->newQueryWithoutScopes()->whereKey($root->getKey())->lockForUpdate()->first();
 
@@ -58,8 +63,19 @@ final readonly class HistoryCompactor
             }
 
             $anchor = $this->anchors->setsOf($root)->whereKey($plan->anchor)->firstOrFail();
-            [$rewritten, $removed_rows] = $this->mergeStretch($root, $plan, $anchor);
-            [$removed_sets, $rows_of_removed_sets] = $this->removeSets($root, $plan);
+
+            if ($snapshot) {
+                [$rewritten, $removed_rows] = $this->rewriteAsImage($root, $plan, $anchor);
+                $doomed_sets = $this->setIds($this->anchors->setsOf($root)->where('id', '<', $cutoff));
+            } else {
+                [$rewritten, $removed_rows] = $this->mergeStretch($root, $plan, $anchor);
+                $doomed_sets = [
+                    ...$plan->setsBeforeAnchor,
+                    ...$this->setIds($this->anchors->setsOf($root)->whereIn('id', $plan->stretch)->whereDoesntHave('versions')),
+                ];
+            }
+
+            [$removed_sets, $rows_of_removed_sets] = $this->removeSets($root, $doomed_sets);
             // The deletes fire no model event: whatever was read from the history goes, once the transaction commits.
             $this->invalidator->flushTables([(new Version)->getTable(), (new VersionSet)->getTable()], $root);
 
@@ -158,21 +174,70 @@ final readonly class HistoryCompactor
     }
 
     /**
-     * Deletes the sets of the stretch left with no row and every set before the anchor, with their rows. A revert set
-     * pointing at one of them keeps a null link (D58).
+     * Set R rewritten as the image of the record as of R, the record's new anchor (D64): its first row becomes the root's
+     * columns, then one row per locale and one per link follow, all complete images marked `compacted_at`; its other
+     * rows go. The set is stored as a baseline whose whole is the image.
      *
      * @param  Model&HasVersions  $root
+     * @return array{int, int} rows written, rows deleted
+     */
+    private function rewriteAsImage(Model $root, CompactionPlan $plan, VersionSet $anchor): array
+    {
+        $image = [];
+
+        foreach ($this->anchors->everyRowFromAnchor($root, $plan->cutoff, $anchor)->groupBy(static fn (Version $row): string => self::streamKey($row)) as $rows) {
+            /** @var Collection<int, Version> $rows */
+            $state = $rows->reduce(static fn (?array $state, Version $row): ?array => AggregateAnchors::replay($state, $row));
+            /** @var Version $first */
+            $first = $rows->first();
+
+            if ($state !== null) {
+                $image[] = ['relation_path' => $first->relation_path, 'subject_key' => $first->subject_key, 'contents' => $state];
+            }
+        }
+
+        // As a baseline writes it: the root first, then the translations, then the links.
+        usort($image, static fn (array $a, array $b): int => self::imageOrder($a['relation_path']) <=> self::imageOrder($b['relation_path']));
+
+        /** @var Version $template */
+        $template = $this->versionsOf($root)->where('version_set_id', $plan->cutoff)->orderBy('sequence')->firstOrFail();
+        $removed = $this->versionsOf($root)->where('version_set_id', $plan->cutoff)->whereKeyNot($template->getKey())->delete();
+        $sequence = (int) $template->sequence;
+        $created_at = $template->created_at;
+        $compacted_at = now();
+
+        foreach ($image as $position => $part) {
+            $row = $position === 0 ? $template : $template->replicate();
+            $row->forceFill([
+                'sequence' => $sequence + $position,
+                'relation_path' => $part['relation_path'],
+                'subject_key' => $part['subject_key'],
+                'change_type' => self::imageOrder($part['relation_path']) === 2 ? VersionChangeType::Created : VersionChangeType::Updated,
+                'version_strategy' => VersionStrategy::SNAPSHOT,
+                'contents' => $part['contents'],
+                'original_contents' => [],
+                'created_at' => $created_at,
+                'compacted_at' => $compacted_at,
+            ])->save();
+        }
+
+        $this->anchors->setsOf($root)->whereKey($plan->cutoff)->toBase()->update([
+            'kind' => VersionSetKind::Baseline->value,
+            'baseline_from_sequence' => null,
+        ]);
+
+        return [count($image), $removed];
+    }
+
+    /**
+     * Deletes the sets with their rows. A revert set pointing at one of them keeps a null link (D58).
+     *
+     * @param  Model&HasVersions  $root
+     * @param  list<int>  $sets
      * @return array{int, int} sets deleted, rows deleted with them
      */
-    private function removeSets(Model $root, CompactionPlan $plan): array
+    private function removeSets(Model $root, array $sets): array
     {
-        $empty = $this->anchors->setsOf($root)
-            ->whereIn('id', $plan->stretch)
-            ->whereDoesntHave('versions')
-            ->pluck('id')
-            ->map(static fn (mixed $id): int => (int) $id)
-            ->all();
-        $sets = [...$plan->setsBeforeAnchor, ...$empty];
         $rows = 0;
 
         foreach (array_chunk($sets, self::CHUNK) as $chunk) {
@@ -182,6 +247,15 @@ final readonly class HistoryCompactor
         }
 
         return [count($sets), $rows];
+    }
+
+    /**
+     * @param  Builder<VersionSet>  $sets
+     * @return list<int>
+     */
+    private function setIds(Builder $sets): array
+    {
+        return $sets->orderBy('id')->pluck('id')->map(static fn (mixed $id): int => (int) $id)->values()->all();
     }
 
     /**
@@ -206,6 +280,18 @@ final readonly class HistoryCompactor
     private function versionsOf(Model $root): Builder
     {
         return $root->versions()->getQuery()->without('versionable')->reorder();
+    }
+
+    /**
+     * Where a stream comes in an image: the root's columns, the translations, the links.
+     */
+    private static function imageOrder(?string $relationPath): int
+    {
+        return match ($relationPath) {
+            null => 0,
+            'translations' => 1,
+            default => 2,
+        };
     }
 
     /**
