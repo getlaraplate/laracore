@@ -50,21 +50,23 @@ final readonly class HardDeleteRecovery
             throw_if($prototype->newQueryWithoutScopes()->whereKey($rootId)->exists(), new RecoveryRefusedException(RecoveryRefusedException::KEY_TAKEN));
 
             /** @var list<Version> $rows */
-            $rows = $snapshot->versions()->reorder('sequence')->get()->all();
-            $image = $this->rootImage($prototype, $rows);
-            $missing = $this->missingRequiredColumns($prototype, $image);
+            $rows = $snapshot->versions()->without('versionable')->reorder('sequence')->get()->all();
+            $columns = $prototype->getConnection()->getSchemaBuilder()->getColumns($prototype->getTable());
+            [$image, $skipped_columns] = $this->writableImage($prototype, $this->rootImage($prototype, $rows), $columns);
+            $missing = $this->missingRequiredColumns($prototype, $image, $columns);
 
             throw_if($missing !== [], new RecoveryRefusedException(RecoveryRefusedException::MISSING_REQUIRED_VALUE, $missing));
 
-            /** @var Model&HasVersions $record */
             $record = new $rootClass;
-            $record->forceFill([...$image, $record->getKeyName() => $rootId]);
+            // Values as the table stores them: a fill would run casts and mutators on them a second time.
+            $record->setRawAttributes([...$image, $record->getKeyName() => $rootId]);
 
             $skipped = [];
+            $skipped_origins = [];
             $revision = $this->manager->run(
                 VersionSetRoot::forModel($record),
-                function () use ($record, $rows, &$skipped): ?int {
-                    $this->recreate($record, $rows, $skipped);
+                function () use ($record, $rows, &$skipped, &$skipped_origins): ?int {
+                    $this->recreate($record, $rows, $skipped, $skipped_origins);
                     $active = $this->manager->current();
 
                     return $active?->hasWrittenVersions() === true ? (int) $active->versionSet()->getKey() : null;
@@ -74,15 +76,16 @@ final readonly class HardDeleteRecovery
 
             VersionSet::query()->whereKey($snapshot->getKey())->delete();
 
-            return new RecoveryReport($record->refresh(), is_int($revision) ? $revision : null, $skipped);
+            return new RecoveryReport($record->refresh(), is_int($revision) ? $revision : null, $skipped, $skipped_columns, $skipped_origins);
         });
     }
 
     /**
      * @param  list<Version>  $rows
      * @param  array<string, list<int|string>>  $skipped
+     * @param  list<array{source_key: mixed, external_id: mixed}>  $skippedOrigins
      */
-    private function recreate(Model $record, array $rows, array &$skipped): void
+    private function recreate(Model $record, array $rows, array &$skipped, array &$skippedOrigins): void
     {
         $forced = in_array(HasApprovals::class, class_uses_recursive($record), true);
 
@@ -104,12 +107,10 @@ final readonly class HardDeleteRecovery
             $key = is_array($row->subject_key) ? $row->subject_key : [];
             $image = is_array($row->original_contents) ? $row->original_contents : [];
 
-            if ($path === 'translations' && is_string($key['locale'] ?? null) && method_exists($record, 'setTranslation')) {
-                $record->setTranslation($key['locale'], $image);
+            if ($path === 'translations' && is_string($key['locale'] ?? null) && method_exists($record, 'writeTranslationImage')) {
+                $record->writeTranslationImage($key['locale'], $image);
             } elseif ($path === 'origin') {
-                $origin = new RecordOrigin;
-                $origin->setConnection($record->getConnectionName());
-                $origin->forceFill([...$image, 'referable_type' => $record->getMorphClass(), 'referable_id' => $record->getKey()])->save();
+                $this->restoreOrigin($record, $image, $skippedOrigins);
             } elseif (is_string($path) && (is_int($key['id'] ?? null) || is_string($key['id'] ?? null))) {
                 $this->restoreLink($record, $path, $key['id'], $image, $skipped);
             }
@@ -130,7 +131,41 @@ final readonly class HardDeleteRecovery
             return;
         }
 
+        // A link the delete left in a pivot with no foreign key is still there: it is not attached twice.
+        $related_key = $record->{$relation}()->getRelatedPivotKeyName();
+
+        if ($record->{$relation}()->newPivotQuery()->where($related_key, $subjectId)->exists()) {
+            return;
+        }
+
         $record->{$relation}()->attach($subjectId, $pivot);
+    }
+
+    /**
+     * Recreates an import origin, unless another record holds its identity now (an import that created the record
+     * again after the delete): then it is skipped and reported.
+     *
+     * @param  array<string, mixed>  $image
+     * @param  list<array{source_key: mixed, external_id: mixed}>  $skippedOrigins
+     */
+    private function restoreOrigin(Model $record, array $image, array &$skippedOrigins): void
+    {
+        $origin = new RecordOrigin;
+        $origin->setConnection($record->getConnectionName());
+        $taken = $origin->newQuery()
+            ->where('referable_type', $record->getMorphClass())
+            ->where('source_key', $image['source_key'] ?? null)
+            ->where('external_id', $image['external_id'] ?? null)
+            ->exists();
+
+        if ($taken) {
+            $skippedOrigins[] = ['source_key' => $image['source_key'] ?? null, 'external_id' => $image['external_id'] ?? null];
+
+            return;
+        }
+
+        $origin->setRawAttributes([...$image, 'referable_type' => $record->getMorphClass(), 'referable_id' => $record->getKey()]);
+        $origin->save();
     }
 
     private function lockedSnapshot(Model $prototype, int|string $rootId): ?VersionSet
@@ -167,21 +202,58 @@ final readonly class HardDeleteRecovery
     }
 
     /**
-     * The columns the table requires that the image does not hold: not nullable, with no default, not generated and
-     * not auto-incremented, the model's timestamps aside, which the insert fills.
+     * The image the table can take: the columns it no longer has are left out and named (D44), a generated column is
+     * left to the database, and the deleted-at column is cleared, so the record comes back alive and out of the bin,
+     * where `model:clear-expired` would delete it again.
      *
      * @param  array<string, mixed>  $image
+     * @param  list<array<string, mixed>>  $columns
+     * @return array{array<string, mixed>, list<string>}
+     */
+    private function writableImage(Model $prototype, array $image, array $columns): array
+    {
+        $writable = [];
+
+        foreach ($columns as $column) {
+            if (($column['generation'] ?? null) === null && is_string($column['name'] ?? null)) {
+                $writable[] = $column['name'];
+            }
+        }
+
+        $all = array_map(static fn (array $column): mixed => $column['name'] ?? null, $columns);
+        $skipped = array_values(array_filter(array_keys($image), static fn (string $name): bool => ! in_array($name, $all, true)));
+        $image = array_intersect_key($image, array_flip($writable));
+
+        if (method_exists($prototype, 'getDeletedAtColumn')) {
+            unset($image[$prototype->getDeletedAtColumn()]);
+        }
+
+        return [$image, $skipped];
+    }
+
+    /**
+     * The columns the table requires that the image does not hold: not nullable, with no default, not generated and
+     * not auto-incremented, the model's timestamps aside when it keeps them, which the insert fills.
+     *
+     * @param  array<string, mixed>  $image
+     * @param  list<array<string, mixed>>  $columns
      * @return list<string>
      */
-    private function missingRequiredColumns(Model $prototype, array $image): array
+    private function missingRequiredColumns(Model $prototype, array $image, array $columns): array
     {
-        $filled = [$prototype->getKeyName(), $prototype->getCreatedAtColumn(), $prototype->getUpdatedAtColumn()];
+        $filled = [$prototype->getKeyName()];
+
+        if ($prototype->usesTimestamps()) {
+            $filled[] = $prototype->getCreatedAtColumn();
+            $filled[] = $prototype->getUpdatedAtColumn();
+        }
+
         $missing = [];
 
-        foreach ($prototype->getConnection()->getSchemaBuilder()->getColumns($prototype->getTable()) as $column) {
-            $name = $column['name'];
+        foreach ($columns as $column) {
+            $name = (string) ($column['name'] ?? '');
 
-            if ($column['nullable'] || $column['default'] !== null || $column['auto_increment'] || ($column['generation'] ?? null) !== null) {
+            if (($column['nullable'] ?? true) || ($column['default'] ?? null) !== null || ($column['auto_increment'] ?? false) || ($column['generation'] ?? null) !== null) {
                 continue;
             }
 

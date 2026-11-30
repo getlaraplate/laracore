@@ -17,6 +17,7 @@ use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationRoot;
 use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
 use Modules\Core\Tests\Stubs\Versioning\TranslatedDocument;
 use Modules\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
+use Modules\Core\Tests\Stubs\Versioning\VersionedDocument;
 use Modules\Core\Versioning\Exceptions\RecoveryRefusedException;
 use Modules\Core\Versioning\HardDeleteCoordinator;
 use Modules\Core\Versioning\HardDeleteRecovery;
@@ -77,6 +78,8 @@ function recovery_documents_table(bool $internal_code_required): void
         $table->id();
         $table->string('title');
         $table->text('secret')->nullable();
+        $table->text('meta')->nullable();
+        $table->text('token')->nullable();
         $internal_code_required ? $table->string('internal_code') : $table->string('internal_code')->nullable();
         $table->timestamps();
     });
@@ -192,3 +195,85 @@ it('lets a superadmin recover a model whose write guard would ask insert', funct
 
     expect(TranslatedDocument::query()->whereKey($id)->exists())->toBeTrue();
 });
+
+it('writes cast columns back as stored, never through their casts again', function (): void {
+    recovery_documents_table(internal_code_required: false);
+    $document = RecoveryDocument::query()->create(['title' => 'Kept', 'meta' => ['a' => 1], 'token' => 'tok']);
+    $id = (int) $document->getKey();
+    $document->delete();
+
+    app(HardDeleteRecovery::class)->recover(RecoveryDocument::class, $id);
+    $recovered = RecoveryDocument::query()->findOrFail($id);
+
+    expect($recovered->meta)->toBe(['a' => 1])
+        ->and($recovered->token)->toBe('tok');
+});
+
+it('brings back alive a record that was purged from the bin', function (): void {
+    Schema::create(VersionedDocument::TABLE, function (Blueprint $table): void {
+        $table->id();
+        $table->string('title');
+        $table->string('subtitle')->nullable();
+        $table->string('status')->default('draft');
+        $table->timestamps();
+        $table->softDeletes();
+    });
+
+    try {
+        $document = VersionedDocument::query()->create(['title' => 'Binned']);
+        $id = (int) $document->getKey();
+        $document->delete();
+        VersionedDocument::withTrashed()->findOrFail($id)->forceDelete();
+
+        app(HardDeleteRecovery::class)->recover(VersionedDocument::class, $id);
+
+        expect(VersionedDocument::query()->find($id)?->title)->toBe('Binned');
+    } finally {
+        Schema::dropIfExists(VersionedDocument::TABLE);
+    }
+});
+
+it('skips and names a column the table dropped since the delete', function (): void {
+    Schema::create(VersionedDocument::TABLE, function (Blueprint $table): void {
+        $table->id();
+        $table->string('title');
+        $table->string('subtitle')->nullable();
+        $table->string('status')->default('draft');
+        $table->timestamps();
+        $table->softDeletes();
+    });
+
+    try {
+        $document = VersionedDocument::query()->create(['title' => 'Kept', 'subtitle' => 'Dropped']);
+        $id = (int) $document->getKey();
+        $document->forceDelete();
+        Schema::table(VersionedDocument::TABLE, function (Blueprint $table): void {
+            $table->dropColumn('subtitle');
+        });
+
+        $report = app(HardDeleteRecovery::class)->recover(VersionedDocument::class, $id);
+
+        expect($report->skippedColumns)->toBe(['subtitle'])
+            ->and($report->isPartial())->toBeTrue()
+            ->and(VersionedDocument::query()->findOrFail($id)->title)->toBe('Kept');
+    } finally {
+        Schema::dropIfExists(VersionedDocument::TABLE);
+    }
+});
+
+it('skips and names an import origin another record holds now', function (): void {
+    $document = TranslatedDocument::query()->create(['code' => 'doc']);
+    $origin = ['source_key' => 'feed', 'external_id' => 'ext-1'];
+    RecordOrigin::query()->create([...$origin, 'referable_type' => $document->getMorphClass(), 'referable_id' => $document->getKey()]);
+    $id = (int) $document->getKey();
+    $document->delete();
+    $reimported = TranslatedDocument::query()->create(['code' => 'reimported']);
+    RecordOrigin::query()->create([...$origin, 'referable_type' => $reimported->getMorphClass(), 'referable_id' => $reimported->getKey()]);
+
+    $report = app(HardDeleteRecovery::class)->recover(TranslatedDocument::class, $id);
+
+    expect($report->skippedOrigins)->toBe([$origin])
+        ->and(TranslatedDocument::query()->findOrFail($id)->code)->toBe('doc')
+        ->and(RecordOrigin::query()->where('referable_id', $reimported->getKey())->exists())->toBeTrue();
+});
+

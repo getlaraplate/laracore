@@ -498,7 +498,8 @@ final readonly class RevisionReverter
         }
 
         foreach ($target as $locale => $fields) {
-            $root->setTranslation($locale, $fields);
+            // Values as the history stores them: a fill would run the casts on them again.
+            $root->writeTranslationImage($locale, $fields);
         }
     }
 
@@ -545,7 +546,7 @@ final readonly class RevisionReverter
 
     private static function hasTranslations(Model $root): bool
     {
-        return method_exists($root, 'setTranslation') && method_exists($root, 'translations');
+        return method_exists($root, 'writeTranslationImage') && method_exists($root, 'translations');
     }
 
     private static function hasRegisteredRelations(Model $root): bool

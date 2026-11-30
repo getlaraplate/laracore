@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Core\Filament\Pages;
 
 use BackedEnum;
+use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -33,7 +34,10 @@ use UnitEnum;
  */
 final class DeletedRecords extends Page implements HasTable
 {
-    use InteractsWithTable;
+    use InteractsWithTable {
+        getTableRecordKey as private tableRecordKeyOfTrait;
+        resolveTableRecord as private resolveTableRecordOfTrait;
+    }
 
     /**
      * The fields tried, in order, for a summary of the record.
@@ -75,10 +79,7 @@ final class DeletedRecords extends Page implements HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->query(fn (): Builder => Version::query()
-                ->where('change_type', VersionChangeType::Deleted->value)
-                ->whereNull('relation_path')
-                ->with('versionSet'))
+            ->query(fn (): Builder => self::rootRows()->with('versionSet'))
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('versionable_type')
@@ -99,7 +100,7 @@ final class DeletedRecords extends Page implements HasTable
                     ->sortable(),
                 TextColumn::make('expires_at')
                     ->label(__('app.deletedRecords.expiresAt'))
-                    ->state(static fn (Version $record): mixed => $record->expires_at)
+                    ->state(static fn (Version $record): ?CarbonImmutable => $record->expires_at)
                     ->dateTime()
                     ->placeholder(__('app.deletedRecords.never')),
             ])
@@ -118,6 +119,44 @@ final class DeletedRecords extends Page implements HasTable
                         self::recover($record);
                     }),
             ]);
+    }
+
+    /**
+     * A row is keyed by the record it stands for, not by its own id: when the purge removes the snapshot while the
+     * page is open, the action still finds a row to act on, and the recovery answers that nothing is left.
+     */
+    public function getTableRecordKey(Model|array $record): string
+    {
+        if ($record instanceof Version) {
+            return $record->getAttribute('versionable_type') . '|' . $record->getAttribute('versionable_id');
+        }
+
+        return $this->tableRecordKeyOfTrait($record);
+    }
+
+    protected function resolveTableRecord(?string $key): Model|array|null
+    {
+        if ($key === null || ! str_contains($key, '|')) {
+            return $this->resolveTableRecordOfTrait($key);
+        }
+
+        [$type, $id] = explode('|', $key, 2);
+
+        return self::rootRows()->where('versionable_type', $type)->where('versionable_id', $id)->latest('id')->first()
+            ?? new Version()->forceFill(['versionable_type' => $type, 'versionable_id' => $id]);
+    }
+
+    /**
+     * The root `deleted` row of every snapshot set, without loading the deleted record it points at.
+     *
+     * @return Builder<Version>
+     */
+    private static function rootRows(): Builder
+    {
+        return Version::query()
+            ->without('versionable')
+            ->where('change_type', VersionChangeType::Deleted->value)
+            ->whereNull('relation_path');
     }
 
     /**
@@ -141,7 +180,13 @@ final class DeletedRecords extends Page implements HasTable
         $notification = Notification::make()->success()->title(__('app.deletedRecords.recovered'));
 
         if ($report->isPartial()) {
-            $notification->warning()->body(__('app.deletedRecords.partial', ['relations' => implode(', ', array_keys($report->skippedSubjects))]));
+            $left_out = [...array_keys($report->skippedSubjects), ...$report->skippedColumns];
+
+            if ($report->skippedOrigins !== []) {
+                $left_out[] = 'origin';
+            }
+
+            $notification->warning()->body(__('app.deletedRecords.partial', ['relations' => implode(', ', $left_out)]));
         }
 
         $notification->send();
@@ -167,7 +212,7 @@ final class DeletedRecords extends Page implements HasTable
     {
         $options = [];
 
-        foreach (Version::query()->where('change_type', VersionChangeType::Deleted->value)->whereNull('relation_path')->distinct()->pluck('versionable_type') as $type) {
+        foreach (self::rootRows()->distinct()->pluck('versionable_type') as $type) {
             if (is_string($type)) {
                 $options[$type] = class_basename(Relation::getMorphedModel($type) ?? $type);
             }

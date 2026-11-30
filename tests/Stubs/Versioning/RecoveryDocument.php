@@ -36,4 +36,14 @@ final class RecoveryDocument extends Model implements IVersionedModel
         $this->encryptedVersionable = ['secret'];
         $this->dontVersionable = [...$this->dontVersionable, 'internal_code'];
     }
+
+    /**
+     * A JSON and an encrypted cast: a recovery writes their stored values as they are, never through the casts again.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['meta' => 'array', 'token' => 'encrypted'];
+    }
 }

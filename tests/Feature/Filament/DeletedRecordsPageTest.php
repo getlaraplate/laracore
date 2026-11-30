@@ -117,3 +117,16 @@ it('shows a refusal and writes nothing when the key is taken', function (): void
     expect(TranslatedDocument::query()->whereKey($id)->value('code'))->toBe('squatter')
         ->and(VersionSet::query()->whereKey($row->version_set_id)->exists())->toBeTrue();
 });
+
+it('tells the superadmin that the record is gone when the purge removed its snapshot while the page was open', function (): void {
+    $row = deleted_records_snapshot_row('purged');
+    $this->actingAs(deleted_records_superadmin());
+
+    $page = Livewire::test(DeletedRecords::class)->mountTableAction('recover', $row);
+    VersionSet::query()->whereKey($row->version_set_id)->delete();
+
+    $page->callMountedTableAction()->assertNotified();
+
+    expect(TranslatedDocument::query()->whereKey($row->versionable_id)->exists())->toBeFalse();
+});
+
