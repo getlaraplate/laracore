@@ -18,6 +18,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Modules\Core\Contracts\IHidesAttributesFromAnonymous;
+use Modules\Core\Contracts\NotServedByCrud;
 use Modules\Core\Enums\CoreTables;
 use Modules\Core\Enums\VersionChangeType;
 use Modules\Core\Enums\VersionStrategy;
@@ -51,7 +52,7 @@ use Override;
  * Derived from overtrue/laravel-versionable (MIT), see NOTICES/laravel-versionable.md: the relation to the
  * versioned record, the ordering scopes, revert() and the uuid key were the package's.
  */
-final class Version extends Model
+final class Version extends Model implements NotServedByCrud
 {
     use HasFactory;
 
