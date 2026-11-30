@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Core\Versioning;
 
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Core\Approvals\Operation;
 use Modules\Core\Approvals\PendingDeletionLock;
@@ -42,6 +40,7 @@ final readonly class RevisionReverter
     public function __construct(
         private VersionSetManagerInterface $manager,
         private VersionEpochs $epochs,
+        private AggregateAnchors $anchors,
     ) {}
 
     /**
@@ -125,7 +124,7 @@ final readonly class RevisionReverter
      */
     public function isRevisionOf(Model $root, int $revision): bool
     {
-        return $this->setsOf($root)->whereKey($revision)->exists();
+        return $this->anchors->setsOf($root)->whereKey($revision)->exists();
     }
 
     /**
@@ -138,7 +137,7 @@ final readonly class RevisionReverter
      */
     public function completeAnchorAtOrBefore(Model $root, int $revision): ?int
     {
-        return $this->anchorSet($root, $revision)?->getKey();
+        return $this->anchors->anchorAtOrBefore($root, $revision)?->getKey();
     }
 
     /**
@@ -168,11 +167,11 @@ final readonly class RevisionReverter
             }
         }
 
-        $anchor = $this->anchorSet($root, $revision);
+        $anchor = $this->anchors->anchorAtOrBefore($root, $revision);
 
         if (! $anchor instanceof VersionSet) {
             $blockers[] = RevertRefusedException::NO_COMPLETE_ANCHOR;
-        } elseif ($this->setsOf($root)->whereBetween('id', [(int) $anchor->getKey(), $revision])->where('capture', '!=', VersionCaptureQuality::Atomic)->exists()) {
+        } elseif ($this->anchors->setsOf($root)->whereBetween('id', [(int) $anchor->getKey(), $revision])->where('capture', '!=', VersionCaptureQuality::Atomic)->exists()) {
             $blockers[] = RevertRefusedException::NOT_ATOMIC;
         }
 
@@ -267,7 +266,7 @@ final readonly class RevisionReverter
         $anchor = null;
 
         if (($mode->includesLinks() && $has_links) || ($mode->includesOwnedParts() && $has_parts)) {
-            $anchor = $this->anchorSet($root, $revision);
+            $anchor = $this->anchors->anchorAtOrBefore($root, $revision);
 
             throw_unless($anchor instanceof VersionSet, RevertRefusedException::class, RevertRefusedException::NO_COMPLETE_ANCHOR);
         }
@@ -371,7 +370,7 @@ final readonly class RevisionReverter
             $relation = $descriptor->relation;
             $members = [];
 
-            foreach ($this->rowsFromAnchor($root, $relation, $revision, $anchor) as $row) {
+            foreach ($this->anchors->rowsFromAnchor($root, $relation, $revision, $anchor) as $row) {
                 $id = $row->subject_key['id'] ?? null;
 
                 if (! is_int($id) && ! is_string($id)) {
@@ -403,32 +402,6 @@ final readonly class RevisionReverter
     }
 
     /**
-     * The rows of one stream of the record from its anchor up to the revision, in revision order. In a baseline set
-     * only the image counts: the set's own rows came before it.
-     *
-     * @param  Model&HasVersions  $root
-     * @return Collection<int, Version>
-     */
-    private function rowsFromAnchor(Model $root, string $relationPath, int $revision, VersionSet $anchor): Collection
-    {
-        $anchor_id = (int) $anchor->getKey();
-        $from_sequence = $anchor->baseline_from_sequence;
-
-        return $root->versions()
-            ->reorder()
-            ->where('relation_path', $relationPath)
-            ->where('version_set_id', '<=', $revision)
-            ->where(static fn (Builder $query): Builder => $query
-                ->where('version_set_id', '>', $anchor_id)
-                ->orWhere(static fn (Builder $in_anchor): Builder => $in_anchor
-                    ->where('version_set_id', $anchor_id)
-                    ->when($from_sequence !== null, static fn (Builder $image): Builder => $image->where('sequence', '>=', $from_sequence))))
-            ->orderBy('version_set_id')
-            ->orderBy('sequence')
-            ->get();
-    }
-
-    /**
      * The record's translations as of the revision, locale to fields, replayed from its latest complete anchor: a
      * locale whose last row up to the revision is `deleted` is absent.
      *
@@ -439,7 +412,7 @@ final readonly class RevisionReverter
      */
     public function translationsAsOf(Model $root, int $revision): array
     {
-        $anchor = $this->anchorSet($root, $revision);
+        $anchor = $this->anchors->anchorAtOrBefore($root, $revision);
 
         throw_unless($anchor instanceof VersionSet, RevertRefusedException::class, RevertRefusedException::NO_COMPLETE_ANCHOR);
 
@@ -454,7 +427,7 @@ final readonly class RevisionReverter
     {
         $locales = [];
 
-        foreach ($this->rowsFromAnchor($root, 'translations', $revision, $anchor) as $row) {
+        foreach ($this->anchors->rowsFromAnchor($root, 'translations', $revision, $anchor) as $row) {
             $locale = $row->subject_key['locale'] ?? null;
 
             if (! is_string($locale)) {
@@ -501,47 +474,6 @@ final readonly class RevisionReverter
             // Values as the history stores them: a fill would run the casts on them again.
             $root->writeTranslationImage($locale, $fields);
         }
-    }
-
-    /**
-     * @param  Model&HasVersions  $root
-     */
-    private function anchorSet(Model $root, int $revision): ?VersionSet
-    {
-        $anchor = $this->setsOf($root)
-            ->where('kind', VersionSetKind::Baseline)
-            ->where('capture', VersionCaptureQuality::Atomic)
-            ->where('id', '<=', $revision)
-            ->orderByDesc('id')
-            ->first();
-
-        if (! $anchor instanceof VersionSet) {
-            return null;
-        }
-
-        $epoch_of = static fn (int $set_id): mixed => $root->versions()->reorder()->where('version_set_id', $set_id)->max('epoch_id');
-        $anchor_epoch = $epoch_of((int) $anchor->getKey());
-        $revision_epoch = $epoch_of($revision);
-
-        return $anchor_epoch !== null && $revision_epoch !== null && (int) $anchor_epoch !== (int) $revision_epoch ? null : $anchor;
-    }
-
-    /**
-     * The version sets of the record: same root class, key and table.
-     *
-     * @param  Model&HasVersions  $root
-     * @return Builder<VersionSet>
-     */
-    private function setsOf(Model $root): Builder
-    {
-        $root_ref = VersionSetRoot::forModel($root);
-        $version_set = new VersionSet;
-        $version_set->setConnection($root_ref->connectionName());
-
-        return $version_set->newQuery()
-            ->where('root_type', $root_ref->type())
-            ->where('root_id', $root_ref->id())
-            ->where('root_table_ref', $root_ref->tableName());
     }
 
     private static function hasTranslations(Model $root): bool
