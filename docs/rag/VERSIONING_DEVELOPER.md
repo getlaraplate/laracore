@@ -135,6 +135,26 @@ php artisan versions:recover "Modules\CMS\Models\Content" 42
   `$columns`), `not-versioned`. Comments, ratings and media files do not come back. Details in `MODULE.md`,
   *Recovering a record deleted for good*.
 
+## Compact the history
+
+```php
+$report = app(HistoryCompactor::class)->compact($post, $cutoff);                 // Modules\Core\Versioning\HistoryCompactor
+$report = app(HistoryCompactor::class)->compact($post, $cutoff, snapshot: true); // forget the original values too
+$report->setsRemoved; $report->rowsRemoved; $report->rowsRewritten;
+app(AggregateAnchors::class)->compactedBefore($post);                           // the cut-off, null if never compacted
+```
+
+```bash
+php artisan versions:compact --keep=20 --model="Modules\CMS\Models\Content" --dry-run
+php artisan versions:compact --older-than=365 --snapshot
+php artisan versions:check-anchors
+```
+
+- The state rebuilt at the cut-off and after it does not change; a revert to a revision before the cut-off is refused
+  (`compacted`), and the history route answers the cut-off as `compacted_before`.
+- Refusals, before any write: `CompactionRefusedException` with `not-a-revision-of-this-record`, `deleted-record`,
+  `no-anchor`, `not-atomic` (the sets in `$sets`), `epoch-changed`. Details in `MODULE.md`, *Compacting the history*.
+
 ## Turn versioning off for a table
 
 Setting `versioning.strategy.{table}` to `false` deletes the history of the table, by a queued job, except the
@@ -150,7 +170,8 @@ The CRUD pipeline exposes the history of a record through the `history` route:
 GET /api/v1/history/{module}/{entity}
 ```
 
-It answers with the record and its history rows (`history` relation, latest first). Rules:
+It answers with the record, its history rows (`history` relation, latest first) and `compacted_before`, the revision
+where a compaction cut the history (null when it never did): the rows before it are one compacted entry. Rules:
 
 - The entity must have history handling, otherwise the call fails (`BadMethodCallException`).
 - The caller needs `select` and `history` on the entity, or `revert`, which implies `history`
@@ -163,8 +184,10 @@ It answers with the record and its history rows (`history` relation, latest firs
 
 ## Limits to know
 
-- The history is append-only. Compaction is not available: `purgeOldVersions` is accepted and ignored, and
-  `versions:compact` refuses to run.
+- The history is append-only: only a compaction rewrites or deletes its rows. `purgeOldVersions` is accepted and
+  ignored.
+- A plain model written outside an application transaction has `best_effort` sets: its history can only be compacted
+  from its first atomic baseline on.
 - Versions are written synchronously, inside the same transaction as the change, through the version set manager.
   A failure after the write rolls the history back with it.
 - Deleting a record for good keeps a tombstone image; moving it to the bin writes `trashed` rows (see

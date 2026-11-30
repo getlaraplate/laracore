@@ -23,9 +23,11 @@ use Modules\Core\Enums\CoreTables;
 use Modules\Core\Enums\VersionChangeType;
 use Modules\Core\Enums\VersionStrategy;
 use Modules\Core\Models\Concerns\HasDynamicContents;
+use Modules\Core\Versioning\AggregateAnchors;
 use Modules\Core\Versioning\Contracts\VersionWriterInterface;
 use Modules\Core\Versioning\Data\VersionChange;
 use Modules\Core\Versioning\Exceptions\MissingVersionAnchorException;
+use Modules\Core\Versioning\Exceptions\RevertRefusedException;
 use Override;
 
 /**
@@ -239,6 +241,7 @@ final class Version extends Model implements NotServedByCrud
      * is the bin's own operation (D20, D61).
      *
      * @throws MissingVersionAnchorException
+     * @throws RevertRefusedException when the row is before the record's compaction cut-off
      */
     public function revertWithoutSaving(): ?Model
     {
@@ -247,6 +250,15 @@ final class Version extends Model implements NotServedByCrud
         if (! $versionable instanceof Model) {
             return null;
         }
+
+        // A row kept by a compaction before its cut-off holds the merged change up to the cut-off, not its own (D46).
+        $compacted_before = method_exists($versionable, 'versions') ? resolve(AggregateAnchors::class)->compactedBefore($versionable) : null;
+
+        throw_if(
+            $compacted_before !== null && (int) $this->version_set_id < $compacted_before,
+            RevertRefusedException::class,
+            RevertRefusedException::COMPACTED,
+        );
 
         $state = $this->stateAsOf();
 

@@ -27,6 +27,8 @@ final class RevertRefusedException extends RuntimeException
 
     public const string UNSUPPORTED_RELATION = 'unsupported-relation';
 
+    public const string COMPACTED = 'compacted';
+
     private const array MESSAGES = [
         self::NOT_VERSIONED => 'Versioning is off for this table: a revert would leave no history.',
         self::NOT_A_REVISION_OF_THIS_RECORD => 'The revision is not one of this record.',
@@ -36,6 +38,7 @@ final class RevertRefusedException extends RuntimeException
         self::NOT_ATOMIC => 'A change between the last complete image and the revision was not captured atomically.',
         self::EPOCH_CHANGED => 'The schema of the record changed since the revision.',
         self::UNSUPPORTED_RELATION => 'The record owns a relation a revert cannot put back.',
+        self::COMPACTED => 'The history before this revision was compacted.',
     ];
 
     public function __construct(public readonly string $reason)

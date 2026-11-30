@@ -112,6 +112,7 @@ use Modules\Core\Support\ComputedColumnGuard;
 use Modules\Core\Support\PermissionName;
 use Modules\Core\Support\ReadableColumnGuard;
 use Modules\Core\Support\RelationGuard;
+use Modules\Core\Versioning\AggregateAnchors;
 use Modules\Core\Versioning\Exceptions\MembershipConflictException;
 use ReflectionMethod;
 use Symfony\Component\HttpFoundation\Response;
@@ -840,6 +841,8 @@ class CrudService
         $payload = [
             'record' => $record_array,
             'history' => $history_array,
+            // Where a compaction cut the history: the versions before it are one compacted entry (D46, D64).
+            'compacted_before' => $this->hasHistory($data) ? resolve(AggregateAnchors::class)->compactedBefore($data) : null,
         ];
 
         return new CrudResult(

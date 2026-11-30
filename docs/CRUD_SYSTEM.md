@@ -890,7 +890,9 @@ class Article extends Model
 }
 ```
 
-Access via `/api/v1/history/{module}/{entity}`.
+Access via `/api/v1/history/{module}/{entity}`. The answer holds `record`, `history` and `compacted_before`: the
+revision where a compaction cut the history, null for a record never compacted. The versions before it were merged
+into one entry, and no revision before it can be reverted to.
 
 ### HasClosureTable (Tree)
 
@@ -1681,6 +1683,7 @@ as one `Revert` version set (Core `docs/rag/MODULE.md`, *Reverting to a revision
 - `202`: the model asks approval of the writer, and the revert became one request (`data.modification`,
   `data.operation` `revert`); approving it runs the revert with the expected revision it carries.
 - `409`: the record moved past `expected_revision`. `422`: the revert is refused, `data.reason` naming why (`not-a-revision-of-this-record`,
-  `no-complete-anchor`, `incomplete-coverage`, `not-atomic`, `epoch-changed`, `unsupported-relation`, `not-versioned`)
+  `no-complete-anchor`, `incomplete-coverage`, `not-atomic`, `epoch-changed`, `unsupported-relation`, `not-versioned`,
+  `compacted` for a revision before the record's compaction cut-off)
   or a referenced record is gone without `force`. `423`: somebody else holds the record's lock.
 
