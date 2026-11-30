@@ -34,6 +34,11 @@ final readonly class HardDeleteCoordinator
      */
     public const string EXPIRED_REASON = 'expired';
 
+    /**
+     * The reason of the set that recreates a record from its snapshot: its new creation anchor (D29, D60).
+     */
+    public const string RECOVERED_REASON = 'recovered';
+
     public function __construct(
         private VersionSetManagerInterface $manager,
         private VersionWriterInterface $writer,

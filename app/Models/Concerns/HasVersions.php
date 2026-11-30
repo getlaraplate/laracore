@@ -506,6 +506,16 @@ trait HasVersions
     }
 
     /**
+     * The attributes stored encrypted in the history, read back in clear by a recovery.
+     *
+     * @return list<string>
+     */
+    public function encryptedVersionableAttributes(): array
+    {
+        return array_values($this->encryptedVersionable);
+    }
+
+    /**
      * The current revision of the record: the latest version set that wrote a row of it, its own columns, its
      * translations or its links. A revert takes it back as the expected revision, so a change made since the caller
      * read it is refused instead of overwritten.
