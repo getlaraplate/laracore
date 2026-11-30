@@ -13,7 +13,6 @@ use Modules\Core\Enums\RevertMode;
 use Modules\Core\Enums\VersionCaptureQuality;
 use Modules\Core\Enums\VersionChangeType;
 use Modules\Core\Enums\VersionSetKind;
-use Modules\Core\Enums\VersionStrategy;
 use Modules\Core\Helpers\ModelKey;
 use Modules\Core\Locking\Exceptions\LockedModelException;
 use Modules\Core\Models\Concerns\HasApprovals;
@@ -55,6 +54,11 @@ final readonly class RevisionReverter
         // Off for the table, or switched off for the process (`disableVersioning()`): a revert would leave no history.
         throw_if($root->getVersionStrategy() === false || ! $root::getVersioning(), RevertRefusedException::class, RevertRefusedException::NOT_VERSIONED);
         throw_unless($this->isRevisionOf($root, $revision), RevertRefusedException::class, RevertRefusedException::NOT_A_REVISION_OF_THIS_RECORD);
+
+        // The rows before a compaction's cut-off were merged or deleted: the state there can no longer be rebuilt (D46).
+        $compacted_before = $this->anchors->compactedBefore($root);
+
+        throw_if($compacted_before !== null && $revision < $compacted_before, RevertRefusedException::class, RevertRefusedException::COMPACTED);
 
         if (method_exists($root, 'wouldRequireApproval') && $root->wouldRequireApproval(self::approvalOperationOf($root))) {
             return $this->requestApproval($root, $revision, $expectedRevision, $mode, $force);
@@ -425,26 +429,7 @@ final readonly class RevisionReverter
      */
     private function translationsFromAnchor(Model $root, int $revision, VersionSet $anchor): array
     {
-        $locales = [];
-
-        foreach ($this->anchors->rowsFromAnchor($root, 'translations', $revision, $anchor) as $row) {
-            $locale = $row->subject_key['locale'] ?? null;
-
-            if (! is_string($locale)) {
-                continue;
-            }
-
-            $contents = is_array($row->contents) ? $row->contents : [];
-
-            $locales[$locale] = match (true) {
-                $row->change_type === VersionChangeType::Deleted => null,
-                // The first row of a locale and its row in a baseline are complete images (D45 rule 3).
-                $row->change_type === VersionChangeType::Created, $row->getStoredVersionStrategy() === VersionStrategy::SNAPSHOT => $contents,
-                default => array_merge($locales[$locale] ?? [], $contents),
-            };
-        }
-
-        return array_filter($locales, static fn (?array $fields): bool => $fields !== null);
+        return $this->anchors->translationsAsOf($root, $revision, $anchor);
     }
 
     /**

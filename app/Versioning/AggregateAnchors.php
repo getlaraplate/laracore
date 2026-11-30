@@ -8,7 +8,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Core\Enums\VersionCaptureQuality;
+use Modules\Core\Enums\VersionChangeType;
 use Modules\Core\Enums\VersionSetKind;
+use Modules\Core\Enums\VersionStrategy;
 use Modules\Core\Models\Concerns\HasVersions;
 use Modules\Core\Models\Version;
 use Modules\Core\Models\VersionSet;
@@ -89,6 +91,19 @@ final readonly class AggregateAnchors
     }
 
     /**
+     * Where the last compaction of the record cut (D46, D64): the highest set holding a row marked `compacted_at`, null
+     * for a record never compacted. No revision before it can be reverted to.
+     *
+     * @param  Model&HasVersions  $root
+     */
+    public function compactedBefore(Model $root): ?int
+    {
+        $cutoff = $root->versions()->reorder()->whereNotNull('compacted_at')->max('version_set_id');
+
+        return is_numeric($cutoff) ? (int) $cutoff : null;
+    }
+
+    /**
      * The rows of one stream of the record from its anchor up to the revision, in revision order: the root's own
      * columns when the path is null, the translations or one relation otherwise. In a baseline set only the image
      * counts: the set's own rows came before it.
@@ -117,6 +132,77 @@ final readonly class AggregateAnchors
     public function everyRowFromAnchor(Model $root, int $revision, VersionSet $anchor): Collection
     {
         return $this->fromAnchor($root, $revision, $anchor)->get();
+    }
+
+    /**
+     * The record's translations as of the revision, locale to fields, replayed from the anchor: a locale whose last
+     * row up to the revision is `deleted` is absent.
+     *
+     * @param  Model&HasVersions  $root
+     * @return array<string, array<string, mixed>>
+     */
+    public function translationsAsOf(Model $root, int $revision, VersionSet $anchor): array
+    {
+        $locales = [];
+
+        foreach ($this->rowsFromAnchor($root, 'translations', $revision, $anchor) as $row) {
+            $locale = is_array($row->subject_key) ? ($row->subject_key['locale'] ?? null) : null;
+
+            if (is_string($locale)) {
+                $locales[$locale] = self::replay($locales[$locale] ?? null, $row);
+            }
+        }
+
+        return array_filter($locales, static fn (?array $fields): bool => $fields !== null);
+    }
+
+    /**
+     * The membership of every relation the record registers as of the revision, replayed from the anchor: relation,
+     * then linked key, then the pivot columns the relation declares (D41). A link whose last row up to the revision
+     * is `deleted` is absent.
+     *
+     * @param  Model&HasVersions  $root
+     * @return array<string, array<int|string, array<string, mixed>>>
+     */
+    public function linksAsOf(Model $root, int $revision, VersionSet $anchor): array
+    {
+        $descriptors = method_exists($root, 'versionedRelationDescriptors') ? $root->versionedRelationDescriptors() : [];
+        $links = [];
+
+        foreach ($descriptors as $descriptor) {
+            $members = [];
+
+            foreach ($this->rowsFromAnchor($root, $descriptor->relation, $revision, $anchor) as $row) {
+                $id = is_array($row->subject_key) ? ($row->subject_key['id'] ?? null) : null;
+
+                if (is_int($id) || is_string($id)) {
+                    $members[$id] = self::replay($members[$id] ?? null, $row);
+                }
+            }
+
+            $links[$descriptor->relation] = array_filter($members, static fn (?array $pivot): bool => $pivot !== null);
+        }
+
+        return $links;
+    }
+
+    /**
+     * The state of one subject of a stream after a row, given the state before it: none after a `deleted` row, the
+     * row's contents after a creation or a `SNAPSHOT` row, which are complete images (D45 rule 3), the contents
+     * merged over the state otherwise.
+     *
+     * @param  array<string, mixed>|null  $state
+     * @return array<string, mixed>|null
+     */
+    public static function replay(?array $state, Version $row): ?array
+    {
+        $contents = is_array($row->contents) ? $row->contents : [];
+
+        return match (true) {
+            $row->change_type === VersionChangeType::Deleted => null,
+            $row->change_type === VersionChangeType::Created, $row->getStoredVersionStrategy() === VersionStrategy::SNAPSHOT => $contents,
+            default => array_merge($state ?? [], $contents),
+        };
     }
 
     /**

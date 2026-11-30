@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 use Modules\Core\Enums\VersionStrategy;
 use Modules\Core\Models\Role;
+use Modules\Core\Models\Setting;
 use Modules\Core\Models\User;
 use Modules\Core\Models\Version;
+use Modules\Core\Services\PerModelSettingResolver;
+use Modules\Core\Versioning\HistoryCompactor;
+use Modules\Core\Versioning\VersionStrategyCache;
 
 /**
  * The history route answers for the one record its key names: the record and its versions, never the versions of
@@ -52,4 +56,35 @@ it('answers the history of the record the key names, not of another row', functi
     $history_ids = collect($response->json('data.history'))->pluck('id')->sort()->values()->all();
 
     expect($history_ids)->toBe($second->versions()->pluck('id')->sort()->values()->all());
+});
+
+it('tells where a compaction cut the history, null for a record never compacted (D46)', function (): void {
+    Setting::factory()->persistedWithoutApprovalCapture()->create([
+        'name' => 'versioning.strategy.' . (new User)->getTable(),
+        'type' => 'json',
+        'value' => VersionStrategy::DIFF->value,
+        'choices' => [false, ...VersionStrategy::cases()],
+        'group_name' => 'versioning',
+    ]);
+    app(PerModelSettingResolver::class)->flush();
+    VersionStrategyCache::flush();
+
+    try {
+        // Inside an application transaction, so every set is captured atomically and the history may be compacted
+        // (D47, D59).
+        $connection = (new User)->getConnection();
+        $user = $connection->transaction(static fn (): User => User::factory()->create(['name' => 'First']));
+        $connection->transaction(static fn (): bool => $user->update(['name' => 'Second']));
+        $cut = (int) $user->currentRevision();
+        $connection->transaction(static fn (): bool => $user->update(['name' => 'Third']));
+        $url = route('core.crud.history', crudHistoryRouteParams()) . '?' . http_build_query(['id' => $user->id]);
+
+        expect($this->getJson($url)->assertOk()->json('data.compacted_before'))->toBeNull();
+
+        app(HistoryCompactor::class)->compact($user, $cut);
+
+        expect($this->getJson($url)->assertOk()->json('data.compacted_before'))->toBe($cut);
+    } finally {
+        VersionStrategyCache::flush();
+    }
 });
