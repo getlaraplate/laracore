@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Modules\Core\Models\Version;
+use Modules\Core\Models\VersionSet;
 use Modules\Core\Tests\Stubs\Versioning\CompactionStates;
 use Modules\Core\Tests\Stubs\Versioning\TranslatedDocument;
 use Modules\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
@@ -72,15 +73,21 @@ it('refuses a revert to any revision before the cut-off, and leaves the current 
     expect((int) $document->currentRevision())->toBe($current)
         ->and(app(AggregateAnchors::class)->compactedBefore($document))->toBe($cut);
 
+    // A set the compaction kept (the anchor, a set holding a merged row) is refused as compacted; one it emptied and
+    // deleted is no revision of the record any more.
     foreach ($before_cut as $revision) {
+        $kept = VersionSet::query()->whereKey($revision)->exists();
+
         try {
             $document->revertToRevision($revision, $current);
             $this->fail('The revert to revision ' . $revision . ' was not refused.');
         } catch (RevertRefusedException $exception) {
-            expect($exception->reason)->toBe(RevertRefusedException::COMPACTED)
-                ->and($exception->getMessage())->toBe('The history before this revision was compacted.');
+            expect($exception->reason)->toBe($kept ? RevertRefusedException::COMPACTED : RevertRefusedException::NOT_A_REVISION_OF_THIS_RECORD);
         }
     }
+
+    expect(fn () => $document->revertToRevision($before_cut[0], $current))
+        ->toThrow(RevertRefusedException::class, 'The history before this revision was compacted.');
 
     expect($document->fresh()->code)->toBe('four');
 });
