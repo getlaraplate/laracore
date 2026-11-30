@@ -387,7 +387,8 @@ final class Version extends Model implements NotServedByCrud
      */
     protected function expiresAt(): Attribute
     {
-        return Attribute::get(fn (): ?CarbonImmutable => $this->snapshotExpiry());
+        // Not memoized on the instance: the expiry follows the setting as it is at each read.
+        return Attribute::get(fn (): ?CarbonImmutable => $this->snapshotExpiry())->withoutObjectCaching();
     }
 
     /**

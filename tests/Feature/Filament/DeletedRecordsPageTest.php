@@ -101,7 +101,7 @@ it('recovers a record and drops its row from the page', function (): void {
         ->assertNotified()
         ->assertCanNotSeeTableRecords([$row]);
 
-    expect(TranslatedDocument::query()->withoutGlobalScopes()->whereKey($id)->value('code'))->toBe('back');
+    expect(TranslatedDocument::query()->withoutGlobalScopes()->whereKey($id)->toBase()->value('code'))->toBe('back');
 });
 
 it('shows a refusal and writes nothing when the key is taken', function (): void {
@@ -114,7 +114,7 @@ it('shows a refusal and writes nothing when the key is taken', function (): void
         ->callTableAction('recover', $row)
         ->assertNotified();
 
-    expect(TranslatedDocument::query()->withoutGlobalScopes()->whereKey($id)->value('code'))->toBe('squatter')
+    expect(TranslatedDocument::query()->withoutGlobalScopes()->whereKey($id)->toBase()->value('code'))->toBe('squatter')
         ->and(VersionSet::query()->whereKey($row->version_set_id)->exists())->toBeTrue();
 });
 
