@@ -1,6 +1,6 @@
 # Search registry: privacy review
 
-Decision record for the application search registry, the daily aggregate of what guests and readers search (`core_search_query_stats`). Status: Pending owner approval. The registry stays off until approved. The registry is built on the field set below and nothing else; a change to any item needs a new review.
+Decision record for the application search registry, the daily aggregate of what guests and readers search (`core_search_query_stats`). Status: Approved by the owner on 2026-12-01. The registry is turned on per installation with the `search.registry.enabled` setting. The registry is built on the field set below and nothing else; a change to any item needs a new review.
 
 ## Purpose
 
