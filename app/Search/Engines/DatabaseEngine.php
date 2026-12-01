@@ -22,6 +22,7 @@ use Modules\Core\Search\Support\PgvectorProfileIndex;
 use Modules\Core\Search\Support\ScoutWheres;
 use Modules\Core\Search\Support\VectorProfileContext;
 use Modules\Core\Search\Traits\CommonEngineFunctions;
+use Modules\Core\Support\Db2Drivers;
 use Override;
 
 final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorSimilarity, ISearchEngine
@@ -42,6 +43,8 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
      * The cosine behind the `_score` of a vector match, for a `cosine` profile only. MySQL and SQLite
      * score with the cosine itself; pgvector scores `1 / (1 + distance)` with the cosine distance
      * `1 - cosine`. Other similarity functions are not computed here as such, so they give none.
+     *
+     * It receives no model, so it reads the driver of the connection of the embeddings model, which owns the vectors it scores.
      */
     #[Override]
     public function vectorSimilarity(float $score, VectorProfile $profile): ?float
@@ -153,6 +156,11 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
                 'degraded' => ['typo_tolerance', 'exact_match_boost', 'operator'],
                 'future_adapter' => 'Oracle Text CONTEXT index',
             ],
+            Db2Drivers::FAMILY => [
+                'typo_tolerance' => false,
+                'prefix' => true,
+                'degraded' => ['typo_tolerance', 'exact_match_boost', 'operator'],
+            ],
         ];
     }
 
@@ -161,7 +169,7 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
      */
     public function search(Builder $builder): mixed
     {
-        if ($this->isVectorSearch($builder)) {
+        if ($this->runsVectorSearch($builder)) {
             $models = $this->vectorModels($builder, $builder->limit);
 
             return [
@@ -170,13 +178,13 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
             ];
         }
 
-        return parent::search($builder);
+        return parent::search($this->withoutVectorWheres($builder));
     }
 
     public function paginateUsingDatabase(Builder $builder, $perPage, $pageName, $page): LengthAwarePaginator
     {
-        if (! $this->isVectorSearch($builder)) {
-            return parent::paginateUsingDatabase($builder, $perPage, $pageName, $page);
+        if (! $this->runsVectorSearch($builder)) {
+            return parent::paginateUsingDatabase($this->withoutVectorWheres($builder), $perPage, $pageName, $page);
         }
 
         $page = (int) ($page ?: Paginator::resolveCurrentPage($pageName));
@@ -260,14 +268,12 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
             }
 
             foreach ([...$options->requiredTerms, ...$options->requiredPhrases] as $required) {
-                $query->where(function (EloquentBuilder $required_query) use ($builder, $columns, $required): void {
+                $query->where(function (EloquentBuilder $required_query) use ($builder, $columns, $required, $driver, $compiler): void {
                     foreach ($columns as $column) {
                         $qualified = $builder->model->qualifyColumn($column);
                         $wrapped = $required_query->getQuery()->getGrammar()->wrap($qualified);
-                        $required_query->orWhereRaw(
-                            sprintf('LOWER(%s) LIKE LOWER(?)', $wrapped),
-                            ['%' . $required . '%'],
-                        );
+                        $like = $compiler->like($driver, $wrapped, '%' . $required . '%');
+                        $required_query->orWhereRaw($like['sql'], $like['bindings']);
                     }
                 });
             }
@@ -282,7 +288,7 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
     {
         $query_vector = $this->extractVectorFromBuilder($builder);
         $model = $builder->model;
-        $driver = $this->getDatabaseDriver();
+        $driver = $this->getDatabaseDriver($model);
         $candidate_ids = $this->vectorCandidateIds($builder);
 
         return match ($driver) {
@@ -743,10 +749,51 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
         return $dot_product / (sqrt($norm_a) * sqrt($norm_b));
     }
 
-    private function getDatabaseDriver(): string
+    /**
+     * The driver name of the connection the model uses, or of the embeddings model without one.
+     *
+     * `config('database.default')` is a connection name, which only equals the driver by coincidence.
+     */
+    private function getDatabaseDriver(?Model $model = null): string
     {
-        $default_connection = config('database.default');
+        $connection = ($model ?? new ModelEmbedding)->getConnection();
 
-        return is_string($default_connection) ? $default_connection : 'mysql';
+        return $connection->getDriverName();
+    }
+
+    /**
+     * Whether the builder runs the vector arm: a semantic search on a Db2 connection has none, so it
+     * falls back to the keyword path like any other text query.
+     *
+     * @param  Builder<covariant Model>  $builder
+     */
+    private function runsVectorSearch(Builder $builder): bool
+    {
+        return $this->isVectorSearch($builder) && ! Db2Drivers::is($builder->modelConnectionType());
+    }
+
+    /**
+     * The builder a keyword search runs on: on Db2 the vector wheres of a semantic search (`vector`, `embedding`
+     * and the model's vector field) are dropped, because Scout would compile them as column constraints. Other
+     * drivers, and the caller's builder, are left untouched: the filtering is done on a clone.
+     *
+     * @param  Builder<covariant Model>  $builder
+     * @return Builder<covariant Model>
+     */
+    private function withoutVectorWheres(Builder $builder): Builder
+    {
+        if (! Db2Drivers::is($builder->modelConnectionType())) {
+            return $builder;
+        }
+
+        $vector_fields = ['vector', 'embedding', $this->resolveVectorField($builder->model)];
+        $copy = clone $builder;
+        $copy->wheres = array_filter(
+            $builder->wheres,
+            static fn (mixed $where, int|string $key): bool => ! in_array(is_array($where) ? ($where['field'] ?? $key) : $key, $vector_fields, true),
+            ARRAY_FILTER_USE_BOTH,
+        );
+
+        return $copy;
     }
 }

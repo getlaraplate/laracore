@@ -68,6 +68,21 @@ Then, you can install the module by running the following command:
 php artisan module:install Core
 ```
 
+### IBM Db2 for i
+
+The `db2` connection (`config/database.php`) uses the `easi-power/laravel-db2` fork. It is registered only when `pdo_odbc` is loaded.
+
+> **Status: experimental.** Connection, commit, rollback and the UTF-8 round trip are verified on IBM i 7.5. The full Db2 test group (`composer test:db2`) has not passed on a real system yet: the test instance refuses `CREATE TRIGGER` (see the `ADDPFTRG` requirement below). Do not run production on Db2 for i until that run is green.
+
+To use it:
+
+-   install unixODBC and the `pdo_odbc` PHP extension, and register the driver with unixODBC (`odbcinst -i -d -f /opt/ibm/iaccess/unixodbcregistration`);
+-   do not load the `ibm_db2` extension in the same PHP: its Db2 CLI library takes over the ODBC calls of `pdo_odbc` and the connection fails with `SQL1013N`;
+-   install the IBM i Access ODBC driver, an IBM download that is never committed to the repository;
+-   create the library with `CREATE SCHEMA`, so its tables are journaled, and set `DB_SCHEMA` to it: on Db2 for i `DB_SCHEMA` is the library that holds the tables, while `DB_DATABASE` is the relational database (RDB) name from `WRKRDBDIRE`, or empty for the local one. The application's Db2 tests stop at once when `DB_SCHEMA` is empty. A library created with `CRTLIB` is not journaled and every write under `*CHG` fails with `SQL7008`: give it a `QSQJRN` journal (`CRTJRNRCV`, `CRTJRN ... MNGRCV(*SYSTEM) DLTRCV(*YES)`, `STRJRNLIB`);
+-   grant the database user `*USE` on the trigger command, which IBM ships as `*PUBLIC *EXCLUDE` since the June 2024 PTFs (7.5 SJ00316, 7.4 SJ00351); without it the migrations that create triggers fail with `SQL0552`: `GRTOBJAUT OBJ(QSYS/ADDPFTRG) OBJTYPE(*CMD) USER(<user>) AUT(*USE)`;
+-   keep the commit mode at `*CHG` (`DB2_COMMIT_MODE=2`) or stricter.
+
 ## Keeping the `.env` aligned with `.env.example`
 
 A `.env` starts from `.env.example`. When an update adds variables to the example, the `.env` files already deployed do not get them. Run, after every update and on the production `.env`:
@@ -98,6 +113,12 @@ LOCKING_CAN_BE_UNLOCKED=						#comma separated list of classes exempt when the a
 
 #database
 DB_EMULATE_PREPARES=false						#pgsql: one round trip per query instead of prepare + execute (Overrides\PostgresConnection binds booleans for it)
+DB_SCHEMA=										#db2: the library (schema) that holds the tables; also the ODBC default library
+DB2_DRIVER=db2_ibmi_odbc						#db2: driver of the db2 connection (db2_ibmi_odbc, db2_ibmi_ibm, db2_expressc_odbc)
+DB2_ODBC_DRIVER={IBM i Access ODBC Driver}		#db2: name of the installed ODBC driver
+DB2_COMMIT_MODE=2								#db2: ODBC CommitMode, 2 = *CHG (commitment control; use *CHG or stricter)
+DB2_SERVER_VERSION=7.5							#db2: server version reported to the framework, spares a PDO server-version read
+DB2_CCSID=1208									#db2: CCSID of new char, varchar, text, enum and set columns (1208 = UTF-8); lengths stay in bytes, so a multi-byte character takes more than one; empty leaves the system default
 
 #https
 FORCE_HTTPS=false								#enables HTTPS
@@ -868,6 +889,40 @@ lifecycle — and the `Integration` suite globs it.
 **Memory:** the full suite needs more than the default 2G and dies about two thirds of
 the way through. Run it as `php -d memory_limit=-1 vendor/bin/pest --compact`, or per
 suite.
+
+**Db2 test group:** the `db2` Pest group collects the tests that exercise what differs on a
+Db2 for i connection: schema build and introspection, real rollbacks, reserved-word columns,
+`insertOrIgnore`, JSON path wheres, soft deletes with `is_deleted`, a live unique index, the
+permission columns, a `/app` CRUD round trip and a queue round trip. The tag changes nothing
+in the default suite: tagged tests keep running on SQLite under `phpunit.xml` like any other.
+`phpunit.db2.xml` (application root) selects the group and sets `DB_CONNECTION=db2` without
+forcing `DB_HOST`, `DB_PORT`, `DB_URL` or `DB_READ_HOSTS`, so the connection comes from the
+shell or `.env` (`DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`,
+`DB_PREFIX`, `DB_SCHEMA`). The environment guard refuses a remote `DB_HOST` unless
+`ALLOW_REMOTE_TEST_DATABASE=1` is set knowingly. The run executes `migrate:fresh`, which drops every table in the target library: point it only at a dedicated, empty library.
+
+```bash
+composer test:db2                    # vendor/bin/pest -c phpunit.db2.xml --group=db2
+vendor/bin/pest --group=db2          # the same tests on SQLite, default configuration
+```
+
+Tagged tests:
+
+| Module | Test | Covers |
+|--------|------|--------|
+| application | `tests/Feature/Db2/Db2MigrateFreshTest` | `migrate:fresh --seed` exits 0 (bare test case, no wrapping transaction) |
+| application | `tests/Feature/Db2/Db2UnicodeRoundTripTest` | `città €✓ 日本` written and read back through a varchar and a text column |
+| Core | `Feature/Db2/Db2SchemaTest` | transaction rollback, schema introspection of `users`, indexes and foreign keys of `core_taxonomies`, reserved-word column `value` |
+| Core | `Feature/Db2/Db2QueueRoundTripTest` | a job pushed on the database queue and worked off |
+| Core | `Feature/Helpers/ModuleDatabaseActivatorChoicesTest` | `insertOrIgnore` through `ModuleDatabaseActivator` |
+| Core | `Feature/Authorization/InheritedPermissionTest` | permission and role columns |
+| Core | `Integration/SoftDeletes/SoftDeletesSwitchTest` | soft deletes with `is_deleted` |
+| CMS | `Feature/Models/CategoryTest` | taxonomy hierarchy and translation order |
+| ERP | `Feature/Services/MovementPostingServiceTest` | `meta->erp_role` JSON path where |
+| MES | `Feature/Machine/IdempotentWriterTest` | `insertOrIgnore` and its per-row fallback |
+| Shop | `Feature/ProductStoredPropertyFilterTest` | `/app` CRUD list with filters on extended content |
+| AI | `Feature/MediaAnalysis/MediaAnalysisModelTest` | live unique index on the content hash |
+| SAO | `Feature/Models/ProjectTest` | project model round trip |
 
 ### Code Quality Tools
 
