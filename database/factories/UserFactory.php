@@ -48,6 +48,7 @@ final class UserFactory extends Factory
             'email' => $this->uniqueEmail($model_class, fn () => $email),
             'email_verified_at' => fake()->boolean() ? now() : null,
             'password' => Str::random(16),
+            'timezone' => null,
         ];
     }
 
