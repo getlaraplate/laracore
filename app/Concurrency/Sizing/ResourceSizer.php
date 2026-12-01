@@ -13,8 +13,10 @@ use Throwable;
  *
  * The sizer caps the requested parallelism by:
  *  - the number of usable CPU cores (one is reserved for the orchestrator);
- *  - the number of available connections on the target database (Postgres
- *    and MySQL are introspected; other drivers, Oracle and Db2 included, fall back to the CPU cap).
+ *  - the number of available connections on the target database (Postgres,
+ *    MySQL, MariaDB and Oracle are introspected; other drivers, Db2 included, fall back
+ *    to the CPU cap). Oracle reads `v$resource_limit`, which needs SELECT_CATALOG_ROLE:
+ *    without it the query fails and the CPU cap stays.
  *
  * The optional batch-size attribute is reduced proportionally when the
  * effective parallelism shrinks, so a single worker doesn't end up holding a
@@ -153,11 +155,25 @@ final readonly class ResourceSizer
                 return max(1, min($currentLimit, $available));
             }
 
-            if ($driver === 'mysql') {
+            if (in_array($driver, ['mysql', 'mariadb'], true)) {
                 $max_connections = (int) ($connection->selectOne("SHOW VARIABLES LIKE 'max_connections'")->Value ?? 0);
                 $active = (int) ($connection->selectOne("SHOW STATUS LIKE 'Threads_connected'")->Value ?? 0);
 
                 $available = max(1, $max_connections - $active - 1);
+
+                return max(1, min($currentLimit, $available));
+            }
+
+            if ($driver === 'oracle') {
+                $row = array_change_key_case((array) $connection->selectOne('SELECT limit_value, current_utilization FROM v$resource_limit WHERE resource_name = \'sessions\''));
+                $limit_value = mb_trim((string) ($row['limit_value'] ?? ''));
+
+                // `UNLIMITED` (or no row) gives nothing to cap by.
+                if (! ctype_digit($limit_value)) {
+                    return $currentLimit;
+                }
+
+                $available = max(1, (int) $limit_value - (int) ($row['current_utilization'] ?? 0) - 1);
 
                 return max(1, min($currentLimit, $available));
             }

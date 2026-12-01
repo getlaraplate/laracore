@@ -20,6 +20,17 @@ final class SearchDegradations
     public const string RERANKER_FAILED = 'reranker_failed';
 
     /**
+     * No anchor scorer was available, so no query variant ran, or it could not rate the hits found only by
+     * variants and the original result was returned unfused.
+     */
+    public const string VARIANTS_UNANCHORED = 'variants_unanchored';
+
+    /**
+     * The search of a query variant threw (logged) and counted as an empty list.
+     */
+    public const string VARIANT_FAILED = 'variant_failed';
+
+    /**
      * @var list<string>
      */
     private array $reasons = [];
@@ -34,6 +45,11 @@ final class SearchDegradations
     public function first(): ?string
     {
         return $this->reasons[0] ?? null;
+    }
+
+    public function has(string $reason): bool
+    {
+        return in_array($reason, $this->reasons, true);
     }
 
     public function reset(): void

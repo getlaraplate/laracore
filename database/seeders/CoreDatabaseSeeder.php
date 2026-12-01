@@ -122,6 +122,13 @@ final class CoreDatabaseSeeder extends Seeder implements DeclaresSeedDependencie
             self::setting('search.registry.enabled', false, SettingTypeEnum::Boolean, 'search', 'Record daily aggregates of what guests and readers search (no user, IP or session; queries holding an email, a UUID, an identifier or a number are never stored)'),
             self::setting('search.registry.retention_days', 90, SettingTypeEnum::Integer, 'search', 'Days the search registry keeps its daily aggregates before they are pruned'),
             self::setting('search.registry.low_results_threshold', 5, SettingTypeEnum::Integer, 'search', 'A search that returns fewer results than this counts as a low-result search in the registry'),
+            self::setting('search.variants.enabled', false, SettingTypeEnum::Boolean, 'search', 'Run a search as its original query plus a few variant queries fused by rank'),
+            self::setting('search.variants.max', 3, SettingTypeEnum::Integer, 'search', 'Most variant queries run beside the original query'),
+            self::setting('search.variants.original_weight', 1.0, SettingTypeEnum::Float, 'search', 'Weight of the original query in the rank fusion'),
+            self::setting('search.variants.variant_weight', 0.5, SettingTypeEnum::Float, 'search', 'Weight of each variant query in the rank fusion, relative to the original'),
+            self::setting('search.variants.per_variant_cap', 0.3, SettingTypeEnum::Float, 'search', 'Share of a page that the variant-only hits of one variant may take'),
+            self::setting('search.variants.anchor_threshold', 0.5, SettingTypeEnum::Float, 'search', 'Similarity a variant hit needs to the original query to be kept'),
+            self::setting('search.variants.depth', 30, SettingTypeEnum::Integer, 'search', 'Hits of the original and of each variant that the fusion sees, the same for every page'),
             self::setting('search.debug_timings', false, SettingTypeEnum::Boolean, 'search', 'Developer diagnostics: add per-stage search timings (intent, plan, vector, ensemble, total, in ms) to the search response meta'),
         ];
     }

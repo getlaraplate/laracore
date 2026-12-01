@@ -66,3 +66,7 @@ it('says whether the query asks for recent results', function (): void {
     expect((new SimpleQueryIntentParser)->parse('ultime notizie')['recent'])->toBeTrue()
         ->and((new SimpleQueryIntentParser)->parse('notizie')['recent'])->toBeFalse();
 });
+
+it('returns no variants', function (): void {
+    expect((new SimpleQueryIntentParser)->parse('bici elettrica')['variants'])->toBe([]);
+});

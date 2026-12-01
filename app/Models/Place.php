@@ -107,6 +107,12 @@ class Place extends Model
     protected static function booted(): void
     {
         static::saving(function (Place $place): void {
+            if ($place->usesOracle()) {
+                $place->moveGeolocationIntoDecimals();
+
+                return;
+            }
+
             $place->alignGeolocationAndDecimals();
         });
     }
@@ -161,7 +167,34 @@ class Place extends Model
     }
 
     /**
-     * Match {@see Concerns\HasPlace::shouldPersistPlaceGeolocationGeometry}: avoid spatial bindings on SQLite tests and on Oracle and Db2, which have no spatial column here.
+     * Oracle has no `geolocation` column: the places migration indexes a point built from the decimals by a
+     * function, because OCI8 cannot fetch an SDO_GEOMETRY. A point set without touching the decimals (a geocoded
+     * point written through {@see Concerns\HasPlace}) rewrites them, as on the other drivers, and a cleared point
+     * clears them; the point itself never reaches the row, and reads rebuild it from the decimals.
+     */
+    private function moveGeolocationIntoDecimals(): void
+    {
+        if (! array_key_exists('geolocation', $this->attributes)) {
+            return;
+        }
+
+        if (! $this->isDirty(['latitude', 'longitude'])) {
+            $current = $this->geolocation;
+            $this->setAttribute('latitude', $current instanceof Point ? $current->latitude : null);
+            $this->setAttribute('longitude', $current instanceof Point ? $current->longitude : null);
+        }
+
+        unset($this->attributes['geolocation'], $this->classCastCache['geolocation']);
+    }
+
+    private function usesOracle(): bool
+    {
+        return DB::connection($this->getConnectionName())->getDriverName() === 'oracle';
+    }
+
+    /**
+     * Match {@see Concerns\HasPlace::shouldPersistPlaceGeolocationGeometry}: avoid spatial bindings on SQLite tests.
+     * Oracle keeps no geometry on the row, see {@see moveGeolocationIntoDecimals()}; Db2 has no geolocation column.
      */
     private function geometryColumnSupportsSpatialBinding(): bool
     {
