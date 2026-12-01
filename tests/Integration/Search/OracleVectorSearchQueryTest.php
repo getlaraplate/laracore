@@ -38,7 +38,8 @@ it('binds a long query vector in pieces joined as a CLOB', function (): void {
 
     $query = oracleVectorQuery($vector);
     $pieces = (int) ceil(mb_strlen($json) / 4000);
-    $bound = array_values(array_filter($query->getBindings(), static fn (mixed $binding): bool => is_string($binding)));
+    // The dimension count comes first, then the pieces of the vector.
+    $bound = array_slice($query->getBindings(), 1, $pieces);
 
     expect(mb_substr_count($query->toSql(), 'TO_CLOB(?)'))->toBe($pieces)
         ->and($pieces)->toBeGreaterThan(8)
