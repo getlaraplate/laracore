@@ -49,7 +49,7 @@ final readonly class SimpleQueryIntentParser implements IQueryIntentParser
     ) {}
 
     /**
-     * @return array{keywords: list<string>, date_range: ?array<string, string>, recent: bool, query: array{expanded: string}}
+     * @return array{keywords: list<string>, date_range: ?array<string, string>, recent: bool, variants: list<array{query: string, source: string}>, query: array{expanded: string}}
      */
     public function parse(string $query): array
     {
