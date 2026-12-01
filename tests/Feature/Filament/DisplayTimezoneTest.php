@@ -33,7 +33,10 @@ it('falls back to UTC for a guest and for a user without a timezone', function (
 });
 
 it('falls back to UTC when the saved value is not an IANA identifier', function (string $timezone): void {
-    $this->actingAs(User::factory()->create(['timezone' => $timezone]));
+    // The model refuses such a value, so it is written past its validation, as data saved before the rule would be.
+    $user = User::factory()->create();
+    User::query()->whereKey($user->getKey())->toBase()->update(['timezone' => $timezone]);
+    $this->actingAs($user->refresh());
 
     expect(FilamentTimezone::get())->toBe('UTC');
 })->with([

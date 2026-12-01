@@ -40,6 +40,11 @@ it, a fresh installation is not affected.
 - A date typed in a Filament date-time field is read in the user's timezone and stored in UTC.
 - A date sent to the API is an instant in ISO 8601. A value with an offset is converted, a value without
   one is read as UTC. A date-only value such as a birthday is not an instant and is never converted.
+- A date assigned to a model attribute is converted to UTC before it is stored, whatever zone the instance
+  carries: `Modules\Core\Models\Concerns\StoresDatesInApplicationTimezone` overrides Eloquent's
+  `fromDateTime()`, which would otherwise keep the wall-clock time and lose the offset. Core's base `Model`,
+  `Pivot` and `User` use it; a model that extends Eloquent's `Model` directly does not, and should add the
+  trait when it is assigned dates built in another zone.
 - Format a date with `DateFormatter`, never with `->format()` in a mail, a notification or an export. Where
   the reader may not have a saved timezone, use `displayWithZone()` so the hour carries its abbreviation.
 

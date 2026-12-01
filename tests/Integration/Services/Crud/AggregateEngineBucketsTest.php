@@ -500,7 +500,7 @@ it('meta carries resolved_period and bucket', function (): void {
             'total' => ['count' => 1],
         ],
         'meta' => [
-            'resolved_period' => ['field' => 'ordered_at', 'from' => '2026-01-01', 'to' => '2026-03-20', 'timezone' => 'Europe/Rome'],
+            'resolved_period' => ['field' => 'ordered_at', 'from' => '2026-01-01', 'to' => '2026-03-20', 'timezone' => 'UTC'],
             'bucket' => 'month',
             'row_count' => 1,
             'group_count' => 3,
@@ -533,7 +533,7 @@ it('compare adds the previous period total', function (): void {
             'compare' => ['total' => ['count' => 2, 'sum_total' => 15.5]],
         ],
         'meta' => [
-            'resolved_period' => ['field' => 'ordered_at', 'from' => '2026-02-01', 'to' => '2026-02-28', 'timezone' => 'Europe/Rome'],
+            'resolved_period' => ['field' => 'ordered_at', 'from' => '2026-02-01', 'to' => '2026-02-28', 'timezone' => 'UTC'],
             'row_count' => 1,
             'group_count' => 0,
             'truncated' => false,

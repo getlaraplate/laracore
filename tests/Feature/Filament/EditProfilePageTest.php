@@ -9,8 +9,9 @@ use Modules\Core\Models\User;
 
 it('saves the language and the timezone from the profile page', function (): void {
     config(['app.available_locales' => ['en', 'it']]);
-    $user = User::factory()->create();
-    $this->actingAs($user);
+    // Reloaded like the user a real request signs in: the profile form reads every column, not only the factory's.
+    $user = User::factory()->create()->refresh();
+    $this->actingAs($user, 'admin');
     Filament::setCurrentPanel('admin');
 
     Livewire::test(EditProfile::class)
@@ -23,7 +24,7 @@ it('saves the language and the timezone from the profile page', function (): voi
 });
 
 it('refuses a timezone that is not in the list', function (): void {
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(User::factory()->create()->refresh(), 'admin');
     Filament::setCurrentPanel('admin');
 
     Livewire::test(EditProfile::class)

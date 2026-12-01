@@ -49,6 +49,7 @@ use Modules\Core\Models\Concerns\HasValidations;
 use Modules\Core\Models\Concerns\HasValidity;
 use Modules\Core\Models\Concerns\HasVersions;
 use Modules\Core\Models\Concerns\ReturnsVersionedRelations;
+use Modules\Core\Models\Concerns\StoresDatesInApplicationTimezone;
 use Modules\Core\Models\Pivot\ModelHasRole;
 use Modules\Core\Observers\HierarchyOwnerObserver;
 use Modules\Core\Observers\UserObserver;
@@ -122,6 +123,7 @@ class User extends BaseUser implements FilamentUser, HasLocalePreference, HasOnc
         SoftDeletes::delete as protected deleteWithTheBin;
         SoftDeletes::forceDelete as protected forceDeleteWithTheBin;
     }
+    use StoresDatesInApplicationTimezone;
     use TwoFactorAuthenticatable;
 
     #[Override]
