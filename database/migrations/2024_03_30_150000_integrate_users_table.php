@@ -59,20 +59,35 @@ return new class() extends Migration
     public function down(): void
     {
         $users_table = CoreTables::Users->value;
-        Schema::table($users_table, function (Blueprint $table) use ($users_table): void {
-            $driver = Schema::getConnection()->getDriverName();
 
-            if ($driver === 'sqlite') {
-                $table->dropUnique("{$users_table}_username_UN");
+        // The keys go first: a column under a foreign key or an index cannot be dropped on every driver,
+        // and the license foreign key would keep the licenses table from being dropped after this.
+        Schema::table($users_table, function (Blueprint $table) use ($users_table): void {
+            // SQLite drops a foreign key by its columns only; the other drivers need the name it was given.
+            $table->dropForeign(Schema::getConnection()->getDriverName() === 'sqlite' ? ['license_id'] : "{$users_table}_licenses_FK");
+            MigrateUtils::dropPrefixIndex($table, 'license_id');
+            $table->dropIndex("{$users_table}_social_id_IDX");
+            $table->dropUnique("{$users_table}_username_UN");
+        });
+
+        Schema::table($users_table, function (Blueprint $table): void {
+            $columns = ['username', 'lang', 'timezone', 'last_login_at', 'license_id', 'two_factor_secret', 'two_factor_recovery_codes',
+                'is_first_login', 'preferences', 'is_service_account', 'social_id', 'social_service', 'social_token',
+                'social_refresh_token', 'social_token_secret'];
+
+            if (Schema::hasColumn($table->getTable(), 'two_factor_confirmed_at')) {
+                $columns[] = 'two_factor_confirmed_at';
             }
-            $table->dropColumn('username');
-            $table->dropColumn('lang');
-            $table->dropColumn('timezone');
-            $table->dropColumn('last_login_at');
-            MigrateUtils::timestamps(
+
+            $table->dropColumn($columns);
+
+            // created_at and updated_at belong to the users table itself, not to this migration.
+            MigrateUtils::dropTimestamps(
                 $table,
-                hasCreateUpdate: true,
+                hasCreateUpdate: false,
                 hasSoftDelete: true,
+                hasLocks: true,
+                hasValidity: true,
             );
         });
     }

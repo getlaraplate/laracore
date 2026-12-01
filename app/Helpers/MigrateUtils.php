@@ -8,6 +8,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\Schema\Builder as SchemaBuilder;
 use InvalidArgumentException;
 use Modules\Core\Enums\CoreTables;
 use Modules\Core\Locking\Locked;
@@ -32,6 +33,24 @@ final class MigrateUtils
         self::assertIdentifier($index_name);
 
         $table->index($normalized_columns, $index_name);
+    }
+
+    /**
+     * Drop an index added by {@see prefixIndex()}, under the same name.
+     *
+     * @param  string|list<string>  $columns
+     */
+    public static function dropPrefixIndex(
+        Blueprint $table,
+        string|array $columns,
+        ?string $name = null,
+        ?ConnectionInterface $connection = null,
+    ): void {
+        $connection = self::connection($connection);
+        $index_name = $name ?? self::searchIndexName($table->getTable(), self::normalizeColumns($columns), 'prefix', $connection);
+        self::assertIdentifier($index_name);
+
+        $table->dropIndex($index_name);
     }
 
     public static function fuzzyIndex(
@@ -352,13 +371,20 @@ final class MigrateUtils
         $connection = self::connection($connection);
         $schema = $connection->getSchemaBuilder();
         $table_name = $table->getTable();
+        $valid_from_column = HasValidity::validFromKey();
+        $valid_to_column = HasValidity::validToKey();
+
+        // Indexes first, under the names timestamps() gives them: SQLite refuses to drop an indexed
+        // column, and the validity index also holds is_deleted.
+        if ($hasValidity) {
+            self::dropIndexIfPresent($table, $schema, $table_name . '_validity_deleted_idx');
+            self::dropIndexIfPresent($table, $schema, $table_name . '_validity_idx');
+            self::dropIndexIfPresent($table, $schema, $table_name . '_' . $valid_from_column . '_idx');
+            self::dropIndexIfPresent($table, $schema, $table_name . '_' . $valid_to_column . '_idx');
+        }
 
         if ($hasCreateUpdate) {
-            $index_name = $table_name . '_created_at_idx';
-
-            if ($schema->hasIndex($table_name, [Model::CREATED_AT]) || $schema->hasIndex($table_name, $index_name)) {
-                $table->dropIndex($index_name);
-            }
+            self::dropIndexIfPresent($table, $schema, $table_name . '_created_at_idx');
 
             if ($schema->hasColumn($table_name, Model::CREATED_AT)) {
                 $table->dropColumn(Model::CREATED_AT);
@@ -378,14 +404,6 @@ final class MigrateUtils
         }
 
         if ($hasValidity) {
-            $valid_from_column = HasValidity::validFromKey();
-            $valid_to_column = HasValidity::validToKey();
-            $index_name = $table_name . '.validity_range';
-
-            if ($schema->hasIndex($table_name, [$valid_from_column, $valid_to_column]) || $schema->hasIndex($table_name, $index_name)) {
-                $table->dropIndex($index_name);
-            }
-
             if ($schema->hasColumn($table_name, $valid_from_column)) {
                 $table->dropColumn($valid_from_column);
             }
@@ -393,6 +411,13 @@ final class MigrateUtils
             if ($schema->hasColumn($table_name, $valid_to_column)) {
                 $table->dropColumn($valid_to_column);
             }
+        }
+    }
+
+    private static function dropIndexIfPresent(Blueprint $table, SchemaBuilder $schema, string $indexName): void
+    {
+        if ($schema->hasIndex($table->getTable(), $indexName)) {
+            $table->dropIndex($indexName);
         }
     }
 
@@ -412,11 +437,8 @@ final class MigrateUtils
 
                     break;
                 case 'oracle':
-                    // Oracle richiede ancora i trigger
-                    $table->boolean('is_deleted')->default(false)->index($table->getTable() . '_is_deleted_idx')->comment('Whether the entity is deleted');
-                    $connection->afterCommit(function () use ($connection, $table): void {
-                        self::createBooleanTriggers($table, 'deleted', $connection);
-                    });
+                    // Oracle has virtual columns only (no STORED), computed on read and indexable; yajra's boolean is char(1).
+                    $table->boolean('is_deleted')->virtualAs("CASE WHEN deleted_at IS NOT NULL THEN '1' ELSE '0' END")->index($table->getTable() . '_is_deleted_idx')->comment('Whether the entity is deleted');
 
                     break;
                 default:
@@ -428,21 +450,25 @@ final class MigrateUtils
         }
     }
 
+    /**
+     * `is_deleted` goes first, with its index: it is computed from `deleted_at`, and no driver drops a
+     * column a generated one still reads (Oracle ORA-54031, MySQL error 3108, PostgreSQL without CASCADE).
+     */
     private static function dropSoftDeletes(Blueprint $table, Connection $connection): void
     {
-        // Rimuoviamo i trigger solo per Oracle
-        if ($connection->getDriverName() === 'oracle') {
-            self::dropBooleanTriggers($table, 'deleted', $connection);
-        }
-
         $schema = $connection->getSchemaBuilder();
+        $table_name = $table->getTable();
 
-        if ($schema->hasColumn($table->getTable(), 'deleted_at')) {
-            $table->dropSoftDeletes();
+        if ($schema->hasColumn($table_name, 'is_deleted')) {
+            if ($schema->hasIndex($table_name, $table_name . '_is_deleted_idx')) {
+                $table->dropIndex($table_name . '_is_deleted_idx');
+            }
+
+            $table->dropColumn('is_deleted');
         }
 
-        if ($schema->hasColumn($table->getTable(), 'is_deleted')) {
-            $table->dropColumn('is_deleted');
+        if ($schema->hasColumn($table_name, 'deleted_at')) {
+            $table->dropSoftDeletes();
         }
     }
 
@@ -483,15 +509,11 @@ final class MigrateUtils
     {
         $schema = $connection->getSchemaBuilder();
 
-        // Rimuoviamo i trigger solo per Oracle
-        if ($connection->getDriverName() === 'oracle') {
-            self::dropBooleanTriggers($table, 'locked', $connection);
-        }
-
         $locked = new Locked();
         $locked_until_column = $locked->lockedUntilColumn();
 
         if ($locked_until_column !== '' && $locked_until_column !== '0' && $schema->hasColumn($table->getTable(), $locked_until_column)) {
+            self::dropIndexIfPresent($table, $schema, $table->getTable() . '_locked_until_idx');
             $table->dropColumn($locked_until_column);
         }
 
@@ -509,47 +531,6 @@ final class MigrateUtils
 
         if ($schema->hasColumn($table->getTable(), 'is_locked')) {
             $table->dropColumn('is_locked');
-        }
-    }
-
-    private static function createBooleanTriggers(Blueprint $table, string $suffix, Connection $connection): void
-    {
-        if ($connection->getDriverName() === 'oracle') {
-            // In Oracle we use a virtual column with a check constraint
-            // Create trigger for Oracle
-            $grammar = $connection->getQueryGrammar();
-            $wrapped_trigger = $grammar->wrap($table->getTable() . '_is_' . $suffix . '_trigger');
-            $wrapped_table = $grammar->wrapTable($table->getTable());
-            $wrapped_virtual_column = $grammar->wrap('is_' . $suffix);
-            $wrapped_source_column = $grammar->wrap($suffix . '_at');
-            $connection->unprepared('
-                CREATE OR REPLACE TRIGGER ' . $wrapped_trigger . '
-                BEFORE INSERT OR UPDATE ON ' . $wrapped_table . '
-                FOR EACH ROW
-                BEGIN
-                    :NEW.' . $wrapped_virtual_column . ' := CASE
-                        WHEN :NEW.' . $wrapped_source_column . ' IS NOT NULL THEN 1
-                        ELSE 0 
-                    END;
-                END;
-            ');
-        }
-    }
-
-    private static function dropBooleanTriggers(Blueprint $table, string $suffix, Connection $connection): void
-    {
-        if ($connection->getDriverName() === 'oracle') {
-            $wrapped_trigger = $connection->getQueryGrammar()->wrap($table->getTable() . '_is_' . $suffix . '_trigger');
-            $connection->unprepared('
-                BEGIN
-                    EXECUTE IMMEDIATE \'DROP TRIGGER ' . $wrapped_trigger . '\';
-                EXCEPTION
-                    WHEN OTHERS THEN
-                        IF SQLCODE != -4080 THEN  -- ORA-04080: trigger does not exist
-                            RAISE;
-                        END IF;
-                END;
-            ');
         }
     }
 

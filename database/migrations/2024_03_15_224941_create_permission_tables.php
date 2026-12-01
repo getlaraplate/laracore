@@ -168,6 +168,24 @@ return new class() extends Migration
                     UPDATE %s SET module_name = %s WHERE id = NEW.id;
                 END
             ', $grammar->wrap('permissions_update_module_name'), $wrapped_permissions_table, $wrapped_permissions_table, $module_expr));
+        } elseif ($connection->getDriverName() === 'oracle') {
+            // Virtual columns built on SUBSTR/INSTR only: they are pure functions, which Oracle requires
+            // in a virtual column expression, and the CHECK below guarantees the three dot-separated parts.
+            $name = $grammar->wrap('name');
+            $wrapped_connection_name = $grammar->wrap('connection_name');
+            $wrapped_table_name = $grammar->wrap('table_name');
+            $wrapped_module_name = $grammar->wrap('module_name');
+            $connection_expr = "SUBSTR({$name}, 1, INSTR({$name}, '.') - 1)";
+            $table_expr = "SUBSTR({$name}, INSTR({$name}, '.') + 1, INSTR({$name}, '.', 1, 2) - INSTR({$name}, '.') - 1)";
+            $module_expr = "CASE WHEN INSTR({$table_expr}, '_') > 0 THEN SUBSTR({$table_expr}, 1, INSTR({$table_expr}, '_') - 1) ELSE {$table_expr} END";
+
+            $connection->statement("ALTER TABLE {$wrapped_permissions_table} ADD ({$wrapped_connection_name} GENERATED ALWAYS AS ({$connection_expr}) VIRTUAL)");
+            $connection->statement("ALTER TABLE {$wrapped_permissions_table} ADD ({$wrapped_table_name} GENERATED ALWAYS AS ({$table_expr}) VIRTUAL)");
+            $connection->statement("CREATE INDEX {$wrapped_reference_index} ON {$wrapped_permissions_table} ({$wrapped_connection_name}, {$wrapped_table_name})");
+            // Module = the table's prefix (chars before the first underscore), e.g. `sao_tickets` -> `sao`.
+            $connection->statement("ALTER TABLE {$wrapped_permissions_table} ADD ({$wrapped_module_name} GENERATED ALWAYS AS ({$module_expr}) VIRTUAL)");
+            $connection->statement("CREATE INDEX {$wrapped_module_index} ON {$wrapped_permissions_table} ({$wrapped_module_name})");
+            $connection->statement("ALTER TABLE {$wrapped_permissions_table} ADD CONSTRAINT {$wrapped_name_check} CHECK (REGEXP_LIKE({$name}, '^\\w+\\.\\w+\\.\\w+$'))");
         } else {
             throw new RuntimeException('Unsupported database driver');
         }

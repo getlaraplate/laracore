@@ -48,6 +48,10 @@ return new class extends Migration
                 connection: $connection,
             );
         });
+
+        if ($this->supportsOracleVector($connection)) {
+            $this->addOracleVector($connection, $model_embeddings_table);
+        }
     }
 
     /**
@@ -71,5 +75,48 @@ return new class extends Migration
         $connection->statement('CREATE EXTENSION IF NOT EXISTS vector');
 
         return $connection->table('pg_extension')->where('extname', 'vector')->exists();
+    }
+
+    /**
+     * Oracle has the VECTOR type from 23ai. The version is read from the database, not from the
+     * `server_version` setting of the connection, which only describes what the grammar may emit.
+     */
+    private function supportsOracleVector(Connection $connection): bool
+    {
+        if ($connection->getDriverName() !== 'oracle') {
+            return false;
+        }
+
+        $version = $connection->scalar("SELECT version FROM product_component_version WHERE product LIKE 'Oracle%' AND ROWNUM = 1");
+
+        return is_string($version) && (int) $version >= 23;
+    }
+
+    /**
+     * Adds `embedding_vector`, an INVISIBLE `VECTOR` column the database fills from the JSON `embedding`.
+     *
+     * The application keeps reading and writing `embedding`: PHP's OCI8 reads a VECTOR as text, but
+     * measured on 23.26 a 1536-dimension one comes back empty without an error and a 3072-dimension one
+     * cannot be bound at all, so an INVISIBLE column keeps it out of `SELECT *`. The trigger keeps the two
+     * in step, so SQL such as `VECTOR_DISTANCE(embedding_vector, :query)` can run on every row. No
+     * dimension, as on PostgreSQL: models of different lengths coexist. `embedding` is the native JSON
+     * type from 21c and a CLOB before; `TO_VECTOR` takes neither in PL/SQL, `JSON_SERIALIZE` turns both
+     * into the CLOB it reads.
+     */
+    private function addOracleVector(Connection $connection, string $table): void
+    {
+        $grammar = $connection->getQueryGrammar();
+        $wrapped_table = $grammar->wrapTable($table);
+        $vector = $grammar->wrap('embedding_vector');
+        $embedding = $grammar->wrap('embedding');
+        $trigger = $grammar->wrap("{$table}_vector_sync");
+
+        $connection->statement("ALTER TABLE {$wrapped_table} ADD ({$vector} VECTOR INVISIBLE)");
+        $connection->statement("COMMENT ON COLUMN {$wrapped_table}.{$vector} IS 'The embedding as a native VECTOR, kept in step with embedding by a trigger'");
+        $connection->unprepared("CREATE OR REPLACE TRIGGER {$trigger}
+            BEFORE INSERT OR UPDATE OF {$embedding} ON {$wrapped_table} FOR EACH ROW
+            BEGIN
+                SELECT TO_VECTOR(JSON_SERIALIZE(:NEW.{$embedding} RETURNING CLOB)) INTO :NEW.{$vector} FROM DUAL;
+            END;");
     }
 };
