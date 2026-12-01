@@ -11,13 +11,13 @@ use Laravel\Scout\Builder as ScoutBuilder;
 use Modules\Core\Casts\FiltersGroup;
 use Modules\Core\Casts\Sort;
 use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Search\Contracts\IProvidesRerankerText;
 use Modules\Core\Search\Contracts\IReranker;
 use Modules\Core\Search\Contracts\IRerankerWithModel;
 use Modules\Core\Search\DTOs\AdvancedSearchResult;
 use Modules\Core\Search\DTOs\RerankResult;
 use Modules\Core\Search\DTOs\ResolvedTextMatch;
 use Modules\Core\Search\Support\RequestedLocale;
+use Modules\Core\Search\Support\RerankerTexts;
 use Modules\Core\Search\Support\SearchDegradations;
 use RuntimeException;
 use Throwable;
@@ -389,17 +389,13 @@ class EnsembleSearchService
             return [$results, null];
         }
 
-        $provided = $this->providedRerankerTexts($model, $to_rerank);
+        $texts = RerankerTexts::forHits($model, $to_rerank, LocaleContext::get());
 
         $pairs = array_map(
-            function (array $item) use ($query, $provided): array {
-                $text = $provided[(string) $item['id']] ?? '';
-
-                return [
-                    'query' => $query,
-                    'text' => $text !== '' ? $text : $this->buildRerankerText($item['source']),
-                ];
-            },
+            static fn (array $item): array => [
+                'query' => $query,
+                'text' => $texts[(string) $item['id']] ?? '',
+            ],
             $to_rerank,
         );
 
@@ -422,56 +418,6 @@ class EnsembleSearchService
         }
 
         return [array_merge($to_rerank, $remaining), $reranked->model];
-    }
-
-    /**
-     * The text the model provides for the hits to rerank, in the language of the search, keyed by hit id.
-     * Empty for a model that provides none: its hits are read for text as they are.
-     *
-     * @param  list<FusedHit>  $items
-     * @return array<string, string>
-     */
-    private function providedRerankerTexts(Model $model, array $items): array
-    {
-        if (! $model instanceof IProvidesRerankerText) {
-            return [];
-        }
-
-        $texts = [];
-
-        foreach ($model::rerankerTexts(array_column($items, 'id'), LocaleContext::get()) as $key => $text) {
-            $texts[(string) $key] = mb_trim($text);
-        }
-
-        return $texts;
-    }
-
-    /**
-     * Build a text representation of a document source for reranking.
-     *
-     * @param  array<string, mixed>  $source
-     */
-    private function buildRerankerText(array $source): string
-    {
-        $title = $this->sourceScalarToString($source, 'title')
-            ?: $this->sourceScalarToString($source, 'name');
-        $body = $this->sourceScalarToString($source, 'body')
-            ?: $this->sourceScalarToString($source, 'content')
-            ?: $this->sourceScalarToString($source, 'description');
-
-        return mb_trim($title . ' ' . $body);
-    }
-
-    /**
-     * @param  array<string, mixed>  $source
-     */
-    private function sourceScalarToString(array $source, string $key): string
-    {
-        if (! isset($source[$key]) || ! is_scalar($source[$key])) {
-            return '';
-        }
-
-        return (string) $source[$key];
     }
 
     /**
