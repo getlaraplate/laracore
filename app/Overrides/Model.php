@@ -12,6 +12,7 @@ use Modules\Core\Models\Concerns\HasPrefixedTableName;
 use Modules\Core\Models\Concerns\HasValidations;
 use Modules\Core\Models\Concerns\HasVersions;
 use Modules\Core\Models\Concerns\ReturnsVersionedRelations;
+use Modules\Core\Models\Concerns\StoresDatesInApplicationTimezone;
 use Modules\Core\SoftDeletes\SoftDeletes;
 
 /**
@@ -30,6 +31,7 @@ abstract class Model extends BaseModel implements ISoftDeletableModel, IVersione
         SoftDeletes::delete as protected deleteWithTheBin;
         SoftDeletes::forceDelete as protected forceDeleteWithTheBin;
     }
+    use StoresDatesInApplicationTimezone;
 
     // /**
     //  * Attribute payload used by {@see HasValidations::validateWithRules}. Overridden when

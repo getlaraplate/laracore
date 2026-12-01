@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Js;
 use Modules\Core\Filament\Plugins\BrowserTimezonePlugin;
 use Modules\Core\Models\User;
 
@@ -11,7 +12,7 @@ it('renders the script for a user without a timezone', function (): void {
     $html = BrowserTimezonePlugin::make()->render();
 
     expect($html)->toContain('Intl.DateTimeFormat().resolvedOptions().timeZone')
-        ->and($html)->toContain(route('core.auth.updatePreferences'));
+        ->and($html)->toContain(Js::from(route('core.auth.updatePreferences'))->toHtml());
 });
 
 it('renders nothing for a user who already has a timezone', function (): void {

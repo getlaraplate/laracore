@@ -2,6 +2,58 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.6.0] - 2026-12-01
+
+### 🚀 Features
+
+- *(versioning)* The snapshots of deleted records expire (D35)
+- *(versioning)* Recover a record deleted for good from its snapshot (D29)
+- *(versioning)* Versions:recover
+- *(versioning)* The version tables are not served by the generic CRUD
+- *(versioning)* The deleted records page
+- *(versioning)* Compact the history by a merged diff at a cut-off; no revert before it (D18, D46)
+- *(versioning)* Compact the history by a snapshot rewrite (D18)
+- *(versioning)* Versions:compact at a cut-off; versions:check-anchors (D18)
+- *(search)* Add query variants and their fusion options
+- *(search)* Fuse query variants by rank with anchoring and a cap
+- *(search)* Add the variant anchor scorer contract and share reranker texts
+- *(search)* Run query variants as a second fusion level
+- *(database)* Run every Core migration on Oracle
+- *(translations)* Add 'deletedRecords' section to multiple language files
+
+### 🐛 Bug Fixes
+
+- *(versioning)* The final review of the recovery
+- *(versioning)* The snapshot expiry is read at each access; the deleted-records test reads the raw row
+- *(versioning)* Compaction review findings
+- *(tests)* Set timezone on the user factory
+- *(search)* Run no variant without a scorer and cap variants per page
+- *(search)* Fuse query variants at a fixed depth shared by every page
+- *(search)* Declare variants in SimpleQueryIntentParser's return shape
+- *(dates)* Store assigned dates in UTC and align the timezone tests
+
+### 🚜 Refactor
+
+- *(versioning)* The aggregate anchors, shared; the compaction planner (D59)
+- *(search)* Drop redundant array_values in VariantFusion
+
+### 📚 Documentation
+
+- *(changelog)* Restore the history the v2.5.0 regeneration rewrote
+- *(versioning)* The snapshots of deleted records expire
+- *(versioning)* Recovering a record deleted for good
+- *(versioning)* The deleted records page and the history tables outside the CRUD
+- *(versioning)* What a recovery writes, and the guard by table
+- *(versioning)* Compaction, its commands, the cut-off for reverts and the history route (D18, D46, D64)
+- *(search)* Record the owner's approval of the search registry
+- *(search)* State the registry approval as fact in the pipeline doc
+
+### 🧪 Testing
+
+- *(versioning)* The recovery tests read past the locale scope, the raw cron schedule and a user timezone
+- *(versioning)* A revert to a set the compaction deleted is refused as no revision of the record
+- *(search)* Assert the Core anchor scorer default through its provider alone
+
 ## [2.5.0] - 2026-11-30
 
 ### 🚀 Features
