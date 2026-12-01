@@ -57,6 +57,8 @@ A failure during the search is handled where it happens, and the component that 
 | `llm_unavailable` | the LLM intent parser or planner failed or timed out and the search used its rules; also set when a repeated query is served a cached rule-based plan |
 | `embedder_failed` | the query embedding threw (logged) and the search ran on keywords |
 | `reranker_failed` | the reranker threw (logged) and the fused order was kept, with `reranked=false` |
+| `variant_failed` | the search of a query variant threw (logged) and counted as an empty list, see [Query variants](#query-variants) |
+| `variants_unanchored` | no anchor scorer could rate the hits found only by query variants, so none of them was admitted |
 
 `mode_applied` still says what the strategy was (`deep`), so a client sees both: it got `deep`, and part of it
 fell back. A client should read `degraded_reason` as well as `mode_applied` rather than assume it got the mode it
@@ -100,6 +102,7 @@ AdvancedSearchService::search()
        executeScoutSearch() x1 or x3    -> keyword | vector | hybrid, SEQUENTIAL
        RankFusion::fuse()               -> weighted normalized score + RRF + agreement
   5. rerankTopK()                       -> IReranker over the fused top-K
+  6. variantLists() / VariantFusion::fuse() -> only when query variants run: see Query variants
 ```
 
 ### Step 2 — the plan decides how many strategies run
@@ -452,6 +455,82 @@ list of invented zeros would pass for a rerank that changed nothing and `meta['r
 A caller can disable it for one search through the plan (`ranking.use_reranker`); otherwise
 `config('core.search.reranker.enabled')` decides, and it is off by default.
 
+## Query variants
+
+A search can run as its original query plus a few **variant queries** (rewordings of it) and fuse the lists
+by rank, so a document the user's words miss but a rewording finds can still reach the result. This is a
+second fusion level, above the per-strategy fusion of Step 4: `VariantFusion` (pure, no engine or container)
+merges whole result lists, one per query.
+
+**Where the variants come from.**
+
+- From the intent: `IQueryIntentParser::parse()` may return `variants`, a list of `{query, source}` (`source`
+  is `model`, `expansion` or `caller`). Core's `SimpleQueryIntentParser` proposes none. These run only with the
+  setting `search.variants.enabled` on. Then the keyword search uses the user's own query, and an intent
+  `expanded` query that differs from it is one more variant with source `expansion` instead of replacing the
+  query. With the setting off the expansion keeps its usual role.
+- From a caller: `AdvancedSearchService::search(..., variants: [new QueryVariant($query, 'caller')], variantOptions: $options)`.
+  A caller's variants run whatever `enabled` says (passing them is the caller's own switch), with
+  `$variantOptions`, else the settings.
+
+Either way the list drops empty queries, the query itself and duplicates (compared lowercased with spaces
+collapsed) and keeps at most `search.variants.max` (the expansion is the last candidate, so it is the one
+dropped when the intent already filled the quota). With no variant left the search is exactly the one without
+variants: same engine calls, same meta.
+
+**How they run.**
+
+1. The original runs as usual, but the ensemble is asked for page 1 and `page × perPage` hits (the window), so
+   the fusion sees whole lists.
+2. Each variant runs once through `EnsembleSearchService`, keyword only: a copy of the original's plan with
+   `retrieval.use_vector` and `ranking.use_reranker` off and `retrieval.use_fulltext` on, the request words
+   removed, its own text matching, page 1 of the window. It runs under the filters the original ran with (the
+   model's default filters, the request filters and the date attempt the original applied), never with date
+   attempts of its own.
+3. `VariantFusion::fuse()` scores each document `Σ weight / (rrf_k + rank)` over the lists that hold it
+   (`rrf_k` from `search.ensemble.rrf_k`, 60), then the requested page is cut from the fused window.
+   `total` is the larger of the original total and the fused count.
+4. A poor result is retried as before (`SearchQualityEvaluator` judges the fused hits); a retry reruns the
+   original only and fuses it again with the variant lists already fetched.
+
+Variant searches are not timed separately: `meta['timings']['ensemble_ms']` is the original's ensemble, and
+`total_ms` includes the variants. They do not go through `SearchCostGuard`.
+
+**Protections.** A rewording drifts from what the user asked, so the fusion is built to let a variant add,
+never take over:
+
+- **Original weight.** The original list weighs `original_weight` (1.0), each variant list `variant_weight`
+  (0.5). A document of the original list is always kept.
+- **Anchoring.** A document found only by variants is kept only when `IVariantAnchorScorer` rates it against
+  the user's original query at least `anchor_threshold`. Only those hits are sent, once per search. The default
+  binding, `NullVariantAnchorScorer`, answers null (no scorer available): then no variant-only hit is admitted,
+  `meta['search']['variants_skipped']` is `unanchored` and `variants_unanchored` is noted. A scorer that throws
+  counts as null.
+- **Cap.** Each variant may admit at most `max(1, floor(per_variant_cap × window))` variant-only hits.
+- **Failure.** A variant whose search throws is logged, noted `variant_failed` and counts as an empty list; the
+  search goes on.
+- **Transparency.** Every fused hit carries `score_details.found_by` (the queries that found it, the original
+  first) and `score_details.variant_fusion` (`original_rank`, `variant_ranks` per variant query, `anchor`).
+
+**Settings** (runtime, group `search`, config `core.search.variants.*`):
+
+| Setting | Default | Meaning |
+|---------|---------|---------|
+| `search.variants.enabled` | `false` | run the intent's variants (a caller's variants run regardless) |
+| `search.variants.max` | `3` | most variants run beside the original |
+| `search.variants.original_weight` | `1.0` | weight of the original list in the fusion |
+| `search.variants.variant_weight` | `0.5` | weight of each variant list |
+| `search.variants.per_variant_cap` | `0.3` | share of the window one variant may fill with hits only it found |
+| `search.variants.anchor_threshold` | `0.5` | anchor score a variant-only hit needs, in `[0, 1]` |
+
+**Meta.** When variants ran, `meta['search']['variants']` lists each one as `{query, source, hits, admitted}`
+(`hits`: what its search returned, `admitted`: the variant-only hits it brought into the fused window), and
+`meta['search']['variants_skipped']` is `unanchored` when the scorer answered null, absent otherwise.
+
+**Rollout.** The feature ships off (`search.variants.enabled` false). Turn it on only after an on/off comparison
+on your own queries (the same queries with the setting off and on, comparing the results and the cost), since
+each variant is one more engine call per search.
+
 ## The language of the results
 
 The query can be in any language and the vectors carry none, so every vector of every document is searched.
@@ -619,7 +698,7 @@ model opts in by overriding it; the method is not part of `IEmbeddableModel`.
 | `per_strategy` | per-strategy ordered hits (`id`, `score`, `rank`), consumed by `test:ai:evaluate-retrieval-strategies` and `test:ai:tune-retrieval` |
 | `tuning` | present only when the tuning profile was applied: `{applied, profile_version, query_class}` |
 | `date_filter` | present only when a date filter was considered: `{field, source, from, to, widened, applied[, reason]}`, see [Step 2c](#step-2c-dates-in-the-query) |
-| `search` | always present: `{mode_requested, mode_applied, degraded_reason, retries_used}`, see [Search modes](#search-modes-how-much-a-request-spends) |
+| `search` | always present: `{mode_requested, mode_applied, degraded_reason, retries_used}`, see [Search modes](#search-modes-how-much-a-request-spends); plus `variants` and `variants_skipped` when query variants ran, see [Query variants](#query-variants) |
 | `unsupported_driver` | present when the engine cannot orchestrate |
 | `vector_disabled` | present when the plan wanted vectors and the guard refused them: `disabled`, `suspended`, `dimension_mismatch` or `no_vectors` |
 | `timings` | present only when the `search.debug_timings` setting is on: `{intent_ms, plan_ms, vector_ms, ensemble_ms, total_ms}`, see [Measuring the stages](#measuring-the-stages) |
@@ -639,7 +718,7 @@ The `search.debug_timings` runtime setting (config `core.search.debug_timings`, 
 | `intent_ms` | `IQueryIntentParser::parse()` (an LLM call with the AI overlay, a stopword split without it) |
 | `plan_ms` | `ISearchPlanner::safePlan()` only (the AI planner caches a plan per query for 10 minutes) |
 | `vector_ms` | resolving `ITextEmbedder` and embedding the query; `null` when no embedding ran (no embedder bound, plan without vectors, or guard refusal) |
-| `ensemble_ms` | `EnsembleSearchService::search()`: the 1 or 3 engine calls, fusion and reranking |
+| `ensemble_ms` | `EnsembleSearchService::search()`: the 1 or 3 engine calls, fusion and reranking, of the original query only (the searches of [query variants](#query-variants) count in `total_ms`) |
 | `total_ms` | the whole `search()` call; the gap to the sum of the four is plan shaping, text-match resolution, tuning and the vector guard |
 
 A stage that did not run is `null`, never `0`. With the setting off nothing is built and the meta is
@@ -752,6 +831,7 @@ Consumed at runtime:
 | `core.search.recency_windows_days` | none (code default `[90, 365]`) | `DateExpressionResolver::recencyWindows()` |
 | `core.search.recency_min_results` | none (code default `3`) | `AdvancedSearchService` (recency widening) |
 | `core.search.debug_timings` | runtime setting | `AdvancedSearchService` (adds `meta['timings']`) |
+| `core.search.variants.*` | runtime settings | `VariantFusionOptions::fromConfig()`, see [Query variants](#query-variants) |
 | `search_tuning.*` | — (committed file) | `RetrievalTuningProfile`, `test:ai:tune-retrieval` |
 | `search.text_matching.*` | — | `TextMatchOptionsResolver` |
 

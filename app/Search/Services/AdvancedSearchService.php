@@ -16,9 +16,12 @@ use Modules\Core\Helpers\LocaleContext;
 use Modules\Core\Search\Contracts\ISearchEngine;
 use Modules\Core\Search\Contracts\ISearchStrategyResolver;
 use Modules\Core\Search\Contracts\ITextEmbedder;
+use Modules\Core\Search\Contracts\IVariantAnchorScorer;
 use Modules\Core\Search\Contracts\IVectorSearchAvailability;
 use Modules\Core\Search\DTOs\AdvancedSearchResult;
+use Modules\Core\Search\DTOs\QueryVariant;
 use Modules\Core\Search\DTOs\SearchStrategy;
+use Modules\Core\Search\DTOs\VariantFusionOptions;
 use Modules\Core\Search\DTOs\VectorAvailability;
 use Modules\Core\Search\DTOs\VectorProfile;
 use Modules\Core\Search\Enums\QueryClass;
@@ -80,7 +83,13 @@ final readonly class AdvancedSearchService
      * `meta['date_filter']` reports it: see {@see self::searchWithDates()}. A model that declares none, a query
      * that names no date, and a request that filters on the date field itself search as they always did.
      *
+     * The query may also run as variants, rewordings searched beside it and fused with it by rank: see
+     * {@see self::queryVariants()} for where they come from and {@see self::fusedWithVariants()} for the fusion.
+     * `meta['search']['variants']` reports each variant that ran. With no variant to run the search is the one
+     * described above, unchanged.
+     *
      * @param  array<int, \Modules\Core\Casts\Sort>  $sort
+     * @param  list<QueryVariant>|null  $variants  the caller's own variants: they run whatever the `search.variants.enabled` setting says
      */
     public function search(
         Model $model,
@@ -95,6 +104,8 @@ final readonly class AdvancedSearchService
         ?int $retries = null,
         ?string $withheld_reason = null,
         Filter|FiltersGroup|null $hostRows = null,
+        ?array $variants = null,
+        ?VariantFusionOptions $variantOptions = null,
     ): AdvancedSearchResult {
         $degradations = $this->app->make(SearchDegradations::class);
         $degradations->reset();
@@ -113,13 +124,17 @@ final readonly class AdvancedSearchService
         }
 
         $intent = $this->stage($timings, SearchStageTimings::INTENT, fn (): array => $strategy->intent_parser->parse($query));
-        $search_query = $this->expandedQuery($intent, $query);
+        $variant_options = $variants !== null ? ($variantOptions ?? VariantFusionOptions::fromConfig()) : VariantFusionOptions::fromConfig();
+        $query_variants = $this->queryVariants($intent, $query, $variants, $variant_options);
+        $search_query = $query_variants === [] ? $this->expandedQuery($intent, $query) : $query;
+        $window = max(1, $page * $perPage);
+        [$ensemble_page, $ensemble_per_page] = $query_variants === [] ? [$page, $perPage] : [1, $window];
         $plan = $this->stage($timings, SearchStageTimings::PLAN, fn (): array => $strategy->planner->safePlan($query));
         $plan['intent'] = $intent;
         $plan['retrieval']['size'] = $perPage;
         $date_filter = $this->dateFilterFor($model, $intent, $plan, $filters, $perPage);
         $engine_filters = DefaultSearchFilters::merge($model, $filters, $hostRows);
-        $run = function (array $plan, string $search_query) use ($model, $engine, $strategy, $query, $page, $perPage, $engine_filters, $sort, $matching, $matchingOptions, $timings, $date_filter): array {
+        $run = function (array $plan, string $search_query) use ($model, $engine, $strategy, $query, $ensemble_page, $ensemble_per_page, $engine_filters, $sort, $matching, $matchingOptions, $timings, $date_filter): array {
             $plan = $this->applyEngineCapabilities($engine, $plan);
             $text_match = app(TextMatchOptionsResolver::class)->resolve($search_query, $matching, $matchingOptions);
             $plan = $this->tuningProfile()->apply($plan, QueryClass::fromAnalysis($text_match->analysis));
@@ -132,20 +147,31 @@ final readonly class AdvancedSearchService
                 query: $attempt_query,
                 plan: $plan,
                 vector: $vector,
-                page: $page,
-                perPage: $perPage,
+                page: $ensemble_page,
+                perPage: $ensemble_per_page,
                 filters: $attempt_filters,
                 sort: $sort,
                 textMatch: $attempt_query === $search_query ? $text_match : app(TextMatchOptionsResolver::class)->resolve($attempt_query, $matching, $matchingOptions),
                 reranker: $strategy->reranker,
             );
 
-            $result = $this->stage($timings, SearchStageTimings::ENSEMBLE, fn (): AdvancedSearchResult => $this->searchWithDates($date_filter, $ensemble, $engine_filters, $keyword_query));
+            [$result, $applied_filters] = $this->stage($timings, SearchStageTimings::ENSEMBLE, fn (): array => $this->searchWithDates($date_filter, $ensemble, $engine_filters, $keyword_query));
 
-            return [$result, $availability, $plan];
+            return [$result, $availability, $plan, $applied_filters];
         };
 
-        [$result, $availability, $used_plan] = $run($plan, $search_query);
+        [$result, $availability, $used_plan, $applied_filters] = $run($plan, $search_query);
+        $variant_meta = [];
+        $fuse = null;
+
+        if ($query_variants !== []) {
+            $variant_lists = $this->variantLists($model, $query_variants, $used_plan, $applied_filters, $window, $sort, $matching, $matchingOptions);
+            $anchor_scores = [];
+            $fuse = function (AdvancedSearchResult $original) use ($model, $query, $variant_lists, &$anchor_scores, $variant_options, $page, $perPage): array {
+                return $this->fusedWithVariants($model, $query, $original, $variant_lists, $anchor_scores, $variant_options, $page, $perPage);
+            };
+            [$result, $variant_meta] = $fuse($result);
+        }
 
         $retries_used = 0;
         $max_retries = min(max(0, $retries ?? 0), $strategy->max_retries);
@@ -153,15 +179,21 @@ final readonly class AdvancedSearchService
 
         while ($retries_used < $max_retries && $judge->shouldRetry($judge->evaluate($result->hits), $retries_used + 1, $used_plan)) {
             [$retry, $retry_availability, $retry_plan] = $run($this->relaxedPlan($plan, $perPage, $strategy), $query);
+            $retry_variant_meta = [];
+
+            if ($fuse instanceof Closure) {
+                [$retry, $retry_variant_meta] = $fuse($retry);
+            }
+
             $retries_used++;
 
             if (count($retry->hits) >= count($result->hits)) {
-                [$result, $availability, $used_plan] = [$retry, $retry_availability, $retry_plan];
+                [$result, $availability, $used_plan, $variant_meta] = [$retry, $retry_availability, $retry_plan, $retry_variant_meta];
             }
         }
 
         $meta = $availability->available ? $result->meta : [...$result->meta, 'vector_disabled' => $availability->reason];
-        $meta['search'] = $this->searchMeta($mode, $strategy, $retries_used, $degradations->first());
+        $meta['search'] = [...$this->searchMeta($mode, $strategy, $retries_used, $degradations->first()), ...$variant_meta];
 
         if ($timings instanceof SearchStageTimings) {
             $meta['timings'] = $timings->toMeta();
@@ -183,12 +215,16 @@ final readonly class AdvancedSearchService
      * words kept. `$search_query` is the keyword query, the request words already out. An engine that cannot filter on the declared field (it refuses the filter) gets the search without
      * the date, never an error. With no date filter this is the plain ensemble call.
      *
+     * Returns the result and the filters of the run that gave it: those of the date attempt applied, else
+     * `$filters` unchanged. The variants of the query run under them, never with date attempts of their own.
+     *
      * @param  Closure(?FiltersGroup, string): AdvancedSearchResult  $ensemble
+     * @return array{0: AdvancedSearchResult, 1: ?FiltersGroup}
      */
-    private function searchWithDates(?QueryDateFilter $date_filter, Closure $ensemble, ?FiltersGroup $filters, string $search_query): AdvancedSearchResult
+    private function searchWithDates(?QueryDateFilter $date_filter, Closure $ensemble, ?FiltersGroup $filters, string $search_query): array
     {
         if (! $date_filter instanceof QueryDateFilter) {
-            return $ensemble($filters, $search_query);
+            return [$ensemble($filters, $search_query), $filters];
         }
 
         $dated_query = $this->dateResolver()->withoutDateExpressions($search_query, LocaleContext::get());
@@ -197,8 +233,10 @@ final readonly class AdvancedSearchService
         $reason = null;
 
         foreach (array_keys($date_filter->intervals) as $attempt) {
+            $attempt_filters = $date_filter->filters($attempt, $filters);
+
             try {
-                $result = $ensemble($date_filter->filters($attempt, $filters), $dated_query);
+                $result = $ensemble($attempt_filters, $dated_query);
             } catch (InvalidArgumentException $exception) {
                 Log::warning('The search engine cannot filter on the search date field; searching without the date', [
                     'field' => $date_filter->field,
@@ -211,11 +249,180 @@ final readonly class AdvancedSearchService
             }
 
             if ($date_filter->isEnough($result->total)) {
-                return $this->withMeta($result, ['date_filter' => $date_filter->appliedMeta($attempt)]);
+                return [$this->withMeta($result, ['date_filter' => $date_filter->appliedMeta($attempt)]), $attempt_filters];
             }
         }
 
-        return $this->withMeta($ensemble($filters, $search_query), ['date_filter' => $date_filter->unappliedMeta($widened, $reason)]);
+        return [$this->withMeta($ensemble($filters, $search_query), ['date_filter' => $date_filter->unappliedMeta($widened, $reason)]), $filters];
+    }
+
+    /**
+     * The variants to run beside the query; an empty list runs the query alone.
+     *
+     * Variants a caller passes run whatever `enabled` says: passing them is the caller's own switch. Otherwise
+     * they come from the intent (`variants`) and run only with the `search.variants.enabled` setting on; then the
+     * intent expansion, when it differs from the query, is one more variant (source `expansion`) instead of
+     * replacing the query. Either way {@see QueryVariant::listFrom()} drops empty queries, the query itself and
+     * duplicates (up to case and spaces) and keeps at most `maxVariants`.
+     *
+     * @param  array<string, mixed>  $intent
+     * @param  list<QueryVariant>|null  $explicit
+     * @return list<QueryVariant>
+     */
+    private function queryVariants(array $intent, string $query, ?array $explicit, VariantFusionOptions $options): array
+    {
+        if ($explicit !== null) {
+            $raw = array_map(static fn (QueryVariant $variant): array => ['query' => $variant->query, 'source' => $variant->source], $explicit);
+
+            return QueryVariant::listFrom($raw, $query, $options->maxVariants);
+        }
+
+        if (! $options->enabled) {
+            return [];
+        }
+
+        $raw = is_array($intent['variants'] ?? null) ? array_values($intent['variants']) : [];
+        $expanded = $this->expandedQuery($intent, $query);
+
+        if ($expanded !== $query) {
+            $raw[] = ['query' => $expanded, 'source' => 'expansion'];
+        }
+
+        return QueryVariant::listFrom($raw, $query, $options->maxVariants);
+    }
+
+    /**
+     * Searches each variant once, keyword only: no vector, no reranker, the request words out, its own text
+     * matching, page 1 of `$window` hits, under `$filters` (those the original ran with, its date attempt
+     * included). A variant that throws is logged, noted as {@see SearchDegradations::VARIANT_FAILED} and counts
+     * as an empty list, so a variant never fails the search.
+     *
+     * @param  list<QueryVariant>  $variants
+     * @param  array<string, mixed>  $plan  the plan the original ran with
+     * @param  array<int, \Modules\Core\Casts\Sort>  $sort
+     * @param  array<string, mixed>  $matching_options
+     * @return list<array{variant: QueryVariant, hits: list<array{id: string, score: float, raw_score?: float|null, score_details?: array<string, mixed>, source: array<string, mixed>}>}>
+     */
+    private function variantLists(Model $model, array $variants, array $plan, ?FiltersGroup $filters, int $window, array $sort, TextMatchPreference|string|null $matching, array $matching_options): array
+    {
+        $plan['retrieval'] = [...$this->planSection($plan, 'retrieval'), 'use_vector' => false, 'use_fulltext' => true];
+        $plan['ranking'] = [...$this->planSection($plan, 'ranking'), 'use_reranker' => false];
+        $lists = [];
+
+        foreach ($variants as $variant) {
+            try {
+                $hits = $this->ensemble_search->search(
+                    model: $model,
+                    query: app(SearchQueryAnalyzer::class)->withoutRequestWords($variant->query, LocaleContext::get()),
+                    plan: $plan,
+                    vector: null,
+                    page: 1,
+                    perPage: $window,
+                    filters: $filters,
+                    sort: $sort,
+                    textMatch: app(TextMatchOptionsResolver::class)->resolve($variant->query, $matching, $matching_options),
+                )->hits;
+            } catch (Throwable $exception) {
+                Log::warning('A query variant search failed; fusing without it', ['source' => $variant->source, 'error' => $exception->getMessage()]);
+                $this->app->make(SearchDegradations::class)->note(SearchDegradations::VARIANT_FAILED);
+                $hits = [];
+            }
+
+            $lists[] = ['variant' => $variant, 'hits' => $hits];
+        }
+
+        return $lists;
+    }
+
+    /**
+     * Fuses the original result (page 1 of the whole window) with the variant lists through {@see VariantFusion},
+     * then cuts the requested page. `total` is the larger of the original total and the fused count. The hits
+     * found only by variants are rated against the user's query by {@see IVariantAnchorScorer}, each hit once
+     * per search (`$anchor_scores` keeps the scores between a first fusion and the fusion after a retry); a
+     * scorer that answers null admits none of them, which `variants_skipped` reports and
+     * {@see SearchDegradations::VARIANTS_UNANCHORED} notes.
+     *
+     * @param  list<array{variant: QueryVariant, hits: list<array{id: string, score: float, raw_score?: float|null, score_details?: array<string, mixed>, source: array<string, mixed>}>}>  $variant_lists
+     * @param  array<string, float>|null  $anchor_scores  the scores known so far, null once the scorer answered null
+     * @return array{0: AdvancedSearchResult, 1: array{variants: list<array{query: string, source: string, hits: int, admitted: int}>, variants_skipped?: string}}
+     */
+    private function fusedWithVariants(Model $model, string $query, AdvancedSearchResult $original, array $variant_lists, ?array &$anchor_scores, VariantFusionOptions $options, int $page, int $per_page): array
+    {
+        $anchor_scores = $this->anchorScores($model, $query, $original, $variant_lists, $anchor_scores);
+        $window = max(1, $page * $per_page);
+        $rrf_k = config('search.ensemble.rrf_k', 60);
+        $fused = VariantFusion::fuse($original->hits, $query, $variant_lists, $anchor_scores ?? [], $options, $window, is_numeric($rrf_k) ? (int) $rrf_k : 60);
+        $total = max($original->total, count($fused['hits']));
+
+        /** @var list<array{id: string, score: float, raw_score?: float|null, score_details?: array<string, mixed>, source: array<string, mixed>}> $hits */
+        $hits = array_slice($fused['hits'], ($page - 1) * $per_page, $per_page);
+        $meta = ['variants' => []];
+
+        foreach ($variant_lists as $index => $list) {
+            $meta['variants'][] = [
+                'query' => $list['variant']->query,
+                'source' => $list['variant']->source,
+                'hits' => count($list['hits']),
+                'admitted' => $fused['admitted'][$index] ?? 0,
+            ];
+        }
+
+        if ($anchor_scores === null) {
+            $meta['variants_skipped'] = 'unanchored';
+        }
+
+        return [
+            new AdvancedSearchResult($hits, $total, $page, $per_page, (int) ceil($total / max(1, $per_page)), $original->meta),
+            $meta,
+        ];
+    }
+
+    /**
+     * The anchor scores of the hits found only by variants, added to `$known`: only the hits not scored yet are
+     * sent, and no call is made when there is none. Null when the scorer answers null or throws (logged), and
+     * from then on for the rest of the search.
+     *
+     * @param  list<array{variant: QueryVariant, hits: list<array{id: string, score: float, raw_score?: float|null, score_details?: array<string, mixed>, source: array<string, mixed>}>}>  $variant_lists
+     * @param  array<string, float>|null  $known
+     * @return array<string, float>|null
+     */
+    private function anchorScores(Model $model, string $query, AdvancedSearchResult $original, array $variant_lists, ?array $known): ?array
+    {
+        if ($known === null) {
+            return null;
+        }
+
+        $in_original = array_flip($original->ids());
+        $pending = [];
+
+        foreach ($variant_lists as $list) {
+            foreach ($list['hits'] as $hit) {
+                $id = (string) $hit['id'];
+
+                if (! isset($in_original[$id]) && ! isset($known[$id]) && ! isset($pending[$id])) {
+                    $pending[$id] = $hit;
+                }
+            }
+        }
+
+        if ($pending === []) {
+            return $known;
+        }
+
+        try {
+            $scores = $this->app->make(IVariantAnchorScorer::class)->score($model, $query, array_values($pending));
+        } catch (Throwable $exception) {
+            Log::warning('The variant anchor scorer failed; keeping the variant-only hits out', ['error' => $exception->getMessage()]);
+            $scores = null;
+        }
+
+        if ($scores === null) {
+            $this->app->make(SearchDegradations::class)->note(SearchDegradations::VARIANTS_UNANCHORED);
+
+            return null;
+        }
+
+        return array_replace($known, $scores);
     }
 
     /**
