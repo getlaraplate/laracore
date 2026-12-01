@@ -10,13 +10,37 @@ use Modules\Core\Support\Db2Drivers;
 final readonly class DatabaseTextMatchCompiler
 {
     /**
+     * Oracle Text's FUZZY score range: 1 to 80.
+     */
+    private const int ORACLE_FUZZY_MAX_SCORE = 80;
+
+    /**
+     * How many expansions Oracle Text may try for one fuzzy term.
+     */
+    private const int ORACLE_FUZZY_EXPANSIONS = 100;
+
+    /**
+     * @param  bool  $oracleTextIndexed  Whether the column carries an Oracle Text CONTEXT index; CONTAINS() needs one.
      * @return array{sql: string, bindings: list<float|string>, degraded: bool}
      */
-    public function compile(string $driver, string $column, string $query, TextMatchOptions $options): array
+    public function compile(string $driver, string $column, string $query, TextMatchOptions $options, bool $oracleTextIndexed = false): array
     {
         $portable = $this->like($driver, $column, $options->prefix ? $query . '%' : '%' . $query . '%');
+        $typo_requested = $options->typoTolerance && $options->maxEdits > 0 && $options->minimumTermLength <= mb_strlen($query);
 
-        if ($driver !== 'pgsql' || ! $options->typoTolerance || $options->maxEdits === 0 || $options->minimumTermLength > mb_strlen($query)) {
+        if ($typo_requested && $driver === 'oracle' && $oracleTextIndexed) {
+            $text_query = $this->oracleTextQuery($query, $options);
+
+            if ($text_query !== '') {
+                return [
+                    'sql' => sprintf('(%s OR CONTAINS(%s, ?) > 0)', $portable['sql'], $column),
+                    'bindings' => [...$portable['bindings'], $text_query],
+                    'degraded' => false,
+                ];
+            }
+        }
+
+        if ($driver !== 'pgsql' || ! $typo_requested) {
             return [
                 'sql' => $portable['sql'],
                 'bindings' => $portable['bindings'],
@@ -47,5 +71,29 @@ final readonly class DatabaseTextMatchCompiler
         }
 
         return ['sql' => sprintf('LOWER(%s) LIKE LOWER(?)', $column), 'bindings' => [$pattern]];
+    }
+
+    /**
+     * An Oracle Text query: one term per word, FUZZY for words long enough to carry a typo, joined by
+     * the options' operator. Words keep letters and digits only and go inside braces, so reserved words
+     * (NEAR, AND, ...) and special characters are taken literally. Empty when no word is left.
+     */
+    private function oracleTextQuery(string $query, TextMatchOptions $options): string
+    {
+        $words = preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($query), -1, PREG_SPLIT_NO_EMPTY);
+
+        if ($words === false || $words === []) {
+            return '';
+        }
+
+        $score = max(1, min(self::ORACLE_FUZZY_MAX_SCORE, (int) round($options->similarityThreshold * 100)));
+        $terms = array_map(
+            fn (string $word): string => $options->minimumTermLength <= mb_strlen($word)
+                ? sprintf('fuzzy({%s}, %d, %d, weight)', $word, $score, self::ORACLE_FUZZY_EXPANSIONS)
+                : sprintf('{%s}', $word),
+            $words,
+        );
+
+        return implode($options->operator === 'or' ? ' or ' : ' and ', $terms);
     }
 }

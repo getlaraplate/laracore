@@ -18,6 +18,7 @@ use Modules\Core\Search\Contracts\ISearchEngine;
 use Modules\Core\Search\DTOs\VectorProfile;
 use Modules\Core\Search\Services\DatabaseTextMatchCompiler;
 use Modules\Core\Search\Services\TextMatchOptionsResolver;
+use Modules\Core\Search\Support\OracleTextIndexes;
 use Modules\Core\Search\Support\PgvectorProfileIndex;
 use Modules\Core\Search\Support\ScoutWheres;
 use Modules\Core\Search\Support\VectorProfileContext;
@@ -30,9 +31,19 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
     use CommonEngineFunctions;
 
     /**
-     * The cosine a vector match must exceed on MySQL and SQLite when the profile sets no floor.
+     * The cosine a vector match must exceed on MySQL, SQLite and Oracle when the profile sets no floor.
      */
     private const float BUILT_IN_COSINE_CUT = 0.7;
+
+    /**
+     * Characters of the query vector's JSON bound as one parameter on Oracle.
+     */
+    private const int ORACLE_BIND_CHUNK = 4000;
+
+    /**
+     * Whether the Oracle embeddings table has its native `embedding_vector` column, read once.
+     */
+    private ?bool $oracleVectorColumn = null;
 
     public function checkIndex(string|Model $model): bool
     {
@@ -40,8 +51,8 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
     }
 
     /**
-     * The cosine behind the `_score` of a vector match, for a `cosine` profile only. MySQL and SQLite
-     * score with the cosine itself; pgvector scores `1 / (1 + distance)` with the cosine distance
+     * The cosine behind the `_score` of a vector match, for a `cosine` profile only. MySQL, SQLite and
+     * Oracle score with the cosine itself; pgvector scores `1 / (1 + distance)` with the cosine distance
      * `1 - cosine`. Other similarity functions are not computed here as such, so they give none.
      *
      * It receives no model, so it reads the driver of the connection of the embeddings model, which owns the vectors it scores.
@@ -150,11 +161,13 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
                 'similarity_threshold' => true,
                 'requires' => 'pg_trgm extension and SEARCH_DATABASE_PG_TRGM_ENABLED=true',
             ],
-            'oracle' => [
-                'typo_tolerance' => false,
+            'oracle_text' => [
+                'typo_tolerance' => true,
                 'prefix' => true,
-                'degraded' => ['typo_tolerance', 'exact_match_boost', 'operator'],
-                'future_adapter' => 'Oracle Text CONTEXT index',
+                'operator' => true,
+                'similarity_threshold' => true,
+                'degraded' => ['exact_match_boost'],
+                'requires' => 'an Oracle Text CONTEXT index on the column (MigrateUtils::fuzzyIndex); other columns stay portable',
             ],
             Db2Drivers::FAMILY => [
                 'typo_tolerance' => false,
@@ -229,8 +242,11 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
         $options = app(TextMatchOptionsResolver::class)->forBuilder($builder);
         $compiler = app(DatabaseTextMatchCompiler::class);
         $use_pg_trgm = $driver === 'pgsql' && (bool) config('search.text_matching.database.pgsql_trigram_enabled', false);
+        $oracle_text_columns = $driver === 'oracle'
+            ? app(OracleTextIndexes::class)->columns($builder->model->getConnection(), $builder->model->getTable())
+            : [];
 
-        return $query->where(function (EloquentBuilder $query) use ($builder, $columns, $fullTextColumns, $driver, $options, $compiler, $use_pg_trgm): void {
+        return $query->where(function (EloquentBuilder $query) use ($builder, $columns, $fullTextColumns, $driver, $options, $compiler, $use_pg_trgm, $oracle_text_columns): void {
             $free_query = $options->query !== '' || $options->requiredTerms !== [] || $options->requiredPhrases !== []
                 ? $options->query
                 : $builder->query;
@@ -240,7 +256,7 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
                 && in_array($builder->model->getScoutKeyName(), $columns, true);
 
             if ($free_query !== '') {
-                $query->where(function (EloquentBuilder $free) use ($builder, $columns, $fullTextColumns, $driver, $options, $compiler, $use_pg_trgm, $free_query, $can_search_primary_key): void {
+                $query->where(function (EloquentBuilder $free) use ($builder, $columns, $fullTextColumns, $driver, $options, $compiler, $use_pg_trgm, $oracle_text_columns, $free_query, $can_search_primary_key): void {
                     if ($can_search_primary_key) {
                         $free->orWhere($builder->model->getQualifiedKeyName(), $free_query);
                     }
@@ -253,7 +269,13 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
 
                         $qualified = $builder->model->qualifyColumn($column);
                         $wrapped = $free->getQuery()->getGrammar()->wrap($qualified);
-                        $compiled = $compiler->compile($use_pg_trgm ? 'pgsql' : $driver, $wrapped, $free_query, $options);
+                        $compiled = $compiler->compile(
+                            $use_pg_trgm ? 'pgsql' : $driver,
+                            $wrapped,
+                            $free_query,
+                            $options,
+                            in_array(mb_strtolower($column), $oracle_text_columns, true),
+                        );
                         $free->orWhereRaw($compiled['sql'], $compiled['bindings']);
                     }
 
@@ -281,6 +303,24 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
     }
 
     /**
+     * The query vector as SQL: its JSON text bound in pieces and joined as a CLOB. OCI8 could not bind a
+     * 3072-dimension vector as one string (35 KB, over the 32 KB bind limit); pieces of 4000 characters
+     * fit any MAX_STRING_SIZE.
+     *
+     * @param  list<float>  $vector
+     * @return array{0: string, 1: list<string>}
+     */
+    private static function oracleVectorExpression(array $vector): array
+    {
+        $chunks = mb_str_split(json_encode($vector, JSON_THROW_ON_ERROR), self::ORACLE_BIND_CHUNK);
+
+        return [
+            'TO_VECTOR(' . implode(' || ', array_fill(0, count($chunks), 'TO_CLOB(?)')) . ')',
+            $chunks,
+        ];
+    }
+
+    /**
      * @param  Builder<covariant Model>  $builder
      * @return list<array<string, mixed>>
      */
@@ -295,6 +335,7 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
             'pgsql' => $this->performPostgreSQLVectorSearch($query_vector, $model, $builder, $limit, $candidate_ids),
             'mysql', 'mariadb' => $this->performMySQLVectorSearch($query_vector, $model, $builder, $limit, $candidate_ids),
             'sqlite' => $this->performSQLiteVectorSearch($query_vector, $model, $builder, $limit, $candidate_ids),
+            'oracle' => $this->performOracleVectorSearch($query_vector, $model, $builder, $limit, $candidate_ids),
             default => throw new InvalidArgumentException('Vector search not supported for driver: ' . $driver),
         };
     }
@@ -708,10 +749,94 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
     }
 
     /**
+     * Oracle: the cosine computed in SQL on `embedding_vector`, the INVISIBLE `VECTOR` column the embeddings
+     * migration adds from 23ai, kept in step with the JSON `embedding` by a trigger. Without that column (an
+     * older Oracle) the vectors are compared in PHP, as on SQLite. No vector index: an exact scan of the rows
+     * of the model.
+     *
+     * @param  list<float>  $queryVector
+     * @param  Builder<covariant Model>  $builder
+     * @param  list<mixed>|null  $candidateIds
+     * @return list<array<string, mixed>>
+     */
+    private function performOracleVectorSearch(array $queryVector, Model $model, Builder $builder, ?int $limit = null, ?array $candidateIds = null): array
+    {
+        if (! $this->oracleHasVectorColumn()) {
+            return $this->performSQLiteVectorSearch($queryVector, $model, $builder, $limit, $candidateIds);
+        }
+
+        $candidateIds ??= $this->vectorCandidateIds($builder);
+
+        if ($candidateIds === []) {
+            return [];
+        }
+
+        $query = $this->oracleVectorSearchQuery($queryVector, $model, $candidateIds);
+
+        if ($limit !== null) {
+            $query->limit($limit);
+        }
+
+        /** @var list<array<string, mixed>> */
+        return $query
+            ->get()
+            ->toArray();
+    }
+
+    /**
+     * Rows of another length get no similarity instead of an error: VECTOR_DISTANCE refuses vectors of
+     * different dimensions, and models of different lengths share the table. The score is the cosine, as
+     * on MySQL and SQLite, and so is the cut: the profile floor, or the built-in one without it.
+     *
+     * @param  list<float>  $queryVector
+     * @param  list<mixed>|null  $candidateIds
+     * @return EloquentBuilder<ModelEmbedding>
+     */
+    private function oracleVectorSearchQuery(array $queryVector, Model $model, ?array $candidateIds = null): EloquentBuilder
+    {
+        [$vector_sql, $vector_bindings] = self::oracleVectorExpression($queryVector);
+        $column = ModelEmbedding::query()->getQuery()->getGrammar()->wrap('embedding_vector');
+        $similarity = sprintf(
+            '1 - CASE WHEN VECTOR_DIMENSION_COUNT(%1$s) = ? THEN VECTOR_DISTANCE(%1$s, %2$s, COSINE) END',
+            $column,
+            $vector_sql,
+        );
+
+        $scored = ModelEmbedding::query()
+            ->select(['id', 'model_id'])
+            ->selectRaw("({$similarity}) AS similarity_score", [count($queryVector), ...$vector_bindings])
+            ->where('model_type', $model::class);
+
+        $profile = VectorProfileContext::get();
+
+        if ($profile instanceof VectorProfile && $profile->modelKey !== '') {
+            $scored->where('model_key', $profile->modelKey);
+        }
+
+        if ($candidateIds !== null) {
+            $scored->whereIn('model_id', $candidateIds);
+        }
+
+        $floor = $this->cosineFloor();
+
+        return ModelEmbedding::query()
+            ->fromSub($scored, 'scored')
+            ->where('similarity_score', $floor === null ? '>' : '>=', $floor ?? self::BUILT_IN_COSINE_CUT)
+            ->orderByDesc('similarity_score');
+    }
+
+    private function oracleHasVectorColumn(): bool
+    {
+        $model = new ModelEmbedding();
+
+        return $this->oracleVectorColumn ??= $model->getConnection()->getSchemaBuilder()->hasColumn($model->getTable(), 'embedding_vector');
+    }
+
+    /**
      * The profile floor where this engine can apply it: every driver here measures the cosine (pgvector
-     * through the cosine distance of a `cosine` profile, MySQL and SQLite by computing it whatever the
+     * through the cosine distance of a `cosine` profile, MySQL, SQLite and Oracle by computing it whatever the
      * profile says), so the floor applies to a `cosine` profile only. For any other similarity function
-     * there is no floor, and MySQL and SQLite keep their built-in cut: a floor read on another scale would
+     * there is no floor, and MySQL, SQLite and Oracle keep their built-in cut: a floor read on another scale would
      * cut the wrong rows.
      */
     private function cosineFloor(): ?float

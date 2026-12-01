@@ -304,7 +304,7 @@ Indexed relation fields use schema-declared dot paths such as `tags.id`. Elastic
 
 Text matching is configured under `search.text_matching.defaults` and translated by each engine adapter. The options are granular so named profiles can remain replaceable presets instead of becoming part of the engine contract.
 
-The database engine always provides case-insensitive prefix or substring matching. PostgreSQL can additionally use `strict_word_similarity()` after installing the trusted `pg_trgm` extension and setting `SEARCH_DATABASE_PG_TRGM_ENABLED=true`. Other database drivers report typo tolerance as degraded. Oracle intentionally uses the portable fallback: `UTL_MATCH` is not index-backed for generic retrieval over long text, while Oracle Text requires explicit `CONTEXT` indexes and a schema-aware adapter.
+The database engine always provides case-insensitive prefix or substring matching. PostgreSQL can additionally use `strict_word_similarity()` after installing the trusted `pg_trgm` extension and setting `SEARCH_DATABASE_PG_TRGM_ENABLED=true`. Oracle adds Oracle Text `FUZZY` matching on the columns that carry a `CONTEXT` index (`MigrateUtils::fuzzyIndex()`); no setting is needed. Other database drivers report typo tolerance as degraded.
 
 ### Retrieval tuning profile
 

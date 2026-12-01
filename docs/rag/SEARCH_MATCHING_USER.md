@@ -165,5 +165,5 @@ Orchestrated search responses expose the effective decision under `meta.search.m
 - Elasticsearch offers native typo, prefix, boolean, phrase-boost, and token-threshold controls.
 - Typesense offers native typo and prefix controls plus exact-match priority; some numeric boost and boolean details may be degraded.
 - PostgreSQL can provide typo similarity when `pg_trgm` is installed and enabled.
-- MySQL, MariaDB, SQLite, and the current Oracle database fallback use case-insensitive prefix/substring matching and report unsupported typo semantics as degraded.
-- Oracle Text `CONTEXT` integration is a separate schema-aware feature and is not enabled by the portable database fallback.
+- Oracle tolerates typos through Oracle Text on the columns that have a fuzzy (`CONTEXT`) index, such as names, titles and cities; other columns use the portable matching.
+- MySQL, MariaDB and SQLite use case-insensitive prefix/substring matching and report unsupported typo semantics as degraded.
