@@ -10,7 +10,8 @@ use Override;
 
 /**
  * Anchor scorer double: rates every hit it receives with the same score, or answers null (no scorer available)
- * when built without one, and records the query and hit ids of each call.
+ * when built without one, and records the query and hit ids of each call. An empty hit list (the availability
+ * probe) is answered `[]` when it has a score or `$availableWhenProbed` is set, else null.
  */
 final class FixedVariantAnchorScorer implements IVariantAnchorScorer
 {
@@ -19,7 +20,7 @@ final class FixedVariantAnchorScorer implements IVariantAnchorScorer
      */
     public array $calls = [];
 
-    public function __construct(private readonly ?float $score = null) {}
+    public function __construct(private readonly ?float $score = null, private readonly bool $availableWhenProbed = false) {}
 
     /**
      * @param  list<array{id: string, source: array<string, mixed>, ...}>  $hits
@@ -30,6 +31,10 @@ final class FixedVariantAnchorScorer implements IVariantAnchorScorer
     {
         $ids = array_map(static fn (array $hit): string => $hit['id'], $hits);
         $this->calls[] = ['query' => $query, 'ids' => $ids];
+
+        if ($hits === []) {
+            return $this->score !== null || $this->availableWhenProbed ? [] : null;
+        }
 
         if ($this->score === null) {
             return null;

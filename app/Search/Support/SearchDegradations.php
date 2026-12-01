@@ -20,7 +20,8 @@ final class SearchDegradations
     public const string RERANKER_FAILED = 'reranker_failed';
 
     /**
-     * No anchor scorer could rate the hits found only by query variants, so none of them was admitted.
+     * No anchor scorer was available, so no query variant ran, or it could not rate the hits found only by
+     * variants and the original result was returned unfused.
      */
     public const string VARIANTS_UNANCHORED = 'variants_unanchored';
 

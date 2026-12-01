@@ -13,7 +13,7 @@ use Modules\Core\Search\DTOs\VariantFusionOptions;
  * Each document scores a weighted reciprocal-rank sum over the lists that hold it, the original list
  * weighing `originalWeight` and every variant list `variantWeight`. A document of the original list
  * is always kept. A document found only by variants is kept when its anchor score reaches the
- * threshold, and each variant may contribute at most a capped share of the limit. Pure: no model,
+ * threshold, and each variant may contribute at most a capped share of every page. Pure: no model,
  * engine or container.
  *
  * @phpstan-type FusionHit array{id: string, score: float, raw_score?: float|null, score_details?: array<string, mixed>, source: array<string, mixed>}
@@ -24,7 +24,10 @@ final class VariantFusion
      * @param  list<FusionHit>  $original
      * @param  array<int, array{variant: QueryVariant, hits: list<FusionHit>}>  $variants
      * @param  array<string, float>  $anchorScores
-     * @return array{hits: list<array<string, mixed>>, admitted: array<int, int>}
+     * @param  int  $pageSize  the result positions of one page: walking the fused order, each consecutive chunk of
+     *                         `$pageSize` positions admits at most `max(1, floor(perVariantCap * pageSize))` variant-only
+     *                         documents per variant; a document over its variant's share of the chunk is left out
+     * @return array{hits: list<array<string, mixed>>, admitted: array<int, int>} `admitted` counts the whole result, per variant
      */
     public static function fuse(
         array $original,
@@ -33,6 +36,7 @@ final class VariantFusion
         array $anchorScores,
         VariantFusionOptions $options,
         int $limit,
+        int $pageSize,
         int $rrfK,
     ): array {
         if ($limit < 1) {
@@ -96,8 +100,12 @@ final class VariantFusion
                 <=> [$left['score'], $right['original_rank'] === null ? 1 : 0, min($right['variant_ranks'] ?: [PHP_INT_MAX]), $right['order']];
         });
 
-        $capPerVariant = max(1, (int) floor($options->perVariantCap * $limit));
+        $pageSize = max(1, $pageSize);
+        $capPerVariant = max(1, (int) floor($options->perVariantCap * $pageSize));
         $admitted = [];
+
+        /** @var array<int, array<int, int>> $admittedInPage */
+        $admittedInPage = [];
         $hits = [];
 
         foreach ($candidates as $key => $document) {
@@ -107,11 +115,13 @@ final class VariantFusion
 
             if ($document['original_rank'] === null) {
                 $owner = self::bestVariant($document['variant_ranks']);
+                $chunk = intdiv(count($hits), $pageSize);
 
-                if (($admitted[$owner] ?? 0) >= $capPerVariant) {
+                if (($admittedInPage[$chunk][$owner] ?? 0) >= $capPerVariant) {
                     continue;
                 }
 
+                $admittedInPage[$chunk][$owner] = ($admittedInPage[$chunk][$owner] ?? 0) + 1;
                 $admitted[$owner] = ($admitted[$owner] ?? 0) + 1;
             }
 

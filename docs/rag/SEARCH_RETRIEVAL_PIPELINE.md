@@ -58,7 +58,7 @@ A failure during the search is handled where it happens, and the component that 
 | `embedder_failed` | the query embedding threw (logged) and the search ran on keywords |
 | `reranker_failed` | the reranker threw (logged) and the fused order was kept, with `reranked=false` |
 | `variant_failed` | the search of a query variant threw (logged) and counted as an empty list, see [Query variants](#query-variants) |
-| `variants_unanchored` | no anchor scorer could rate the hits found only by query variants, so none of them was admitted |
+| `variants_unanchored` | no anchor scorer was available, so no query variant ran, or the scorer could not rate the variant-only hits and the original result was returned unfused |
 
 `mode_applied` still says what the strategy was (`deep`), so a client sees both: it got `deep`, and part of it
 fell back. A client should read `degraded_reason` as well as `mode_applied` rather than assume it got the mode it
@@ -480,6 +480,11 @@ variants: same engine calls, same meta.
 
 **How they run.**
 
+0. Before any engine call the anchor scorer is probed with the user's query and no hit
+   (`IVariantAnchorScorer::score($model, $query, [])`): an available scorer answers `[]`, an unavailable one
+   null. On null no variant runs: the search is exactly the one without variants, plus
+   `variants_skipped: unanchored`, the `variants_unanchored` degradation and `variants` listing the variants
+   considered with `hits` and `admitted` 0.
 1. The original runs as usual, but the ensemble is asked for page 1 and `page × perPage` hits (the window), so
    the fusion sees whole lists.
 2. Each variant runs once through `EnsembleSearchService`, keyword only: a copy of the original's plan with
@@ -489,7 +494,7 @@ variants: same engine calls, same meta.
    attempts of its own.
 3. `VariantFusion::fuse()` scores each document `Σ weight / (rrf_k + rank)` over the lists that hold it
    (`rrf_k` from `search.ensemble.rrf_k`, 60), then the requested page is cut from the fused window.
-   `total` is the larger of the original total and the fused count.
+   `total` is the larger of the original total and the fused count, so it can differ from one page to the next.
 4. A poor result is retried as before (`SearchQualityEvaluator` judges the fused hits); a retry reruns the
    original only and fuses it again with the variant lists already fetched.
 
@@ -501,12 +506,16 @@ never take over:
 
 - **Original weight.** The original list weighs `original_weight` (1.0), each variant list `variant_weight`
   (0.5). A document of the original list is always kept.
-- **Anchoring.** A document found only by variants is kept only when `IVariantAnchorScorer` rates it against
-  the user's original query at least `anchor_threshold`. Only those hits are sent, once per search. The default
-  binding, `NullVariantAnchorScorer`, answers null (no scorer available): then no variant-only hit is admitted,
-  `meta['search']['variants_skipped']` is `unanchored` and `variants_unanchored` is noted. A scorer that throws
-  counts as null.
-- **Cap.** Each variant may admit at most `max(1, floor(per_variant_cap × window))` variant-only hits.
+- **Anchoring.** No scorer, no variants. A document found only by variants is kept only when
+  `IVariantAnchorScorer` rates it against the user's original query at least `anchor_threshold`; only those
+  hits are sent, once per search. The default binding, `NullVariantAnchorScorer`, answers null to the probe, so
+  with Core alone no variant runs (step 0). A scorer that answered the probe but answers null (or throws) on
+  the real variant-only hits leaves the original result unfused, cut to the page: variants cannot even reorder
+  it. Both cases report `meta['search']['variants_skipped'] = 'unanchored'` and note `variants_unanchored`. A
+  scorer that throws counts as null.
+- **Cap.** The cap is per page: walking the fused order, each page-sized chunk of the result admits at most
+  `max(1, floor(per_variant_cap × perPage))` variant-only hits per variant; a hit over its variant's share of
+  that page is left out (so a page can come out shorter than `perPage` near the end of the result).
 - **Failure.** A variant whose search throws is logged, noted `variant_failed` and counts as an empty list; the
   search goes on.
 - **Transparency.** Every fused hit carries `score_details.found_by` (the queries that found it, the original
@@ -520,7 +529,7 @@ never take over:
 | `search.variants.max` | `3` | most variants run beside the original |
 | `search.variants.original_weight` | `1.0` | weight of the original list in the fusion |
 | `search.variants.variant_weight` | `0.5` | weight of each variant list |
-| `search.variants.per_variant_cap` | `0.3` | share of the window one variant may fill with hits only it found |
+| `search.variants.per_variant_cap` | `0.3` | share of a page that the variant-only hits of one variant may take |
 | `search.variants.anchor_threshold` | `0.5` | anchor score a variant-only hit needs, in `[0, 1]` |
 
 **Meta.** When variants ran, `meta['search']['variants']` lists each one as `{query, source, hits, admitted}`

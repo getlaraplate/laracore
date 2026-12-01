@@ -126,6 +126,17 @@ final readonly class AdvancedSearchService
         $intent = $this->stage($timings, SearchStageTimings::INTENT, fn (): array => $strategy->intent_parser->parse($query));
         $variant_options = $variants !== null ? ($variantOptions ?? VariantFusionOptions::fromConfig()) : VariantFusionOptions::fromConfig();
         $query_variants = $this->queryVariants($intent, $query, $variants, $variant_options);
+        $variant_meta = [];
+
+        if ($query_variants !== [] && ! $this->anchorScorerAvailable($model, $query)) {
+            $degradations->note(SearchDegradations::VARIANTS_UNANCHORED);
+            $variant_meta = [
+                'variants' => array_map(static fn (QueryVariant $variant): array => ['query' => $variant->query, 'source' => $variant->source, 'hits' => 0, 'admitted' => 0], $query_variants),
+                'variants_skipped' => 'unanchored',
+            ];
+            $query_variants = [];
+        }
+
         $search_query = $query_variants === [] ? $this->expandedQuery($intent, $query) : $query;
         $window = max(1, $page * $perPage);
         [$ensemble_page, $ensemble_per_page] = $query_variants === [] ? [$page, $perPage] : [1, $window];
@@ -161,14 +172,13 @@ final readonly class AdvancedSearchService
         };
 
         [$result, $availability, $used_plan, $applied_filters] = $run($plan, $search_query);
-        $variant_meta = [];
         $fuse = null;
 
         if ($query_variants !== []) {
             $variant_lists = $this->variantLists($model, $query_variants, $used_plan, $applied_filters, $window, $sort, $matching, $matchingOptions);
             $anchor_scores = [];
-            $fuse = function (AdvancedSearchResult $original) use ($model, $query, $variant_lists, &$anchor_scores, $variant_options, $page, $perPage): array {
-                return $this->fusedWithVariants($model, $query, $original, $variant_lists, $anchor_scores, $variant_options, $page, $perPage);
+            $fuse = function (AdvancedSearchResult $original) use ($model, $query, $variant_lists, &$anchor_scores, $variant_options, $page, $perPage, $window): array {
+                return $this->fusedWithVariants($model, $query, $original, $variant_lists, $anchor_scores, $variant_options, $page, $perPage, $window);
             };
             [$result, $variant_meta] = $fuse($result);
         }
@@ -179,7 +189,7 @@ final readonly class AdvancedSearchService
 
         while ($retries_used < $max_retries && $judge->shouldRetry($judge->evaluate($result->hits), $retries_used + 1, $used_plan)) {
             [$retry, $retry_availability, $retry_plan] = $run($this->relaxedPlan($plan, $perPage, $strategy), $query);
-            $retry_variant_meta = [];
+            $retry_variant_meta = $variant_meta;
 
             if ($fuse instanceof Closure) {
                 [$retry, $retry_variant_meta] = $fuse($retry);
@@ -336,23 +346,29 @@ final readonly class AdvancedSearchService
 
     /**
      * Fuses the original result (page 1 of the whole window) with the variant lists through {@see VariantFusion},
-     * then cuts the requested page. `total` is the larger of the original total and the fused count. The hits
-     * found only by variants are rated against the user's query by {@see IVariantAnchorScorer}, each hit once
-     * per search (`$anchor_scores` keeps the scores between a first fusion and the fusion after a retry); a
-     * scorer that answers null admits none of them, which `variants_skipped` reports and
-     * {@see SearchDegradations::VARIANTS_UNANCHORED} notes.
+     * then cuts the requested page; each variant may take at most its share of every page. `total` is the larger
+     * of the original total and the fused count. The hits found only by variants are rated against the user's
+     * query by {@see IVariantAnchorScorer}, each hit once per search (`$anchor_scores` keeps the scores between a
+     * first fusion and the fusion after a retry). A scorer that answers null (or throws) here, although it
+     * answered the probe, leaves the original result unfused, cut to the page: `variants_skipped` reports it and
+     * {@see SearchDegradations::VARIANTS_UNANCHORED} notes it.
      *
      * @param  list<array{variant: QueryVariant, hits: list<array{id: string, score: float, raw_score?: float|null, score_details?: array<string, mixed>, source: array<string, mixed>}>}>  $variant_lists
      * @param  array<string, float>|null  $anchor_scores  the scores known so far, null once the scorer answered null
      * @return array{0: AdvancedSearchResult, 1: array{variants: list<array{query: string, source: string, hits: int, admitted: int}>, variants_skipped?: string}}
      */
-    private function fusedWithVariants(Model $model, string $query, AdvancedSearchResult $original, array $variant_lists, ?array &$anchor_scores, VariantFusionOptions $options, int $page, int $per_page): array
+    private function fusedWithVariants(Model $model, string $query, AdvancedSearchResult $original, array $variant_lists, ?array &$anchor_scores, VariantFusionOptions $options, int $page, int $per_page, int $window): array
     {
         $anchor_scores = $this->anchorScores($model, $query, $original, $variant_lists, $anchor_scores);
-        $window = max(1, $page * $per_page);
-        $rrf_k = config('search.ensemble.rrf_k', 60);
-        $fused = VariantFusion::fuse($original->hits, $query, $variant_lists, $anchor_scores ?? [], $options, $window, is_numeric($rrf_k) ? (int) $rrf_k : 60);
-        $total = max($original->total, count($fused['hits']));
+
+        if ($anchor_scores === null) {
+            $fused = ['hits' => $original->hits, 'admitted' => []];
+            $total = $original->total;
+        } else {
+            $rrf_k = config('search.ensemble.rrf_k', 60);
+            $fused = VariantFusion::fuse($original->hits, $query, $variant_lists, $anchor_scores, $options, $window, $per_page, is_numeric($rrf_k) ? (int) $rrf_k : 60);
+            $total = max($original->total, count($fused['hits']));
+        }
 
         /** @var list<array{id: string, score: float, raw_score?: float|null, score_details?: array<string, mixed>, source: array<string, mixed>}> $hits */
         $hits = array_slice($fused['hits'], ($page - 1) * $per_page, $per_page);
@@ -375,6 +391,21 @@ final readonly class AdvancedSearchService
             new AdvancedSearchResult($hits, $total, $page, $per_page, (int) ceil($total / max(1, $per_page)), $original->meta),
             $meta,
         ];
+    }
+
+    /**
+     * Whether an anchor scorer is available, asked with no hit before any variant runs: null (or a throw, logged)
+     * means none, and then no variant runs.
+     */
+    private function anchorScorerAvailable(Model $model, string $query): bool
+    {
+        try {
+            return $this->app->make(IVariantAnchorScorer::class)->score($model, $query, []) !== null;
+        } catch (Throwable $exception) {
+            Log::warning('The variant anchor scorer failed; searching without variants', ['error' => $exception->getMessage()]);
+
+            return false;
+        }
     }
 
     /**

@@ -78,9 +78,9 @@ function variants_model(): EngineBoundStubModel
     return new EngineBoundStubModel($engine);
 }
 
-function variants_scorer(?float $score): FixedVariantAnchorScorer
+function variants_scorer(?float $score, bool $available_when_probed = false): FixedVariantAnchorScorer
 {
-    $scorer = new FixedVariantAnchorScorer($score);
+    $scorer = new FixedVariantAnchorScorer($score, $available_when_probed);
     app()->instance(IVariantAnchorScorer::class, $scorer);
 
     return $scorer;
@@ -130,7 +130,7 @@ it('runs each variant as a keyword search and fuses it with the original', funct
         ->and($result->ids())->toBe(['a', 'b', 'c', 'd'])
         ->and($result->hits[0]['score_details']['found_by'])->toBe(['solar panels', 'solar cells'])
         ->and($result->hits[3]['score_details']['found_by'])->toBe(['photovoltaic modules'])
-        ->and($scorer->calls)->toBe([['query' => 'solar panels', 'ids' => ['c', 'd']]])
+        ->and($scorer->calls)->toBe([['query' => 'solar panels', 'ids' => []], ['query' => 'solar panels', 'ids' => ['c', 'd']]])
         ->and($result->meta['search']['variants'])->toBe([
             ['query' => 'solar cells', 'source' => 'model', 'hits' => 2, 'admitted' => 1],
             ['query' => 'photovoltaic modules', 'source' => 'model', 'hits' => 1, 'admitted' => 1],
@@ -138,16 +138,34 @@ it('runs each variant as a keyword search and fuses it with the original', funct
         ->and($result->meta['search'])->not->toHaveKey('variants_skipped');
 });
 
-it('keeps the variant-only hits out when no anchor scorer is available', function (): void {
+it('runs no variant when no anchor scorer is available and searches the original alone', function (): void {
     config(['core.search.variants.enabled' => true]);
     $calls = [];
     variants_scorer(null);
     $parser = new VariantIntentParserStub([['query' => 'solar cells', 'source' => 'model']]);
 
     $result = variants_service(['solar panels' => ['a', 'b'], 'solar cells' => ['c', 'a']], $calls, $parser)
+        ->search(variants_model(), 'solar panels', 2, 5);
+
+    expect(variants_queries($calls))->toBe(['solar panels'])
+        ->and([$calls[0]['page'], $calls[0]['perPage']])->toBe([2, 5])
+        ->and($result->meta['search']['variants_skipped'])->toBe('unanchored')
+        ->and($result->meta['search']['variants'])->toBe([['query' => 'solar cells', 'source' => 'model', 'hits' => 0, 'admitted' => 0]])
+        ->and(app(SearchDegradations::class)->has(SearchDegradations::VARIANTS_UNANCHORED))->toBeTrue();
+});
+
+it('returns the original order unfused when the scorer is available but cannot rate the variant-only hits', function (): void {
+    config(['core.search.variants.enabled' => true]);
+    $calls = [];
+    variants_scorer(null, available_when_probed: true);
+    $parser = new VariantIntentParserStub([['query' => 'solar cells', 'source' => 'model']]);
+
+    $result = variants_service(['solar panels' => ['a', 'b', 'c'], 'solar cells' => ['c', 'd']], $calls, $parser)
         ->search(variants_model(), 'solar panels', 1, 10);
 
-    expect($result->ids())->toBe(['a', 'b'])
+    expect(variants_queries($calls))->toBe(['solar panels', 'solar cells'])
+        ->and($result->ids())->toBe(['a', 'b', 'c'])
+        ->and($result->total)->toBe(3)
         ->and($result->meta['search']['variants_skipped'])->toBe('unanchored')
         ->and($result->meta['search']['variants'])->toBe([['query' => 'solar cells', 'source' => 'model', 'hits' => 2, 'admitted' => 0]])
         ->and(app(SearchDegradations::class)->has(SearchDegradations::VARIANTS_UNANCHORED))->toBeTrue();
@@ -215,6 +233,23 @@ it('pages the fused list: page 2 continues the fused order without repeating pag
         ->and($second->totalPages)->toBe(2)
         ->and(array_map(static fn (array $call): array => [$call['page'], $call['perPage']], $calls))->toBe([[1, 4], [1, 4]]);
 });
+
+it('lets one variant take at most its share of every page', function (int $per_page): void {
+    config(['core.search.variants.enabled' => true]);
+    variants_scorer(0.9);
+    $parser = new VariantIntentParserStub([['query' => 'solar cells', 'source' => 'model']]);
+    $variant_only = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8'];
+    $lists = ['solar panels' => ['o1', 'o2', 'o3', 'o4', 'o5'], 'solar cells' => $variant_only];
+    $calls = [];
+
+    $first = variants_service($lists, $calls, $parser)->search(variants_model(), 'solar panels', 1, $per_page);
+    $second = variants_service($lists, $calls, $parser)->search(variants_model(), 'solar panels', 2, $per_page);
+
+    expect(array_intersect($first->ids(), $second->ids()))->toBe([])
+        ->and($second->ids())->toContain('o' . ($per_page + 1))
+        ->and(count(array_intersect($first->ids(), $variant_only)))->toBeLessThanOrEqual(1)
+        ->and(count(array_intersect($second->ids(), $variant_only)))->toBeLessThanOrEqual(1);
+})->with([2, 4]);
 
 it('runs the variants a caller passes even when their options are disabled', function (): void {
     config(['core.search.variants.enabled' => false]);

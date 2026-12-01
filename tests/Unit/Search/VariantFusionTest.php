@@ -55,6 +55,7 @@ it('fuses original and variant lists by rank and keeps anchored variant-only hit
         ['d' => 0.9],
         variantOptions(),
         10,
+        10,
         60,
     );
 
@@ -80,6 +81,7 @@ it('drops a variant-only hit whose anchor is below the threshold', function (): 
         ['d' => 0.2],
         variantOptions(),
         10,
+        10,
         60,
     );
 
@@ -93,6 +95,7 @@ it('drops a variant-only hit with no anchor score', function (): void {
         [['variant' => new QueryVariant('var1', 'llm'), 'hits' => variantHits(['c', 'd'])]],
         [],
         variantOptions(),
+        10,
         10,
         60,
     );
@@ -108,6 +111,7 @@ it('caps the variant-only hits admitted per variant', function (): void {
         [['variant' => new QueryVariant('var1', 'llm'), 'hits' => variantHits($ids)]],
         array_fill_keys($ids, 0.8),
         variantOptions(),
+        10,
         10,
         60,
     );
@@ -127,6 +131,7 @@ it('attributes a hit found by two variants to the variant where it ranks best, c
         ['x' => 0.9, 'y' => 0.9, 'z' => 0.9],
         variantOptions(),
         10,
+        10,
         60,
     );
 
@@ -145,6 +150,7 @@ it('does not count a hit found by the original against the cap', function (): vo
         ['n1' => 0.9, 'n2' => 0.9],
         variantOptions(),
         10,
+        10,
         60,
     );
 
@@ -153,14 +159,14 @@ it('does not count a hit found by the original against the cap', function (): vo
 });
 
 it('returns at most the limit', function (): void {
-    $result = VariantFusion::fuse(variantHits(['a', 'b', 'c']), 'orig', [], [], variantOptions(), 2, 60);
+    $result = VariantFusion::fuse(variantHits(['a', 'b', 'c']), 'orig', [], [], variantOptions(), 2, 2, 60);
 
     expect($result['hits'])->toHaveCount(2)
         ->and(fusedIds($result))->toBe(['a', 'b']);
 });
 
 it('keeps the original order with fused scores when there are no variants', function (): void {
-    $result = VariantFusion::fuse(variantHits(['a', 'b']), 'orig', [], [], variantOptions(), 10, 60);
+    $result = VariantFusion::fuse(variantHits(['a', 'b']), 'orig', [], [], variantOptions(), 10, 10, 60);
 
     expect(fusedIds($result))->toBe(['a', 'b'])
         ->and(fusedHit($result, 'a')['score'])->toBe(round(1 / 61, 6))
@@ -178,8 +184,31 @@ it('breaks score ties with original hits first', function (): void {
         ['v' => 0.9],
         $options,
         10,
+        10,
         60,
     );
 
     expect(fusedIds($result))->toBe(['a', 'v']);
+});
+
+it('caps the variant-only hits of a variant in every page-sized chunk of the result', function (): void {
+    $variant_ids = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6'];
+    $result = VariantFusion::fuse(
+        variantHits(['o1', 'o2', 'o3', 'o4', 'o5']),
+        'orig',
+        [['variant' => new QueryVariant('var1', 'llm'), 'hits' => variantHits($variant_ids)]],
+        array_fill_keys($variant_ids, 0.9),
+        variantOptions(),
+        12,
+        2,
+        60,
+    );
+    $ids = fusedIds($result);
+
+    foreach (array_chunk($ids, 2) as $page) {
+        expect(count(array_intersect($page, $variant_ids)))->toBeLessThanOrEqual(1);
+    }
+
+    expect($ids)->toBe(['o1', 'o2', 'o3', 'o4', 'o5', 'v1', 'v2'])
+        ->and($result['admitted'])->toBe([0 => 2]);
 });
