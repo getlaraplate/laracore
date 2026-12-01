@@ -42,7 +42,7 @@ final class VariantFusion
         /** @var array<string, array{hit: FusionHit, score: float, original_rank: int|null, variant_ranks: array<int, int>, order: int}> $documents */
         $documents = [];
 
-        foreach (array_values($original) as $position => $hit) {
+        foreach ($original as $position => $hit) {
             $key = (string) $hit['id'];
 
             if (isset($documents[$key])) {
@@ -59,7 +59,7 @@ final class VariantFusion
         }
 
         foreach (array_values($variants) as $index => $entry) {
-            foreach (array_values($entry['hits']) as $position => $hit) {
+            foreach ($entry['hits'] as $position => $hit) {
                 $key = (string) $hit['id'];
 
                 if (isset($documents[$key]['variant_ranks'][$index])) {
