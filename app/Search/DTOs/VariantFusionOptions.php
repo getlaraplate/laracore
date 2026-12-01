@@ -6,6 +6,9 @@ namespace Modules\Core\Search\DTOs;
 
 /**
  * How a search fuses the original query with its variants, read from the `core.search.variants.*` settings.
+ *
+ * `depth` is how many hits of each list the fusion sees, the same for every page: each variant fetches that
+ * many, and the first that many of the original are fused with them.
  */
 final readonly class VariantFusionOptions
 {
@@ -16,6 +19,7 @@ final readonly class VariantFusionOptions
         public float $variantWeight,
         public float $perVariantCap,
         public float $anchorThreshold,
+        public int $depth,
     ) {}
 
     public static function fromConfig(): self
@@ -27,6 +31,7 @@ final readonly class VariantFusionOptions
             self::number('variant_weight', 0.5),
             self::number('per_variant_cap', 0.3),
             self::number('anchor_threshold', 0.5),
+            max(1, (int) self::number('depth', 30.0)),
         );
     }
 

@@ -20,7 +20,7 @@ function variantHits(array $ids): array
 
 function variantOptions(float $cap = 0.3, float $threshold = 0.5): VariantFusionOptions
 {
-    return new VariantFusionOptions(true, 3, 1.0, 0.5, $cap, $threshold);
+    return new VariantFusionOptions(true, 3, 1.0, 0.5, $cap, $threshold, 30);
 }
 
 /**
@@ -176,7 +176,7 @@ it('keeps the original order with fused scores when there are no variants', func
 
 it('breaks score ties with original hits first', function (): void {
     // Equal weights give "a" (original rank 1) and "v" (variant rank 1) the same fused score.
-    $options = new VariantFusionOptions(true, 3, 1.0, 1.0, 1.0, 0.5);
+    $options = new VariantFusionOptions(true, 3, 1.0, 1.0, 1.0, 0.5, 30);
     $result = VariantFusion::fuse(
         variantHits(['a']),
         'orig',
@@ -211,4 +211,13 @@ it('caps the variant-only hits of a variant in every page-sized chunk of the res
 
     expect($ids)->toBe(['o1', 'o2', 'o3', 'o4', 'o5', 'v1', 'v2'])
         ->and($result['admitted'])->toBe([0 => 2]);
+});
+
+it('continues after the head with the rest of the original in its own order, scored by its original rank', function (): void {
+    $tail = VariantFusion::tail(variantHits(['o1', 'o2', 'o3', 'o4', 'o5']), 'orig', 2, ['o1', 'o2', 'v1', 'o4'], variantOptions(), 60);
+
+    expect(array_map(static fn (array $hit): string => $hit['id'], $tail))->toBe(['o3', 'o5'])
+        ->and($tail[1]['score'])->toBe(round(1 / 65, 6))
+        ->and($tail[1]['score_details']['found_by'])->toBe(['orig'])
+        ->and($tail[1]['score_details']['variant_fusion'])->toBe(['original_rank' => 5, 'variant_ranks' => [], 'anchor' => null]);
 });

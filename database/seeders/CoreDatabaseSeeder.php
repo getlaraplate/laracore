@@ -128,6 +128,7 @@ final class CoreDatabaseSeeder extends Seeder implements DeclaresSeedDependencie
             self::setting('search.variants.variant_weight', 0.5, SettingTypeEnum::Float, 'search', 'Weight of each variant query in the rank fusion, relative to the original'),
             self::setting('search.variants.per_variant_cap', 0.3, SettingTypeEnum::Float, 'search', 'Share of a page that the variant-only hits of one variant may take'),
             self::setting('search.variants.anchor_threshold', 0.5, SettingTypeEnum::Float, 'search', 'Similarity a variant hit needs to the original query to be kept'),
+            self::setting('search.variants.depth', 30, SettingTypeEnum::Integer, 'search', 'Hits of the original and of each variant that the fusion sees, the same for every page'),
             self::setting('search.debug_timings', false, SettingTypeEnum::Boolean, 'search', 'Developer diagnostics: add per-stage search timings (intent, plan, vector, ensemble, total, in ms) to the search response meta'),
         ];
     }

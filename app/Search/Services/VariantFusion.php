@@ -17,6 +17,7 @@ use Modules\Core\Search\DTOs\VariantFusionOptions;
  * engine or container.
  *
  * @phpstan-type FusionHit array{id: string, score: float, raw_score?: float|null, score_details?: array<string, mixed>, source: array<string, mixed>}
+ * @phpstan-type FusedHit array{id: string, score: float, raw_score: float|null, score_details: array<string, mixed>, source: array<string, mixed>}
  */
 final class VariantFusion
 {
@@ -27,7 +28,7 @@ final class VariantFusion
      * @param  int  $pageSize  the result positions of one page: walking the fused order, each consecutive chunk of
      *                         `$pageSize` positions admits at most `max(1, floor(perVariantCap * pageSize))` variant-only
      *                         documents per variant; a document over its variant's share of the chunk is left out
-     * @return array{hits: list<array<string, mixed>>, admitted: array<int, int>} `admitted` counts the whole result, per variant
+     * @return array{hits: list<FusedHit>, admitted: array<int, int>} `admitted` counts the whole result, per variant
      */
     public static function fuse(
         array $original,
@@ -134,6 +135,41 @@ final class VariantFusion
     }
 
     /**
+     * The original hits after the fused head, in their own order, without the documents the head already holds.
+     * Each one is scored as the original list alone scores it (`originalWeight / (rrfK + rank)`, the rank in the
+     * whole original list) and annotated like a fused hit that only the original found.
+     *
+     * @param  list<FusionHit>  $original  the whole original list, the part fused into the head included
+     * @param  int  $depth  how many hits of `$original` the head was fused from
+     * @param  list<string>  $headIds
+     * @return list<FusedHit>
+     */
+    public static function tail(array $original, string $originalQuery, int $depth, array $headIds, VariantFusionOptions $options, int $rrfK): array
+    {
+        $seen = array_fill_keys($headIds, true);
+        $hits = [];
+
+        foreach (array_slice($original, max(0, $depth), null, true) as $position => $hit) {
+            $key = (string) $hit['id'];
+
+            if (isset($seen[$key])) {
+                continue;
+            }
+
+            $seen[$key] = true;
+            $hits[] = self::build($key, [
+                'hit' => $hit,
+                'score' => $options->originalWeight / ($rrfK + $position + 1),
+                'original_rank' => $position + 1,
+                'variant_ranks' => [],
+                'order' => count($hits),
+            ], $originalQuery, [], []);
+        }
+
+        return $hits;
+    }
+
+    /**
      * The variant where the document ranks best; the earliest variant wins a tie.
      *
      * @param  array<int, int>  $variantRanks
@@ -155,7 +191,7 @@ final class VariantFusion
      * @param  array{hit: FusionHit, score: float, original_rank: int|null, variant_ranks: array<int, int>, order: int}  $document
      * @param  array<int, array{variant: QueryVariant, hits: list<FusionHit>}>  $variants
      * @param  array<string, float>  $anchorScores
-     * @return array<string, mixed>
+     * @return FusedHit
      */
     private static function build(string $key, array $document, string $originalQuery, array $variants, array $anchorScores): array
     {

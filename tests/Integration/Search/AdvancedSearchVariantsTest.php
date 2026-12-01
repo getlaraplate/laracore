@@ -229,9 +229,70 @@ it('pages the fused list: page 2 continues the fused order without repeating pag
         ->and(array_intersect($second->ids(), $first->ids()))->toBe([])
         ->and($second->page)->toBe(2)
         ->and($second->perPage)->toBe(2)
-        ->and($second->total)->toBe(4)
-        ->and($second->totalPages)->toBe(2)
-        ->and(array_map(static fn (array $call): array => [$call['page'], $call['perPage']], $calls))->toBe([[1, 4], [1, 4]]);
+        ->and($second->total)->toBe(5)
+        ->and($second->totalPages)->toBe(3)
+        ->and(array_map(static fn (array $call): array => [$call['page'], $call['perPage']], $calls))->toBe([[1, 30], [1, 30]]);
+});
+
+it('never repeats or loses a hit across pages when a variant ranks high a document deep in the original', function (array $asked): void {
+    config(['core.search.variants.enabled' => true]);
+    variants_scorer(0.9);
+    $parser = new VariantIntentParserStub([['query' => 'solar cells', 'source' => 'model']]);
+    $lists = ['solar panels' => ['a', 'b', 'z', 'y', 'w', 'v'], 'solar cells' => ['z', 'd', 'e', 'f']];
+    $pages = [];
+
+    foreach ($asked as $page) {
+        $calls = [];
+        $pages[$page] = variants_service($lists, $calls, $parser)->search(variants_model(), 'solar panels', $page, 2)->ids();
+    }
+
+    ksort($pages);
+    $concatenated = array_merge(...array_values($pages));
+
+    expect($concatenated)->toBe(['z', 'a', 'b', 'y', 'w', 'v'])
+        ->and(array_unique($concatenated))->toBe($concatenated);
+})->with([
+    'pages in order' => [[1, 2, 3]],
+    'last page first' => [[3, 1, 2]],
+]);
+
+it('sends the anchor scorer at most max variants times depth hits whatever the page', function (int $page): void {
+    config(['core.search.variants.enabled' => true, 'core.search.variants.max' => 2, 'core.search.variants.depth' => 3]);
+    $scorer = variants_scorer(0.9);
+    $parser = new VariantIntentParserStub([
+        ['query' => 'solar cells', 'source' => 'model'],
+        ['query' => 'photovoltaic modules', 'source' => 'model'],
+    ]);
+    $ids = static fn (string $prefix, int $count): array => array_map(static fn (int $index): string => $prefix . $index, range(1, $count));
+    $lists = ['solar panels' => $ids('o', 60), 'solar cells' => $ids('c', 40), 'photovoltaic modules' => $ids('p', 40)];
+    $calls = [];
+
+    variants_service($lists, $calls, $parser)->search(variants_model(), 'solar panels', $page, 10);
+    $scored = array_merge(...array_map(static fn (array $call): array => $call['ids'], $scorer->calls));
+
+    expect($scored)->toHaveCount(6)
+        ->and(array_map(static fn (array $call): array => [$call['page'], $call['perPage']], $calls))->toBe([[1, max(3, $page * 10)], [1, 3], [1, 3]]);
+})->with([1, 5]);
+
+it('serves a page beyond the fused head from the rest of the original list', function (): void {
+    config(['core.search.variants.enabled' => true, 'core.search.variants.depth' => 2]);
+    variants_scorer(0.9);
+    $parser = new VariantIntentParserStub([['query' => 'solar cells', 'source' => 'model']]);
+    $lists = ['solar panels' => ['o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7', 'o8'], 'solar cells' => ['v1', 'v2', 'o5']];
+    $calls = [];
+
+    $first = variants_service($lists, $calls, $parser)->search(variants_model(), 'solar panels', 1, 2);
+    $second = variants_service($lists, $calls, $parser)->search(variants_model(), 'solar panels', 2, 2);
+    $calls = [];
+    $third = variants_service($lists, $calls, $parser)->search(variants_model(), 'solar panels', 3, 2);
+
+    expect($first->ids())->toBe(['o1', 'o2'])
+        ->and($second->ids())->toBe(['v1', 'o3'])
+        ->and($third->ids())->toBe(['o4', 'o5'])
+        ->and($third->hits[1]['score_details']['found_by'])->toBe(['solar panels'])
+        ->and($third->hits[1]['score_details']['variant_fusion']['original_rank'])->toBe(5)
+        ->and($third->total)->toBe(8)
+        ->and(array_map(static fn (array $call): array => [$call['page'], $call['perPage']], $calls))->toBe([[1, 6], [1, 2]]);
 });
 
 it('lets one variant take at most its share of every page', function (int $per_page): void {
@@ -262,7 +323,7 @@ it('runs the variants a caller passes even when their options are disabled', fun
         1,
         10,
         variants: [new QueryVariant('solar cells', 'caller')],
-        variantOptions: new VariantFusionOptions(false, 3, 1.0, 0.5, 0.3, 0.5),
+        variantOptions: new VariantFusionOptions(false, 3, 1.0, 0.5, 0.3, 0.5, 30),
     );
 
     expect(variants_queries($calls))->toBe(['solar panels', 'solar cells'])

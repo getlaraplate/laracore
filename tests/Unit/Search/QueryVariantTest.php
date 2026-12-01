@@ -42,7 +42,8 @@ it('reads the fusion options with their defaults', function (): void {
         ->and($options->originalWeight)->toBe(1.0)
         ->and($options->variantWeight)->toBe(0.5)
         ->and($options->perVariantCap)->toBe(0.3)
-        ->and($options->anchorThreshold)->toBe(0.5);
+        ->and($options->anchorThreshold)->toBe(0.5)
+        ->and($options->depth)->toBe(30);
 });
 
 it('reads the fusion options from config, numeric strings included', function (): void {
@@ -58,3 +59,14 @@ it('reads the fusion options from config, numeric strings included', function ()
         ->and($options->maxVariants)->toBe(4)
         ->and($options->variantWeight)->toBe(0.25);
 });
+
+it('reads the fusion depth from config, at least 1 and the default when not numeric', function (int|string $configured, int $expected): void {
+    config(['core.search.variants.depth' => $configured]);
+
+    expect(VariantFusionOptions::fromConfig()->depth)->toBe($expected);
+})->with([
+    'numeric string' => ['12', 12],
+    'zero' => [0, 1],
+    'negative' => [-5, 1],
+    'not numeric' => ['deep', 30],
+]);

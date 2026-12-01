@@ -485,16 +485,25 @@ variants: same engine calls, same meta.
    null. On null no variant runs: the search is exactly the one without variants, plus
    `variants_skipped: unanchored`, the `variants_unanchored` degradation and `variants` listing the variants
    considered with `hits` and `admitted` 0.
-1. The original runs as usual, but the ensemble is asked for page 1 and `page × perPage` hits (the window), so
-   the fusion sees whole lists.
+1. The original runs as usual, but the ensemble is asked for page 1 and `max(depth, page × perPage)` hits
+   (`depth` is `search.variants.depth`, 30), so the fusion sees whole lists and the page can be cut from them.
 2. Each variant runs once through `EnsembleSearchService`, keyword only: a copy of the original's plan with
    `retrieval.use_vector` and `ranking.use_reranker` off and `retrieval.use_fulltext` on, the request words
-   removed, its own text matching, page 1 of the window. It runs under the filters the original ran with (the
-   model's default filters, the request filters and the date attempt the original applied), never with date
-   attempts of its own.
-3. `VariantFusion::fuse()` scores each document `Σ weight / (rrf_k + rank)` over the lists that hold it
-   (`rrf_k` from `search.ensemble.rrf_k`, 60), then the requested page is cut from the fused window.
-   `total` is the larger of the original total and the fused count, so it can differ from one page to the next.
+   removed, its own text matching, page 1 of `depth` hits, whatever page was asked. It runs under the filters
+   the original ran with (the model's default filters, the request filters and the date attempt the original
+   applied), never with date attempts of its own.
+3. The fusion works at a fixed depth, the same for every page, so every page reads one order: pages never
+   repeat a hit or skip one, whichever page is asked first.
+   - **Head.** `VariantFusion::fuse()` fuses the first `depth` hits of the original with the variant lists,
+     scoring each document `Σ weight / (rrf_k + rank)` over the lists that hold it (`rrf_k` from
+     `search.ensemble.rrf_k`, 60). The head holds every document it can admit, not one page's worth.
+   - **Tail.** After the head come the rest of the original hits fetched for the page, in the original's own
+     order, without the documents the head already holds (`VariantFusion::tail()`). They are original hits only,
+     scored `original_weight / (rrf_k + rank)` by their rank in the original.
+   - The requested page is cut from head then tail. A page beyond the head is served from the original alone.
+   - `total` is the larger of the original total and the length of head plus the tail fetched for the page. It
+     is the same on every page while the original has at most `depth` hits; otherwise it can grow, by at most
+     the variant-only hits of the head, on the pages deep enough to fetch the end of the original.
 4. A poor result is retried as before (`SearchQualityEvaluator` judges the fused hits); a retry reruns the
    original only and fuses it again with the variant lists already fetched.
 
@@ -507,15 +516,18 @@ never take over:
 - **Original weight.** The original list weighs `original_weight` (1.0), each variant list `variant_weight`
   (0.5). A document of the original list is always kept.
 - **Anchoring.** No scorer, no variants. A document found only by variants is kept only when
-  `IVariantAnchorScorer` rates it against the user's original query at least `anchor_threshold`; only those
-  hits are sent, once per search. The default binding, `NullVariantAnchorScorer`, answers null to the probe, so
+  `IVariantAnchorScorer` rates it against the user's original query at least `anchor_threshold`. Only the
+  variant-only hits of the head are sent (those not among the original's first `depth` hits), once per search,
+  so the scorer receives at most `max × depth` hits however deep the page. A document the original ranks below
+  `depth` but a variant finds is variant-only for the head: anchored and under the cap it joins the head, else
+  it keeps its original place in the tail. The default binding, `NullVariantAnchorScorer`, answers null to the probe, so
   with Core alone no variant runs (step 0). A scorer that answered the probe but answers null (or throws) on
   the real variant-only hits leaves the original result unfused, cut to the page: variants cannot even reorder
   it. Both cases report `meta['search']['variants_skipped'] = 'unanchored'` and note `variants_unanchored`. A
   scorer that throws counts as null.
-- **Cap.** The cap is per page: walking the fused order, each page-sized chunk of the result admits at most
+- **Cap.** The cap is per page: walking the fused order of the head, each page-sized chunk admits at most
   `max(1, floor(per_variant_cap × perPage))` variant-only hits per variant; a hit over its variant's share of
-  that page is left out (so a page can come out shorter than `perPage` near the end of the result).
+  that page is left out of the head. The tail holds original hits only, so it needs no cap.
 - **Failure.** A variant whose search throws is logged, noted `variant_failed` and counts as an empty list; the
   search goes on.
 - **Transparency.** Every fused hit carries `score_details.found_by` (the queries that found it, the original
@@ -531,9 +543,10 @@ never take over:
 | `search.variants.variant_weight` | `0.5` | weight of each variant list |
 | `search.variants.per_variant_cap` | `0.3` | share of a page that the variant-only hits of one variant may take |
 | `search.variants.anchor_threshold` | `0.5` | anchor score a variant-only hit needs, in `[0, 1]` |
+| `search.variants.depth` | `30` | hits of the original and of each variant that the fusion sees, the same for every page (at least 1) |
 
 **Meta.** When variants ran, `meta['search']['variants']` lists each one as `{query, source, hits, admitted}`
-(`hits`: what its search returned, `admitted`: the variant-only hits it brought into the fused window), and
+(`hits`: what its search returned, at most `depth`; `admitted`: the variant-only hits it brought into the head), and
 `meta['search']['variants_skipped']` is `unanchored` when the scorer answered null, absent otherwise.
 
 **Rollout.** The feature ships off (`search.variants.enabled` false). Turn it on only after an on/off comparison
