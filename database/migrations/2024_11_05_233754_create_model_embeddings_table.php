@@ -95,13 +95,17 @@ return new class extends Migration
     /**
      * Adds `embedding_vector`, an INVISIBLE `VECTOR` column the database fills from the JSON `embedding`.
      *
-     * The application keeps reading and writing `embedding`: PHP's OCI8 reads a VECTOR as text, but
-     * measured on 23.26 a 1536-dimension one comes back empty without an error and a 3072-dimension one
-     * cannot be bound at all, so an INVISIBLE column keeps it out of `SELECT *`. The trigger keeps the two
-     * in step, so SQL such as `VECTOR_DISTANCE(embedding_vector, :query)` can run on every row. No
-     * dimension, as on PostgreSQL: models of different lengths coexist. `embedding` is the native JSON
-     * type from 21c and a CLOB before; `TO_VECTOR` takes neither in PL/SQL, `JSON_SERIALIZE` turns both
-     * into the CLOB it reads.
+     * The application keeps reading and writing `embedding`: through OCI8 and yajra/laravel-oci8 a VECTOR
+     * reads back as text up to about 768 dimensions, but measured on 23.26 a 1536-dimension one comes back
+     * as `false` without an error, so an INVISIBLE column keeps it out of `SELECT *`. Writing is not the
+     * problem: yajra binds a long string as a CLOB. The trigger keeps the two in step, so SQL such as
+     * `VECTOR_DISTANCE(embedding_vector, :query)` can run on every row. No dimension, as on PostgreSQL:
+     * models of different lengths coexist. `embedding` is the native JSON type from 21c and a CLOB before;
+     * `TO_VECTOR` takes neither in PL/SQL, `JSON_SERIALIZE` turns both into the CLOB it reads.
+     *
+     * The column is DDL rather than `$table->vector()->invisible()`: the driver's grammar gates the vector
+     * type on the configured `server_version` (11g by default), while this migration reads the version the
+     * database reports, so a 23ai database with the default configuration still gets its column.
      */
     private function addOracleVector(Connection $connection, string $table): void
     {

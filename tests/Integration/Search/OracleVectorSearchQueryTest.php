@@ -24,26 +24,22 @@ it('scores the cosine in SQL and skips rows of another length', function (): voi
     $query = oracleVectorQuery([0.1, 0.2, 0.3]);
     $sql = $query->toSql();
 
-    expect($sql)->toContain('1 - CASE WHEN VECTOR_DIMENSION_COUNT("embedding_vector") = ? THEN VECTOR_DISTANCE("embedding_vector", TO_VECTOR(TO_CLOB(?)), COSINE) END')
+    expect($sql)->toContain('1 - CASE WHEN VECTOR_DIMENSION_COUNT("embedding_vector") = ? THEN VECTOR_DISTANCE("embedding_vector", TO_VECTOR(?), COSINE) END')
         ->toContain('"model_key" = ?')
         ->toContain('"similarity_score" > ?')
         ->toContain('order by "similarity_score" desc')
         ->and($query->getBindings())->toContain(3, '[0.1,0.2,0.3]', 'prov:model-a', 0.7);
 });
 
-it('binds a long query vector in pieces joined as a CLOB', function (): void {
+it('binds a long query vector as one parameter', function (): void {
     FakeVectorProfile::none();
     $vector = array_map(static fn (int $i): float => round(sin($i) / 3, 8), range(1, 3072));
-    $json = json_encode($vector, JSON_THROW_ON_ERROR);
 
     $query = oracleVectorQuery($vector);
-    $pieces = (int) ceil(mb_strlen($json) / 4000);
-    // The dimension count comes first, then the pieces of the vector.
-    $bound = array_slice($query->getBindings(), 1, $pieces);
 
-    expect(mb_substr_count($query->toSql(), 'TO_CLOB(?)'))->toBe($pieces)
-        ->and($pieces)->toBeGreaterThan(8)
-        ->and(implode('', $bound))->toBe($json)
+    // yajra/laravel-oci8 sends a string over 3999 characters as a CLOB: the 35 KB of a 3072-dimension vector bind as one.
+    expect(mb_substr_count($query->toSql(), 'TO_VECTOR(?)'))->toBe(1)
+        ->and(array_slice($query->getBindings(), 0, 2))->toBe([3072, json_encode($vector, JSON_THROW_ON_ERROR)])
         ->and($query->toSql())->not->toContain('"model_key"');
 });
 

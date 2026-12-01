@@ -36,11 +36,6 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
     private const float BUILT_IN_COSINE_CUT = 0.7;
 
     /**
-     * Characters of the query vector's JSON bound as one parameter on Oracle.
-     */
-    private const int ORACLE_BIND_CHUNK = 4000;
-
-    /**
      * Whether the Oracle embeddings table has its native `embedding_vector` column, read once.
      */
     private ?bool $oracleVectorColumn = null;
@@ -300,24 +295,6 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
                 });
             }
         });
-    }
-
-    /**
-     * The query vector as SQL: its JSON text bound in pieces and joined as a CLOB. OCI8 could not bind a
-     * 3072-dimension vector as one string (35 KB, over the 32 KB bind limit); pieces of 4000 characters
-     * fit any MAX_STRING_SIZE.
-     *
-     * @param  list<float>  $vector
-     * @return array{0: string, 1: list<string>}
-     */
-    private static function oracleVectorExpression(array $vector): array
-    {
-        $chunks = mb_str_split(json_encode($vector, JSON_THROW_ON_ERROR), self::ORACLE_BIND_CHUNK);
-
-        return [
-            'TO_VECTOR(' . implode(' || ', array_fill(0, count($chunks), 'TO_CLOB(?)')) . ')',
-            $chunks,
-        ];
     }
 
     /**
@@ -786,7 +763,9 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
     /**
      * Rows of another length get no similarity instead of an error: VECTOR_DISTANCE refuses vectors of
      * different dimensions, and models of different lengths share the table. The score is the cosine, as
-     * on MySQL and SQLite, and so is the cut: the profile floor, or the built-in one without it.
+     * on MySQL and SQLite, and so is the cut: the profile floor, or the built-in one without it. The query
+     * vector is bound as its JSON text; yajra/laravel-oci8 sends a string over 3999 characters as a CLOB, so
+     * a 3072-dimension vector (35 KB) binds like any other.
      *
      * @param  list<float>  $queryVector
      * @param  list<mixed>|null  $candidateIds
@@ -794,17 +773,15 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
      */
     private function oracleVectorSearchQuery(array $queryVector, Model $model, ?array $candidateIds = null): EloquentBuilder
     {
-        [$vector_sql, $vector_bindings] = self::oracleVectorExpression($queryVector);
         $column = ModelEmbedding::query()->getQuery()->getGrammar()->wrap('embedding_vector');
         $similarity = sprintf(
-            '1 - CASE WHEN VECTOR_DIMENSION_COUNT(%1$s) = ? THEN VECTOR_DISTANCE(%1$s, %2$s, COSINE) END',
+            '1 - CASE WHEN VECTOR_DIMENSION_COUNT(%1$s) = ? THEN VECTOR_DISTANCE(%1$s, TO_VECTOR(?), COSINE) END',
             $column,
-            $vector_sql,
         );
 
         $scored = ModelEmbedding::query()
             ->select(['id', 'model_id'])
-            ->selectRaw("({$similarity}) AS similarity_score", [count($queryVector), ...$vector_bindings])
+            ->selectRaw("({$similarity}) AS similarity_score", [count($queryVector), json_encode($queryVector, JSON_THROW_ON_ERROR)])
             ->where('model_type', $model::class);
 
         $profile = VectorProfileContext::get();
