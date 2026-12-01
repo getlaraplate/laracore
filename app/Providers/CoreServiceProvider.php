@@ -8,6 +8,8 @@ use Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider;
 use BladeUI\Icons\Factory as IconFactory;
 use Carbon\CarbonImmutable;
 use Closure;
+use Easi\DB2\Database\ReservedWords;
+use Easi\DB2\DB2ServiceProvider;
 use Elastic\Client\ClientBuilderInterface;
 use Elastic\Elasticsearch\Client as ElasticsearchClient;
 use Filament\Commands\FileGenerators\Resources\Pages\ResourceCreateRecordPageClassGenerator;
@@ -19,6 +21,7 @@ use Filament\Commands\FileGenerators\Resources\Schemas\ResourceInfolistSchemaCla
 use Filament\Commands\FileGenerators\Resources\Schemas\ResourceTableClassGenerator;
 use Filament\Forms\Components\Toggle;
 use Filament\Support\Facades\FilamentTimezone;
+use Filament\Tables\Columns\Column;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Table;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -140,6 +143,7 @@ use Modules\Core\Services\SettingsCacheCoordinator;
 use Modules\Core\Services\StubOutboxPublisher;
 use Modules\Core\SoftDeletes\SoftDeletes;
 use Modules\Core\SoftDeletes\SoftDeletesSettingConfirmation;
+use Modules\Core\Support\Db2Drivers;
 use Modules\Core\Support\DisplayTimezone;
 use Modules\Core\Support\Env\ConfigCacheRefresher;
 use Modules\Core\Support\Hierarchy\ClosureTableMaintainer;
@@ -353,6 +357,12 @@ final class CoreServiceProvider extends ModuleServiceProvider
             $this->app->register($oci8_validation_provider);
         }
 
+        $db2_provider = DB2ServiceProvider::class;
+
+        if (extension_loaded('pdo_odbc') && class_exists($db2_provider)) {
+            $this->app->register($db2_provider);
+        }
+
         $this->registerMigrationOverrides();
         $this->registerConsoleCommandOverrides();
     }
@@ -442,6 +452,38 @@ final class CoreServiceProvider extends ModuleServiceProvider
                 }
             }
         });
+    }
+
+    /**
+     * Whether a Filament column searches case-insensitively by Filament's `lower()` expression: true on a Db2
+     * model, null (Filament's default) everywhere else.
+     *
+     * Filament builds `lower({column})` from the raw column name, bypassing the grammar. On Db2 that loses the
+     * quoting of a reserved word, breaks a `->` JSON path, and applies `lower()` to an integer key, so those
+     * columns keep the default search.
+     */
+    private static function forcesDb2CaseInsensitiveSearch(Column $column): ?bool
+    {
+        $model = $column->hasTable() ? $column->getTable()->getModel() : null;
+
+        if (! is_string($model) || ! is_a($model, Model::class, true)) {
+            return null;
+        }
+
+        $instance = new $model;
+
+        if (! Db2Drivers::is($instance->getConnection()->getDriverName())) {
+            return null;
+        }
+
+        $name = $column->getName();
+        $last_segment = Str::afterLast($name, '.');
+
+        if (str_contains($name, '->') || ReservedWords::contains($last_segment) || $last_segment === $instance->getKeyName()) {
+            return null;
+        }
+
+        return true;
     }
 
     /**
@@ -643,6 +685,12 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
         Table::configureUsing(
             static fn (Table $table): Table => $table->filtersLayout(FiltersLayout::AfterContentCollapsible),
+        );
+
+        Column::configureUsing(
+            static fn (Column $column): Column => $column->forceSearchCaseInsensitive(
+                static fn (): ?bool => self::forcesDb2CaseInsensitiveSearch($column),
+            ),
         );
 
         // Filament reads this for every date-time column, entry and picker that sets no timezone of its own;

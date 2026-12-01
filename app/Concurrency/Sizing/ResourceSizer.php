@@ -14,8 +14,8 @@ use Throwable;
  * The sizer caps the requested parallelism by:
  *  - the number of usable CPU cores (one is reserved for the orchestrator);
  *  - the number of available connections on the target database (Postgres,
- *    MySQL, MariaDB and Oracle are introspected; other drivers fall back to the
- *    CPU cap). Oracle reads `v$resource_limit`, which needs SELECT_CATALOG_ROLE:
+ *    MySQL, MariaDB and Oracle are introspected; other drivers, Db2 included, fall back
+ *    to the CPU cap). Oracle reads `v$resource_limit`, which needs SELECT_CATALOG_ROLE:
  *    without it the query fails and the CPU cap stays.
  *
  * The optional batch-size attribute is reduced proportionally when the

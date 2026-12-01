@@ -301,6 +301,7 @@ trait HasPlace
 
     /**
      * Geometry bindings (e.g. ST_GeomFromText) are not portable to all test drivers (SQLite).
+     * Oracle and Db2 are excluded too: they have no spatial column here, so geolocation stays off.
      */
     protected function shouldPersistPlaceGeolocationGeometry(): bool
     {
@@ -405,7 +406,14 @@ trait HasPlace
             return $this;
         }
 
-        $place->geolocation = $value;
+        if ($this->shouldPersistPlaceGeolocationGeometry()) {
+            $place->geolocation = $value;
+        } else {
+            // No geometry column on this driver: the decimals hold the point.
+            $place->latitude = $value?->latitude;
+            $place->longitude = $value?->longitude;
+        }
+
         $place->save();
 
         if ($this->relationLoaded('place')) {

@@ -194,7 +194,7 @@ class Place extends Model
 
     /**
      * Match {@see Concerns\HasPlace::shouldPersistPlaceGeolocationGeometry}: avoid spatial bindings on SQLite tests.
-     * Oracle keeps no geometry on the row, see {@see moveGeolocationIntoDecimals()}.
+     * Oracle keeps no geometry on the row, see {@see moveGeolocationIntoDecimals()}; Db2 has no geolocation column.
      */
     private function geometryColumnSupportsSpatialBinding(): bool
     {

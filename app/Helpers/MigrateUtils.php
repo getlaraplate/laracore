@@ -7,12 +7,15 @@ namespace Modules\Core\Helpers;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder as SchemaBuilder;
 use InvalidArgumentException;
 use Modules\Core\Enums\CoreTables;
 use Modules\Core\Locking\Locked;
 use Modules\Core\Models\Concerns\HasValidity;
+use Modules\Core\Support\Db2Drivers;
+use PDOException;
 
 final class MigrateUtils
 {
@@ -141,7 +144,8 @@ final class MigrateUtils
      * `unique([..., 'deleted_at'])` does not do this: `deleted_at` is null on every live row, and a null in a
      * unique key makes the row distinct on MySQL, MariaDB, PostgreSQL and SQLite. PostgreSQL and SQLite get a
      * partial index; Oracle a function-based index whose key is all null on a deleted row; MySQL and MariaDB a
-     * stored `is_live` column (1, or null when deleted) added to the key. Call it after `Schema::create()`; the
+     * stored `is_live` column (1, or null when deleted) added to the key; Db2 the same `is_live` column kept by a
+     * trigger, with a unique index that skips the null keys of deleted rows. Call it after `Schema::create()`; the
      * table must have `deleted_at`.
      *
      * @param  list<string>  $columns
@@ -160,7 +164,7 @@ final class MigrateUtils
         $grammar = $connection->getQueryGrammar();
         $wrapped_columns = array_map(static fn (string $column): string => $grammar->wrap($column), $columns);
 
-        match ($connection->getDriverName()) {
+        match (Db2Drivers::family($connection->getDriverName())) {
             'pgsql', 'sqlite' => $connection->statement(sprintf(
                 'CREATE UNIQUE INDEX %s ON %s (%s) WHERE %s IS NULL',
                 $grammar->wrap($name),
@@ -177,6 +181,7 @@ final class MigrateUtils
                     $wrapped_columns,
                 )),
             )),
+            Db2Drivers::FAMILY => self::createDb2LiveUniqueIndex($table, $columns, $wrapped_columns, $name, $connection),
             default => $connection->getSchemaBuilder()->table($table, static function (Blueprint $blueprint) use ($connection, $table, $columns, $name): void {
                 if (! $connection->getSchemaBuilder()->hasColumn($table, 'is_live')) {
                     $blueprint->tinyInteger('is_live')->nullable()->storedAs('IF(deleted_at IS NULL, 1, NULL)')->comment('1 on a live row, null on a deleted one, for unique keys over live rows');
@@ -317,9 +322,17 @@ final class MigrateUtils
             if (! $schema->hasIndex($table_name, [$valid_from_column, $valid_to_column]) && ! $schema->hasIndex($table_name, $index_name)) {
                 $connection->afterCommit(function () use ($connection, $table, $table_name, $valid_from_column, $valid_to_column, $index_name): void {
                     $grammar = $connection->getQueryGrammar();
-                    match ($connection->getDriverName()) {
-                        'pgsql' => $connection->statement(sprintf(
+                    $driver_name = $connection->getDriverName();
+                    match (true) {
+                        $driver_name === 'pgsql' => $connection->statement(sprintf(
                             'CREATE INDEX %s ON %s (%s DESC, %s)',
+                            $grammar->wrap($index_name),
+                            $grammar->wrapTable($table_name),
+                            $grammar->wrap($valid_from_column),
+                            $grammar->wrap($valid_to_column),
+                        )),
+                        Db2Drivers::is($driver_name) => $connection->statement(sprintf(
+                            'CREATE INDEX %s ON %s (%s, %s)',
                             $grammar->wrap($index_name),
                             $grammar->wrapTable($table_name),
                             $grammar->wrap($valid_from_column),
@@ -336,9 +349,18 @@ final class MigrateUtils
         if ($hasSoftDelete && $hasValidity && ! $schema->hasIndex($table_name, [$valid_from_column, $valid_to_column, 'is_deleted']) && ! $schema->hasIndex($table_name, $index_name)) {
             $connection->afterCommit(function () use ($connection, $table, $table_name, $valid_from_column, $valid_to_column, $index_name): void {
                 $grammar = $connection->getQueryGrammar();
-                match ($connection->getDriverName()) {
-                    'pgsql' => $connection->statement(sprintf(
+                $driver_name = $connection->getDriverName();
+                match (true) {
+                    $driver_name === 'pgsql' => $connection->statement(sprintf(
                         'CREATE INDEX %s ON %s (%s DESC, %s, %s)',
+                        $grammar->wrap($index_name),
+                        $grammar->wrapTable($table_name),
+                        $grammar->wrap($valid_from_column),
+                        $grammar->wrap($valid_to_column),
+                        $grammar->wrap('is_deleted'),
+                    )),
+                    Db2Drivers::is($driver_name) => $connection->statement(sprintf(
+                        'CREATE INDEX %s ON %s (%s, %s, %s)',
                         $grammar->wrap($index_name),
                         $grammar->wrapTable($table_name),
                         $grammar->wrap($valid_from_column),
@@ -430,7 +452,7 @@ final class MigrateUtils
         }
 
         if (! $schema->hasColumn($table->getTable(), 'is_deleted')) {
-            switch ($connection->getDriverName()) {
+            switch (Db2Drivers::family($connection->getDriverName())) {
                 case 'pgsql':
                 case 'sqlite':
                     $table->boolean('is_deleted')->storedAs('deleted_at IS NOT NULL')->index($table->getTable() . '_is_deleted_idx')->comment('Whether the entity is deleted');
@@ -439,6 +461,14 @@ final class MigrateUtils
                 case 'oracle':
                     // Oracle has virtual columns only (no STORED), computed on read and indexable; yajra's boolean is char(1).
                     $table->boolean('is_deleted')->virtualAs("CASE WHEN deleted_at IS NOT NULL THEN '1' ELSE '0' END")->index($table->getTable() . '_is_deleted_idx')->comment('Whether the entity is deleted');
+
+                    break;
+                case Db2Drivers::FAMILY:
+                    // Db2 has no expression-based generated columns: a trigger keeps the column
+                    $table->boolean('is_deleted')->default(false)->index($table->getTable() . '_is_deleted_idx')->comment('Whether the entity is deleted');
+                    $connection->afterCommit(function () use ($connection, $table): void {
+                        self::createBooleanTriggers($table, 'deleted', $connection);
+                    });
 
                     break;
                 default:
@@ -456,6 +486,11 @@ final class MigrateUtils
      */
     private static function dropSoftDeletes(Blueprint $table, Connection $connection): void
     {
+        // The Db2 is_deleted column is kept by a trigger: drop it before the columns it writes.
+        if (Db2Drivers::is($connection->getDriverName())) {
+            self::dropBooleanTriggers($table, 'deleted', $connection);
+        }
+
         $schema = $connection->getSchemaBuilder();
         $table_name = $table->getTable();
 
@@ -532,6 +567,101 @@ final class MigrateUtils
         if ($schema->hasColumn($table->getTable(), 'is_locked')) {
             $table->dropColumn('is_locked');
         }
+    }
+
+    /**
+     * Db2 has no expression-based generated column: a trigger keeps `is_{suffix}` in step with `{suffix}_at`.
+     */
+    private static function createBooleanTriggers(Blueprint $table, string $suffix, Connection $connection): void
+    {
+        if (! Db2Drivers::is($connection->getDriverName())) {
+            return;
+        }
+
+        self::createDb2Trigger(
+            $table->getTable(),
+            'is_' . $suffix,
+            sprintf('CASE WHEN N.%s IS NULL THEN 0 ELSE 1 END', $connection->getQueryGrammar()->wrap($suffix . '_at')),
+            $connection,
+        );
+    }
+
+    private static function dropBooleanTriggers(Blueprint $table, string $suffix, Connection $connection): void
+    {
+        if (! Db2Drivers::is($connection->getDriverName())) {
+            return;
+        }
+
+        $wrapped_trigger = $connection->getQueryGrammar()->wrap($table->getTable() . '_is_' . $suffix . '_trigger');
+
+        try {
+            $connection->unprepared('DROP TRIGGER ' . $wrapped_trigger);
+        } catch (QueryException $exception) {
+            throw_unless(self::isDb2UndefinedObject($exception), $exception);
+        }
+    }
+
+    /**
+     * Whether a Db2 statement failed because the object it names does not exist.
+     *
+     * Db2 reports it as SQLSTATE 42704 (SQL0204); the IBM i Access ODBC driver may map it to the ODBC state 42S02,
+     * or leave only the SQL0204 message id in the text.
+     */
+    private static function isDb2UndefinedObject(QueryException $exception): bool
+    {
+        $previous = $exception->getPrevious();
+        $sql_state = $previous instanceof PDOException ? ($previous->errorInfo[0] ?? null) : null;
+
+        return in_array($sql_state, ['42704', '42S02'], true) || str_contains($exception->getMessage(), 'SQL0204');
+    }
+
+    /**
+     * Create the BEFORE trigger that keeps a derived column of a Db2 table in step with the row it is written on.
+     */
+    private static function createDb2Trigger(string $table, string $column, string $expression, Connection $connection): void
+    {
+        $grammar = $connection->getQueryGrammar();
+        $connection->unprepared(sprintf(
+            'CREATE OR REPLACE TRIGGER %s NO CASCADE BEFORE INSERT OR UPDATE ON %s REFERENCING NEW AS N FOR EACH ROW SET N.%s = %s',
+            $grammar->wrap($table . '_' . $column . '_trigger'),
+            $grammar->wrapTable($table),
+            $grammar->wrap($column),
+            $expression,
+        ));
+    }
+
+    /**
+     * @param  list<string>  $columns
+     * @param  list<string>  $wrappedColumns
+     */
+    private static function createDb2LiveUniqueIndex(
+        string $table,
+        array $columns,
+        array $wrappedColumns,
+        string $name,
+        Connection $connection,
+    ): void {
+        $grammar = $connection->getQueryGrammar();
+        $schema = $connection->getSchemaBuilder();
+
+        if (! $schema->hasColumn($table, 'is_live')) {
+            $schema->table($table, static function (Blueprint $blueprint): void {
+                $blueprint->tinyInteger('is_live')->nullable()->comment('1 on a live row, null on a deleted one, for unique keys over live rows');
+            });
+            self::createDb2Trigger(
+                $table,
+                'is_live',
+                sprintf('CASE WHEN N.%s IS NULL THEN 1 END', $grammar->wrap('deleted_at')),
+                $connection,
+            );
+        }
+
+        $connection->statement(sprintf(
+            'CREATE UNIQUE WHERE NOT NULL INDEX %s ON %s (%s)',
+            $grammar->wrap($name),
+            $grammar->wrapTable($table),
+            implode(', ', [...$wrappedColumns, $grammar->wrap('is_live')]),
+        ));
     }
 
     private static function createDateIndex(
@@ -615,9 +745,10 @@ final class MigrateUtils
     {
         self::assertIdentifier($table);
         $base = mb_strtolower(implode('_', [$table, ...$columns, $suffix, 'idx']));
-        $limit = match ($connection->getDriverName()) {
+        $limit = match (Db2Drivers::family($connection->getDriverName())) {
             'oracle' => 30,
             'pgsql' => 63,
+            Db2Drivers::FAMILY => 128,
             default => 64,
         };
 
