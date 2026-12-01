@@ -19,7 +19,10 @@ interface IQueryIntentParser
      * `recent` says whether it asks for recent results. Both are optional for the search: an intent that
      * lacks them searches without a date filter.
      *
-     * @return array{keywords: list<string>, date_range: ?array<string, string>, recent?: bool, query: array{expanded: string}}
+     * `variants` are rewordings of the query to search beside it, each with who proposed it (`model`,
+     * `expansion` or `caller`); optional, an intent without them searches the query alone.
+     *
+     * @return array{keywords: list<string>, date_range: ?array<string, string>, recent?: bool, variants?: list<array{query: string, source: string}>, query: array{expanded: string}}
      */
     public function parse(string $query): array;
 }

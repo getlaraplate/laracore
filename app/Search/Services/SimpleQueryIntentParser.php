@@ -68,6 +68,7 @@ final readonly class SimpleQueryIntentParser implements IQueryIntentParser
             'keywords' => array_values(array_unique($keywords)),
             'date_range' => $this->dates->resolve($query, CarbonImmutable::now(), LocaleContext::get()),
             'recent' => $this->dates->asksForRecent($query, LocaleContext::get()),
+            'variants' => [],
             'query' => [
                 'expanded' => $query,
             ],
