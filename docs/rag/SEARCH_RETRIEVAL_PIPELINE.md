@@ -889,7 +889,7 @@ See `Modules/AI/docs/rag/MODULE.md` for datasets, metrics and baseline locations
 | A dated query returns results outside the date | `meta['date_filter']`: `applied: false` means the search widened to no filter (too few hits) or the engine refused the field (`reason`); the model must declare `$searchDateField` |
 | A query with a date is not narrowed | the model declares no `$searchDateField`, the request already filters on that field, or the pattern does not match (a year needs a preposition: "of 2024") |
 | `scout:check-index` reports a missing `.exact` sub-field | the index predates the sub-field: run `scout:rebuild "{Model}"`, see [Rebuilding indexes](#rebuilding-indexes-scoutrebuild) |
-| Fewer or more vector matches after setting a floor | `VectorProfile::similarityFloor()` for the active profile; on MySQL and SQLite it replaces the fixed 0.7 cut |
+| Fewer or more vector matches after setting a floor | `VectorProfile::similarityFloor()` for the active profile; on MySQL, SQLite and Oracle it replaces the fixed 0.7 cut |
 | Ranking changed after flipping `search.adaptive_tuning` | read `meta['tuning']` (profile version, query class); switch it off to return to L0 without a deploy |
 
 ## Upgrading

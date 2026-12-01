@@ -124,6 +124,7 @@ use Modules\Core\Search\Engines\TypesenseEngine;
 use Modules\Core\Search\OwnerAuthorizerRegistry;
 use Modules\Core\Search\SearchableContributorRegistry;
 use Modules\Core\Search\Support\ElasticClientBuilder;
+use Modules\Core\Search\Support\OracleTextIndexes;
 use Modules\Core\Search\Support\PgvectorProfileIndex;
 use Modules\Core\Services\Authorization\AuthorizationService;
 use Modules\Core\Services\CronParameters;
@@ -599,6 +600,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         });
 
         $this->app->singleton(IProfileVectorIndex::class, PgvectorProfileIndex::class);
+        $this->app->singleton(OracleTextIndexes::class);
 
         $this->app->singleton(Locked::class, static fn (): Locked => new Locked());
         $this->app->alias(Locked::class, 'locked');

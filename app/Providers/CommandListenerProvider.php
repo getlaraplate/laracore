@@ -15,6 +15,7 @@ use Modules\Core\Contracts\ICacheLabelIndex;
 use Modules\Core\Helpers\HelpersCache;
 use Modules\Core\Inspector\ModelMetadataRegistry;
 use Modules\Core\Inspector\SchemaInspector;
+use Modules\Core\Search\Support\OracleTextIndexes;
 use Modules\Core\Versioning\VersionEpochs;
 use Override;
 
@@ -57,6 +58,7 @@ final class CommandListenerProvider extends ServiceProvider
             ModelMetadataRegistry::getInstance()->clearAll();
             HelpersCache::clearAll();
             app(VersionEpochs::class)->flush();
+            app(OracleTextIndexes::class)->flush();
         });
     }
 
