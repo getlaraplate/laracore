@@ -696,8 +696,8 @@ of the perf commands prints the response body, so the per-stage split comes from
 ## The application search registry
 
 A daily aggregate of what guests and readers search, to find queries that return little or nothing. It is
-off by default and is switched on only after the owner approves its privacy review:
-[search-registry-privacy-review.md](./search-registry-privacy-review.md).
+off by default; the owner approved its privacy review on 2026-12-01, and it is turned on per installation
+with `search.registry.enabled`: [search-registry-privacy-review.md](./search-registry-privacy-review.md).
 
 **Who is recorded.** `SearchQueryRecorder` decides on the person, not the route: guests and readers are
 recorded; holders of the update permission of the searched model (editors) are not. A search that ended in an
