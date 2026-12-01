@@ -104,6 +104,7 @@ final class CoreDatabaseSeeder extends Seeder implements DeclaresSeedDependencie
             self::setting('crud.dynamic_entities', false, SettingTypeEnum::Boolean, 'core', 'Enable dynamic entities'),
             self::setting('expose_api', false, SettingTypeEnum::Boolean, 'core', 'Expose the API: gates every /api route, Core and modules'),
             self::setting('soft_deletes.expiration_days', 0, SettingTypeEnum::Integer, 'soft_deletes', 'Days before soft-deleted records are purged (0 = never)'),
+            self::setting('hard_deletes.expiration_days', 30, SettingTypeEnum::Integer, 'hard_deletes', 'Days before the snapshots of records deleted for good are purged (0 = never)'),
             self::setting('translations.cache.enabled', true, SettingTypeEnum::Boolean, 'translations', 'Cache translation results'),
             self::setting('notifications.enabled', true, SettingTypeEnum::Boolean, 'notifications', 'Enable pending approval notifications'),
             self::setting('notifications.channels', ['database'], SettingTypeEnum::Json, 'notifications', 'Approval notification channels', ['mail', 'database']),
@@ -118,6 +119,9 @@ final class CoreDatabaseSeeder extends Seeder implements DeclaresSeedDependencie
             self::setting('search.adaptive_tuning', false, SettingTypeEnum::Boolean, 'search', 'Apply the committed retrieval tuning profile (config/search_tuning.php) per query class; off keeps the fixed planner values'),
             self::setting('search.max_retries', 2, SettingTypeEnum::Integer, 'search', 'Most times a search request may ask to search again after a poor result (the retry parameter is clamped to this)'),
             self::setting('search.deep_per_minute', 6, SettingTypeEnum::Integer, 'search', 'Deep searches one person may start per minute; beyond it the search is served as fast and says rate_limited'),
+            self::setting('search.registry.enabled', false, SettingTypeEnum::Boolean, 'search', 'Record daily aggregates of what guests and readers search (no user, IP or session; queries holding an email, a UUID, an identifier or a number are never stored)'),
+            self::setting('search.registry.retention_days', 90, SettingTypeEnum::Integer, 'search', 'Days the search registry keeps its daily aggregates before they are pruned'),
+            self::setting('search.registry.low_results_threshold', 5, SettingTypeEnum::Integer, 'search', 'A search that returns fewer results than this counts as a low-result search in the registry'),
             self::setting('search.debug_timings', false, SettingTypeEnum::Boolean, 'search', 'Developer diagnostics: add per-stage search timings (intent, plan, vector, ensemble, total, in ms) to the search response meta'),
         ];
     }
@@ -829,6 +833,24 @@ final class CoreDatabaseSeeder extends Seeder implements DeclaresSeedDependencie
                 'parameters' => [],
                 'schedule' => '*/4 * * * *',
                 'description' => 'Rimuove reset password tokens scaduti',
+                'is_active' => true,
+            ],
+            // Records left in the bin past `soft_deletes.expiration_days` are deleted for good (a no-op while it is 0),
+            // then the snapshots older than `hard_deletes.expiration_days` are purged (D35).
+            [
+                'name' => 'clearExpiredModels',
+                'command' => 'model:clear-expired',
+                'parameters' => [],
+                'schedule' => '0 3 * * *',
+                'description' => 'Delete for good the records left in the bin past their expiration',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'purgeDeletedVersions',
+                'command' => 'versions:purge-deleted',
+                'parameters' => [],
+                'schedule' => '30 3 * * *',
+                'description' => 'Purge the expired snapshots of records deleted for good',
                 'is_active' => true,
             ],
             [

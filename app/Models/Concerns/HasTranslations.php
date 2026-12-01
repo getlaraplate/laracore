@@ -430,7 +430,7 @@ trait HasTranslations
 
             // Emit event instead of dispatching job directly
             // AI listener will handle the translation job
-            event(new TranslatedModelSaved($model));
+            event(TranslatedModelSaved::ofCurrentSave($model));
         });
 
         static::updated(function (Model $model): void {
@@ -446,7 +446,7 @@ trait HasTranslations
 
             // Emit event instead of dispatching job directly
             // AI listener will handle the translation job
-            event(new TranslatedModelSaved($model, [], true));
+            event(TranslatedModelSaved::ofCurrentSave($model, [], true));
         });
     }
 
@@ -681,6 +681,42 @@ trait HasTranslations
     protected function translationsSet(string $key, mixed $value): void
     {
         $this->setTranslatableFieldValue($key, $value);
+    }
+
+    /**
+     * Writes a locale from its image in the history, values as the table stores them: they skip the casts and
+     * mutators a fill would run a second time on stored values (a JSON column encoded twice). A translation removed
+     * earlier is revived, as {@see writeTranslation()} does. The translation records its row on this instance (D28).
+     *
+     * @param  array<string, mixed>  $storedFields
+     */
+    public function writeTranslationImage(string $locale, array $storedFields): void
+    {
+        $query = $this->translations();
+
+        // @phpstan-ignore instanceof.alwaysTrue (true for the module models, whose base is soft-deletable; a translation on a plain Eloquent model is not)
+        if ($query->getRelated() instanceof ISoftDeletableModel) {
+            $query->withTrashed();
+        }
+
+        $translation = $query->where('locale', $locale)->first();
+
+        if (! $translation instanceof Model) {
+            $translation = $this->translations()->make(['locale' => $locale]);
+        }
+
+        // @phpstan-ignore instanceof.alwaysTrue, function.alreadyNarrowedType (true for the module models, whose base is soft-deletable; a translation on a plain Eloquent model is not)
+        if ($translation instanceof ISoftDeletableModel && $translation->trashed() && method_exists($translation, 'reviveInMemory')) {
+            $translation->reviveInMemory();
+        }
+
+        $translation->setRawAttributes([...$translation->getAttributes(), ...$storedFields]);
+        $this->giveOwnerTo($translation);
+        $translation->save();
+
+        if ($locale === LocaleContext::get()) {
+            $this->load('translation');
+        }
     }
 
     /**

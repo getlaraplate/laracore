@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use InvalidArgumentException;
+use Modules\Core\Contracts\NotServedByCrud;
 use Modules\Core\Enums\CoreTables;
 use Modules\Core\Enums\VersionCaptureQuality;
 use Modules\Core\Enums\VersionSetKind;
@@ -30,7 +31,7 @@ use Override;
  * @property \Carbon\CarbonImmutable|null $created_at
  * @property int|null $baseline_from_sequence First row of the aggregate image appended to a baseline (D45)
  */
-final class VersionSet extends Model
+final class VersionSet extends Model implements NotServedByCrud
 {
     /**
      * The history is append-only: a set is never updated once written (D19).

@@ -21,6 +21,7 @@ use Filament\Commands\FileGenerators\Resources\Schemas\ResourceInfolistSchemaCla
 use Filament\Commands\FileGenerators\Resources\Schemas\ResourceTableClassGenerator;
 use Filament\Forms\Components\Toggle;
 use Filament\Tables\Columns\Column;
+use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Table;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -66,6 +67,7 @@ use Modules\Core\Cache\Labels\MeasuredLabelIndex;
 use Modules\Core\Cache\Labels\PendingLabelFlushes;
 use Modules\Core\Console\PruneCacheLabelsCommand;
 use Modules\Core\Console\PruneMediaDraftsCommand;
+use Modules\Core\Console\PruneSearchQueryStatsCommand;
 use Modules\Core\Console\WarmCacheCommand;
 use Modules\Core\Contracts\BootSampler;
 use Modules\Core\Contracts\ICacheLabelIndex;
@@ -141,6 +143,7 @@ use Modules\Core\Services\StubOutboxPublisher;
 use Modules\Core\SoftDeletes\SoftDeletes;
 use Modules\Core\SoftDeletes\SoftDeletesSettingConfirmation;
 use Modules\Core\Support\Db2Drivers;
+use Modules\Core\Support\DisplayTimezone;
 use Modules\Core\Support\Env\ConfigCacheRefresher;
 use Modules\Core\Support\Hierarchy\ClosureTableMaintainer;
 use Modules\Core\Support\Hierarchy\DynamicEntityCascade;
@@ -410,6 +413,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
             $schedule = $this->app->make(Schedule::class);
 
             $schedule->command(PruneMediaDraftsCommand::class)->daily()->onOneServer();
+            $schedule->command(PruneSearchQueryStatsCommand::class)->daily()->onOneServer();
 
             // Housekeeping only: expiry is evaluated on read, so a missed run changes nothing.
             $schedule->command(ModelLockSweepCommand::class)->everyFiveMinutes()->onOneServer();
@@ -686,6 +690,11 @@ final class CoreServiceProvider extends ModuleServiceProvider
                 static fn (): ?bool => self::forcesDb2CaseInsensitiveSearch($column),
             ),
         );
+
+        // Filament reads this for every date-time column, entry and picker that sets no timezone of its own;
+        // date-only fields keep using app.timezone, which is UTC. The closure runs per read, so it sees the
+        // user of the request.
+        FilamentTimezone::set(static fn (): string => DisplayTimezone::current());
 
         $this->app->singleton(AttributeLabelResolver::class);
         $this->app->make(AttributeLabelResolver::class)->register();

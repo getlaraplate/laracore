@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
 use Modules\Core\Models\DynamicEntity;
+use Modules\Core\Services\Crud\CrudEntityGuard;
 
 class CrudRequestData
 {
@@ -25,5 +26,6 @@ class CrudRequestData
         throw_if($this->mainEntity === '', InvalidArgumentException::class, 'Main entity is required');
 
         $this->model = DynamicEntity::resolve($this->mainEntity, $this->connection, request: $this->request, module: $this->module);
+        CrudEntityGuard::assertServed($this->model);
     }
 }

@@ -70,16 +70,32 @@ $version->revert();            // apply and save
 
 ## Restore a model to an earlier version
 
+A revert targets a revision, the version set of a change, and takes back the revision the caller read:
+
 ```php
-$post->revertToVersion($version->id);
+$expected = $post->currentRevision();
+
+$report = $post->revertToRevision($revision, $expected);                      // complete: columns, translations, links
+$report = $post->revertToRevision($revision, $expected, RevertMode::Scalar);  // the columns only
+$report = $post->revertToRevision($revision, $expected, RevertMode::Link, force: true);
+$report = $post->revertToVersion($version->id, $expected);                    // scalar, to the revision of that row
 ```
 
-- The id must be a version of this record, otherwise `firstOrFail` raises a `ModelNotFoundException`.
-- A revert is a first-class operation: it opens a version set of kind `Revert` that points at the restored set
-  (`reverted_from_set_id`), and the save inside it writes a normal `Updated` row. History is never rewritten: a
-  rollback is one more entry, and it can itself be reverted.
-- A locked record refuses it: `LockedModelException` ("This model is locked") when the record is locked by
-  someone else. See `RECORD_LOCKING_DEVELOPER.md`.
+- `RevertMode` (`Modules\Core\Enums`): `Scalar` (the record's columns), `Link` (the membership of the registered
+  `reference` relations), `OwnedPart` (the translations, by locale), `Complete` (all three, the default).
+- `RevertReport`: `revision` (the `Revert` set written, null when nothing changed), `restoredRelations`,
+  `skippedColumns` (columns the table no longer has), `skippedSubjects` (referenced records gone, skipped with
+  `force`), `isPartial()`.
+- A revert is a first-class operation: one version set of kind `Revert` that points at the target
+  (`reverted_from_set_id`). History is never rewritten: a rollback is one more entry, and it can itself be reverted.
+- The revision must be one of the record's (checked first); every other check runs after the record is locked: `LockedModelException` when somebody else holds the record (see
+  `RECORD_LOCKING_DEVELOPER.md`), `RevisionConflictException` when the record moved past the expected revision,
+  `MissingRevertSubjectException` when a referenced record is gone and `force` is not set.
+- `RevertRefusedException` names why a revert may not run (`$reason`): `not-versioned`,
+  `not-a-revision-of-this-record`, `not-a-root-row` (`revertToVersion()` on a translation or link row),
+  `no-complete-anchor`, and for a complete revert `incomplete-coverage`, `unsupported-relation`, `not-atomic`,
+  `epoch-changed`. `RevisionReverter::completeRevertBlockers($record, $revision)` lists them without reverting.
+- Details, and why each check exists: `MODULE.md`, *Reverting to a revision*.
 
 ## Turn versioning on for a model
 
@@ -101,6 +117,44 @@ $post->revertToVersion($version->id);
 `VersionStrategy` is `Modules\Core\Enums\VersionStrategy`: `DIFF` stores only what changed, `SNAPSHOT` stores the
 whole image on every change.
 
+## Recover a record deleted for good
+
+```php
+$report = app(HardDeleteRecovery::class)->recover(Post::class, $id);   // Modules\Core\Versioning\HardDeleteRecovery
+$report->record;          // the record, same key
+$report->skippedSubjects; // per relation, the linked records gone since
+```
+
+```bash
+php artisan versions:recover "Modules\CMS\Models\Content" 42
+```
+
+- Only until the snapshot expires (`hard_deletes.expiration_days`, 30 by default).
+- For superadmins and the console: the method checks no permission, so call it only from such a context.
+- Refusals: `RecoveryRefusedException` with `no-snapshot`, `key-taken`, `missing-required-value` (the columns in
+  `$columns`), `not-versioned`. Comments, ratings and media files do not come back. Details in `MODULE.md`,
+  *Recovering a record deleted for good*.
+
+## Compact the history
+
+```php
+$report = app(HistoryCompactor::class)->compact($post, $cutoff);                 // Modules\Core\Versioning\HistoryCompactor
+$report = app(HistoryCompactor::class)->compact($post, $cutoff, snapshot: true); // forget the original values too
+$report->setsRemoved; $report->rowsRemoved; $report->rowsRewritten;
+app(AggregateAnchors::class)->compactedBefore($post);                           // the cut-off, null if never compacted
+```
+
+```bash
+php artisan versions:compact --keep=20 --model="Modules\CMS\Models\Content" --dry-run
+php artisan versions:compact --older-than=365 --snapshot
+php artisan versions:check-anchors
+```
+
+- The state rebuilt at the cut-off and after it does not change; a revert to a revision before the cut-off is refused
+  (`compacted`), and the history route answers the cut-off as `compacted_before`.
+- Refusals, before any write: `CompactionRefusedException` with `not-a-revision-of-this-record`, `deleted-record`,
+  `no-anchor`, `not-atomic` (the sets in `$sets`), `epoch-changed`. Details in `MODULE.md`, *Compacting the history*.
+
 ## Turn versioning off for a table
 
 Setting `versioning.strategy.{table}` to `false` deletes the history of the table, by a queued job, except the
@@ -116,20 +170,24 @@ The CRUD pipeline exposes the history of a record through the `history` route:
 GET /api/v1/history/{module}/{entity}
 ```
 
-It answers with the record and its history rows (`history` relation, latest first). Rules:
+It answers with the record, its history rows (`history` relation, latest first) and `compacted_before`, the revision
+where a compaction cut the history (null when it never did): the rows before it are one compacted entry. Rules:
 
 - The entity must have history handling, otherwise the call fails (`BadMethodCallException`).
-- The caller needs `select` on the entity and, because versions hold values as they were before publication,
-  `update` or `approve` on the record (`RelationAuthorizer::maySeePendingChanges()`). A record the caller cannot
-  see answers like a record that does not exist.
+- The caller needs `select` and `history` on the entity, or `revert`, which implies `history`
+  (`RelationAuthorizer::mayReadHistory()`): the versions show who changed what and the past values, drafts
+  included. A record the caller cannot see answers like a record that does not exist.
+- `POST /api/v1/revert/{module}/{entity}` reverts a record over HTTP with `revert`; see `CRUD_SYSTEM.md`, *Revert Route*.
 - `core_versions` has no generated permission: the history is only ever read through the record it belongs to.
 - The record is serialized through the model, so hidden attributes and the media projection apply, and history
   rows carry no nested copy of the record.
 
 ## Limits to know
 
-- The history is append-only. Compaction is not available: `purgeOldVersions` is accepted and ignored, and
-  `versions:compact` refuses to run.
+- The history is append-only: only a compaction rewrites or deletes its rows. `purgeOldVersions` is accepted and
+  ignored.
+- A plain model written outside an application transaction has `best_effort` sets: its history can only be compacted
+  from its first atomic baseline on.
 - Versions are written synchronously, inside the same transaction as the change, through the version set manager.
   A failure after the write rolls the history back with it.
 - Deleting a record for good keeps a tombstone image; moving it to the bin writes `trashed` rows (see

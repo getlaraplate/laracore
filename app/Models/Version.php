@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Core\Models;
 
+use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,13 +18,16 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Modules\Core\Contracts\IHidesAttributesFromAnonymous;
+use Modules\Core\Contracts\NotServedByCrud;
 use Modules\Core\Enums\CoreTables;
 use Modules\Core\Enums\VersionChangeType;
 use Modules\Core\Enums\VersionStrategy;
 use Modules\Core\Models\Concerns\HasDynamicContents;
+use Modules\Core\Versioning\AggregateAnchors;
 use Modules\Core\Versioning\Contracts\VersionWriterInterface;
 use Modules\Core\Versioning\Data\VersionChange;
 use Modules\Core\Versioning\Exceptions\MissingVersionAnchorException;
+use Modules\Core\Versioning\Exceptions\RevertRefusedException;
 use Override;
 
 /**
@@ -49,7 +54,7 @@ use Override;
  * Derived from overtrue/laravel-versionable (MIT), see NOTICES/laravel-versionable.md: the relation to the
  * versioned record, the ordering scopes, revert() and the uuid key were the package's.
  */
-final class Version extends Model
+final class Version extends Model implements NotServedByCrud
 {
     use HasFactory;
 
@@ -236,6 +241,7 @@ final class Version extends Model
      * is the bin's own operation (D20, D61).
      *
      * @throws MissingVersionAnchorException
+     * @throws RevertRefusedException when the row is before the record's compaction cut-off
      */
     public function revertWithoutSaving(): ?Model
     {
@@ -244,6 +250,15 @@ final class Version extends Model
         if (! $versionable instanceof Model) {
             return null;
         }
+
+        // A row kept by a compaction before its cut-off holds the merged change up to the cut-off, not its own (D46).
+        $compacted_before = method_exists($versionable, 'versions') ? resolve(AggregateAnchors::class)->compactedBefore($versionable) : null;
+
+        throw_if(
+            $compacted_before !== null && (int) $this->version_set_id < $compacted_before,
+            RevertRefusedException::class,
+            RevertRefusedException::COMPACTED,
+        );
 
         $state = $this->stateAsOf();
 
@@ -376,6 +391,34 @@ final class Version extends Model
     }
 
     /**
+     * When the snapshot this row heads is purged (D35): the row's time plus `hard_deletes.expiration_days`. Only the
+     * root's `deleted` row of a snapshot set has one; any other row, or a setting of 0, has none. Not appended by
+     * default: the list of recoverable records appends it.
+     *
+     * @return Attribute<CarbonImmutable|null, never>
+     */
+    protected function expiresAt(): Attribute
+    {
+        // Not memoized on the instance: the expiry follows the setting as it is at each read.
+        return Attribute::get(fn (): ?CarbonImmutable => $this->snapshotExpiry())->withoutObjectCaching();
+    }
+
+    /**
+     * The seconds left before the snapshot this row heads is purged, 0 once the limit has passed and until the purge
+     * runs; null where {@see expiresAt()} is.
+     *
+     * @return Attribute<int|null, never>
+     */
+    protected function expiresIn(): Attribute
+    {
+        return Attribute::get(function (): ?int {
+            $expires_at = $this->snapshotExpiry();
+
+            return $expires_at === null ? null : max(0, (int) floor(now()->diffInSeconds($expires_at, false)));
+        });
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -474,5 +517,21 @@ final class Version extends Model
         }
 
         return $versionable;
+    }
+
+    private function snapshotExpiry(): ?CarbonImmutable
+    {
+        $days = config('core.hard_deletes.expiration_days');
+        $created_at = $this->getAttribute('created_at');
+
+        if (! is_numeric($days) || (int) $days <= 0 || ! $created_at instanceof CarbonImmutable) {
+            return null;
+        }
+
+        if ($this->getAttribute('change_type') !== VersionChangeType::Deleted || $this->getAttribute('relation_path') !== null) {
+            return null;
+        }
+
+        return $created_at->addDays((int) $days);
     }
 }

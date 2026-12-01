@@ -2,6 +2,81 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.5.0] - 2026-11-30
+
+### 🚀 Features
+
+- *(versioning)* One revert implementation, every check under the root's lock (D48, D56)
+- *(versioning)* Revert the translations by locale
+- *(versioning)* The complete revert, offered only when coverage, capture and epoch allow it
+- *(versioning)* The revert context marks the translation event (D36)
+- *(versioning)* A revert that needs approval becomes one request (D26)
+- *(versioning)* The history and revert permissions (D26, D27)
+- *(crud)* The revert route
+- *(crud)* Refuse a relation sync when the membership the form loaded changed (D40)
+
+### 🐛 Bug Fixes
+
+- *(versioning)* The final review of the revert
+- *(versioning)* The minor findings of the revert review
+
+### 📚 Documentation
+
+- *(versioning)* Reverting to a revision, its modes and its refusals
+- *(versioning)* The revert context and the revert as one approval request
+- *(crud)* The revert route and the history permission
+- *(crud)* The membership a form loaded, compared before a relation sync
+- *(versioning)* The checks of a revert request, its permission and the bin
+
+### 🧪 Testing
+
+- *(core)* Fake the declared permissions with a real manifest, not a mock of the final class
+
+## [2.4.0] - 2026-11-27
+
+### 🚀 Features
+
+- *(search)* Add the search registry storage
+- *(search)* Record searches of guests and readers after the response
+- *(search)* Prune the search registry and document it
+- *(users)* Add nullable timezone column to the users table
+- *(filament)* Show date-times in the timezone of the signed in user
+- *(users)* Edit language and timezone from the profile page and the API
+- *(core)* Save the browser timezone, add DateFormatter and document dates
+
+### 🐛 Bug Fixes
+
+- *(search)* Express a null equality as a missing field on Elasticsearch
+- *(search)* Apply default search filters on every search path
+- *(search)* Never let the search registry change or fail the search response
+- *(search)* Skip a null equality on Typesense instead of failing the search
+- *(search)* Apply default search filters last through one helper
+- *(search)* Remove the PHPStan errors the registry added
+- *(import)* Store record origin source_updated_at as datetime
+
+### 📚 Documentation
+
+- *(search)* State which timestamps the registry keeps
+
+### 🧪 Testing
+
+- *(seeding)* Pick a versioning model when stamping a derived setting
+- *(core)* Pin the UTC contract of the application and the API dates
+
+## [2.3.0] - 2026-11-27
+
+### 🚀 Features
+
+- *(tests)* Add db2-spike.php for testing DB2 ODBC connections and schema management
+
+## [2.2.1] - 2026-11-27
+
+### 🐛 Bug Fixes
+
+- *(core)* List a license without a user as unassigned
+- *(core)* Keep a new place point on spatial drivers and align the decimals to it
+- *(core)* Clear the place decimals when its point is cleared on spatial drivers
+
 ## [2.2.0] - 2026-11-26
 
 ### 🚀 Features
