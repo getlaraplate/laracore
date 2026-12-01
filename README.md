@@ -70,11 +70,17 @@ php artisan module:install Core
 
 ### IBM Db2 for i
 
-The `db2` connection (`config/database.php`) uses the `easi-power/laravel-db2` fork. It is registered only when `pdo_odbc` is loaded. To use it:
+The `db2` connection (`config/database.php`) uses the `easi-power/laravel-db2` fork. It is registered only when `pdo_odbc` is loaded.
 
--   install unixODBC and the `pdo_odbc` PHP extension;
+> **Status: experimental.** Connection, commit, rollback and the UTF-8 round trip are verified on IBM i 7.5. The full Db2 test group (`composer test:db2`) has not passed on a real system yet: the test instance refuses `CREATE TRIGGER` (see the `ADDPFTRG` requirement below). Do not run production on Db2 for i until that run is green.
+
+To use it:
+
+-   install unixODBC and the `pdo_odbc` PHP extension, and register the driver with unixODBC (`odbcinst -i -d -f /opt/ibm/iaccess/unixodbcregistration`);
+-   do not load the `ibm_db2` extension in the same PHP: its Db2 CLI library takes over the ODBC calls of `pdo_odbc` and the connection fails with `SQL1013N`;
 -   install the IBM i Access ODBC driver, an IBM download that is never committed to the repository;
--   create the library with `CREATE SCHEMA`, so its tables are journaled, and set `DB_SCHEMA` to it: on Db2 for i `DB_SCHEMA` is the library that holds the tables, while `DB_DATABASE` is the relational database (RDB) name from `WRKRDBDIRE`, or empty for the local one. The application's Db2 tests stop at once when `DB_SCHEMA` is empty;
+-   create the library with `CREATE SCHEMA`, so its tables are journaled, and set `DB_SCHEMA` to it: on Db2 for i `DB_SCHEMA` is the library that holds the tables, while `DB_DATABASE` is the relational database (RDB) name from `WRKRDBDIRE`, or empty for the local one. The application's Db2 tests stop at once when `DB_SCHEMA` is empty. A library created with `CRTLIB` is not journaled and every write under `*CHG` fails with `SQL7008`: give it a `QSQJRN` journal (`CRTJRNRCV`, `CRTJRN ... MNGRCV(*SYSTEM) DLTRCV(*YES)`, `STRJRNLIB`);
+-   grant the database user `*USE` on the trigger command, which IBM ships as `*PUBLIC *EXCLUDE` since the June 2024 PTFs (7.5 SJ00316, 7.4 SJ00351); without it the migrations that create triggers fail with `SQL0552`: `GRTOBJAUT OBJ(QSYS/ADDPFTRG) OBJTYPE(*CMD) USER(<user>) AUT(*USE)`;
 -   keep the commit mode at `*CHG` (`DB2_COMMIT_MODE=2`) or stricter.
 
 ## Keeping the `.env` aligned with `.env.example`
