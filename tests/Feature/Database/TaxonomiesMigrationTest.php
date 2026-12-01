@@ -12,6 +12,13 @@ it('uses php 8 compatible mysql signal syntax in taxonomies migration', function
     expect($contents)->not->toContain("SIGNAL SQLSTATE \\'45000\\'");
 });
 
+it('guards the self reference with a check constraint on postgres and oracle', function (): void {
+    $contents = File::get(module_path('Core', 'database/migrations/2024_11_28_225853_create_taxonomies_table.php'));
+
+    expect($contents)->toContain("in_array(\$driver_name, ['pgsql', 'oracle'], true)")
+        ->and($contents)->toContain('CHECK (parent_id <> id)');
+});
+
 it('builds mysql trigger sql without escaped quote artifacts', function (): void {
     $taxonomies_table = 'core_taxonomies';
 

@@ -52,7 +52,7 @@ return new class extends Migration
         $grammar = $connection->getQueryGrammar();
         $wrapped_taxonomies_table = $grammar->wrapTable($taxonomies_table);
 
-        if ($driver_name === 'pgsql') {
+        if (in_array($driver_name, ['pgsql', 'oracle'], true)) {
             $wrapped_constraint = $grammar->wrap("{$taxonomies_table}_parent_id_check");
             $connection->statement("ALTER TABLE {$wrapped_taxonomies_table} ADD CONSTRAINT {$wrapped_constraint} CHECK (parent_id <> id)");
         } elseif (in_array($driver_name, ['mysql', 'mariadb'], true)) {
