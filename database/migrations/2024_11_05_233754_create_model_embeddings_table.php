@@ -95,10 +95,11 @@ return new class extends Migration
     /**
      * Adds `embedding_vector`, an INVISIBLE `VECTOR` column the database fills from the JSON `embedding`.
      *
-     * The application keeps reading and writing `embedding`: through OCI8 and yajra/laravel-oci8 a VECTOR
-     * reads back as text up to about 768 dimensions, but measured on 23.26 a 1536-dimension one comes back
-     * as `false` without an error, so an INVISIBLE column keeps it out of `SELECT *`. Writing is not the
-     * problem: yajra binds a long string as a CLOB. The trigger keeps the two in step, so SQL such as
+     * The application keeps reading and writing `embedding`: PHP's OCI8 fetches a VECTOR as text into a
+     * fixed buffer of about 24,600 characters and returns `false` without an error past it, which with
+     * ordinary float values is about 1,560 dimensions (1536 still reads, 3072 does not; see
+     * https://github.com/php/pecl-database-oci8/issues/51), so an INVISIBLE column keeps it out of
+     * `SELECT *`. Writing is not the problem: yajra binds a long string as a CLOB. The trigger keeps the two in step, so SQL such as
      * `VECTOR_DISTANCE(embedding_vector, :query)` can run on every row. No dimension, as on PostgreSQL:
      * models of different lengths coexist. `embedding` is the native JSON type from 21c and a CLOB before;
      * `TO_VECTOR` takes neither in PL/SQL, `JSON_SERIALIZE` turns both into the CLOB it reads.
