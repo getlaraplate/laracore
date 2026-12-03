@@ -2,6 +2,53 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.7.0] - 2026-12-03
+
+### 🚀 Features
+
+- *(search)* Oracle Text typo matching and vector search on Oracle
+- *(db2)* Register the Db2 driver, Db2Drivers family helper
+- *(db2)* Db2 arms in day truncation, benchmark and database search
+- *(db2)* Triggers for derived columns and live unique indexes in MigrateUtils
+- *(db2)* Db2 arms in the permission, presettable, taxonomy and place migrations
+- *(db2)* Document DB2_CCSID and mirror the column ccsid in the pretend connection
+
+### 🐛 Bug Fixes
+
+- *(db2)* Drop vector wheres when a semantic search falls back to keywords
+- *(db2)* Derive the driver from the model connection, not the DB facade
+- *(db2)* Portable permission triggers and presettables snapshot on Db2
+- *(db2)* Portable raw SQL in translations, facets, versioning and licenses
+- *(db2)* No untyped marker in the text match, ordered license groups
+- *(filament)* Keep the default search for Db2 columns lower() would break
+- *(migrations)* Create the Db2 validity indexes directly after the commit
+- *(migrations)* Tolerate the ODBC and message forms of a missing Db2 trigger
+- *(db2)* Keep the pgsql and oracle check list intact in the taxonomies migration
+- *(search)* Bind the Oracle query vector as one parameter
+- *(models)* Declare the timestamps of SearchQueryStat
+
+### 📚 Documentation
+
+- *(db2)* The Db2 run drops every table of the target library
+- *(db2)* DB_SCHEMA is the library, DB_DATABASE the RDB name
+- *(db2)* PHPDoc for the Db2 CASE scoring and the LUW scope of the Db2 arms
+- *(db2)* Mark Db2 for i experimental and list the install requirements found on PUB400
+- *(search)* State the real limit on reading an Oracle VECTOR back
+- *(db2)* Describe the Db2 for i support and its limits
+
+### 🎨 Styling
+
+- *(db2)* Order the provider imports after the master merge
+
+### 🧪 Testing
+
+- *(db2)* Tag the Db2 group
+- *(db2)* Capture a migration inside a simulated transaction
+- *(db2)* Read indexes and foreign keys back through the catalog
+- *(db2)* The Db2 drivers stay registered on the booted db manager
+- *(db2)* Pin the wrapped self-reference check of the taxonomies migration
+- *(search)* Read the vector pieces by position in the Oracle query test
+
 ## [2.6.0] - 2026-12-01
 
 ### 🚀 Features
