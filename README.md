@@ -72,7 +72,7 @@ php artisan module:install Core
 
 The `db2` connection (`config/database.php`) uses the `easi-power/laravel-db2` fork. It is registered only when `pdo_odbc` is loaded.
 
-> **Status: experimental.** Connection, commit, rollback and the UTF-8 round trip are verified on IBM i 7.5. The full Db2 test group (`composer test:db2`) has not passed on a real system yet: the test instance refuses `CREATE TRIGGER` (see the `ADDPFTRG` requirement below). Do not run production on Db2 for i until that run is green.
+> **Status: experimental.** Connection, commit, rollback, the UTF-8 round trip, table creation, the catalog queries and `dropAllTables`/`dropAllViews` are verified on IBM i 7.5. The full Db2 test group (`composer test:db2`) has not passed on a real system yet: the only test instance available refuses `CREATE TRIGGER` (see the `ADDPFTRG` requirement below), and every migration with a soft delete creates one. The SQL of every Db2 arm is pinned by tests in the default suite, not by a run on IBM i. Do not run production on Db2 for i until that run is green.
 
 To use it:
 
@@ -81,7 +81,16 @@ To use it:
 -   install the IBM i Access ODBC driver, an IBM download that is never committed to the repository;
 -   create the library with `CREATE SCHEMA`, so its tables are journaled, and set `DB_SCHEMA` to it: on Db2 for i `DB_SCHEMA` is the library that holds the tables, while `DB_DATABASE` is the relational database (RDB) name from `WRKRDBDIRE`, or empty for the local one. The application's Db2 tests stop at once when `DB_SCHEMA` is empty. A library created with `CRTLIB` is not journaled and every write under `*CHG` fails with `SQL7008`: give it a `QSQJRN` journal (`CRTJRNRCV`, `CRTJRN ... MNGRCV(*SYSTEM) DLTRCV(*YES)`, `STRJRNLIB`);
 -   grant the database user `*USE` on the trigger command, which IBM ships as `*PUBLIC *EXCLUDE` since the June 2024 PTFs (7.5 SJ00316, 7.4 SJ00351); without it the migrations that create triggers fail with `SQL0552`: `GRTOBJAUT OBJ(QSYS/ADDPFTRG) OBJTYPE(*CMD) USER(<user>) AUT(*USE)`;
--   keep the commit mode at `*CHG` (`DB2_COMMIT_MODE=2`) or stricter.
+-   keep the commit mode at `*CHG` (`DB2_COMMIT_MODE=2`) or stricter;
+-   use the Redis queue (`QUEUE_CONNECTION=redis`, the `.env.example` default): the database queue works, but Db2 has no `SKIP LOCKED`, so its workers wait on each other's locks.
+
+What differs on Db2:
+
+-   Columns derived from other columns (`is_deleted`, `is_live`, the permission name parts) are plain columns kept by `BEFORE INSERT OR UPDATE` triggers, because Db2 for i has no expression-based generated columns. A write that bypasses the database (a copy at file level) does not run them.
+-   A unique key over live rows (`MigrateUtils::liveUniqueIndex()`) is a `CREATE UNIQUE WHERE NOT NULL INDEX` over the key and `is_live`, which is null on a deleted row.
+-   Reserved words used as column names (`position`, `type`, `value`, `locale` and others) are quoted, upper case, in the schema and in Laraplate's raw SQL.
+-   Not supported: semantic and hybrid search (vector columns and indexes), full-text indexes, fuzzy indexes and spatial columns. Database search falls back to the portable `LIKE` match; `places` has no `geolocation` column and keeps the point in `latitude`/`longitude`, as on SQLite. Neuron's database chat and workflow stores write `ON CONFLICT` upserts that Db2 refuses: do not configure them on a Db2 connection.
+-   Filament table search is made case-insensitive on Db2 (`LIKE` is case-sensitive there).
 
 ## Keeping the `.env` aligned with `.env.example`
 
