@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Core\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Modules\Core\Enums\CoreTables;
 use Override;
 
@@ -16,10 +17,12 @@ use Override;
  * @property string $query
  * @property string $locale
  * @property string $model
- * @property \Illuminate\Support\Carbon $day
+ * @property Carbon $day
  * @property int $searches
  * @property int $low_result_searches
  * @property int $result_sum
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  */
 final class SearchQueryStat extends Model
 {
