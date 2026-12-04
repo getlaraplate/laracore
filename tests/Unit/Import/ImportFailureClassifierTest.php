@@ -155,6 +155,13 @@ it('never puts the sql or a bound value in the signature or the readable message
         ->and($message)->toContain('Duplicate entry');
 });
 
+it('drops quoted payload values from a readable message, but keeps a quoted field name', function (): void {
+    $classifier = new ImportFailureClassifier;
+
+    expect($classifier->message(new RuntimeException("Could not parse 'some payload text' at \"12:99\"")))->toBe('Could not parse ? at ?')
+        ->and($classifier->message(new RuntimeException('Undefined array key "title"')))->toBe('Undefined array key "title"');
+});
+
 it('cuts a readable message to its first line', function (): void {
     expect((new ImportFailureClassifier)->message(new RuntimeException("First line\nSecond line with payload")))
         ->toBe('First line');

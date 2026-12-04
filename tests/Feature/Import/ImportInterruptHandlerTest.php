@@ -133,6 +133,25 @@ it('quits at once on a second signal while indexing before quitting', function (
     expect($calls)->toBe(['asked' => 1, 'exits' => [130]]);
 });
 
+it('prints what the run reported before it quits at once', function (): void {
+    $events = [];
+    $handler = new ImportInterruptHandler(
+        app(DeferredSearchIndexing::class),
+        new BufferedOutput,
+        null,
+        function (int $code) use (&$events): void {
+            $events[] = "exit {$code}";
+        },
+        function () use (&$events): void {
+            $events[] = 'report';
+        },
+    );
+
+    $handler(SIGINT);
+
+    expect($events)->toBe(['report', 'exit 130']);
+});
+
 function saveInterruptStub(string $name): DeferredSearchableStubModel
 {
     return DeferredSearchableStubModel::query()->create(['name' => $name]);

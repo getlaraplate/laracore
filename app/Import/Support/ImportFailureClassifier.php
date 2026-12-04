@@ -44,6 +44,11 @@ final class ImportFailureClassifier
      */
     private const array LOCK_DRIVER_CODES = [1205, 1213];
 
+    /**
+     * A quoted value kept in a readable message: a name of up to 64 characters, such as a key or a column.
+     */
+    private const string QUOTED_NAME = '/^[A-Za-z_][\w.]{0,63}$/';
+
     public function failure(string $resource, string $external_id, ImportFailureStage $stage, Throwable $exception): ImportFailure
     {
         return new ImportFailure(
@@ -127,7 +132,7 @@ final class ImportFailureClassifier
             return $this->cut($constraint === null ? $line : "{$line} [{$constraint}]");
         }
 
-        return $this->cut($this->dropUrls($this->firstLine($exception->getMessage())));
+        return $this->cut($this->dropUrls($this->dropQuotedPayload($this->firstLine($exception->getMessage()))));
     }
 
     private function queryKind(QueryException $exception): ImportFailureKind
@@ -206,6 +211,19 @@ final class ImportFailureClassifier
     private function dropQuotedValues(string $line, string $replacement = '?'): string
     {
         return (string) preg_replace(['/\'[^\']*\'/', '/"[^"]*"/', '/`[^`]*`/'], $replacement, $line);
+    }
+
+    /**
+     * Drops quoted values that read as payload, such as a date or a sentence, and keeps a quoted
+     * name, such as an array key or a column, which tells the operator what was missing.
+     */
+    private function dropQuotedPayload(string $line): string
+    {
+        return (string) preg_replace_callback(
+            ['/\'([^\']*)\'/', '/"([^"]*)"/', '/`([^`]*)`/'],
+            static fn (array $match): string => preg_match(self::QUOTED_NAME, $match[1]) === 1 ? $match[0] : '?',
+            $line,
+        );
     }
 
     private function dropUrls(string $line): string

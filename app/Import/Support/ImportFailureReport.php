@@ -203,7 +203,7 @@ final class ImportFailureReport
             throw new RuntimeException("Cannot encode the import failure report: {$exception->getMessage()}", previous: $exception);
         }
 
-        if (file_put_contents($path, $json . PHP_EOL) === false) {
+        if (@file_put_contents($path, $json . PHP_EOL) === false) {
             throw new RuntimeException("Cannot write the import failure report to {$path}.");
         }
     }

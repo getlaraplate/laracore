@@ -324,6 +324,24 @@ it('writes the failure report to the --failure-report path', function (): void {
     }
 });
 
+it('refuses a --max-same-error that is not a whole number of 1 or more', function (string $value): void {
+    [$status, $output] = runFailingImport(['records=3'], ['--max-same-error' => $value]);
+
+    expect($status)->toBe(TestImportCommand::FAILURE)
+        ->and($output)->toContain("--max-same-error must be a whole number of 1 or more, got [{$value}].")
+        ->and(DB::table(FakeBulkImporter::TABLE)->count())->toBe(0);
+})->with(['abc', '0', '-2', '1.5']);
+
+it('prints the run and fails when the failure report cannot be written, without hiding the outcome', function (): void {
+    $path = sys_get_temp_dir() . '/missing-dir-' . uniqid() . '/report.json';
+
+    [$status, $output] = runFailingImport(['records=3', 'failing=2'], ['--failure-report' => $path]);
+
+    expect($status)->toBe(TestImportCommand::FAILURE)
+        ->and($output)->toContain('2 created, 0 updated, 0 unchanged, 0 kept because edited locally, 0 skipped, 1 failed')
+        ->and($output)->toContain("Cannot write the import failure report to {$path}.");
+});
+
 it('does not register a runnable Core import command', function (): void {
     expect(Artisan::all())->not->toHaveKey('core:import');
 });

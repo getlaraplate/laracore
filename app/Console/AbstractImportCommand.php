@@ -23,6 +23,7 @@ use Modules\Core\Import\ValueObjects\ImportFailure;
 use Modules\Core\Search\DeferredSearchIndexing;
 use Modules\Core\Search\Exceptions\DeferredRunInterruptedException;
 use Override;
+use RuntimeException;
 use Symfony\Component\Console\Input\InputOption;
 use Throwable;
 
@@ -65,6 +66,14 @@ abstract class AbstractImportCommand extends Command
             return self::FAILURE;
         }
 
+        $max_same_error = $this->resolveMaxSameError();
+
+        if ($max_same_error === null) {
+            $this->error("--max-same-error must be a whole number of 1 or more, got [{$this->option('max-same-error')}].");
+
+            return self::FAILURE;
+        }
+
         $dry_run = (bool) $this->option('dry-run');
         $parameters = $this->parseArguments();
         $parameters['dryRun'] = $dry_run;
@@ -99,9 +108,12 @@ abstract class AbstractImportCommand extends Command
             static function (int $code): never {
                 exit($code);
             },
+            function () use ($report): void {
+                $this->printReport($report);
+            },
         );
         $this->trap(static fn (): array => [SIGINT, SIGTERM], $interrupt_handler);
-        $report->start($this->resolveMaxSameError(), (bool) $this->option('fail-fast'), $this->output);
+        $report->start($max_same_error, (bool) $this->option('fail-fast'), $this->output);
         $imported = null;
 
         try {
@@ -123,7 +135,7 @@ abstract class AbstractImportCommand extends Command
             // The report holds the reason and prints it below.
             $this->logStopCause($stop, $report);
         } finally {
-            $this->printReport($report);
+            $report_written = $this->printReport($report);
         }
 
         $failed = $report->failureCount();
@@ -134,7 +146,7 @@ abstract class AbstractImportCommand extends Command
                 . ($dry_run ? ' (dry-run, rolled back).' : '.'));
         }
 
-        return $failed > 0 || $report->stopReason() !== null ? self::FAILURE : self::SUCCESS;
+        return $failed > 0 || $report->stopReason() !== null || ! $report_written ? self::FAILURE : self::SUCCESS;
     }
 
     /**
@@ -291,8 +303,10 @@ abstract class AbstractImportCommand extends Command
     /**
      * Prints what the importer reported, whether the run finished, stopped or threw: the stop reason, the counts,
      * the records kept because they were edited locally, and the failed records grouped by error.
+     *
+     * @return bool false when the `--failure-report` file could not be written
      */
-    private function printReport(ImportFailureReport $report): void
+    private function printReport(ImportFailureReport $report): bool
     {
         $stop_reason = $report->stopReason();
 
@@ -343,18 +357,38 @@ abstract class AbstractImportCommand extends Command
         $path = $this->option('failure-report');
 
         if (is_string($path) && $path !== '') {
-            $report->writeJson($path);
-            $this->line("Failure report written to {$path}");
+            // Runs in a finally: an error here must not replace the outcome of the run.
+            try {
+                $report->writeJson($path);
+                $this->line("Failure report written to {$path}");
+            } catch (RuntimeException $exception) {
+                $this->error($exception->getMessage());
+
+                return false;
+            }
         }
+
+        return true;
     }
 
-    private function resolveMaxSameError(): int
+    /**
+     * The `--max-same-error` value, the default when it is not given, or null when it is not a whole number of 1 or more.
+     */
+    private function resolveMaxSameError(): ?int
     {
         $value = $this->option('max-same-error');
 
-        return $value === null || $value === ''
-            ? ImportFailureReport::DEFAULT_MAX_SAME_ERROR
-            : max(1, (int) $value);
+        if ($value === null || $value === '') {
+            return ImportFailureReport::DEFAULT_MAX_SAME_ERROR;
+        }
+
+        $number = match (true) {
+            is_int($value) => $value,
+            is_string($value) && ctype_digit($value) => (int) $value,
+            default => 0,
+        };
+
+        return $number >= 1 ? $number : null;
     }
 
     private function resolveIndexBatch(): int
