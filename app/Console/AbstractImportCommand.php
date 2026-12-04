@@ -14,8 +14,11 @@ use Illuminate\Console\Command;
 use Modules\Core\Import\Contracts\BulkImporterResolverInterface;
 use Modules\Core\Import\Contracts\ConnectionAwareBulkImporterInterface;
 use Modules\Core\Import\Contracts\ImportPluginDiscoveryInterface;
+use Modules\Core\Import\Exceptions\ImportRunStoppedException;
 use Modules\Core\Import\Support\BulkImportRunner;
+use Modules\Core\Import\Support\ImportFailureReport;
 use Modules\Core\Import\Support\ImportInterruptHandler;
+use Modules\Core\Import\ValueObjects\ImportFailure;
 use Modules\Core\Search\DeferredSearchIndexing;
 use Modules\Core\Search\Exceptions\DeferredRunInterruptedException;
 use Override;
@@ -34,7 +37,7 @@ abstract class AbstractImportCommand extends Command
         parent::__construct();
     }
 
-    final public function handle(DeferredSearchIndexing $deferredIndexing): int
+    final public function handle(DeferredSearchIndexing $deferredIndexing, ImportFailureReport $report): int
     {
         $this->maybePromptForImporter();
 
@@ -92,6 +95,8 @@ abstract class AbstractImportCommand extends Command
             },
         );
         $this->trap(static fn (): array => [SIGINT, SIGTERM], $interrupt_handler);
+        $report->start($this->resolveMaxSameError(), (bool) $this->option('fail-fast'), $this->output);
+        $imported = null;
 
         try {
             $imported = $deferredIndexing->run(
@@ -108,11 +113,21 @@ abstract class AbstractImportCommand extends Command
             $this->warn('Import interrupted: the records imported so far are indexed.');
 
             return $interrupt_handler->exitCode();
+        } catch (ImportRunStoppedException) {
+            // The report holds the reason and prints it below.
+        } finally {
+            $this->printReport($report);
         }
 
-        $this->info("Imported {$imported} record(s)" . ($dry_run ? ' (dry-run, rolled back).' : '.'));
+        $failed = $report->failureCount();
 
-        return self::SUCCESS;
+        if ($imported !== null) {
+            $this->info("Imported {$imported} record(s)"
+                . ($failed > 0 ? ", {$failed} failed" : '')
+                . ($dry_run ? ' (dry-run, rolled back).' : '.'));
+        }
+
+        return $failed > 0 || $report->stopReason() !== null ? self::FAILURE : self::SUCCESS;
     }
 
     /**
@@ -129,6 +144,9 @@ abstract class AbstractImportCommand extends Command
             ['limit', null, InputOption::VALUE_OPTIONAL, 'Maximum number of records to import'],
             ['no-search', null, InputOption::VALUE_NONE, 'Disable search indexing for the duration of the import'],
             ['index-batch', null, InputOption::VALUE_OPTIONAL, 'Records indexed per bulk search flush (default: scout.chunk.searchable)'],
+            ['fail-fast', null, InputOption::VALUE_NONE, 'Stop at the first failed record instead of reporting it and going on'],
+            ['max-same-error', null, InputOption::VALUE_OPTIONAL, 'Stop after this many failed records with the same error (default: ' . ImportFailureReport::DEFAULT_MAX_SAME_ERROR . ')'],
+            ['failure-report', null, InputOption::VALUE_OPTIONAL, 'Write the run outcome and the failed records as JSON to this path'],
         ];
     }
 
@@ -235,6 +253,75 @@ abstract class AbstractImportCommand extends Command
         $this->line($queued
             ? "<fg=gray>Search: queued {$count} {$model} record(s) for bulk indexing</>"
             : sprintf('<fg=gray>Search: indexed %d %s record(s) in %.0fms</>', $count, $model, $milliseconds));
+    }
+
+    /**
+     * Prints what the importer reported, whether the run finished, stopped or threw: the stop reason, the counts,
+     * the records kept because they were edited locally, and the failed records grouped by error.
+     */
+    private function printReport(ImportFailureReport $report): void
+    {
+        $stop_reason = $report->stopReason();
+
+        if ($stop_reason !== null) {
+            $this->error($stop_reason);
+        }
+
+        if ($report->hasEntries()) {
+            $counts = $report->counts();
+            $this->line(sprintf(
+                'Summary: %d created, %d updated, %d unchanged, %d kept because edited locally, %d skipped, %d failed.',
+                $counts['created'],
+                $counts['updated'],
+                $counts['unchanged'],
+                $counts['kept_locally'],
+                $counts['skipped'],
+                $counts['failed'],
+            ));
+
+            if ($report->keptLocallyRecords() !== []) {
+                $this->line('Kept because edited locally:');
+
+                foreach ($report->keptLocallyRecords() as $record) {
+                    $this->line("  {$record['resource']} {$record['external_id']}");
+                }
+            }
+
+            $failures = $report->failures();
+
+            if ($failures !== []) {
+                // Sorted by signature, so the records that failed on the same error sit together.
+                usort($failures, static fn (ImportFailure $left, ImportFailure $right): int => $left->signature <=> $right->signature);
+
+                $this->line('Failed records:');
+                $this->table(
+                    ['Resource', 'Id', 'Stage', 'Kind', 'Message'],
+                    array_map(static fn (ImportFailure $failure): array => [
+                        $failure->resource,
+                        $failure->externalId,
+                        $failure->stage->value,
+                        $failure->kind->value,
+                        $failure->message,
+                    ], $failures),
+                );
+            }
+        }
+
+        $path = $this->option('failure-report');
+
+        if (is_string($path) && $path !== '') {
+            $report->writeJson($path);
+            $this->line("Failure report written to {$path}");
+        }
+    }
+
+    private function resolveMaxSameError(): int
+    {
+        $value = $this->option('max-same-error');
+
+        return $value === null || $value === ''
+            ? ImportFailureReport::DEFAULT_MAX_SAME_ERROR
+            : max(1, (int) $value);
     }
 
     private function resolveIndexBatch(): int
