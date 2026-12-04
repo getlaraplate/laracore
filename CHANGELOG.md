@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.7.1] - 2026-12-04
+
+### 🚀 Features
+
+- *(import)* Report failed records and keep the run going
+- *(import)* Read the origins of a whole listing in one lookup
+
+### 🐛 Bug Fixes
+
+- *(versioning)* Report revert refusals, localize recovery refusals
+- *(import)* Keep a payload's invalid argument a record error and log where a stop came from
+- *(import)* Validate --max-same-error, never let the JSON report hide a run, report before quitting
+
+### 📚 Documentation
+
+- *(import)* Failed records, stop rules and batch origin lookup
+
 ## [2.7.0] - 2026-12-03
 
 ### 🚀 Features
@@ -1674,6 +1691,10 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - *(core)* Add materialized graph edge store
 - *(core)* Add orchestrated scout search
 
+### 🐛 Bug Fixes
+
+- *(core)* Encode array attributes before json validation rules
+
 ### 🚜 Refactor
 
 - *(core)* Update command descriptions, improve model checks, and enhance table widget functionality
@@ -1686,12 +1707,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ◀️ Revert
 
 - *(core)* Defer materialized graph edge store
-
-## [1.58.8] - 2026-07-10
-
-### 🐛 Bug Fixes
-
-- *(core)* Encode array attributes before json validation rules
 
 ## [1.58.7] - 2026-07-10
 
