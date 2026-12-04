@@ -10,6 +10,7 @@ use Modules\Core\Enums\CoreTables;
 use Modules\Core\Import\Enums\ExternalRecordState;
 use Modules\Core\Import\Support\RecordOriginRegistry;
 use Modules\Core\Import\ValueObjects\ExternalRecordIdentity;
+use Modules\Core\Import\ValueObjects\RecordOriginSnapshot;
 use Modules\Core\Models\RecordOrigin;
 use Modules\Core\Models\User;
 
@@ -248,4 +249,48 @@ it('stores a source instant that falls in a local daylight saving gap', function
 
     expect($origin->getRawOriginal('source_updated_at'))->toBe('2025-03-30 02:45:37')
         ->and($origin->source_updated_at?->equalTo($source_updated_at))->toBeTrue();
+});
+
+it('reads the origins of many external ids in one query', function (): void {
+    $registry = app(RecordOriginRegistry::class);
+    $users = User::factory()->perpetual()->count(3)->create();
+    $fingerprint = hash('sha256', 'payload 42');
+
+    $registry->register($users[0], new ExternalRecordIdentity('naxos_api@liberta', '42', $fingerprint, CarbonImmutable::parse('2026-11-01T12:00:00+02:00')));
+    $registry->register($users[1], new ExternalRecordIdentity('naxos_api@liberta', '43'));
+    $registry->register($users[2], new ExternalRecordIdentity('other_source', '44'));
+
+    $queries = 0;
+    DB::listen(static function () use (&$queries): void {
+        $queries++;
+    });
+
+    $origins = $registry->origins($users[0], 'naxos_api@liberta', ['42', '43', '44', '45']);
+
+    expect($queries)->toBe(1)
+        ->and(array_keys($origins))->toEqualCanonicalizing(['42', '43'])
+        ->and($origins['42'])->toBeInstanceOf(RecordOriginSnapshot::class)
+        ->and($origins['42']->referableId)->toBe($users[0]->getKey())
+        ->and($origins['42']->fingerprint)->toBe($fingerprint)
+        ->and($origins['42']->sourceUpdatedAt?->toIso8601String())->toBe('2026-11-01T10:00:00+00:00')
+        ->and($origins['42']->registeredAt)->not->toBeNull()
+        ->and($origins['43']->fingerprint)->toBeNull()
+        ->and($origins['43']->sourceUpdatedAt)->toBeNull();
+});
+
+it('costs the same number of queries for one external id and for fifty', function (): void {
+    $registry = app(RecordOriginRegistry::class);
+    $user = User::factory()->perpetual()->create();
+    $count = static function (array $ids) use ($registry, $user): int {
+        $queries = 0;
+        DB::listen(static function () use (&$queries): void {
+            $queries++;
+        });
+        $registry->origins($user, 'naxos_api@liberta', $ids);
+
+        return $queries;
+    };
+
+    expect($count(['1']))->toBe($count(array_map(strval(...), range(1, 50))))
+        ->and($registry->origins($user, 'naxos_api@liberta', []))->toBe([]);
 });
