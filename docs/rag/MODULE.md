@@ -499,6 +499,12 @@ The public DTO boundary is deliberately small:
 - authorization contains the server-resolved permission and optional `FiltersGroup` and never enters an AI payload;
 - hits contain safe plain-text evidence, a user-facing label, a canonical `/app/...` reference, locale, strategy, revision, and truncation state.
 
+Three optional provider contracts sit beside `ProvidesPermissionModel` and support analysis of content from several perspectives. A provider opts in by implementing any of them; Core stays AI-agnostic and has no default perspective list.
+
+- `ProvidesVariantRetrieval::retrieveWithVariants()` runs the original query with reworded `QueryVariant`s under `VariantFusionOptions`. `ApplicationContentRetrievalService::retrieveWithVariants()` runs the same identity, descriptor, permission and ACL steps as `retrieve()` (one shared private method) and the same result invariants; a provider without the contract makes it throw `ApplicationContentUnavailableException`.
+- `ProvidesEvidenceEntities::evidenceEntities()` returns `EvidenceEntity` values (name, type `people|locations|organizations|events`, count of contents carrying it) for record keys already returned. `ApplicationContentRetrievalService::evidenceEntities()` authorizes like `retrieve()` and throws the same unavailable exception without the contract.
+- `ProvidesAnalysisPerspectives::analysisPerspectives()` returns `AnalysisPerspective` values (slug-normalized key, label, description; an empty key or label is rejected). `ApplicationContentRetrievalService::analysisPerspectives()` takes no request and returns `[]` for a provider without the contract or an unknown source.
+
 Providers must apply ACL constraints before or during candidate lookup, rehydrate candidates through an authorized query, and project allowlisted fields. They must never return raw engine `_source`, Eloquent arrays, storage paths, permission names, ACL expressions, class names, table names, or connection/index identifiers. Events remain suitable for indexing, invalidation, deletion, and freshness notifications after explicit registration; they are not a provider injection mechanism.
 
 ### Translations and locale
