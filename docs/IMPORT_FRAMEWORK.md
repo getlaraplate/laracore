@@ -38,9 +38,28 @@ Do not declare `$signature`. Core defines the shared options through `getOptions
 - `--dry-run`: roll back writes on the connection declared by the importer, or the default connection;
 - `--limit=`: non-negative import limit passed to the importer;
 - `--no-search`: import without search indexing: no document is written and no embedding is generated;
-- `--index-batch=`: distinct records indexed per bulk search flush (default `scout.chunk.searchable`, 500).
+- `--index-batch=`: distinct records indexed per bulk search flush (default `scout.chunk.searchable`, 500);
+- `--fail-fast`: stop at the first failed record;
+- `--max-same-error=`: stop after this many failed records with the same error, counted over the whole run (default 10);
+- `--failure-report=`: also write the failed records as JSON to this path.
 
 Module marker interfaces should extend `Modules\Core\Import\Contracts\BulkImporterInterface`. Configure the module resolver and discovery with that marker so a command rejects importers targeting another module before execution.
+
+## Failed records
+
+One record that fails does not stop the run. An importer hands the failure to the run's `ImportFailureReport` (a singleton) as an `ImportFailure`, built by `ImportFailureClassifier::failure()` from the record's resource, external id, stage (`fetch`, `map`, `save`) and exception, and moves on to the next record. The report prints a line for each failure as it happens: `<resource> <id> [<stage>] <kind> error: <message>`.
+
+The classifier gives each failure a kind:
+
+| Kind | Errors | Effect |
+|---|---|---|
+| `record` | `RowImportException`, a missing model, an integrity violation, any error of the mapper that is not a `LogicException`, HTTP 4xx other than 401, 403 and 429 | Reported, the run goes on |
+| `transient` | Connection errors, HTTP 429 and 5xx, deadlocks and lock waits | The importer may retry it; once it gives up, it counts as a record error |
+| `systemic` | `LogicException`, a lost database connection, HTTP 401 and 403, anything unknown | The run stops at once |
+
+Failures that trace back to the same error share a signature: the stage, the exception class and the first line of the message with digits, quotes and urls taken out. For a database error it is the SQLSTATE, the driver code and the constraint; for an HTTP error the status and the resource. The run stops, by throwing `ImportRunStoppedException`, when `--max-same-error` failures share one signature, at the first failure with `--fail-fast`, or at a systemic error. Different errors do not add up, and a success in between does not reset the count.
+
+At the end the command prints a summary, `Summary: X created, Y updated, Z unchanged, K kept because edited locally, S skipped, F failed.`, lists the records kept because they were edited locally, and shows the failed records in a table sorted by signature. The summary appears only when the importer reported to the report. A run with a failed record or a stop exits with a failure code. `--failure-report=path` writes the same content as JSON.
 
 ## Domain boundary
 
@@ -80,6 +99,8 @@ This framework executes bounded, operator-triggered imports. Continuous external
 ## External record identities
 
 `RecordOriginRegistry` is the source-neutral persistence boundary for imported record identities. An identity is the tuple `(referable_type, source_key, external_id)`; adapters should qualify `source_key` by source instance or group when the upstream identifier is not globally unique. A malformed `url` from the source is stored as `null` rather than failing the record: `RecordOrigin::isValidUrl()` is the same rule the model applies to manual attributions.
+
+`RecordOriginRegistry::origins()` reads the identities of a whole list of external ids at once, in chunks of 500, as `RecordOriginSnapshot` objects: the local id, the stored fingerprint, the source date in UTC and when the import last wrote the row. A destination module decides a re-run from them without one query per record.
 
 Adapters compute a lowercase SHA-256 fingerprint from normalized source fields and may supply the source modification timestamp as evidence. The registry reports `Missing`, `Unchanged`, or `Changed`, stores provenance on the referable model's database connection, and never decides whether the destination record may be changed. Destination modules own that policy. Source timestamps never replace destination `created_at` or `updated_at` values.
 
