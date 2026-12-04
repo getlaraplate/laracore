@@ -63,6 +63,12 @@ return [
         'recover' => 'Obnovi',
         'recoverWarning' => 'Zapis se vrne s stolpci, prevodi, povezavami in izvori. Komentarji, ocene in datoteke medijev se ne vrnejo, prav tako ne povezave do medtem izbrisanih zapisov.',
         'recovered' => 'Zapis obnovljen',
+        'refusals' => [
+            'key-taken' => 'Drug zapis zdaj uporablja ključ izbrisanega.',
+            'missing-required-value' => 'Posnetku manjka vrednost, ki jo tabela zahteva: :columns.',
+            'no-snapshot' => 'Zapisa ni več mogoče obnoviti, ker ni ostal noben posnetek.',
+            'not-versioned' => 'Model ne hrani zgodovine, zato nima posnetka, iz katerega bi ga bilo mogoče obnoviti.',
+        ],
         'refused' => 'Zapisa ni mogoče obnoviti',
         'summary' => 'Zapis',
     ],

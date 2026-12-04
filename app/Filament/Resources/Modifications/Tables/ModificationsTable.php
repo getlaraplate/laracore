@@ -19,6 +19,11 @@ use Modules\Core\Models\Modification;
 use Modules\Core\Models\User;
 use Modules\Core\Services\ModerationAdapterRegistry;
 use Modules\Core\Services\ModificationVoteService;
+use Modules\Core\Versioning\Exceptions\MembershipConflictException;
+use Modules\Core\Versioning\Exceptions\MissingRevertSubjectException;
+use Modules\Core\Versioning\Exceptions\MissingVersionAnchorException;
+use Modules\Core\Versioning\Exceptions\RevertRefusedException;
+use Modules\Core\Versioning\Exceptions\RevisionConflictException;
 
 final class ModificationsTable
 {
@@ -148,17 +153,28 @@ final class ModificationsTable
 
                 $reason = $data['reason'] ?? null;
 
-                $record->getConnection()->transaction(static function () use ($record, $user, $approval, $reason): void {
-                    /** @var Modification $locked */
-                    $locked = $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->sole();
+                try {
+                    $record->getConnection()->transaction(static function () use ($record, $user, $approval, $reason): void {
+                        /** @var Modification $locked */
+                        $locked = $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->sole();
 
-                    resolve(ModificationVoteService::class)->cast(
-                        $user,
-                        $locked,
-                        $approval,
-                        is_string($reason) && $reason !== '' ? $reason : null,
-                    );
-                });
+                        resolve(ModificationVoteService::class)->cast(
+                            $user,
+                            $locked,
+                            $approval,
+                            is_string($reason) && $reason !== '' ? $reason : null,
+                        );
+                    });
+                } catch (RevertRefusedException|RevisionConflictException|MembershipConflictException|MissingRevertSubjectException|MissingVersionAnchorException $exception) {
+                    // The vote rolled back with the failed apply: the request stays pending, and the approver is told why.
+                    Notification::make()
+                        ->title('The vote was not recorded')
+                        ->body($exception->getMessage())
+                        ->danger()
+                        ->send();
+
+                    return;
+                }
 
                 Notification::make()
                     ->title($approval ? 'Approval recorded' : 'Disapproval recorded')

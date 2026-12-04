@@ -181,7 +181,10 @@ final readonly class RevisionReverter
 
         $revision_epoch = $root->versions()->reorder()->where('version_set_id', $revision)->max('epoch_id');
 
-        if ($revision_epoch !== null && (int) $revision_epoch !== (int) $this->epochs->currentFor($root)->getKey()) {
+        // No epoch of the current shape yet means no write has run under it: the revision's epoch differs from it.
+        $current_epoch = $this->epochs->existingCurrentFor($root);
+
+        if ($revision_epoch !== null && ($current_epoch === null || (int) $revision_epoch !== (int) $current_epoch->getKey())) {
             $blockers[] = RevertRefusedException::EPOCH_CHANGED;
         }
 

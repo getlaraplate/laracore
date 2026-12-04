@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
@@ -12,8 +13,10 @@ use Modules\Core\Models\Role;
 use Modules\Core\Models\User;
 use Modules\Core\Models\Version;
 use Modules\Core\Models\VersionSet;
+use Modules\Core\Tests\Stubs\Versioning\EncryptedTitleDocument;
 use Modules\Core\Tests\Stubs\Versioning\TranslatedDocument;
 use Modules\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
+use Modules\Core\Versioning\Exceptions\RecoveryRefusedException;
 
 /*
  * The deleted records page lists the snapshots of records deleted for good and recovers one, for superadmins only
@@ -45,6 +48,7 @@ beforeEach(function (): void {
 afterEach(function (): void {
     Schema::dropIfExists(TranslatedDocumentTranslation::TABLE);
     Schema::dropIfExists(TranslatedDocument::TABLE);
+    Schema::dropIfExists(EncryptedTitleDocument::TABLE);
 });
 
 function deleted_records_superadmin(): User
@@ -130,3 +134,44 @@ it('tells the superadmin that the record is gone when the purge removed its snap
     expect(TranslatedDocument::query()->withoutGlobalScopes()->whereKey($row->versionable_id)->exists())->toBeFalse();
 });
 
+it('tells the refusal in the language of the superadmin', function (): void {
+    $row = deleted_records_snapshot_row('taken-it');
+    $id = (int) $row->versionable_id;
+    TranslatedDocument::query()->toBase()->insert(['id' => $id, 'code' => 'squatter', 'lock_version' => 1]);
+    $this->actingAs(deleted_records_superadmin());
+    app()->setLocale('it');
+
+    Livewire::test(DeletedRecords::class)
+        ->callTableAction('recover', $row)
+        ->assertNotified(Notification::make()
+            ->danger()
+            ->title('Il record non si può recuperare')
+            ->body('Un altro record usa ora la chiave di quello eliminato.'));
+});
+
+it('has a translated refusal reason in every locale', function (string $locale): void {
+    foreach ([RecoveryRefusedException::NO_SNAPSHOT, RecoveryRefusedException::KEY_TAKEN, RecoveryRefusedException::MISSING_REQUIRED_VALUE, RecoveryRefusedException::NOT_VERSIONED] as $reason) {
+        expect(trans('app.deletedRecords.refusals.' . $reason, ['columns' => 'x'], $locale))->not->toBe('app.deletedRecords.refusals.' . $reason);
+    }
+})->with(['it', 'en', 'de', 'es', 'sl']);
+
+it('does not show an encrypted attribute as the summary of a deleted record', function (): void {
+    Schema::create(EncryptedTitleDocument::TABLE, function (Blueprint $table): void {
+        $table->id();
+        $table->text('title')->nullable();
+        $table->string('code')->nullable();
+        $table->timestamps();
+    });
+    $document = EncryptedTitleDocument::query()->create(['title' => 'Secret title', 'code' => 'C-9']);
+    $id = $document->getKey();
+    $document->delete();
+    $row = Version::query()
+        ->where('change_type', VersionChangeType::Deleted->value)
+        ->whereNull('relation_path')
+        ->where('versionable_id', $id)
+        ->sole();
+    $this->actingAs(deleted_records_superadmin());
+
+    Livewire::test(DeletedRecords::class)
+        ->assertTableColumnStateSet('summary', 'C-9', $row);
+});
