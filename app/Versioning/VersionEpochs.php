@@ -70,6 +70,23 @@ final class VersionEpochs
     }
 
     /**
+     * The epoch of the root's current shape when a write has already created it, null otherwise. Unlike currentFor(),
+     * it inserts nothing: a check that only compares epochs must not leave a row behind.
+     */
+    public function existingCurrentFor(Model $root): ?VersionEpoch
+    {
+        $key = $root::class . '|' . $root->getConnectionName() . '|' . $root->getTable();
+
+        if (isset($this->current[$key])) {
+            return $this->current[$key];
+        }
+
+        $fingerprint = $this->fingerprint->fingerprintOf($this->fingerprint->definitionOf($root));
+
+        return $this->epochsOf($root)->where('fingerprint', $fingerprint)->first();
+    }
+
+    /**
      * Whether the root's class has known more than one shape on its table: only then can a row of a root be of
      * another epoch.
      */

@@ -63,6 +63,12 @@ return [
         'recover' => 'Recover',
         'recoverWarning' => 'The record comes back with its columns, translations, links and origins. Comments, ratings and media files do not come back, nor links to records deleted since.',
         'recovered' => 'Record recovered',
+        'refusals' => [
+            'key-taken' => 'Another record now uses the key of the deleted one.',
+            'missing-required-value' => 'The snapshot lacks a value the table requires: :columns.',
+            'no-snapshot' => 'The record has no snapshot left: it can no longer be recovered.',
+            'not-versioned' => 'The model keeps no history, so it has no snapshot to recover from.',
+        ],
         'refused' => 'The record cannot be recovered',
         'summary' => 'Record',
     ],

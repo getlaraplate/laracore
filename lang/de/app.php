@@ -63,6 +63,12 @@ return [
         'recover' => 'Wiederherstellen',
         'recoverWarning' => 'Der Datensatz kehrt mit seinen Spalten, Übersetzungen, Verknüpfungen und Herkünften zurück. Kommentare, Bewertungen und Mediendateien kehren nicht zurück, ebenso wenig Verknüpfungen zu inzwischen gelöschten Datensätzen.',
         'recovered' => 'Datensatz wiederhergestellt',
+        'refusals' => [
+            'key-taken' => 'Ein anderer Datensatz verwendet jetzt den Schlüssel des gelöschten.',
+            'missing-required-value' => 'Dem Snapshot fehlt ein von der Tabelle benötigter Wert: :columns.',
+            'no-snapshot' => 'Es ist kein Snapshot des Datensatzes mehr vorhanden: Er kann nicht mehr wiederhergestellt werden.',
+            'not-versioned' => 'Das Modell speichert keine Historie und hat daher keinen Snapshot, aus dem sich wiederherstellen ließe.',
+        ],
         'refused' => 'Der Datensatz kann nicht wiederhergestellt werden',
         'summary' => 'Datensatz',
     ],

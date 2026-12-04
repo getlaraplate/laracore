@@ -63,6 +63,12 @@ return [
         'recover' => 'Recuperar',
         'recoverWarning' => 'El registro vuelve con sus columnas, traducciones, enlaces y orígenes. No vuelven los comentarios, las valoraciones ni los archivos multimedia, ni los enlaces a registros eliminados entretanto.',
         'recovered' => 'Registro recuperado',
+        'refusals' => [
+            'key-taken' => 'Otro registro usa ahora la clave del eliminado.',
+            'missing-required-value' => 'La instantánea no contiene un valor que la tabla exige: :columns.',
+            'no-snapshot' => 'No queda ninguna instantánea del registro: ya no se puede recuperar.',
+            'not-versioned' => 'El modelo no conserva historial, así que no tiene instantánea de la que recuperar.',
+        ],
         'refused' => 'El registro no se puede recuperar',
         'summary' => 'Registro',
     ],

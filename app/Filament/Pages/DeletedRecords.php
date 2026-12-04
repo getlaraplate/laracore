@@ -165,6 +165,7 @@ final class DeletedRecords extends Page implements HasTable
     private static function recover(Version $record): void
     {
         $type = (string) $record->getAttribute('versionable_type');
+
         /** @var class-string<Model> $class */
         $class = Relation::getMorphedModel($type) ?? $type;
         $key = $record->getAttribute('versionable_id');
@@ -172,7 +173,11 @@ final class DeletedRecords extends Page implements HasTable
         try {
             $report = resolve(HardDeleteRecovery::class)->recover($class, is_int($key) || is_string($key) ? $key : (string) $key);
         } catch (RecoveryRefusedException $exception) {
-            Notification::make()->danger()->title(__('app.deletedRecords.refused'))->body($exception->getMessage())->send();
+            Notification::make()
+                ->danger()
+                ->title(__('app.deletedRecords.refused'))
+                ->body(__('app.deletedRecords.refusals.' . $exception->reason, ['columns' => implode(', ', $exception->columns)]))
+                ->send();
 
             return;
         }
@@ -195,14 +200,35 @@ final class DeletedRecords extends Page implements HasTable
     private static function summaryOf(Version $record): string
     {
         $image = is_array($record->original_contents) ? $record->original_contents : [];
+        $encrypted = self::encryptedAttributesOf($record);
 
         foreach (self::SUMMARY_FIELDS as $field) {
+            if (in_array($field, $encrypted, true)) {
+                continue;
+            }
+
             if (is_scalar($image[$field] ?? null) && (string) $image[$field] !== '') {
                 return (string) $image[$field];
             }
         }
 
         return '#' . (string) $record->getAttribute('versionable_id');
+    }
+
+    /**
+     * The attributes the history keeps encrypted: their stored values are ciphertext, not a summary.
+     *
+     * @return list<string>
+     */
+    private static function encryptedAttributesOf(Version $record): array
+    {
+        $type = (string) $record->getAttribute('versionable_type');
+
+        /** @var class-string<Model> $class */
+        $class = Relation::getMorphedModel($type) ?? $type;
+        $model = new $class;
+
+        return method_exists($model, 'encryptedVersionableAttributes') ? $model->encryptedVersionableAttributes() : [];
     }
 
     /**

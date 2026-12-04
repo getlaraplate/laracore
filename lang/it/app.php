@@ -63,6 +63,12 @@ return [
         'recover' => 'Recupera',
         'recoverWarning' => 'Il record torna con colonne, traduzioni, collegamenti e origini. Non tornano commenti, valutazioni e file dei media, né i collegamenti a record cancellati nel frattempo.',
         'recovered' => 'Record recuperato',
+        'refusals' => [
+            'key-taken' => 'Un altro record usa ora la chiave di quello eliminato.',
+            'missing-required-value' => 'Lo snapshot non contiene un valore richiesto dalla tabella: :columns.',
+            'no-snapshot' => 'Non resta alcuno snapshot del record: non si può più recuperare.',
+            'not-versioned' => 'Il modello non conserva lo storico, quindi non ha uno snapshot da cui recuperare.',
+        ],
         'refused' => 'Il record non si può recuperare',
         'summary' => 'Record',
     ],
