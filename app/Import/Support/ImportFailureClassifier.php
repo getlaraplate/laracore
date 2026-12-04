@@ -11,6 +11,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use InvalidArgumentException;
 use LogicException;
 use Modules\Core\Import\Enums\ImportFailureKind;
 use Modules\Core\Import\Enums\ImportFailureStage;
@@ -58,6 +59,12 @@ final class ImportFailureClassifier
 
     public function kind(Throwable $exception, ImportFailureStage $stage): ImportFailureKind
     {
+        // A value a mapper cannot read, such as a date or a timezone, is the payload's
+        // fault; any other logic error is a bug in the setup.
+        if ($exception instanceof InvalidArgumentException && $stage === ImportFailureStage::Map) {
+            return ImportFailureKind::Record;
+        }
+
         if ($exception instanceof LogicException) {
             return ImportFailureKind::Systemic;
         }

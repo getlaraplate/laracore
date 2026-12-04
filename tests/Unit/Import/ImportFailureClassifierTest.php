@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Carbon\Exceptions\InvalidFormatException;
+use Carbon\Exceptions\InvalidTimeZoneException;
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
@@ -39,6 +41,9 @@ it('classifies record errors', function (Throwable $exception, ImportFailureStag
     'integrity violation' => [classifierQueryException('23000', 1062, "Duplicate entry 'x' for key 'cms_contents_slug_unique'"), ImportFailureStage::Save],
     'error while mapping one payload' => [new RuntimeException('Undefined array key "title"'), ImportFailureStage::Map],
     'type error while mapping one payload' => [new TypeError('Argument #1 must be of type string, null given'), ImportFailureStage::Map],
+    'invalid argument while mapping one payload' => [new InvalidArgumentException('Unknown status value'), ImportFailureStage::Map],
+    'unreadable date while mapping one payload' => [new InvalidFormatException('Could not parse date'), ImportFailureStage::Map],
+    'unknown timezone while mapping one payload' => [new InvalidTimeZoneException('Unknown timezone'), ImportFailureStage::Map],
     'http 404' => [classifierHttpException(404), ImportFailureStage::Fetch],
     'http 422' => [classifierHttpException(422), ImportFailureStage::Fetch],
 ]);
@@ -59,6 +64,7 @@ it('classifies systemic errors', function (Throwable $exception, ImportFailureSt
 })->with([
     'logic exception' => [new LogicException('Declared import model does not match'), ImportFailureStage::Save],
     'logic exception while mapping' => [new LogicException('Mapper misconfigured'), ImportFailureStage::Map],
+    'invalid argument while saving' => [new InvalidArgumentException('Unknown column type'), ImportFailureStage::Save],
     'missing preset' => [new RuntimeException('CMS preset not found: contents/default'), ImportFailureStage::Save],
     'missing entity' => [new RuntimeException('No CMS entity exists for type [contents]. Create one before importing.'), ImportFailureStage::Save],
     'http 401' => [classifierHttpException(401), ImportFailureStage::Fetch],

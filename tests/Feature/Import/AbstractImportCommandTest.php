@@ -6,6 +6,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Modules\Core\Events\ModelRequiresIndexing;
 use Modules\Core\Events\ModelsRequireIndexing;
@@ -284,6 +285,18 @@ it('stops at once on a systemic error and still prints the summary', function ()
         ->and(DB::table(FakeBulkImporter::TABLE)->count())->toBe(1)
         ->and($output)->toContain('Stopped: systemic error, rows 2 [save] Importer misconfigured')
         ->and($output)->toContain('1 created, 0 updated, 0 unchanged, 0 kept because edited locally, 0 skipped, 1 failed');
+});
+
+it('logs where a systemic error came from, without its arguments', function (): void {
+    Log::spy();
+
+    runFailingImport(['records=5', 'systemic=2']);
+
+    Log::shouldHaveReceived('error')->once()->withArgs(static fn (string $message, array $context): bool => $message === 'Import run stopped'
+        && $context['reason'] === 'Stopped: systemic error, rows 2 [save] Importer misconfigured'
+        && $context['exception'] === LogicException::class
+        && str_contains($context['trace'][0], 'FakeFailingBulkImporter.php:')
+        && ! str_contains(implode("\n", $context['trace']), 'records=5'));
 });
 
 it('reports failures the same way in dry run and rolls everything back', function (): void {

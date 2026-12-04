@@ -10,6 +10,7 @@ use Modules\Core\Import\Exceptions\ImportRunStoppedException;
 use Modules\Core\Import\ValueObjects\ImportFailure;
 use RuntimeException;
 use Symfony\Component\Console\Output\OutputInterface;
+use Throwable;
 
 /**
  * The outcome of one bulk import run: what was created, updated, left alone or
@@ -97,11 +98,12 @@ final class ImportFailureReport
     }
 
     /**
-     * Records a failed record and prints it.
+     * Records a failed record and prints it. The error that caused it, when given,
+     * becomes the cause of the stop, so the run can tell where a systemic error came from.
      *
      * @throws ImportRunStoppedException when the run must stop
      */
-    public function add(ImportFailure $failure): void
+    public function add(ImportFailure $failure, ?Throwable $cause = null): void
     {
         $this->failures[] = $failure;
         $this->counts['failed']++;
@@ -126,7 +128,7 @@ final class ImportFailureReport
         if ($reason !== null) {
             $this->stop_reason = $reason;
 
-            throw new ImportRunStoppedException($reason);
+            throw new ImportRunStoppedException($reason, previous: $cause);
         }
     }
 

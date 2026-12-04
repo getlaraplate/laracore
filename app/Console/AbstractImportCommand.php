@@ -11,6 +11,7 @@ use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\select;
 
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 use Modules\Core\Import\Contracts\BulkImporterResolverInterface;
 use Modules\Core\Import\Contracts\ConnectionAwareBulkImporterInterface;
 use Modules\Core\Import\Contracts\ImportPluginDiscoveryInterface;
@@ -28,6 +29,11 @@ use Throwable;
 abstract class AbstractImportCommand extends Command
 {
     private const string SKIP_IMPORTER = '(skip)';
+
+    /**
+     * Frames of the error that stopped a run kept in the log.
+     */
+    private const int STOP_TRACE_FRAMES = 20;
 
     public function __construct(
         private readonly BulkImportRunner $runner,
@@ -113,8 +119,9 @@ abstract class AbstractImportCommand extends Command
             $this->warn('Import interrupted: the records imported so far are indexed.');
 
             return $interrupt_handler->exitCode();
-        } catch (ImportRunStoppedException) {
+        } catch (ImportRunStoppedException $stop) {
             // The report holds the reason and prints it below.
+            $this->logStopCause($stop, $report);
         } finally {
             $this->printReport($report);
         }
@@ -148,6 +155,32 @@ abstract class AbstractImportCommand extends Command
             ['max-same-error', null, InputOption::VALUE_OPTIONAL, 'Stop after this many failed records with the same error (default: ' . ImportFailureReport::DEFAULT_MAX_SAME_ERROR . ')'],
             ['failure-report', null, InputOption::VALUE_OPTIONAL, 'Write the run outcome and the failed records as JSON to this path'],
         ];
+    }
+
+    /**
+     * Logs where the error that stopped the run came from: its class and its frames,
+     * never its message or its arguments, which can carry the payload.
+     */
+    private function logStopCause(ImportRunStoppedException $stop, ImportFailureReport $report): void
+    {
+        $cause = $stop->getPrevious();
+
+        if (! $cause instanceof Throwable) {
+            return;
+        }
+
+        $frames = [$cause->getFile() . ':' . $cause->getLine()];
+
+        foreach (array_slice($cause->getTrace(), 0, self::STOP_TRACE_FRAMES) as $frame) {
+            $frames[] = ($frame['file'] ?? '[internal]') . ':' . ($frame['line'] ?? 0)
+                . ' ' . (isset($frame['class']) ? $frame['class'] . '::' : '') . $frame['function'];
+        }
+
+        Log::error('Import run stopped', [
+            'reason' => $report->stopReason(),
+            'exception' => $cause::class,
+            'trace' => $frames,
+        ]);
     }
 
     private function maybePromptForImporter(): void

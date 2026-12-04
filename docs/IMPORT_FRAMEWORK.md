@@ -53,11 +53,11 @@ The classifier gives each failure a kind:
 
 | Kind | Errors | Effect |
 |---|---|---|
-| `record` | `RowImportException`, a missing model, an integrity violation, any error of the mapper that is not a `LogicException`, HTTP 4xx other than 401, 403 and 429 | Reported, the run goes on |
+| `record` | `RowImportException`, a missing model, an integrity violation, any error of the mapper that is not a `LogicException`, an `InvalidArgumentException` of the mapper such as an unreadable date or timezone, HTTP 4xx other than 401, 403 and 429 | Reported, the run goes on |
 | `transient` | Connection errors, HTTP 429 and 5xx, deadlocks and lock waits | The importer may retry it; once it gives up, it counts as a record error |
-| `systemic` | `LogicException`, a lost database connection, HTTP 401 and 403, anything unknown | The run stops at once |
+| `systemic` | any other `LogicException`, a lost database connection, HTTP 401 and 403, anything unknown | The run stops at once |
 
-Failures that trace back to the same error share a signature: the stage, the exception class and the first line of the message with digits, quotes and urls taken out. For a database error it is the SQLSTATE, the driver code and the constraint; for an HTTP error the status and the resource. The run stops, by throwing `ImportRunStoppedException`, when `--max-same-error` failures share one signature, at the first failure with `--fail-fast`, or at a systemic error. Different errors do not add up, and a success in between does not reset the count.
+Failures that trace back to the same error share a signature: the stage, the exception class and the first line of the message with digits, quotes and urls taken out. For a database error it is the SQLSTATE, the driver code and the constraint; for an HTTP error the status and the resource. The run stops, by throwing `ImportRunStoppedException`, when `--max-same-error` failures share one signature, at the first failure with `--fail-fast`, or at a systemic error. Different errors do not add up, and a success in between does not reset the count. An importer that passes the record's exception as the second argument of `add()` makes it the cause of the stop: the command then logs `Import run stopped` at `error` with the reason, the exception class and its frames, without its message or arguments, which can carry the payload.
 
 At the end the command prints a summary, `Summary: X created, Y updated, Z unchanged, K kept because edited locally, S skipped, F failed.`, lists the records kept because they were edited locally, and shows the failed records in a table sorted by signature. The summary appears only when the importer reported to the report. A run with a failed record or a stop exits with a failure code. `--failure-report=path` writes the same content as JSON.
 

@@ -84,6 +84,19 @@ it('stops at once on a systemic error', function (): void {
         ->toThrow(ImportRunStoppedException::class, 'Stopped: systemic error, stories 1 [save] CMS preset not found');
 });
 
+it('keeps the error that stopped the run as the cause of the stop', function (): void {
+    $report = new ImportFailureReport;
+    $report->start();
+    $cause = new LogicException('CMS preset not found');
+
+    try {
+        $report->add(reportFailure('1', 'save|unknown', ImportFailureKind::Systemic, 'CMS preset not found'), $cause);
+    } catch (ImportRunStoppedException $stop) {
+    }
+
+    expect($stop->getPrevious())->toBe($cause);
+});
+
 it('stops on the first failure with fail-fast', function (): void {
     $report = new ImportFailureReport;
     $report->start(failFast: true);

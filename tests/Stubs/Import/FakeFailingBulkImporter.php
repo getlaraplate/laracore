@@ -54,7 +54,7 @@ final class FakeFailingBulkImporter implements BulkImporterInterface
                 $this->report->created();
                 $imported++;
             } catch (RowImportException|LogicException $exception) {
-                $this->report->add($this->classifier->failure('rows', (string) $row, ImportFailureStage::Save, $exception));
+                $this->report->add($this->classifier->failure('rows', (string) $row, ImportFailureStage::Save, $exception), $exception);
             }
         }
 
