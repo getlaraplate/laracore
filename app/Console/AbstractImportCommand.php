@@ -11,20 +11,30 @@ use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\select;
 
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 use Modules\Core\Import\Contracts\BulkImporterResolverInterface;
 use Modules\Core\Import\Contracts\ConnectionAwareBulkImporterInterface;
 use Modules\Core\Import\Contracts\ImportPluginDiscoveryInterface;
+use Modules\Core\Import\Exceptions\ImportRunStoppedException;
 use Modules\Core\Import\Support\BulkImportRunner;
+use Modules\Core\Import\Support\ImportFailureReport;
 use Modules\Core\Import\Support\ImportInterruptHandler;
+use Modules\Core\Import\ValueObjects\ImportFailure;
 use Modules\Core\Search\DeferredSearchIndexing;
 use Modules\Core\Search\Exceptions\DeferredRunInterruptedException;
 use Override;
+use RuntimeException;
 use Symfony\Component\Console\Input\InputOption;
 use Throwable;
 
 abstract class AbstractImportCommand extends Command
 {
     private const string SKIP_IMPORTER = '(skip)';
+
+    /**
+     * Frames of the error that stopped a run kept in the log.
+     */
+    private const int STOP_TRACE_FRAMES = 20;
 
     public function __construct(
         private readonly BulkImportRunner $runner,
@@ -34,7 +44,7 @@ abstract class AbstractImportCommand extends Command
         parent::__construct();
     }
 
-    final public function handle(DeferredSearchIndexing $deferredIndexing): int
+    final public function handle(DeferredSearchIndexing $deferredIndexing, ImportFailureReport $report): int
     {
         $this->maybePromptForImporter();
 
@@ -52,6 +62,14 @@ abstract class AbstractImportCommand extends Command
 
         if (! class_exists($importer_class)) {
             $this->error("Importer class not found: {$importer_class}. Did you pass the correct --bootstrap autoloader?");
+
+            return self::FAILURE;
+        }
+
+        $max_same_error = $this->resolveMaxSameError();
+
+        if ($max_same_error === null) {
+            $this->error("--max-same-error must be a whole number of 1 or more, got [{$this->option('max-same-error')}].");
 
             return self::FAILURE;
         }
@@ -90,8 +108,13 @@ abstract class AbstractImportCommand extends Command
             static function (int $code): never {
                 exit($code);
             },
+            function () use ($report): void {
+                $this->printReport($report);
+            },
         );
         $this->trap(static fn (): array => [SIGINT, SIGTERM], $interrupt_handler);
+        $report->start($max_same_error, (bool) $this->option('fail-fast'), $this->output);
+        $imported = null;
 
         try {
             $imported = $deferredIndexing->run(
@@ -108,11 +131,22 @@ abstract class AbstractImportCommand extends Command
             $this->warn('Import interrupted: the records imported so far are indexed.');
 
             return $interrupt_handler->exitCode();
+        } catch (ImportRunStoppedException $stop) {
+            // The report holds the reason and prints it below.
+            $this->logStopCause($stop, $report);
+        } finally {
+            $report_written = $this->printReport($report);
         }
 
-        $this->info("Imported {$imported} record(s)" . ($dry_run ? ' (dry-run, rolled back).' : '.'));
+        $failed = $report->failureCount();
 
-        return self::SUCCESS;
+        if ($imported !== null) {
+            $this->info("Imported {$imported} record(s)"
+                . ($failed > 0 ? ", {$failed} failed" : '')
+                . ($dry_run ? ' (dry-run, rolled back).' : '.'));
+        }
+
+        return $failed > 0 || $report->stopReason() !== null || ! $report_written ? self::FAILURE : self::SUCCESS;
     }
 
     /**
@@ -129,7 +163,36 @@ abstract class AbstractImportCommand extends Command
             ['limit', null, InputOption::VALUE_OPTIONAL, 'Maximum number of records to import'],
             ['no-search', null, InputOption::VALUE_NONE, 'Disable search indexing for the duration of the import'],
             ['index-batch', null, InputOption::VALUE_OPTIONAL, 'Records indexed per bulk search flush (default: scout.chunk.searchable)'],
+            ['fail-fast', null, InputOption::VALUE_NONE, 'Stop at the first failed record instead of reporting it and going on'],
+            ['max-same-error', null, InputOption::VALUE_OPTIONAL, 'Stop after this many failed records with the same error (default: ' . ImportFailureReport::DEFAULT_MAX_SAME_ERROR . ')'],
+            ['failure-report', null, InputOption::VALUE_OPTIONAL, 'Write the run outcome and the failed records as JSON to this path'],
         ];
+    }
+
+    /**
+     * Logs where the error that stopped the run came from: its class and its frames,
+     * never its message or its arguments, which can carry the payload.
+     */
+    private function logStopCause(ImportRunStoppedException $stop, ImportFailureReport $report): void
+    {
+        $cause = $stop->getPrevious();
+
+        if (! $cause instanceof Throwable) {
+            return;
+        }
+
+        $frames = [$cause->getFile() . ':' . $cause->getLine()];
+
+        foreach (array_slice($cause->getTrace(), 0, self::STOP_TRACE_FRAMES) as $frame) {
+            $frames[] = ($frame['file'] ?? '[internal]') . ':' . ($frame['line'] ?? 0)
+                . ' ' . (isset($frame['class']) ? $frame['class'] . '::' : '') . $frame['function'];
+        }
+
+        Log::error('Import run stopped', [
+            'reason' => $report->stopReason(),
+            'exception' => $cause::class,
+            'trace' => $frames,
+        ]);
     }
 
     private function maybePromptForImporter(): void
@@ -235,6 +298,97 @@ abstract class AbstractImportCommand extends Command
         $this->line($queued
             ? "<fg=gray>Search: queued {$count} {$model} record(s) for bulk indexing</>"
             : sprintf('<fg=gray>Search: indexed %d %s record(s) in %.0fms</>', $count, $model, $milliseconds));
+    }
+
+    /**
+     * Prints what the importer reported, whether the run finished, stopped or threw: the stop reason, the counts,
+     * the records kept because they were edited locally, and the failed records grouped by error.
+     *
+     * @return bool false when the `--failure-report` file could not be written
+     */
+    private function printReport(ImportFailureReport $report): bool
+    {
+        $stop_reason = $report->stopReason();
+
+        if ($stop_reason !== null) {
+            $this->error($stop_reason);
+        }
+
+        if ($report->hasEntries()) {
+            $counts = $report->counts();
+            $this->line(sprintf(
+                'Summary: %d created, %d updated, %d unchanged, %d kept because edited locally, %d skipped, %d failed.',
+                $counts['created'],
+                $counts['updated'],
+                $counts['unchanged'],
+                $counts['kept_locally'],
+                $counts['skipped'],
+                $counts['failed'],
+            ));
+
+            if ($report->keptLocallyRecords() !== []) {
+                $this->line('Kept because edited locally:');
+
+                foreach ($report->keptLocallyRecords() as $record) {
+                    $this->line("  {$record['resource']} {$record['external_id']}");
+                }
+            }
+
+            $failures = $report->failures();
+
+            if ($failures !== []) {
+                // Sorted by signature, so the records that failed on the same error sit together.
+                usort($failures, static fn (ImportFailure $left, ImportFailure $right): int => $left->signature <=> $right->signature);
+
+                $this->line('Failed records:');
+                $this->table(
+                    ['Resource', 'Id', 'Stage', 'Kind', 'Message'],
+                    array_map(static fn (ImportFailure $failure): array => [
+                        $failure->resource,
+                        $failure->externalId,
+                        $failure->stage->value,
+                        $failure->kind->value,
+                        $failure->message,
+                    ], $failures),
+                );
+            }
+        }
+
+        $path = $this->option('failure-report');
+
+        if (is_string($path) && $path !== '') {
+            // Runs in a finally: an error here must not replace the outcome of the run.
+            try {
+                $report->writeJson($path);
+                $this->line("Failure report written to {$path}");
+            } catch (RuntimeException $exception) {
+                $this->error($exception->getMessage());
+
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The `--max-same-error` value, the default when it is not given, or null when it is not a whole number of 1 or more.
+     */
+    private function resolveMaxSameError(): ?int
+    {
+        $value = $this->option('max-same-error');
+
+        if ($value === null || $value === '') {
+            return ImportFailureReport::DEFAULT_MAX_SAME_ERROR;
+        }
+
+        $number = match (true) {
+            is_int($value) => $value,
+            is_string($value) && ctype_digit($value) => (int) $value,
+            default => 0,
+        };
+
+        return $number >= 1 ? $number : null;
     }
 
     private function resolveIndexBatch(): int

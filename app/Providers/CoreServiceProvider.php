@@ -100,6 +100,7 @@ use Modules\Core\Import\Events\ImportSessionCompleted;
 use Modules\Core\Import\Events\ImportSessionFailed;
 use Modules\Core\Import\Importers\UserImporter;
 use Modules\Core\Import\Support\EntityImporterRegistry;
+use Modules\Core\Import\Support\ImportFailureReport;
 use Modules\Core\Inspector\SchemaInspector;
 use Modules\Core\Listeners\LogoutOtherDevicesListener;
 use Modules\Core\Listeners\SendImportFinishedNotification;
@@ -301,6 +302,9 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
         // Singleton so the import command and the Searchable hook share one run.
         $this->app->singleton(DeferredSearchIndexing::class);
+
+        // Singleton so the import command and the importer it runs share one report per run.
+        $this->app->singleton(ImportFailureReport::class);
 
         // Singleton so every module registering a searchable-document contributor
         // at boot writes into the same registry the Searchable trait resolves from.

@@ -35,12 +35,14 @@ final class ImportInterruptHandler
     /**
      * @param  (Closure(bool $flushing, int $pending): string)|null  $ask  asks the operator on Ctrl+C and returns one of the choice constants; null when the run cannot ask
      * @param  Closure(int $code): void  $exit  terminates the process with the given status
+     * @param  (Closure(): void)|null  $beforeExit  runs right before the process quits at once, to print what the run reported
      */
     public function __construct(
         private readonly DeferredSearchIndexing $deferredIndexing,
         private readonly OutputInterface $output,
         private readonly ?Closure $ask,
         private readonly Closure $exit,
+        private readonly ?Closure $beforeExit = null,
     ) {}
 
     public function __invoke(int $signal): void
@@ -48,7 +50,7 @@ final class ImportInterruptHandler
         $this->exitCode = 128 + $signal;
 
         if ($this->interrupting || ! $this->deferredIndexing->hasPendingWork()) {
-            ($this->exit)($this->exitCode);
+            $this->quit();
 
             return;
         }
@@ -63,7 +65,7 @@ final class ImportInterruptHandler
 
         if ($choice === self::QUIT) {
             $this->output->writeln('<comment>Quitting without indexing the records imported since the last flush: run scout:import to index them.</comment>');
-            ($this->exit)($this->exitCode);
+            $this->quit();
 
             return;
         }
@@ -79,5 +81,14 @@ final class ImportInterruptHandler
     public function exitCode(): int
     {
         return $this->exitCode;
+    }
+
+    private function quit(): void
+    {
+        if ($this->beforeExit instanceof Closure) {
+            ($this->beforeExit)();
+        }
+
+        ($this->exit)($this->exitCode);
     }
 }
