@@ -151,6 +151,7 @@ GUEST_USER=anonymous							#guest user name
 HORIZON_DOMAIN=									#horizon domain
 HORIZON_PATH=									#horizon path
 HORIZON_PREFIX=									#horizon prefix
+REDIS_QUEUE_RETRY_AFTER=1000						#redis queue retry_after (seconds); must stay above the longest job and Horizon supervisor timeout (960), or a running job is handed to a second worker
 
 #ai (deprecated - moved to AI module)
 # AI configuration is now in the AI module. See Modules/AI/README.md for configuration.
