@@ -140,15 +140,19 @@ abstract class Preset extends Model implements IActivatableModel
     }
 
     /**
-     * Migrate all contents to the latest presettable version.
-     * This reassigns every content's presettable_id to the current active version, one `chunkById` page at a time
-     * so no single statement rewrites the whole set. Rows already on the active version are left out, so a run
-     * interrupted midway resumes where it stopped and running it again changes nothing. Global scopes (locale,
-     * visibility, trashed) are left out: they depend on the caller, and a queued run has none.
+     * Migrate the contents to the latest presettable version.
+     * This reassigns the presettable_id of the live (not trashed) rows to the current active version, one `chunkById`
+     * page at a time so no single statement rewrites the whole set. Trashed rows are immutable until restored and
+     * stay out. Rows already on the active version are left out, so a run interrupted midway resumes where it
+     * stopped and running it again changes nothing. Other global scopes (locale, ordering) are left out: they depend
+     * on the caller, and a queued run has none.
+     *
+     * A run stops after `$max_chunks` pages or once `$deadline` (a `microtime(true)` instant) has passed, so a
+     * queued caller keeps under its timeout and queues itself again while {@see hasRelatedModelsToMigrate()}.
      *
      * @return int how many rows were moved to the active version
      */
-    final public function migrateRelatedModelsToLastVersion(): int
+    final public function migrateRelatedModelsToLastVersion(int $max_chunks = PHP_INT_MAX, float $deadline = INF): int
     {
         $active = $this->activePresettable();
 
@@ -159,26 +163,38 @@ abstract class Preset extends Model implements IActivatableModel
         $related_model_class = static::getRelatedModelClass();
         $key = (new $related_model_class())->getKeyName();
         $moved = 0;
+        $chunks = 0;
 
-        $related_model_class::query()
-            ->withoutGlobalScopes()
-            ->whereIn('presettable_id', function (QueryBuilder $query): void {
-                $query->select('id')
-                    ->from(CoreTables::Presettables->value)
-                    ->where('preset_id', $this->id)
-                    ->where('entity_id', $this->entity_id);
-            })
-            ->where('presettable_id', '!=', $active->id)
+        $this->relatedModelsToMigrate($active)
             ->toBase()
             ->select($key)
-            ->chunkById(1000, function (Collection $rows) use ($related_model_class, $active, $key, &$moved): void {
-                $moved += $related_model_class::query()
-                    ->withoutGlobalScopes()
+            ->chunkById(1000, function (Collection $rows) use ($active, $key, $max_chunks, $deadline, &$moved, &$chunks): bool {
+                $moved += $this->relatedModelsToMigrate($active)
                     ->whereIn($key, $rows->pluck($key)->all())
                     ->update(['presettable_id' => $active->id]);
+                $chunks++;
+
+                return $chunks < $max_chunks && $deadline > microtime(true);
             }, $key);
 
         return $moved;
+    }
+
+    /**
+     * How many rows a migration would move to the active version.
+     */
+    final public function countRelatedModelsToMigrate(): int
+    {
+        $active = $this->activePresettable();
+
+        return $active instanceof Presettable ? $this->relatedModelsToMigrate($active)->count() : 0;
+    }
+
+    final public function hasRelatedModelsToMigrate(): bool
+    {
+        $active = $this->activePresettable();
+
+        return $active instanceof Presettable && $this->relatedModelsToMigrate($active)->exists();
     }
 
     /**
@@ -203,6 +219,31 @@ abstract class Preset extends Model implements IActivatableModel
             'created_at' => 'immutable_datetime',
             'updated_at' => 'datetime',
         ]);
+    }
+
+    /**
+     * The live rows of this preset still on an older presettable version than the active one.
+     *
+     * @return Builder<Model>
+     */
+    private function relatedModelsToMigrate(Presettable $active): Builder
+    {
+        $related_model_class = static::getRelatedModelClass();
+        $related_model = new $related_model_class();
+
+        return $related_model_class::query()
+            ->withoutGlobalScopes()
+            ->whereIn('presettable_id', function (QueryBuilder $query): void {
+                $query->select('id')
+                    ->from(CoreTables::Presettables->value)
+                    ->where('preset_id', $this->id)
+                    ->where('entity_id', $this->entity_id);
+            })
+            ->where('presettable_id', '!=', $active->id)
+            ->when(
+                method_exists($related_model, 'getQualifiedDeletedAtColumn'),
+                static fn (Builder $query): Builder => $query->whereNull($related_model->getQualifiedDeletedAtColumn()),
+            );
     }
 
     /**
