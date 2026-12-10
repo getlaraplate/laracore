@@ -75,6 +75,11 @@ final readonly class MediaMetadataService
         }
 
         $media->custom_properties = self::merge($custom, $meta);
+
+        if ($meta->contentHash !== '') {
+            $media->content_hash = $meta->contentHash;
+        }
+
         $media->saveQuietly();
     }
 

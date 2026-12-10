@@ -63,6 +63,7 @@ use Throwable;
  * @property \Carbon\CarbonImmutable|null $deleted_at
  * @property bool|null $is_deleted Whether the entity is deleted
  * @property array<array-key, mixed> $manipulations The manipulations of the media
+ * @property string|null $content_hash File content hash, mirrored from custom_properties
  * @property array<array-key, mixed> $custom_properties The custom properties of the media
  * @property array<array-key, mixed> $generated_conversions The generated conversions of the media
  * @property array<array-key, mixed> $responsive_images The responsive images of the media
