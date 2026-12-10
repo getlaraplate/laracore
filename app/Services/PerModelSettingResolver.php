@@ -37,6 +37,11 @@ final class PerModelSettingResolver
     private ?array $name_index = null;
 
     /**
+     * @var array<string, mixed>|null
+     */
+    private ?array $overlay = null;
+
+    /**
      * Build the canonical name of a per-model setting.
      *
      * Every writer and reader must go through this method: the name is
@@ -66,6 +71,56 @@ final class PerModelSettingResolver
     public static function legacyTableCacheKey(): string
     {
         return CacheManager::key('settings');
+    }
+
+    public static function overlayCacheKey(): string
+    {
+        return CacheManager::key('settings', 'overlay');
+    }
+
+    /**
+     * Every setting that maps to a config key, as `config key => value`, from one cache entry.
+     *
+     * The runtime overlay reads this instead of every group, so a request pays one cache read
+     * and hydrates no model on a warm cache.
+     *
+     * @return array<string, mixed>
+     */
+    public function overlay(): array
+    {
+        if ($this->overlay !== null) {
+            return $this->overlay;
+        }
+
+        // A payload that is not an array (a collection from an older writer) is read again from the database
+        // and stored over.
+        $overlay = self::cache()->remember(
+            self::overlayCacheKey(),
+            self::cacheLabels(),
+            self::cacheTtl(),
+            static function (): array {
+                $overlay = [];
+
+                /** @var Collection<int, Setting> $settings */
+                $settings = RetrievedSelectGuard::without(
+                    Setting::class,
+                    static fn (): Collection => Setting::query()->get(),
+                );
+
+                foreach ($settings as $setting) {
+                    $key = DatabaseConfigOverlay::configKey($setting->module, $setting->name);
+
+                    if ($key !== null) {
+                        $overlay[$key] = $setting->value;
+                    }
+                }
+
+                return $overlay;
+            },
+            is_array(...),
+        );
+
+        return $this->overlay = $overlay;
     }
 
     /**
@@ -195,10 +250,17 @@ final class PerModelSettingResolver
         $this->loaded_groups = [];
     }
 
+    public function flushOverlay(): void
+    {
+        self::cache()->forget(self::overlayCacheKey(), self::cacheLabels());
+        $this->overlay = null;
+    }
+
     public function flushGroup(string $group_name): void
     {
         self::cache()->forget(self::groupCacheKey($group_name), self::cacheLabels());
         unset($this->loaded_groups[$group_name]);
+        $this->flushOverlay();
     }
 
     /**
@@ -215,6 +277,7 @@ final class PerModelSettingResolver
     {
         self::cache()->forget(self::nameIndexCacheKey(), self::cacheLabels());
         $this->name_index = null;
+        $this->flushOverlay();
     }
 
     private static function cache(): LabelledCache
