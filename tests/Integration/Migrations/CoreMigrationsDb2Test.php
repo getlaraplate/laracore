@@ -10,12 +10,12 @@ use Modules\Core\Tests\Stubs\Place\PlaceAffinityModel;
 /**
  * @return list<string>
  */
-function core_db2_run_migration(string $file): array
+function core_db2_run_migration(string $file, string $driver = 'db2_ibmi_odbc'): array
 {
     return Db2PretendConnection::capture(static function () use ($file): void {
         $migration = require base_path('Modules/Core/database/migrations/' . $file);
         $migration->up();
-    });
+    }, $driver);
 }
 
 /**
@@ -42,8 +42,8 @@ function core_db2_normalised(array $statements, string $needle): array
     ));
 }
 
-it('gives the permissions table plain name columns, one trigger, two indexes and a check on Db2', function (): void {
-    $sql = core_db2_run_migration('2024_03_15_224941_create_permission_tables.php');
+it('gives the permissions table plain name columns, two triggers, two indexes and a check on Db2', function (string $driver): void {
+    $sql = core_db2_run_migration('2024_03_15_224941_create_permission_tables.php', $driver);
     $joined = implode("\n", $sql);
 
     core_db2_assert_portable($sql);
@@ -52,10 +52,14 @@ it('gives the permissions table plain name columns, one trigger, two indexes and
         ->and($joined)->toContain('ADD COLUMN table_name VARCHAR(50)')
         ->and($joined)->toContain('ADD COLUMN module_name VARCHAR(50)');
 
-    $triggers = core_db2_normalised($sql, 'permissions_name_parts_trigger');
+    $triggers = core_db2_normalised($sql, '_name_parts_');
 
-    expect($triggers)->toHaveCount(1)
-        ->and($triggers[0])->toContain('NO CASCADE BEFORE INSERT OR UPDATE ON')
+    expect($triggers)->toHaveCount(2)
+        ->and($triggers[0])->toContain('permissions_name_parts_insert_trigger NO CASCADE BEFORE INSERT ON')
+        ->and($triggers[1])->toContain('permissions_name_parts_update_trigger NO CASCADE BEFORE UPDATE ON')
+        ->and(implode("\n", $triggers))->not->toContain('INSERT OR UPDATE')
+        ->and($triggers[1])->toContain("SIGNAL SQLSTATE '75001'")
+        ->and($triggers[1])->toBe(str_replace(['insert_trigger', 'BEFORE INSERT'], ['update_trigger', 'BEFORE UPDATE'], $triggers[0]))
         ->and($triggers[0])->toContain('REFERENCING NEW AS N FOR EACH ROW BEGIN ATOMIC')
         ->and($triggers[0])->toContain("IF NOT REGEXP_LIKE(N.name, '^\\w+\\.\\w+\\.\\w+$') THEN SIGNAL SQLSTATE '75001' SET MESSAGE_TEXT = 'Invalid permission name'; END IF;")
         ->and($triggers[0])->toContain("SET N.connection_name = REGEXP_SUBSTR(N.name, '[^.]+', 1, 1);")
@@ -69,17 +73,17 @@ it('gives the permissions table plain name columns, one trigger, two indexes and
 
     $positions = [];
 
-    foreach (['ADD COLUMN connection_name', 'ADD COLUMN module_name', 'permissions_name_parts_trigger', '_ref_IDX', '_module_name_IDX'] as $needle) {
+    foreach (['ADD COLUMN connection_name', 'ADD COLUMN module_name', 'permissions_name_parts_update_trigger', '_ref_IDX', '_module_name_IDX'] as $needle) {
         $found = array_keys(array_filter($sql, static fn (string $statement): bool => str_contains($statement, $needle)));
         expect($found)->not->toBeEmpty();
         $positions[$needle] = $found[0];
     }
 
     expect($positions['ADD COLUMN connection_name'])->toBeLessThan($positions['ADD COLUMN module_name'])
-        ->and($positions['ADD COLUMN module_name'])->toBeLessThan($positions['permissions_name_parts_trigger'])
-        ->and($positions['permissions_name_parts_trigger'])->toBeLessThan($positions['_ref_IDX'])
+        ->and($positions['ADD COLUMN module_name'])->toBeLessThan($positions['permissions_name_parts_update_trigger'])
+        ->and($positions['permissions_name_parts_update_trigger'])->toBeLessThan($positions['_ref_IDX'])
         ->and($positions['_ref_IDX'])->toBeLessThan($positions['_module_name_IDX']);
-});
+})->with(['db2_ibmi_odbc', 'db2_expressc_odbc']);
 
 it('derives the permission columns like PostgreSQL on Db2', function (): void {
     $migration = require base_path('Modules/Core/database/migrations/2024_03_15_224941_create_permission_tables.php');
@@ -215,7 +219,7 @@ it('keeps the taxonomies triggers and validity indexes when the migration runs i
 
     core_db2_assert_portable($sql);
 
-    expect($first('core_taxonomies_is_deleted_trigger'))->toBeGreaterThan($first('create table core_taxonomies '))
+    expect($first('core_taxonomies_is_deleted_insert_trigger'))->toBeGreaterThan($first('create table core_taxonomies '))
         ->and($first('core_taxonomies_validity_idx'))->toBeGreaterThan($first('create table core_taxonomies '))
         ->and($sql)->toContain('CREATE INDEX core_taxonomies_validity_idx ON core_taxonomies (valid_from, valid_to)')
         ->and($sql)->toContain('CREATE INDEX core_taxonomies_validity_deleted_idx ON core_taxonomies (valid_from, valid_to, is_deleted)');

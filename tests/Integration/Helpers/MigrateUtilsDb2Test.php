@@ -34,10 +34,14 @@ it('maintains is_deleted with a trigger on Db2', function (): void {
 
     $triggers = db2_statements_matching($sql, 'TRIGGER');
 
-    expect($triggers)->toHaveCount(1)
+    expect($triggers)->toHaveCount(2)
         ->and(preg_replace('/\s+/', ' ', mb_trim($triggers[0])))->toBe(
-            'CREATE OR REPLACE TRIGGER widgets_is_deleted_trigger NO CASCADE BEFORE INSERT OR UPDATE ON widgets REFERENCING NEW AS N FOR EACH ROW SET N.is_deleted = CASE WHEN N.deleted_at IS NULL THEN 0 ELSE 1 END',
+            'CREATE OR REPLACE TRIGGER widgets_is_deleted_insert_trigger NO CASCADE BEFORE INSERT ON widgets REFERENCING NEW AS N FOR EACH ROW SET N.is_deleted = CASE WHEN N.deleted_at IS NULL THEN 0 ELSE 1 END',
         )
+        ->and(preg_replace('/\s+/', ' ', mb_trim($triggers[1])))->toBe(
+            'CREATE OR REPLACE TRIGGER widgets_is_deleted_update_trigger NO CASCADE BEFORE UPDATE ON widgets REFERENCING NEW AS N FOR EACH ROW SET N.is_deleted = CASE WHEN N.deleted_at IS NULL THEN 0 ELSE 1 END',
+        )
+        ->and(implode("\n", $triggers))->not->toContain('INSERT OR UPDATE')
         ->and(db2_statements_matching($sql, 'widgets_is_deleted_idx'))->not->toBeEmpty();
 });
 
@@ -48,27 +52,36 @@ it('drops the is_deleted trigger with the column on Db2', function (): void {
         });
     });
 
-    expect($sql)->toContain('DROP TRIGGER widgets_is_deleted_trigger');
+    expect($sql)->toContain('DROP TRIGGER widgets_is_deleted_insert_trigger')
+        ->and($sql)->toContain('DROP TRIGGER widgets_is_deleted_update_trigger');
 });
 
-it('builds a live unique index on Db2 from is_live and a null-skipping index', function (): void {
+it('builds a live unique index on Db2 from a live_key column and a plain unique index', function (string $driver): void {
     $sql = Db2PretendConnection::capture(function (): void {
         MigrateUtils::liveUniqueIndex('widgets', ['code', 'tenant_id'], 'widgets_live_unique', DB::connection());
-    });
+    }, $driver);
 
     $joined = implode("\n", $sql);
 
-    expect($joined)->toContain('is_live smallint')
-        ->and($joined)->not->toContain('generated always');
+    expect($joined)->toContain('live_key bigint not null default 0')
+        ->and($joined)->not->toContain('is_live')
+        ->and($joined)->not->toContain('generated always')
+        ->and($joined)->not->toContain('WHERE NOT NULL')
+        ->and($joined)->not->toContain('EXCLUDE NULL KEYS')
+        ->and($joined)->not->toContain('INSERT OR UPDATE');
 
     $triggers = db2_statements_matching($sql, 'TRIGGER');
 
-    expect($triggers)->toHaveCount(1)
+    expect($triggers)->toHaveCount(2)
         ->and(preg_replace('/\s+/', ' ', mb_trim($triggers[0])))->toBe(
-            'CREATE OR REPLACE TRIGGER widgets_is_live_trigger NO CASCADE BEFORE INSERT OR UPDATE ON widgets REFERENCING NEW AS N FOR EACH ROW SET N.is_live = CASE WHEN N.deleted_at IS NULL THEN 1 END',
+            'CREATE OR REPLACE TRIGGER widgets_live_key_insert_trigger NO CASCADE BEFORE INSERT ON widgets REFERENCING NEW AS N FOR EACH ROW SET N.live_key = CASE WHEN N.deleted_at IS NULL THEN 0 ELSE N."ID" END',
         )
-        ->and($sql)->toContain('CREATE UNIQUE WHERE NOT NULL INDEX widgets_live_unique ON widgets (code, tenant_id, is_live)');
-});
+        ->and(preg_replace('/\s+/', ' ', mb_trim($triggers[1])))->toBe(
+            'CREATE OR REPLACE TRIGGER widgets_live_key_update_trigger NO CASCADE BEFORE UPDATE ON widgets REFERENCING NEW AS N FOR EACH ROW SET N.live_key = CASE WHEN N.deleted_at IS NULL THEN 0 ELSE N."ID" END',
+        )
+        ->and($triggers[0])->toContain('THEN 0 ELSE N."ID" END')
+        ->and($sql)->toContain('CREATE UNIQUE INDEX widgets_live_unique ON widgets (code, tenant_id, live_key)');
+})->with(['db2_ibmi_odbc', 'db2_expressc_odbc']);
 
 it('adds no full-text or fuzzy index on Db2', function (): void {
     $sql = Db2PretendConnection::capture(function (): void {
@@ -120,8 +133,8 @@ it('creates the trigger and the validity indexes after the table inside a migrat
     $positions = static fn (string $needle): array => array_keys(array_filter($sql, static fn (string $statement): bool => str_contains($statement, $needle)));
 
     expect($positions('create table widgets'))->toHaveCount(1)
-        ->and($positions('widgets_is_deleted_trigger'))->toHaveCount(1)
-        ->and($positions('widgets_is_deleted_trigger')[0])->toBeGreaterThan($positions('create table widgets')[0])
+        ->and($positions('widgets_is_deleted_insert_trigger'))->toHaveCount(1)
+        ->and($positions('widgets_is_deleted_insert_trigger')[0])->toBeGreaterThan($positions('create table widgets')[0])
         ->and($sql)->toContain('CREATE INDEX widgets_validity_idx ON widgets (valid_from, valid_to)')
         ->and($sql)->toContain('CREATE INDEX widgets_validity_deleted_idx ON widgets (valid_from, valid_to, is_deleted)');
 });
@@ -134,8 +147,8 @@ it('tolerates dropping a Db2 trigger that does not exist, however the driver rep
     $connection = Mockery::mock(DB2Connection::class);
     $connection->shouldReceive('getDriverName')->andReturn('db2_ibmi_odbc');
     $connection->shouldReceive('getQueryGrammar')->andReturn($pretend->getQueryGrammar());
-    $connection->shouldReceive('unprepared')->once()
-        ->andThrow(new QueryException('db2', 'DROP TRIGGER widgets_is_deleted_trigger', [], $previous));
+    $connection->shouldReceive('unprepared')->times($tolerated ? 2 : 1)
+        ->andThrow(new QueryException('db2', 'DROP TRIGGER widgets_is_deleted_insert_trigger', [], $previous));
 
     $drop = static fn (): mixed => new ReflectionMethod(MigrateUtils::class, 'dropBooleanTriggers')
         ->invoke(null, new Blueprint($pretend, 'widgets'), 'deleted', $connection);
@@ -150,6 +163,6 @@ it('tolerates dropping a Db2 trigger that does not exist, however the driver rep
 })->with([
     'undefined object' => ['42704', 'SQLSTATE[42704]: Undefined object', true],
     'ODBC table or view not found' => ['42S02', 'SQLSTATE[42S02]: Base table or view not found', true],
-    'SQL0204 in the message only' => ['HY000', '[IBM][System i Access ODBC Driver][DB2 for i5/OS]SQL0204 - WIDGETS_IS_DELETED_TRIGGER in LARAPLATE type *N not found.', true],
+    'SQL0204 in the message only' => ['HY000', '[IBM][System i Access ODBC Driver][DB2 for i5/OS]SQL0204 - WIDGETS_IS_DELETED_INSERT_TRIGGER in LARAPLATE type *N not found.', true],
     'any other error' => ['42501', 'SQLSTATE[42501]: SQL0551 - Not authorized', false],
 ]);

@@ -86,8 +86,8 @@ To use it:
 
 What differs on Db2:
 
--   Columns derived from other columns (`is_deleted`, `is_live`, the permission name parts) are plain columns kept by `BEFORE INSERT OR UPDATE` triggers, because Db2 for i has no expression-based generated columns. A write that bypasses the database (a copy at file level) does not run them.
--   A unique key over live rows (`MigrateUtils::liveUniqueIndex()`) is a `CREATE UNIQUE WHERE NOT NULL INDEX` over the key and `is_live`, which is null on a deleted row.
+-   Columns derived from other columns (`is_deleted`, `live_key`, the permission name parts) are plain columns kept by a pair of `BEFORE INSERT` and `BEFORE UPDATE` triggers (`<table>_<column>_insert_trigger` and `_update_trigger`), because Db2 has no expression-based generated columns and Db2 for LUW refuses `BEFORE INSERT OR UPDATE`. A write that bypasses the database (a copy at file level) does not run them.
+-   A unique key over live rows (`MigrateUtils::liveUniqueIndex()`) is a plain unique index over the key and `live_key`, a `BIGINT NOT NULL DEFAULT 0` column that is 0 on a live row and the row id on a deleted one, so deleted duplicates are accepted and a live duplicate is refused.
 -   Reserved words used as column names (`position`, `type`, `value`, `locale` and others) are quoted, upper case, in the schema and in Laraplate's raw SQL.
 -   Not supported: semantic and hybrid search (vector columns and indexes), full-text indexes, fuzzy indexes and spatial columns. Database search falls back to the portable `LIKE` match; `places` has no `geolocation` column and keeps the point in `latitude`/`longitude`, as on SQLite. Neuron's database chat and workflow stores write `ON CONFLICT` upserts that Db2 refuses: do not configure them on a Db2 connection.
 -   Filament table search is made case-insensitive on Db2 (`LIKE` is case-sensitive there).

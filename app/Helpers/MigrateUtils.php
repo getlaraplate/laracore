@@ -20,6 +20,13 @@ use PDOException;
 final class MigrateUtils
 {
     /**
+     * The events a Db2 derived-column trigger is created for, one trigger each.
+     *
+     * @var list<string>
+     */
+    private const array DB2_TRIGGER_EVENTS = ['insert', 'update'];
+
+    /**
      * Add a portable B-tree index intended for exact and prefix matching.
      *
      * @param  string|list<string>  $columns
@@ -144,8 +151,9 @@ final class MigrateUtils
      * `unique([..., 'deleted_at'])` does not do this: `deleted_at` is null on every live row, and a null in a
      * unique key makes the row distinct on MySQL, MariaDB, PostgreSQL and SQLite. PostgreSQL and SQLite get a
      * partial index; Oracle a function-based index whose key is all null on a deleted row; MySQL and MariaDB a
-     * stored `is_live` column (1, or null when deleted) added to the key; Db2 the same `is_live` column kept by a
-     * trigger, with a unique index that skips the null keys of deleted rows. Call it after `Schema::create()`; the
+     * stored `is_live` column (1, or null when deleted) added to the key; Db2 a `live_key` column (0 on a live row, the
+     * row id on a deleted one) kept by a pair of triggers and added to the key, because the two Db2 variants have no
+     * partial or null-skipping unique index in common. Call it after `Schema::create()`; the
      * table must have `deleted_at`.
      *
      * @param  list<string>  $columns
@@ -578,7 +586,7 @@ final class MigrateUtils
             return;
         }
 
-        self::createDb2Trigger(
+        self::createDb2Triggers(
             $table->getTable(),
             'is_' . $suffix,
             sprintf('CASE WHEN N.%s IS NULL THEN 0 ELSE 1 END', $connection->getQueryGrammar()->wrap($suffix . '_at')),
@@ -592,12 +600,16 @@ final class MigrateUtils
             return;
         }
 
-        $wrapped_trigger = $connection->getQueryGrammar()->wrap($table->getTable() . '_is_' . $suffix . '_trigger');
+        $grammar = $connection->getQueryGrammar();
 
-        try {
-            $connection->unprepared('DROP TRIGGER ' . $wrapped_trigger);
-        } catch (QueryException $exception) {
-            throw_unless(self::isDb2UndefinedObject($exception), $exception);
+        foreach (self::DB2_TRIGGER_EVENTS as $event) {
+            $wrapped_trigger = $grammar->wrap($table->getTable() . '_is_' . $suffix . '_' . $event . '_trigger');
+
+            try {
+                $connection->unprepared('DROP TRIGGER ' . $wrapped_trigger);
+            } catch (QueryException $exception) {
+                throw_unless(self::isDb2UndefinedObject($exception), $exception);
+            }
         }
     }
 
@@ -616,18 +628,25 @@ final class MigrateUtils
     }
 
     /**
-     * Create the BEFORE trigger that keeps a derived column of a Db2 table in step with the row it is written on.
+     * Create the two BEFORE triggers, one per event, that keep a derived column of a Db2 table in step with the row.
+     *
+     * Db2 for LUW refuses `BEFORE INSERT OR UPDATE`, so each event gets its own trigger with the same body, named
+     * `<table>_<column>_insert_trigger` and `<table>_<column>_update_trigger`.
      */
-    private static function createDb2Trigger(string $table, string $column, string $expression, Connection $connection): void
+    private static function createDb2Triggers(string $table, string $column, string $expression, Connection $connection): void
     {
         $grammar = $connection->getQueryGrammar();
-        $connection->unprepared(sprintf(
-            'CREATE OR REPLACE TRIGGER %s NO CASCADE BEFORE INSERT OR UPDATE ON %s REFERENCING NEW AS N FOR EACH ROW SET N.%s = %s',
-            $grammar->wrap($table . '_' . $column . '_trigger'),
-            $grammar->wrapTable($table),
-            $grammar->wrap($column),
-            $expression,
-        ));
+
+        foreach (self::DB2_TRIGGER_EVENTS as $event) {
+            $connection->unprepared(sprintf(
+                'CREATE OR REPLACE TRIGGER %s NO CASCADE BEFORE %s ON %s REFERENCING NEW AS N FOR EACH ROW SET N.%s = %s',
+                $grammar->wrap($table . '_' . $column . '_' . $event . '_trigger'),
+                mb_strtoupper($event),
+                $grammar->wrapTable($table),
+                $grammar->wrap($column),
+                $expression,
+            ));
+        }
     }
 
     /**
@@ -644,23 +663,23 @@ final class MigrateUtils
         $grammar = $connection->getQueryGrammar();
         $schema = $connection->getSchemaBuilder();
 
-        if (! $schema->hasColumn($table, 'is_live')) {
+        if (! $schema->hasColumn($table, 'live_key')) {
             $schema->table($table, static function (Blueprint $blueprint): void {
-                $blueprint->tinyInteger('is_live')->nullable()->comment('1 on a live row, null on a deleted one, for unique keys over live rows');
+                $blueprint->bigInteger('live_key')->default(0)->comment('0 on a live row, the row id on a deleted one, for unique keys over live rows');
             });
-            self::createDb2Trigger(
+            self::createDb2Triggers(
                 $table,
-                'is_live',
-                sprintf('CASE WHEN N.%s IS NULL THEN 1 END', $grammar->wrap('deleted_at')),
+                'live_key',
+                sprintf('CASE WHEN N.%s IS NULL THEN 0 ELSE N.%s END', $grammar->wrap('deleted_at'), $grammar->wrap('id')),
                 $connection,
             );
         }
 
         $connection->statement(sprintf(
-            'CREATE UNIQUE WHERE NOT NULL INDEX %s ON %s (%s)',
+            'CREATE UNIQUE INDEX %s ON %s (%s)',
             $grammar->wrap($name),
             $grammar->wrapTable($table),
-            implode(', ', [...$wrappedColumns, $grammar->wrap('is_live')]),
+            implode(', ', [...$wrappedColumns, $grammar->wrap('live_key')]),
         ));
     }
 
