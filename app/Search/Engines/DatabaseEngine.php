@@ -649,6 +649,11 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
     }
 
     /**
+     * MySQL and MariaDB: the cosine computed in SQL on the JSON `embedding`. The two vectors are unpacked
+     * with JSON_TABLE and their elements paired by position (`FOR ORDINALITY`), so each product is
+     * `a[i] * b[i]`. Rows of another length get no similarity, as on Oracle and in PHP: models of different
+     * lengths share the table. No vector index: an exact scan of the rows of the model.
+     *
      * @param  list<float>  $queryVector
      * @return EloquentBuilder<ModelEmbedding>
      */
@@ -660,14 +665,15 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
         $query = ModelEmbedding::query()
             ->where('model_type', $model::class)
             ->selectRaw(
-                "*, 
-                (
-                    SELECT SUM(a.value * b.value) / 
+                "*,
+                CASE WHEN JSON_LENGTH(embedding) = ? THEN (
+                    SELECT SUM(a.value * b.value) /
                     (SQRT(SUM(a.value * a.value)) * SQRT(SUM(b.value * b.value)))
-                    FROM JSON_TABLE(?, '$[*]' COLUMNS (value DOUBLE PATH '$')) a,
-                         JSON_TABLE(embedding, '$[*]' COLUMNS (value DOUBLE PATH '$')) b
-                ) AS similarity_score",
-                [$query_vector_json],
+                    FROM JSON_TABLE(?, '$[*]' COLUMNS (ordinal FOR ORDINALITY, value DOUBLE PATH '$')) a
+                    JOIN JSON_TABLE(embedding, '$[*]' COLUMNS (ordinal FOR ORDINALITY, value DOUBLE PATH '$')) b
+                        ON b.ordinal = a.ordinal
+                ) END AS similarity_score",
+                [count($queryVector), $query_vector_json],
             )
             ->having('similarity_score', $floor === null ? '>' : '>=', $floor ?? self::BUILT_IN_COSINE_CUT)
             ->orderBy('similarity_score', 'desc');
