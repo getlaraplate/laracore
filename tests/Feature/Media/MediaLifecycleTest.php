@@ -129,3 +129,20 @@ it('removes the files and the embeddings when a media is deleted with soft delet
         ->and(ModelEmbedding::query()->where('model_type', $media->getMorphClass())->where('model_id', $media->getKey())->exists())->toBeFalse();
     assertOwnerReindexed($owner);
 });
+
+it('mirrors the extracted content hash into the content_hash column through the metadata writer', function (): void {
+    Storage::fake('public');
+    [, $media] = lifecycleOwnerWithMedia();
+    $media->forceFill(['custom_properties' => [], 'content_hash' => null])->saveQuietly();
+
+    $path = $media->getPath();
+    @mkdir(dirname($path), 0777, true);
+    file_put_contents($path, 'real file bytes');
+
+    resolve(Modules\Core\Media\MediaMetadataService::class)->writeFor($media);
+
+    $fresh = $media->fresh();
+
+    expect($fresh->content_hash)->not->toBeNull()
+        ->and($fresh->content_hash)->toBe($fresh->custom_properties['content_hash']);
+});

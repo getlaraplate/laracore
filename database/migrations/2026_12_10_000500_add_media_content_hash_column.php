@@ -51,22 +51,24 @@ return new class extends Migration
      */
     private function backfill(): void
     {
-        Media::query()
-            ->withoutGlobalScopes()
+        $table_name = CoreTables::Media->value;
+        $query = (new Media())->newQuery()->withoutGlobalScopes()->toBase();
+
+        $query->from($table_name)
             ->whereNull('content_hash')
-            ->chunkById(500, static function ($rows): void {
-                foreach ($rows as $media) {
-                    $hash = $media->custom_properties['content_hash'] ?? null;
+            ->select(['id', 'custom_properties'])
+            ->chunkById(500, static function ($rows) use ($table_name, $query): void {
+                foreach ($rows as $row) {
+                    $custom = is_string($row->custom_properties)
+                        ? json_decode($row->custom_properties, true)
+                        : $row->custom_properties;
+                    $hash = is_array($custom) ? ($custom['content_hash'] ?? null) : null;
 
                     if (! is_string($hash) || $hash === '') {
                         continue;
                     }
 
-                    Media::query()
-                        ->withoutGlobalScopes()
-                        ->whereKey($media->getKey())
-                        ->toBase()
-                        ->update(['content_hash' => $hash]);
+                    $query->newQuery()->from($table_name)->where('id', $row->id)->update(['content_hash' => $hash]);
                 }
             });
     }
