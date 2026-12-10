@@ -146,3 +146,17 @@ it('mirrors the extracted content hash into the content_hash column through the 
     expect($fresh->content_hash)->not->toBeNull()
         ->and($fresh->content_hash)->toBe($fresh->custom_properties['content_hash']);
 });
+
+it('writes the content hash column when a file is added through the media library', function (): void {
+    Storage::fake('public');
+    $owner = MediaOwnerStubModel::query()->create(['title' => 'Article']);
+
+    $media = $owner->addMediaFromString('uploaded bytes')
+        ->usingFileName('doc.txt')
+        ->toMediaCollection('default', 'public');
+
+    $fresh = $media->fresh();
+
+    expect($fresh->content_hash)->toBe(hash('sha256', 'uploaded bytes'))
+        ->and($fresh->custom_properties['content_hash'])->toBe($fresh->content_hash);
+});

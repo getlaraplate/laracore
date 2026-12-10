@@ -65,6 +65,9 @@ final class EventServiceProvider extends ServiceProvider
             \Modules\Core\Listeners\FlushIndexExistenceBeforeJob::class,
             \Modules\Core\Listeners\FlushAuthorizationMemosBeforeJob::class,
         ],
+        \Spatie\MediaLibrary\MediaCollections\Events\MediaHasBeenAddedEvent::class => [
+            \Modules\Core\Listeners\WriteMediaMetadataWhenAdded::class,
+        ],
         Login::class => [
             \Modules\Core\Listeners\AfterLoginListener::class,
             \Modules\Core\Listeners\LogoutOtherDevicesListener::class . '@handleLogin',
