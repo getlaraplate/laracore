@@ -63,6 +63,7 @@ it('runs ensureOnce once per key and ensure again after a drop', function (): vo
     $connection = Mockery::mock(Illuminate\Database\Connection::class);
     $connection->shouldReceive('getTablePrefix')->andReturn('');
     $connection->shouldReceive('selectOne')->andReturn(null);
+    $connection->shouldReceive('transactionLevel')->andReturn(1);
     $connection->shouldReceive('statement')->times(4);
 
     $index = new PgvectorProfileIndex;
@@ -86,3 +87,33 @@ it('issues no CREATE INDEX when the index already exists', function (): void {
 it('quotes a literal by doubling single quotes', function (): void {
     expect(PgvectorProfileIndex::quoteLiteral("a'b"))->toBe("'a''b'");
 });
+
+it('builds the index concurrently only when asked to', function (): void {
+    $plain = PgvectorProfileIndex::statements('core_model_embeddings', PGV_KEY, 384, 'cosine')[0];
+    $concurrent = PgvectorProfileIndex::statements('core_model_embeddings', PGV_KEY, 384, 'cosine', concurrently: true)[0];
+
+    expect($plain)->toStartWith('CREATE INDEX IF NOT EXISTS ')
+        ->and($concurrent)->toStartWith('CREATE INDEX CONCURRENTLY IF NOT EXISTS ')
+        ->and(str_replace('CONCURRENTLY ', '', $concurrent))->toBe($plain);
+});
+
+it('creates the index concurrently outside a transaction and plainly inside one', function (int $level, array $expected): void {
+    $connection = Mockery::mock(Illuminate\Database\Connection::class);
+    $connection->shouldReceive('getTablePrefix')->andReturn('');
+    $connection->shouldReceive('selectOne')->andReturn(null);
+    $connection->shouldReceive('transactionLevel')->andReturn($level);
+    $issued = [];
+    $connection->shouldReceive('statement')->andReturnUsing(static function (string $sql) use (&$issued): bool {
+        $issued[] = mb_substr($sql, 0, mb_strpos($sql, ' ON ') ?: mb_strlen($sql));
+
+        return true;
+    });
+
+    (new PgvectorProfileIndex)->ensure($connection, PGV_KEY, 8, 'cosine');
+
+    $name = '"' . PgvectorProfileIndex::indexName(PGV_KEY) . '"';
+    expect($issued)->toBe(array_map(static fn (string $sql): string => str_replace('{name}', $name, $sql), $expected));
+})->with([
+    'outside a transaction' => [0, ['DROP INDEX IF EXISTS {name}', 'CREATE INDEX CONCURRENTLY IF NOT EXISTS {name}']],
+    'inside a transaction' => [1, ['CREATE INDEX IF NOT EXISTS {name}']],
+]);

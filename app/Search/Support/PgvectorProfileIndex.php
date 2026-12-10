@@ -59,11 +59,14 @@ final class PgvectorProfileIndex implements IProfileVectorIndex
     }
 
     /**
+     * `$concurrently` builds the index with `CREATE INDEX CONCURRENTLY`, which does not block the
+     * writers of the table but cannot run inside a transaction.
+     *
      * @throws InvalidArgumentException
      *
      * @return list<string>
      */
-    public static function statements(string $table, string $modelKey, int $dimensions, string $similarity): array
+    public static function statements(string $table, string $modelKey, int $dimensions, string $similarity, bool $concurrently = false): array
     {
         $operator_class = self::OPERATOR_CLASSES[$similarity] ?? throw self::unknownSimilarity($similarity);
 
@@ -74,9 +77,10 @@ final class PgvectorProfileIndex implements IProfileVectorIndex
         $name = self::quoteIdentifier(self::indexName($modelKey));
         $table = self::quoteIdentifier($table);
         $key = self::quoteLiteral($modelKey);
+        $concurrent = $concurrently ? 'CONCURRENTLY ' : '';
 
         return [
-            "CREATE INDEX IF NOT EXISTS {$name} ON {$table} USING hnsw ((\"embedding\"::vector({$dimensions})) {$operator_class}) WHERE (\"model_key\" = {$key})",
+            "CREATE INDEX {$concurrent}IF NOT EXISTS {$name} ON {$table} USING hnsw ((\"embedding\"::vector({$dimensions})) {$operator_class}) WHERE (\"model_key\" = {$key})",
         ];
     }
 
@@ -103,13 +107,18 @@ final class PgvectorProfileIndex implements IProfileVectorIndex
             && $connection->table('pg_extension')->where('extname', 'vector')->exists();
     }
 
+    /**
+     * Builds the index with `CREATE INDEX CONCURRENTLY` when the connection is not inside a
+     * transaction, so the writers of `core_model_embeddings` (queued embedding jobs, the normal
+     * pipeline) are not blocked for the length of the build on a large table; inside a transaction
+     * (PostgreSQL refuses it there) it builds without it. A concurrent build that fails leaves an
+     * invalid index under the same name, which is dropped before the next attempt.
+     */
     #[Override]
     public function ensure(Connection $connection, string $modelKey, int $dimensions, string $similarity): void
     {
         // A catalog read first: CREATE INDEX IF NOT EXISTS takes its ShareLock on the table before
         // it looks at the name, which would queue behind (and block) concurrent writers.
-        // The build itself is deliberately not CONCURRENTLY: it is a maintenance operation and
-        // vector search is suspended while a switch runs.
         if ($this->exists($connection, $modelKey)) {
             $this->ensured[$modelKey] = true;
 
@@ -117,8 +126,13 @@ final class PgvectorProfileIndex implements IProfileVectorIndex
         }
 
         $table = $connection->getTablePrefix() . CoreTables::ModelEmbeddings->value;
+        $concurrently = $connection->transactionLevel() === 0;
 
-        foreach (self::statements($table, $modelKey, $dimensions, $similarity) as $statement) {
+        if ($concurrently) {
+            $connection->statement(self::dropStatement($modelKey));
+        }
+
+        foreach (self::statements($table, $modelKey, $dimensions, $similarity, $concurrently) as $statement) {
             $connection->statement($statement);
         }
 
@@ -153,10 +167,15 @@ final class PgvectorProfileIndex implements IProfileVectorIndex
         return '"' . str_replace('"', '""', $identifier) . '"';
     }
 
+    /**
+     * Whether a valid index exists under the name: an invalid one, left by a failed concurrent
+     * build, does not count.
+     */
     private function exists(Connection $connection, string $modelKey): bool
     {
         return $connection->selectOne(
-            'SELECT 1 FROM pg_indexes WHERE schemaname = current_schema() AND indexname = ?',
+            'SELECT 1 FROM pg_indexes i JOIN pg_class c ON c.relname = i.indexname JOIN pg_index x ON x.indexrelid = c.oid'
+            . ' WHERE i.schemaname = current_schema() AND i.indexname = ? AND x.indisvalid',
             [self::indexName($modelKey)],
         ) !== null;
     }
