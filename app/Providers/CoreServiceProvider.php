@@ -391,21 +391,16 @@ final class CoreServiceProvider extends ModuleServiceProvider
             return;
         }
 
-        $commands = $this->inspectFolderCommands($module_commands_subpath);
+        $this->commands($this->cachedCommandClasses(function () use ($module_commands_subpath): array {
+            $commands = $this->inspectFolderCommands($module_commands_subpath);
 
-        $locking_commands_subpath = Str::replace('Console', 'Locking/Console', $module_commands_subpath);
-        $locking_commands = $this->inspectFolderCommands($locking_commands_subpath);
-        array_push($commands, ...$locking_commands);
+            foreach (['Locking', 'Search', 'SoftDeletes'] as $folder) {
+                $subpath = Str::replace('Console', $folder . '/Console', $module_commands_subpath);
+                array_push($commands, ...$this->inspectFolderCommands($subpath));
+            }
 
-        $search_commands_subpath = Str::replace('Console', 'Search/Console', $module_commands_subpath);
-        $search_commands = $this->inspectFolderCommands($search_commands_subpath);
-        array_push($commands, ...$search_commands);
-
-        $soft_deletes_commands_subpath = Str::replace('Console', 'SoftDeletes/Console', $module_commands_subpath);
-        $soft_deletes_commands = $this->inspectFolderCommands($soft_deletes_commands_subpath);
-        array_push($commands, ...$soft_deletes_commands);
-
-        $this->commands($commands);
+            return $commands;
+        }));
     }
 
     /**
@@ -415,6 +410,10 @@ final class CoreServiceProvider extends ModuleServiceProvider
      */
     protected function registerCommandSchedules(): void
     {
+        if (! $this->app->runningInConsole()) {
+            return;
+        }
+
         $this->app->booted(function (): void {
             $schedule = $this->app->make(Schedule::class);
 
