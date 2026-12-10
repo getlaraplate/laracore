@@ -655,7 +655,8 @@ HTTP list requests are bounded by `core.crud.max_page_size` (default `500`): `pa
 to it. A history read returns at most `core.crud.max_history` versions (default `200`): without `limit` it returns that
 many, and an explicit `limit` above it is `422`. A tree read without a key returns at most `core.crud.max_page_size`
 roots, ordered by key, and sets `meta.truncated` (`true` when roots were left out, `false` otherwise); a facet on a computed attribute (no column, so it is
-counted in memory) over more than `core.crud.max_facet_rows` rows (default `5000`) is `422` "facet too large". The caps
+counted in memory) over more than `core.crud.max_facet_rows` rows (default `5000`) is `422` "facet too large".
+
 Known limits of the tree: the cap bounds the roots only, the `descendants_and_self`, `ancestors_and_self` or `bloodline`
 loaded for each root is not capped; and a tree read with a key answers one subtree and is not capped at all. The caps
 apply to the HTTP request validation: in-process callers (assistant tools, exporters) build their request data directly

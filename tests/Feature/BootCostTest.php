@@ -7,7 +7,6 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Modules\Core\Cache\CacheManager;
 use Modules\Core\Helpers\ModuleDatabaseActivator;
 use Modules\Core\Providers\CoreServiceProvider;
 
@@ -25,6 +24,16 @@ function runOutsideConsole(Closure $callback): void
     } finally {
         $property->setValue(app(), $previous);
     }
+}
+
+/**
+ * The cache key the Core provider stores its command list under right now.
+ */
+function commandCacheKey(): string
+{
+    $provider = new CoreServiceProvider(app());
+
+    return new ReflectionMethod($provider, 'commandCacheKey')->invoke($provider);
 }
 
 it('enables the module statuses cache by default', function (): void {
@@ -61,7 +70,7 @@ it('registers no schedule outside the console', function (): void {
 });
 
 it('caches the command class list of a module in the console only', function (): void {
-    $key = CacheManager::key('modules', 'commands', 'Core');
+    $key = commandCacheKey();
     Cache::forget($key);
 
     runOutsideConsole(static function (): void {
@@ -77,7 +86,7 @@ it('caches the command class list of a module in the console only', function ():
 });
 
 it('rescans and overwrites a cached command list that names a missing class', function (): void {
-    $key = CacheManager::key('modules', 'commands', 'Core');
+    $key = commandCacheKey();
     Cache::put($key, ['Modules\\Core\\Console\\DeletedCommand'], 3600);
 
     new ReflectionMethod(CoreServiceProvider::class, 'registerCommands')
@@ -108,5 +117,35 @@ it('memoizes the available translations for the process', function (): void {
             ->and(translations())->not->toContain('zz-boot-cost');
     } finally {
         File::deleteDirectory($directory);
+    }
+});
+
+it('lists a command added after the command cache was built without a flush', function (): void {
+    $directory = module_path('Core', config('modules.paths.generator.command.path'));
+    $file = $directory . DIRECTORY_SEPARATOR . 'ZzBootCostProbeCommand.php';
+    $registered = static function (): array {
+        $provider = new CoreServiceProvider(app());
+
+        return new ReflectionMethod($provider, 'cachedCommandClasses')->invoke(
+            $provider,
+            static fn (): array => new ReflectionMethod($provider, 'inspectFolderCommands')
+                ->invoke($provider, config('modules.paths.generator.command.path')),
+        );
+    };
+    $probe = 'Modules\\Core\\Console\\ZzBootCostProbeCommand';
+
+    Cache::forget(commandCacheKey());
+    expect($registered())->not->toContain($probe);
+
+    file_put_contents($file, "<?php\n\ndeclare(strict_types=1);\n\nnamespace Modules\\Core\\Console;\n\nuse Illuminate\\Console\\Command;\n\nfinal class ZzBootCostProbeCommand extends Command\n{\n    protected \$signature = 'zz:boot-cost-probe';\n}\n");
+    touch($directory, time() + 5);
+
+    try {
+        require_once $file;
+        expect($registered())->toContain($probe);
+    } finally {
+        unlink($file);
+        touch($directory, time());
+        Cache::forget(commandCacheKey());
     }
 });

@@ -158,7 +158,7 @@ class ModuleServiceProvider extends ServiceProvider
     }
 
     /**
-     * The command classes of this module, scanned from the filesystem at most once an hour.
+     * The command classes of this module, scanned from the filesystem at most once an hour per state of the command directory.
      *
      * Commands are only needed by Artisan, so a web request neither scans nor reads the cache. A cached list
      * naming a class that no longer exists is rescanned and overwritten; an unreachable cache falls back to the scan.
@@ -172,7 +172,7 @@ class ModuleServiceProvider extends ServiceProvider
             return [];
         }
 
-        $key = CacheManager::key('modules', 'commands', $this->name);
+        $key = $this->commandCacheKey();
 
         try {
             $cached = Cache::get($key);
@@ -194,6 +194,20 @@ class ModuleServiceProvider extends ServiceProvider
         }
 
         return $classes;
+    }
+
+    /**
+     * The cache key of the command list, ending in the modification time of the scanned command directory:
+     * adding or removing a command file changes it, so a new command is listed without a cache flush.
+     */
+    protected function commandCacheKey(): string
+    {
+        $directory = module_path($this->name, (string) config('modules.paths.generator.command.path'));
+
+        clearstatcache(true, $directory);
+        $modifiedAt = is_dir($directory) ? filemtime($directory) : false;
+
+        return CacheManager::key('modules', 'commands', $this->name, (string) ($modifiedAt === false ? 0 : $modifiedAt));
     }
 
     protected function inspectFolderCommands(string $commandsSubpath): array

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Core\Services\Export;
 
 use RuntimeException;
+use Stringable;
 
 /**
  * Serializes explicit tabular recordsets to RFC 4180-style CSV strings.
@@ -44,7 +45,15 @@ final class TabularCsvExporter
             return (string) $formatter($value, $row);
         }
 
-        return $value === null ? '' : (string) $value;
+        if ($value === null) {
+            return '';
+        }
+
+        if (is_array($value) || ($value instanceof Stringable === false && is_object($value))) {
+            return (string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR);
+        }
+
+        return (string) $value;
     }
 
     /**

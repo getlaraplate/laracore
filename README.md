@@ -262,11 +262,11 @@ The Elasticsearch client of the stack (`elasticsearch/elasticsearch` 9) writes `
 
 ### Boot cost: module cache, translations and commands
 
-A web request must not scan the database or the filesystem at boot.
+A web request must not scan the filesystem at boot, and reads the active modules from the cache. The one query it can still run is the `hasTable()` catalog check of `ModuleDatabaseActivator::checkModulesTable()`, which asks the database whether `core_modules` exists.
 
 - `modules.cache` (root `config/modules.php`): `enabled` (default `true`), `driver` (`null` = default cache store). The database activator reads the active modules through it, so a request does not query `core_modules`. Saving or deleting a `Module` record flushes it (`ModuleDatabaseActivator::flushStatusesCache()`). The activator's own key and lifetime come from `modules.activators.database.cache-key` and `cache-lifetime` (default 3600 seconds).
 - `translations()` scans the language folders once per process for each argument combination. A language folder added while a worker runs appears after it restarts.
-- Command schedules are registered only when the application runs in console. The command class list of each module is scanned at most once an hour (`CacheManager::key('modules', 'commands', <Module>)`); a new command class appears in Artisan within the hour, or at once after `cache:clear`.
+- Command schedules are registered only when the application runs in console. The command class list of each module is cached for an hour under a key that ends in the modification time of the module's command directory (`CacheManager::key('modules', 'commands', <Module>, <mtime>)`), so adding or removing a command file is picked up by Artisan at once, without a cache flush.
 
 ### Permission events (`permission.events_enabled`)
 
@@ -308,7 +308,7 @@ The CRUD aggregate route (`GET|POST /app/crud/aggregate/{module}/{entity}`, also
 
 ### Import job configuration
 
-`core.import.job_timeout_seconds` (default 570) is the per-attempt timeout of `ProcessImportSessionJob`, which runs on the `imports` queue with 3 tries. A retry resumes from the session's `processed_rows`, so a long import completes across attempts. Keep the value below the `supervisor-imports` timeout in `config/horizon.php` (600) and the Redis `retry_after` (`REDIS_QUEUE_RETRY_AFTER`, 1000); raising it requires raising both.
+`core.import.job_timeout_seconds` (default 570) is the per-attempt timeout of `ProcessImportSessionJob`, which runs on the `imports` queue with a bounded number of attempts (3 tries; it is not retried until a deadline, a failed third attempt fails the session). A retry resumes from the session's `processed_rows`, so a long import completes across attempts. Keep the value below the `supervisor-imports` timeout in `config/horizon.php` (600) and the Redis `retry_after` (`REDIS_QUEUE_RETRY_AFTER`, 1000); raising it requires raising both.
 
 ### Versioning configuration
 
