@@ -62,7 +62,7 @@ it('maps the similarity to the distance operator the index uses', function (stri
 it('runs ensureOnce once per key and ensure again after a drop', function (): void {
     $connection = Mockery::mock(Illuminate\Database\Connection::class);
     $connection->shouldReceive('getTablePrefix')->andReturn('');
-    $connection->shouldReceive('selectOne')->andReturnUsing(static fn (string $sql): ?object => str_contains($sql, 'pg_try_advisory_lock') ? (object) ['locked' => true] : null);
+    $connection->shouldReceive('selectOne')->andReturnUsing(static fn (string $sql): ?object => str_contains($sql, 'pg_try_advisory') ? (object) ['locked' => true] : null);
     $connection->shouldReceive('transactionLevel')->andReturn(1);
     $connection->shouldReceive('statement')->times(4);
 
@@ -133,7 +133,7 @@ function pgv_recording_connection(int $level, ?object $catalog, array &$log, boo
         $log[] = ['select', $sql, $bindings];
 
         return match (true) {
-            str_contains($sql, 'pg_try_advisory_lock') => (object) ['locked' => $lockFree],
+            str_contains($sql, 'pg_try_advisory') => (object) ['locked' => $lockFree],
             // A query that filters on validity does not see an invalid index, as PostgreSQL would answer.
             str_contains($sql, 'pg_index') => $catalog !== null && ! $catalog->valid && preg_match('/WHERE.*indisvalid/s', $sql) === 1 ? null : $catalog,
             default => null,
@@ -246,3 +246,29 @@ it('drops an index concurrently outside a transaction', function (int $level, st
     'outside a transaction' => [0, 'DROP INDEX CONCURRENTLY IF EXISTS {name}'],
     'inside a transaction' => [1, 'DROP INDEX IF EXISTS {name}'],
 ]);
+
+it('takes a transaction-scoped try lock on the writer path inside a transaction and lets a failed CREATE surface', function (): void {
+    $log = [];
+    $connection = Mockery::mock(Illuminate\Database\Connection::class);
+    $connection->shouldReceive('getTablePrefix')->andReturn('');
+    $connection->shouldReceive('transactionLevel')->andReturn(1);
+    $connection->shouldReceive('selectOne')->andReturnUsing(static function (string $sql, array $bindings = []) use (&$log): ?object {
+        $log[] = $sql;
+
+        return str_contains($sql, 'advisory') && str_contains($sql, 'try') ? (object) ['locked' => true] : null;
+    });
+    $failure = new RuntimeException('could not create the index');
+    $connection->shouldReceive('statement')->andThrow($failure);
+
+    $thrown = null;
+
+    try {
+        (new PgvectorProfileIndex)->ensureOnce($connection, PGV_KEY, 8, 'cosine');
+    } catch (RuntimeException $exception) {
+        $thrown = $exception;
+    }
+
+    expect($thrown)->toBe($failure)
+        ->and(implode("\n", $log))->toContain('pg_try_advisory_xact_lock(hashtext(?))')
+        ->and(implode("\n", $log))->not->toContain('pg_advisory_unlock');
+});

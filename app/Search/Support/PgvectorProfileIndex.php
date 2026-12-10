@@ -161,6 +161,10 @@ final class PgvectorProfileIndex implements IProfileVectorIndex
      * A missing index is created with `CREATE INDEX [CONCURRENTLY] IF NOT EXISTS` (concurrently
      * outside a transaction) under the advisory lock of its name, taken without waiting: when another
      * session holds it, that session is building or repairing the index, and this call leaves it to it.
+     * Outside a transaction the lock is the session's and is released in `finally`; inside one it is
+     * the transaction's (`pg_try_advisory_xact_lock`), released by the commit or the rollback: after a
+     * failed CREATE the transaction is aborted, and an explicit unlock would fail too and hide the
+     * error of the CREATE.
      */
     #[Override]
     public function ensureOnce(Connection $connection, string $modelKey, int $dimensions, string $similarity): void
@@ -176,14 +180,25 @@ final class PgvectorProfileIndex implements IProfileVectorIndex
         }
 
         $name = self::indexName($modelKey);
-        $lock = $connection->selectOne('SELECT pg_try_advisory_lock(hashtext(?)) AS locked', [$name]);
+        $inTransaction = $connection->transactionLevel() > 0;
+        $lock = $connection->selectOne(
+            $inTransaction ? 'SELECT pg_try_advisory_xact_lock(hashtext(?)) AS locked' : 'SELECT pg_try_advisory_lock(hashtext(?)) AS locked',
+            [$name],
+        );
 
         if (! is_object($lock) || ! (bool) ($lock->locked ?? false)) {
             return;
         }
 
+        if ($inTransaction) {
+            $this->create($connection, $modelKey, $dimensions, $similarity, concurrently: false);
+            $this->ensured[$modelKey] = true;
+
+            return;
+        }
+
         try {
-            $this->create($connection, $modelKey, $dimensions, $similarity, concurrently: $connection->transactionLevel() === 0);
+            $this->create($connection, $modelKey, $dimensions, $similarity, concurrently: true);
         } finally {
             $connection->selectOne('SELECT pg_advisory_unlock(hashtext(?))', [$name]);
         }
