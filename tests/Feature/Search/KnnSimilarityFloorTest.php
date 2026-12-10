@@ -133,6 +133,18 @@ it('the mysql query uses the floor in place of the built-in cut', function (): v
         ->and($query->getBindings())->toContain(0.8);
 });
 
+it('the mysql query pairs the vector elements by position and skips rows of another length', function (): void {
+    $method = new ReflectionMethod(DatabaseEngine::class, 'mySQLVectorSearchQuery');
+
+    $query = $method->invoke(new DatabaseEngine, [1.0, 0.5, 0.0], new DatabaseEngineSQLiteVectorSearchUser, null);
+    $sql = $query->toSql();
+
+    expect($sql)->toContain('CASE WHEN JSON_LENGTH(embedding) = ? THEN')
+        ->and(mb_substr_count($sql, '(ordinal FOR ORDINALITY, value DOUBLE PATH'))->toBe(2)
+        ->and($sql)->toContain('ON b.ordinal = a.ordinal')
+        ->and(array_slice($query->getBindings(), 0, 2))->toBe([3, '[1,0.5,0]']);
+});
+
 it('tells the similarity behind a vector score where the engine scale is known', function (object $engine, string $similarity, float $score, ?float $expected): void {
     config()->set('database.default', 'sqlite');
 
