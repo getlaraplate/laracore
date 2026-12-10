@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Modules\Core\Search\Jobs;
 
 use Exception;
+use Illuminate\Bus\Batch;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
 use Laravel\Scout\Searchable;
 use Modules\Core\Contracts\ISearchableModel;
@@ -99,11 +102,68 @@ final class ReindexSearchJob extends CommonSearchJob
      */
     private function bulkReindex(ISearchableModel $model_instance, string $index_name): void
     {
-        $model_instance::reindex();
-        Log::info('Bulk reindex job completed successfully', [
+        $chunk = (int) config('scout.chunk.searchable', 500);
+        $ranges = $this->keyRanges($model_instance, $chunk);
+
+        if ($ranges === []) {
+            Log::info('Bulk reindex job found nothing to index', [
+                'model' => $this->model_class,
+                'index' => $index_name,
+            ]);
+
+            return;
+        }
+
+        $jobs = array_map(
+            fn (array $range): ReindexSearchRangeJob => new ReindexSearchRangeJob($this->model_class, $range[0], $range[1]),
+            $ranges,
+        );
+
+        $pending = Bus::batch($jobs)
+            ->name('reindex:' . $this->model_class)
+            ->onQueue(config('scout.queue.queue', 'indexing'));
+
+        // The jobs chained after this one (CheckIndexCommand) must wait for every
+        // range, so the chain is taken off this job and resumed by the batch.
+        $chained = $this->chained;
+
+        if ($chained !== []) {
+            $this->chained = [];
+            $pending->then(static function (Batch $batch) use ($chained): void {
+                $next = unserialize(array_shift($chained));
+                $next->chained = $chained;
+                dispatch($next);
+            });
+        }
+
+        $pending->dispatch();
+
+        Log::info('Bulk reindex job fanned out into key ranges', [
             'model' => $this->model_class,
             'index' => $index_name,
+            'ranges' => count($ranges),
         ]);
+    }
+
+    /**
+     * Walks only the key column, one chunk at a time, so the table is never loaded.
+     * Boundary keys work for integer, UUID and ULID keys alike.
+     *
+     * @return list<array{0: int|string, 1: int|string}>
+     */
+    private function keyRanges(ISearchableModel $model_instance, int $chunk): array
+    {
+        $key = $model_instance->getScoutKeyName();
+        $ranges = [];
+
+        $model_instance::makeAllSearchableQuery()
+            ->select($model_instance->qualifyColumn($key))
+            ->chunkById($chunk, static function (iterable $rows) use ($key, &$ranges): void {
+                $keys = collect($rows)->map(static fn (Model $row): int|string => $row->getAttribute($key));
+                $ranges[] = [$keys->first(), $keys->last()];
+            }, $model_instance->qualifyColumn($key), $key);
+
+        return $ranges;
     }
 
     private function individualReindex(ISearchableModel $model_instance): void
