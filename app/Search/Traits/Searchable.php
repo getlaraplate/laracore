@@ -37,6 +37,7 @@ use Modules\Core\Search\Schema\IndexType;
 use Modules\Core\Search\Schema\SchemaDefinition;
 use Modules\Core\Search\Schema\SchemaManager;
 use Modules\Core\Search\SearchableContributorRegistry;
+use Modules\Core\Search\Support\IndexExistenceMemo;
 use Modules\Core\Search\Support\VectorProfileContext;
 use Modules\Core\SoftDeletes\SoftDeletes;
 use Modules\Core\Support\SearchEngineAvailability;
@@ -540,6 +541,22 @@ trait Searchable
     }
 
     /**
+     * Ensure the index unless it was already confirmed to exist (see IndexExistenceMemo).
+     */
+    public function ensureIndexExistsOnce(): void
+    {
+        $index = $this->searchableAs();
+
+        if (IndexExistenceMemo::known($index)) {
+            return;
+        }
+
+        $this->ensureIndexExists();
+
+        IndexExistenceMemo::remember($index);
+    }
+
+    /**
      * The models Scout hands over (one model or several) as a list.
      *
      * @param  iterable<int, static>|static  $models
@@ -686,7 +703,7 @@ trait Searchable
     private function ensureIndexesForModels($models): void
     {
         if (! is_iterable($models)) {
-            $this->ensureIndexExists();
+            $this->ensureIndexExistsOnce();
 
             return;
         }
@@ -700,7 +717,7 @@ trait Searchable
                 continue;
             }
 
-            $model->ensureIndexExists();
+            $model->ensureIndexExistsOnce();
 
             $by_class[$class] = $model;
         }

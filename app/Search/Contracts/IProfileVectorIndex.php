@@ -18,12 +18,14 @@ interface IProfileVectorIndex
     public function supports(Connection $connection): bool;
 
     /**
-     * Creates the partial index of a profile when it does not exist.
+     * Makes sure a valid partial index of a profile exists, repairing an invalid one: the path of the
+     * embedding model switch, the only caller that may drop and rebuild an index.
      */
     public function ensure(Connection $connection, string $modelKey, int $dimensions, string $similarity): void;
 
     /**
-     * Like {@see self::ensure()}, but runs at most once per key in this process.
+     * Creates the partial index of a profile when the catalog holds none under its name, at most once
+     * per key in this process: the path of the embedding writers, which never drops an index.
      */
     public function ensureOnce(Connection $connection, string $modelKey, int $dimensions, string $similarity): void;
 

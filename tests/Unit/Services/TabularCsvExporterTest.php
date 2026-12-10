@@ -74,6 +74,21 @@ namespace {
         ]));
     });
 
+    it('writes array and object cell values as json instead of failing', function (): void {
+        $csv = (new TabularCsvExporter)->export(
+            columns: [
+                ['key' => 'id', 'label' => 'Id'],
+                ['key' => 'tags', 'label' => 'Tags'],
+                ['key' => 'meta', 'label' => 'Meta'],
+            ],
+            rows: [
+                ['id' => 1, 'tags' => ['a', 'b'], 'meta' => (object) ['name' => 'Città']],
+            ],
+        );
+
+        expect($csv)->toBe("Id,Tags,Meta\n1,\"[\"\"a\"\",\"\"b\"\"]\",\"{\"\"name\"\":\"\"Città\"\"}\"\n");
+    });
+
     it('fails when the temporary csv stream cannot be opened', function (): void {
         $GLOBALS['tabular_csv_exporter_fopen_failure'] = true;
 

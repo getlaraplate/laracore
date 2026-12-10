@@ -46,7 +46,7 @@ final readonly class DatabaseConfigOverlay
                 return;
             }
 
-            $this->applySettings($settings->collection());
+            $this->config->set($settings->overlay());
         } catch (Throwable $exception) {
             report($exception);
         }

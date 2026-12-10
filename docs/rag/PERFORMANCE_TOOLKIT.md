@@ -133,12 +133,11 @@ throws away the benefit and makes the application slower:
 - `Modules\Core\Cache\CacheManager::$app_name`
 - `Modules\Core\Services\FlagCDNService` — static country/flag map
 
-**Converted to request scope. Do not optimize these back into statics:**
+**Converted to request scope. Do not optimize these back into statics** (the permission memos below are the deliberate exception):
 
 | Was | Now |
 |---|---|
 | `AuthorizationService::$permission_model_cache` | `once()` in `resolvePermission()`, service bound `scoped()` |
-| `HasValidations::$permission_existence_cache` | `Authorization\PermissionExistenceMemo::exists()` |
 | `HasTable::$permissionCache` | `once()` keyed on `User::onceHash()` |
 | `PerModelSettingResolver` singleton | `scoped()` binding |
 | `DatabaseConfigOverlay` applied in `boot()` | `ApplyDatabaseSettingsOverlay` middleware (console still applies at boot) |
@@ -155,9 +154,32 @@ must be captured, have its class implement
 
 The key also includes the closure's **called class**. A closure created inside a trait
 method that models invoke as `static::method()` therefore gets one memo per composing
-model class. When the memoized answer does not depend on the model — a permission name
-lookup, for instance — own the closure in a `final` class instead, as
-`PermissionExistenceMemo` does.
+model class. When the memoized answer does not depend on the model, own the closure in a
+`final` class instead.
+
+**Permission memos (static plus flush, by design).** Hydrating a guarded model asks, per row,
+whether the permission exists and whether the acting user holds it. Two final classes answer
+each question once:
+
+- `Authorization\PermissionExistenceMemo` — is this permission name registered, keyed on
+  permission class and name.
+- `Authorization\PermissionDecisionMemo` — the select decision, keyed on user class and id,
+  default guard, access-token identity (a token narrows its owner) and the permission names the
+  decision reads (never the model class: one class serves many tables). The user's own row is
+  answered before it, and a guest never reaches it.
+
+Both are static arrays and are safe because they are flushed whenever an answer can change:
+
+- before every queued job on a non-`sync` connection (`FlushAuthorizationMemosBeforeJob`, a
+  `JobProcessing` listener);
+- when a Permission or Role is saved or deleted, when a `ModelHasRole` row is saved or deleted,
+  and on Spatie's role/permission attach and detach events (`permission.events_enabled`, on in
+  Core);
+- when a different application instance asks (a test suite booting one per test).
+
+PHP-FPM resets statics at the end of every request and the application does not run under
+Octane, so no request-boundary hook is needed; a long-running host would need one. Direct edits
+of the permission pivots that bypass Spatie's events are not covered.
 
 ## Notes
 

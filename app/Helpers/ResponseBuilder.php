@@ -40,6 +40,8 @@ class ResponseBuilder
 
     private ?bool $hasMore = null;
 
+    private ?bool $truncated = null;
+
     private ?PaginationMode $mode = null;
 
     private ?string $class = null;
@@ -310,6 +312,16 @@ class ResponseBuilder
     }
 
     /**
+     * Set whether the answer was cut at a cap (a tree read without a key).
+     */
+    public function setTruncated(?bool $truncated): self
+    {
+        $this->truncated = $truncated;
+
+        return $this;
+    }
+
+    /**
      * Set the pagination counting mode advertised to the client.
      */
     public function setMode(?PaginationMode $mode): self
@@ -571,6 +583,10 @@ class ResponseBuilder
             if ($this->mode instanceof PaginationMode) {
                 $payload['meta']['mode'] = $this->mode->value;
             }
+        }
+
+        if ($this->truncated !== null) {
+            $payload['meta']['truncated'] = $this->truncated;
         }
 
         if ($this->cachedAt instanceof Carbon) {

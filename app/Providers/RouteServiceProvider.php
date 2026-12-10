@@ -42,11 +42,11 @@ final class RouteServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('indexing', static fn () => app()->environment('production') ? [
-            // Single worker limit
-            Limit::perMinute(300)  // 300 operations per minute (5 per second)
-                ->by('indexing.worker'),
+            // Per worker process: the key carries host and pid so workers do not share one bucket
+            Limit::perMinute((int) config('core.queue_rate_limits.indexing_per_worker', 300))
+                ->by('indexing.worker.' . gethostname() . '.' . getmypid()),
             // Global limit for all workers
-            Limit::perMinute(1200)  // 1200 operations per minute (20 per second)
+            Limit::perMinute((int) config('core.queue_rate_limits.indexing_global', 1200))
                 ->by('indexing.global'),
         ] : Limit::perMinute(60));
     }

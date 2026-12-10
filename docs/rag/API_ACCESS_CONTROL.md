@@ -209,6 +209,18 @@ label must be one the caller may select, and the related ACL narrows it as it na
 request must be a column the caller receives (see Readable columns). The route is under the `expose_api` switch with the
 rest of `/api/v1`, and carries its own limiter on top of the `api` one. Developer reference: `docs/CRUD_SYSTEM.md#aggregate-route`.
 
+### Read caps
+
+A CRUD read cannot ask for an unbounded answer. `pagination`, `limit` and the width of a `from`-`to` range are capped by
+`core.crud.max_page_size` (default `500`, `422` above it; `to` is required with `from`). A history read without `limit`
+returns `core.crud.max_history` versions (default `200`), and an explicit `limit` above it is `422`. A tree read without
+a key returns at most `max_page_size` roots, ordered by key, with `meta.truncated` telling whether roots were left out;
+the relation loaded for each root is not capped and a tree read with a key (one subtree) is not capped at all: both are
+known limits. A facet on a computed attribute is counted in memory and is refused (`422`, "facet too large") above
+`core.crud.max_facet_rows` rows (default `5000`); facets on real columns are a `GROUP BY` and are not capped. The caps
+are enforced by `ListRequest` validation and by `CrudService`, not by the in-process callers that build their request
+data directly. Developer reference: `docs/CRUD_SYSTEM.md#read-caps`.
+
 ## Scope filters in ACLs
 
 An ACL (and a client request, see below) can name a **model scope** instead of repeating its conditions:

@@ -62,7 +62,8 @@ it('maps the similarity to the distance operator the index uses', function (stri
 it('runs ensureOnce once per key and ensure again after a drop', function (): void {
     $connection = Mockery::mock(Illuminate\Database\Connection::class);
     $connection->shouldReceive('getTablePrefix')->andReturn('');
-    $connection->shouldReceive('selectOne')->andReturn(null);
+    $connection->shouldReceive('selectOne')->andReturnUsing(static fn (string $sql): ?object => str_contains($sql, 'pg_try_advisory') ? (object) ['locked' => true] : null);
+    $connection->shouldReceive('transactionLevel')->andReturn(1);
     $connection->shouldReceive('statement')->times(4);
 
     $index = new PgvectorProfileIndex;
@@ -75,7 +76,7 @@ it('runs ensureOnce once per key and ensure again after a drop', function (): vo
 
 it('issues no CREATE INDEX when the index already exists', function (): void {
     $connection = Mockery::mock(Illuminate\Database\Connection::class);
-    $connection->shouldReceive('selectOne')->once()->andReturn((object) ['?column?' => 1]);
+    $connection->shouldReceive('selectOne')->once()->andReturn((object) ['valid' => true]);
     $connection->shouldNotReceive('statement');
 
     $index = new PgvectorProfileIndex;
@@ -85,4 +86,189 @@ it('issues no CREATE INDEX when the index already exists', function (): void {
 
 it('quotes a literal by doubling single quotes', function (): void {
     expect(PgvectorProfileIndex::quoteLiteral("a'b"))->toBe("'a''b'");
+});
+
+it('builds the index concurrently only when asked to', function (): void {
+    $plain = PgvectorProfileIndex::statements('core_model_embeddings', PGV_KEY, 384, 'cosine')[0];
+    $concurrent = PgvectorProfileIndex::statements('core_model_embeddings', PGV_KEY, 384, 'cosine', concurrently: true)[0];
+
+    expect($plain)->toStartWith('CREATE INDEX IF NOT EXISTS ')
+        ->and($concurrent)->toStartWith('CREATE INDEX CONCURRENTLY IF NOT EXISTS ')
+        ->and(str_replace('CONCURRENTLY ', '', $concurrent))->toBe($plain);
+});
+
+it('creates the index concurrently outside a transaction and plainly inside one', function (int $level, array $expected): void {
+    $connection = Mockery::mock(Illuminate\Database\Connection::class);
+    $connection->shouldReceive('getTablePrefix')->andReturn('');
+    $connection->shouldReceive('selectOne')->andReturn(null);
+    $connection->shouldReceive('transactionLevel')->andReturn($level);
+    $issued = [];
+    $connection->shouldReceive('statement')->andReturnUsing(static function (string $sql) use (&$issued): bool {
+        $issued[] = mb_substr($sql, 0, mb_strpos($sql, ' ON ') ?: mb_strlen($sql));
+
+        return true;
+    });
+
+    (new PgvectorProfileIndex)->ensure($connection, PGV_KEY, 8, 'cosine');
+
+    $name = '"' . PgvectorProfileIndex::indexName(PGV_KEY) . '"';
+    expect($issued)->toBe(array_map(static fn (string $sql): string => str_replace('{name}', $name, $sql), $expected));
+})->with([
+    'outside a transaction' => [0, ['DROP INDEX CONCURRENTLY IF EXISTS {name}', 'CREATE INDEX CONCURRENTLY IF NOT EXISTS {name}']],
+    'inside a transaction' => [1, ['CREATE INDEX IF NOT EXISTS {name}']],
+]);
+
+/**
+ * A connection mock at `$level` that records every statement and catalog or lock query it gets, in
+ * order; `$catalog` is what the catalog query answers (null: no index of that name).
+ *
+ * @param  list<array{0: string, 1: string, 2: list<mixed>}>  $log
+ */
+function pgv_recording_connection(int $level, ?object $catalog, array &$log, bool $lockFree = true): Illuminate\Database\Connection
+{
+    $connection = Mockery::mock(Illuminate\Database\Connection::class);
+    $connection->shouldReceive('getTablePrefix')->andReturn('');
+    $connection->shouldReceive('transactionLevel')->andReturn($level);
+    $connection->shouldReceive('selectOne')->andReturnUsing(static function (string $sql, array $bindings = []) use (&$log, $catalog, $lockFree): ?object {
+        $log[] = ['select', $sql, $bindings];
+
+        return match (true) {
+            str_contains($sql, 'pg_try_advisory') => (object) ['locked' => $lockFree],
+            // A query that filters on validity does not see an invalid index, as PostgreSQL would answer.
+            str_contains($sql, 'pg_index') => $catalog !== null && ! $catalog->valid && preg_match('/WHERE.*indisvalid/s', $sql) === 1 ? null : $catalog,
+            default => null,
+        };
+    });
+    $connection->shouldReceive('statement')->andReturnUsing(static function (string $sql) use (&$log): bool {
+        $log[] = ['statement', $sql, []];
+
+        return true;
+    });
+
+    return $connection;
+}
+
+/**
+ * @param  list<array{0: string, 1: string, 2: list<mixed>}>  $log
+ * @return list<string>
+ */
+function pgv_statements(array $log): array
+{
+    return array_values(array_map(
+        static fn (array $entry): string => mb_substr($entry[1], 0, mb_strpos($entry[1], ' ON ') ?: mb_strlen($entry[1])),
+        array_filter($log, static fn (array $entry): bool => $entry[0] === 'statement'),
+    ));
+}
+
+it('never drops an index on the writer path, also an invalid one, which it takes as present', function (int $level): void {
+    $log = [];
+    $connection = pgv_recording_connection($level, (object) ['valid' => false], $log);
+
+    $index = new PgvectorProfileIndex;
+    $index->ensureOnce($connection, PGV_KEY, 8, 'cosine');
+    $index->ensureOnce($connection, PGV_KEY, 8, 'cosine');
+
+    expect(pgv_statements($log))->toBe([])
+        ->and(count($log))->toBe(1);
+})->with(['outside a transaction' => [0], 'inside a transaction' => [1]]);
+
+it('only creates an absent index on the writer path, under the try lock of its name, and never drops', function (): void {
+    $log = [];
+    $connection = pgv_recording_connection(0, null, $log);
+    $name = PgvectorProfileIndex::indexName(PGV_KEY);
+
+    (new PgvectorProfileIndex)->ensureOnce($connection, PGV_KEY, 8, 'cosine');
+
+    $sql = array_column($log, 1);
+
+    expect(pgv_statements($log))->toBe(['CREATE INDEX CONCURRENTLY IF NOT EXISTS "' . $name . '"'])
+        ->and(implode("\n", $sql))->not->toContain('DROP')
+        ->and($sql[1])->toContain('pg_try_advisory_lock(hashtext(?))')
+        ->and($log[1][2])->toBe([$name])
+        ->and($sql[3])->toContain('pg_advisory_unlock(hashtext(?))');
+});
+
+it('leaves the build to whoever holds the lock of the name on the writer path', function (): void {
+    $log = [];
+    $connection = pgv_recording_connection(0, null, $log, lockFree: false);
+
+    (new PgvectorProfileIndex)->ensureOnce($connection, PGV_KEY, 8, 'cosine');
+
+    expect(pgv_statements($log))->toBe([]);
+});
+
+it('repairs an invalid index on the switch path under the advisory lock of its name, concurrently', function (): void {
+    $log = [];
+    $connection = pgv_recording_connection(0, (object) ['valid' => false], $log);
+    $name = PgvectorProfileIndex::indexName(PGV_KEY);
+
+    (new PgvectorProfileIndex)->ensure($connection, PGV_KEY, 8, 'cosine');
+
+    $kinds = array_map(static fn (array $entry): string => match (true) {
+        str_contains($entry[1], 'pg_advisory_lock') => 'lock',
+        str_contains($entry[1], 'pg_advisory_unlock') => 'unlock',
+        str_contains($entry[1], 'pg_index') => 'catalog',
+        default => mb_substr($entry[1], 0, mb_strpos($entry[1], ' ON ') ?: mb_strlen($entry[1])),
+    }, $log);
+
+    expect($kinds)->toBe([
+        'catalog',
+        'lock',
+        'catalog',
+        'DROP INDEX CONCURRENTLY IF EXISTS "' . $name . '"',
+        'CREATE INDEX CONCURRENTLY IF NOT EXISTS "' . $name . '"',
+        'unlock',
+    ])
+        ->and($log[1][2])->toBe([$name])
+        ->and($log[5][2])->toBe([$name]);
+});
+
+it('looks the index up by its name in the current schema only', function (): void {
+    $log = [];
+    $connection = pgv_recording_connection(0, (object) ['valid' => true], $log);
+
+    (new PgvectorProfileIndex)->ensure($connection, PGV_KEY, 8, 'cosine');
+
+    expect($log)->toHaveCount(1)
+        ->and($log[0][1])->toContain('to_regclass(')
+        ->and($log[0][1])->toContain('current_schema()')
+        ->and($log[0][2])->toBe([PgvectorProfileIndex::indexName(PGV_KEY)]);
+});
+
+it('drops an index concurrently outside a transaction', function (int $level, string $expected): void {
+    $log = [];
+    $connection = pgv_recording_connection($level, null, $log);
+
+    (new PgvectorProfileIndex)->drop($connection, PGV_KEY);
+
+    expect(pgv_statements($log))->toBe([str_replace('{name}', '"' . PgvectorProfileIndex::indexName(PGV_KEY) . '"', $expected)]);
+})->with([
+    'outside a transaction' => [0, 'DROP INDEX CONCURRENTLY IF EXISTS {name}'],
+    'inside a transaction' => [1, 'DROP INDEX IF EXISTS {name}'],
+]);
+
+it('takes a transaction-scoped try lock on the writer path inside a transaction and lets a failed CREATE surface', function (): void {
+    $log = [];
+    $connection = Mockery::mock(Illuminate\Database\Connection::class);
+    $connection->shouldReceive('getTablePrefix')->andReturn('');
+    $connection->shouldReceive('transactionLevel')->andReturn(1);
+    $connection->shouldReceive('selectOne')->andReturnUsing(static function (string $sql, array $bindings = []) use (&$log): ?object {
+        $log[] = $sql;
+
+        return str_contains($sql, 'advisory') && str_contains($sql, 'try') ? (object) ['locked' => true] : null;
+    });
+    $failure = new RuntimeException('could not create the index');
+    $connection->shouldReceive('statement')->andThrow($failure);
+
+    $thrown = null;
+
+    try {
+        (new PgvectorProfileIndex)->ensureOnce($connection, PGV_KEY, 8, 'cosine');
+    } catch (RuntimeException $exception) {
+        $thrown = $exception;
+    }
+
+    expect($thrown)->toBe($failure)
+        ->and(implode("\n", $log))->toContain('pg_try_advisory_xact_lock(hashtext(?))')
+        ->and(implode("\n", $log))->not->toContain('pg_advisory_unlock');
 });

@@ -26,6 +26,7 @@ use Modules\Core\Search\Jobs\ReindexSearchJob;
 use Modules\Core\Search\Schema\MappingStructureComparator;
 use Modules\Core\Search\Services\SearchQueryAnalyzer;
 use Modules\Core\Search\Services\TextMatchOptionsResolver;
+use Modules\Core\Search\Support\IndexExistenceMemo;
 use Modules\Core\Search\Support\ScoutWheres;
 use Modules\Core\Search\Support\VectorProfileContext;
 use Modules\Core\Search\Traits\CommonEngineFunctions;
@@ -75,6 +76,21 @@ final class ElasticsearchEngine extends BaseElasticsearchEngine implements ILoca
             'required_phrases' => true,
             'degraded' => false,
         ];
+    }
+
+    /**
+     * Drop the index and forget that it was known to exist.
+     *
+     * @param  string  $name
+     */
+    #[Override]
+    public function deleteIndex($name): void
+    {
+        try {
+            parent::deleteIndex($name);
+        } finally {
+            IndexExistenceMemo::forget($name);
+        }
     }
 
     /**
@@ -145,6 +161,8 @@ final class ElasticsearchEngine extends BaseElasticsearchEngine implements ILoca
                     ['properties' => $mapped],
                 );
             }
+
+            IndexExistenceMemo::forget($collection);
 
             Log::info(sprintf("Elasticsearch collection '%s' created", $collection));
         } catch (Exception $exception) {

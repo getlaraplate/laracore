@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace Modules\Core\Overrides;
 
+use Closure;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Translation\Translator;
+use Modules\Core\Cache\CacheManager;
 use Modules\Core\Exceptions\ConfigurationException;
 use Nwidart\Modules\Facades\Module;
 use Nwidart\Modules\Traits\PathNamespace;
 use Override;
 use ReflectionClass;
+use Throwable;
 
 class ModuleServiceProvider extends ServiceProvider
 {
@@ -146,10 +150,64 @@ class ModuleServiceProvider extends ServiceProvider
      */
     protected function registerCommands(): void
     {
-        $module_commands_subpath = config('modules.paths.generator.command.path');
-        $commands = $this->inspectFolderCommands($module_commands_subpath);
+        $this->commands($this->cachedCommandClasses(function (): array {
+            $module_commands_subpath = config('modules.paths.generator.command.path');
 
-        $this->commands($commands);
+            return $this->inspectFolderCommands($module_commands_subpath);
+        }));
+    }
+
+    /**
+     * The command classes of this module, scanned from the filesystem at most once an hour per state of the command directory.
+     *
+     * Commands are only needed by Artisan, so a web request neither scans nor reads the cache. A cached list
+     * naming a class that no longer exists is rescanned and overwritten; an unreachable cache falls back to the scan.
+     *
+     * @param  Closure(): list<string>  $scan
+     * @return list<string>
+     */
+    protected function cachedCommandClasses(Closure $scan): array
+    {
+        if (! $this->app->runningInConsole()) {
+            return [];
+        }
+
+        $key = $this->commandCacheKey();
+
+        try {
+            $cached = Cache::get($key);
+
+            if (is_array($cached) && array_all($cached, static fn (mixed $class): bool => is_string($class) && class_exists($class))) {
+                /** @var list<string> */
+                return $cached;
+            }
+        } catch (Throwable) {
+            return $scan();
+        }
+
+        $classes = $scan();
+
+        try {
+            Cache::put($key, $classes, 3600);
+        } catch (Throwable) {
+            // The scan result is still valid for this boot.
+        }
+
+        return $classes;
+    }
+
+    /**
+     * The cache key of the command list, ending in the modification time of the scanned command directory:
+     * adding or removing a command file changes it, so a new command is listed without a cache flush.
+     */
+    protected function commandCacheKey(): string
+    {
+        $directory = module_path($this->name, (string) config('modules.paths.generator.command.path'));
+
+        clearstatcache(true, $directory);
+        $modifiedAt = is_dir($directory) ? filemtime($directory) : false;
+
+        return CacheManager::key('modules', 'commands', $this->name, (string) ($modifiedAt === false ? 0 : $modifiedAt));
     }
 
     protected function inspectFolderCommands(string $commandsSubpath): array
@@ -183,6 +241,7 @@ class ModuleServiceProvider extends ServiceProvider
      */
     protected function registerCommandSchedules(): void
     {
+        // Register inside `if ($this->app->runningInConsole())`: the scheduler only runs from Artisan.
         // $this->app->booted(function () {
         //     $schedule = $this->app->make(Schedule::class);
         //     $schedule->command('inspire')->hourly();

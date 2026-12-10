@@ -67,6 +67,7 @@ use Modules\Core\Cache\Labels\MeasuredLabelIndex;
 use Modules\Core\Cache\Labels\PendingLabelFlushes;
 use Modules\Core\Console\PruneCacheLabelsCommand;
 use Modules\Core\Console\PruneMediaDraftsCommand;
+use Modules\Core\Console\PruneNotificationsCommand;
 use Modules\Core\Console\PruneSearchQueryStatsCommand;
 use Modules\Core\Console\WarmCacheCommand;
 use Modules\Core\Contracts\BootSampler;
@@ -390,21 +391,16 @@ final class CoreServiceProvider extends ModuleServiceProvider
             return;
         }
 
-        $commands = $this->inspectFolderCommands($module_commands_subpath);
+        $this->commands($this->cachedCommandClasses(function () use ($module_commands_subpath): array {
+            $commands = $this->inspectFolderCommands($module_commands_subpath);
 
-        $locking_commands_subpath = Str::replace('Console', 'Locking/Console', $module_commands_subpath);
-        $locking_commands = $this->inspectFolderCommands($locking_commands_subpath);
-        array_push($commands, ...$locking_commands);
+            foreach (['Locking', 'Search', 'SoftDeletes'] as $folder) {
+                $subpath = Str::replace('Console', $folder . '/Console', $module_commands_subpath);
+                array_push($commands, ...$this->inspectFolderCommands($subpath));
+            }
 
-        $search_commands_subpath = Str::replace('Console', 'Search/Console', $module_commands_subpath);
-        $search_commands = $this->inspectFolderCommands($search_commands_subpath);
-        array_push($commands, ...$search_commands);
-
-        $soft_deletes_commands_subpath = Str::replace('Console', 'SoftDeletes/Console', $module_commands_subpath);
-        $soft_deletes_commands = $this->inspectFolderCommands($soft_deletes_commands_subpath);
-        array_push($commands, ...$soft_deletes_commands);
-
-        $this->commands($commands);
+            return $commands;
+        }));
     }
 
     /**
@@ -414,11 +410,20 @@ final class CoreServiceProvider extends ModuleServiceProvider
      */
     protected function registerCommandSchedules(): void
     {
+        if (! $this->app->runningInConsole()) {
+            return;
+        }
+
         $this->app->booted(function (): void {
             $schedule = $this->app->make(Schedule::class);
 
             $schedule->command(PruneMediaDraftsCommand::class)->daily()->onOneServer();
             $schedule->command(PruneSearchQueryStatsCommand::class)->daily()->onOneServer();
+            $schedule->command(PruneNotificationsCommand::class)->daily()->onOneServer();
+            $schedule->command('queue:prune-failed', ['--hours' => 168])->daily()->onOneServer();
+            $schedule->command('queue:prune-batches', ['--hours' => 48])->daily()->onOneServer();
+            $schedule->command('sanctum:prune-expired', ['--hours' => 24])->daily()->onOneServer();
+            $schedule->command('horizon:snapshot')->everyFiveMinutes()->onOneServer();
 
             // Housekeeping only: expiry is evaluated on read, so a missed run changes nothing.
             $schedule->command(ModelLockSweepCommand::class)->everyFiveMinutes()->onOneServer();

@@ -784,10 +784,10 @@ trait HasTable
                                 // 'all' => $query->withTrashed(),
                                 'none' => $query->withoutTrashed(),
                                 'only' => $query->onlyTrashed(),
-                                'today' => $query->onlyTrashed()->whereDate($deleted_at_column, '>=', today()),
-                                'week' => $query->onlyTrashed()->whereDate($deleted_at_column, '>=', now()->startOfWeek()),
-                                'month' => $query->onlyTrashed()->whereDate($deleted_at_column, '>=', now()->startOfMonth()),
-                                'year' => $query->onlyTrashed()->whereDate($deleted_at_column, '>=', now()->startOfYear()),
+                                'today' => $query->onlyTrashed()->whereDate($query->qualifyColumn($deleted_at_column), '>=', today()),
+                                'week' => $query->onlyTrashed()->whereDate($query->qualifyColumn($deleted_at_column), '>=', now()->startOfWeek()),
+                                'month' => $query->onlyTrashed()->whereDate($query->qualifyColumn($deleted_at_column), '>=', now()->startOfMonth()),
+                                'year' => $query->onlyTrashed()->whereDate($query->qualifyColumn($deleted_at_column), '>=', now()->startOfYear()),
                                 default => $query->withoutGlobalScope('deleted'),
                             };
                         });
@@ -823,10 +823,10 @@ trait HasTable
                                 // account for expiry, so the filter now agrees with the model.
                                 'none' => $query->unlocked(),
                                 'only' => $query->locked(),
-                                'today' => $query->locked()->whereDate($locked_at_column, '<=', today()),
-                                'week' => $query->locked()->whereDate($locked_at_column, '<=', now()->startOfWeek()),
-                                'month' => $query->locked()->whereDate($locked_at_column, '<=', now()->startOfMonth()),
-                                'year' => $query->locked()->whereDate($locked_at_column, '<=', now()->startOfYear()),
+                                'today' => $query->locked()->whereDate($query->qualifyColumn($locked_at_column), '<=', today()),
+                                'week' => $query->locked()->whereDate($query->qualifyColumn($locked_at_column), '<=', now()->startOfWeek()),
+                                'month' => $query->locked()->whereDate($query->qualifyColumn($locked_at_column), '<=', now()->startOfMonth()),
+                                'year' => $query->locked()->whereDate($query->qualifyColumn($locked_at_column), '<=', now()->startOfYear()),
                                 default => $query,
                             };
                         });
@@ -907,10 +907,10 @@ trait HasTable
                     ])
                     ->query(static fn (Builder $query, array $data): Builder => $query->when($data['value'], static fn (Builder $query, $value): Builder => match ($value) {
                         // 'all' => $query,
-                        'today' => $query->whereDate($created_at_column, '>=', today()),
-                        'week' => $query->whereDate($created_at_column, '>=', now()->startOfWeek()),
-                        'month' => $query->whereDate($created_at_column, '>=', now()->startOfMonth()),
-                        'year' => $query->whereDate($created_at_column, '>=', now()->startOfYear()),
+                        'today' => $query->whereDate($query->qualifyColumn($created_at_column), '>=', today()),
+                        'week' => $query->whereDate($query->qualifyColumn($created_at_column), '>=', now()->startOfWeek()),
+                        'month' => $query->whereDate($query->qualifyColumn($created_at_column), '>=', now()->startOfMonth()),
+                        'year' => $query->whereDate($query->qualifyColumn($created_at_column), '>=', now()->startOfYear()),
                         default => $query,
                     })),
                 SelectFilter::make($updated_at_column)
@@ -925,10 +925,10 @@ trait HasTable
                     ])
                     ->query(static fn (Builder $query, array $data): Builder => $query->when($data['value'], static fn (Builder $query, $value): Builder => match ($value) {
                         // 'all' => $query,
-                        'today' => $query->whereDate($updated_at_column, '>=', today()),
-                        'week' => $query->whereDate($updated_at_column, '>=', now()->startOfWeek()),
-                        'month' => $query->whereDate($updated_at_column, '>=', now()->startOfMonth()),
-                        'year' => $query->whereDate($updated_at_column, '>=', now()->startOfYear()),
+                        'today' => $query->whereDate($query->qualifyColumn($updated_at_column), '>=', today()),
+                        'week' => $query->whereDate($query->qualifyColumn($updated_at_column), '>=', now()->startOfWeek()),
+                        'month' => $query->whereDate($query->qualifyColumn($updated_at_column), '>=', now()->startOfMonth()),
+                        'year' => $query->whereDate($query->qualifyColumn($updated_at_column), '>=', now()->startOfYear()),
                         default => $query,
                     })),
             );

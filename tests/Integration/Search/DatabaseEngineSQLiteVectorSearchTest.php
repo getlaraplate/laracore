@@ -327,3 +327,126 @@ it('executes keyword vector and hybrid strategies through the database engine en
         ->and($result->hits[0]['score'])->toBeFloat()
         ->and($result->hits[0]['score_details'])->toHaveKeys(['normalized_score', 'strategies']);
 });
+
+it('passes the vector candidates as a subquery instead of a bound id list', function (): void {
+    config()->set('database.default', 'sqlite');
+
+    $now = now();
+    $connection = (new ModelEmbedding)->getConnection();
+    $table = CoreTables::ModelEmbeddings->value;
+    $template = User::factory()->make(['username' => 'bulkvec_template', 'email' => 'bulkvec_template@example.test']);
+
+    $user_ids = [];
+
+    foreach (range(1, 2000) as $index) {
+        $user_ids[] = (int) (new User)->getConnection()->table('users')->insertGetId([
+            ...$template->getAttributes(),
+            'username' => sprintf('bulkvec_%04d', $index),
+            'email' => sprintf('bulkvec_%04d@example.test', $index),
+        ]);
+    }
+
+    $excluded_id = (int) (new User)->getConnection()->table('users')->insertGetId([
+        ...$template->getAttributes(),
+        'username' => 'unrelated_best',
+        'email' => 'unrelated_best@example.test',
+    ]);
+
+    foreach (array_chunk($user_ids, 100, true) as $chunk) {
+        $connection->table($table)->insert(array_map(
+            static fn (int $id, int $position): array => [
+                'model_type' => DatabaseEngineSQLiteVectorSearchUser::class,
+                'model_id' => $id,
+                'embedding' => json_encode([1.0, (1999 - $position) / 4000, 0.0], JSON_THROW_ON_ERROR),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            $chunk,
+            array_keys($chunk),
+        ));
+    }
+
+    $connection->table($table)->insert([
+        'model_type' => DatabaseEngineSQLiteVectorSearchUser::class,
+        'model_id' => $excluded_id,
+        'embedding' => json_encode([1.0, 0.0, 0.0], JSON_THROW_ON_ERROR),
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+
+    $builder = new ScoutBuilder(new DatabaseEngineSQLiteVectorSearchUser(), 'bulkvec_');
+    $builder->where('vector', [1.0, 0.0, 0.0]);
+
+    $method = new ReflectionMethod(DatabaseEngine::class, 'performSQLiteVectorSearch');
+    $method->setAccessible(true);
+
+    $connection->flushQueryLog();
+    $connection->enableQueryLog();
+    $results = $method->invoke(new DatabaseEngine(), [1.0, 0.0, 0.0], new DatabaseEngineSQLiteVectorSearchUser(), $builder, 5);
+    $log = $connection->getQueryLog();
+    $connection->disableQueryLog();
+
+    $max_bindings = max(array_map(static fn (array $entry): int => count($entry['bindings']), $log));
+    $returned = array_column($results, 'model_id');
+
+    $candidate_statements = array_filter($log, static fn (array $entry): bool => str_contains($entry['query'], 'vector_candidates'));
+
+    expect($max_bindings)->toBeLessThanOrEqual(50)
+        ->and($candidate_statements)->not->toBeEmpty()
+        ->and($returned)->not->toContain($excluded_id)
+        ->and($returned)->toHaveCount(5)
+        ->and(array_map(static fn (int $id): int => array_search($id, $user_ids, true), $returned))->toBe([1999, 1998, 1997, 1996, 1995]);
+});
+
+it('embeds a candidate subquery in the pgsql and mysql vector queries without a bound id list', function (string $helper): void {
+    FakeVectorProfile::use(new VectorProfile('', 3, 'cosine'));
+
+    $method = new ReflectionMethod(DatabaseEngine::class, $helper);
+    $method->setAccessible(true);
+    $candidates = (new User)->getConnection()->query()->fromSub(
+        (new User)->getConnection()->table('users')->select('id')->limit(10),
+        'vector_candidates',
+    )->select('id');
+
+    $query = $method->invoke(new DatabaseEngine(), [1.0, 0.5, 0.0], new DatabaseEngineSQLiteVectorSearchUser(), $candidates);
+
+    expect($query->toSql())->toContain('"model_id" in (select "id" from (select "id" from "users" limit 10) as "vector_candidates")');
+})->with(['postgreSQLVectorSearchQuery', 'mySQLVectorSearchQuery']);
+
+it('filters the mysql vector query on the model key of the serving profile', function (): void {
+    FakeVectorProfile::use(new VectorProfile('prov:serving', 3, 'cosine'));
+    $method = new ReflectionMethod(DatabaseEngine::class, 'mySQLVectorSearchQuery');
+
+    $query = $method->invoke(new DatabaseEngine(), [1.0, 0.5, 0.0], new DatabaseEngineSQLiteVectorSearchUser(), [101]);
+
+    expect($query->toSql())->toContain('"model_key" = ?')
+        ->and($query->getBindings())->toContain('prov:serving');
+});
+
+it('scores on sqlite only the rows of the model key of the serving profile', function (): void {
+    config()->set('database.default', 'sqlite');
+    FakeVectorProfile::use(new VectorProfile('prov:serving', 3, 'cosine'));
+
+    $now = now();
+    $table = CoreTables::ModelEmbeddings->value;
+    $insert = static fn (int $model_id, ?string $model_key): int => (int) (new ModelEmbedding)->getConnection()->table($table)->insertGetId([
+        'model_type' => ModelEmbedding::class,
+        'model_id' => $model_id,
+        'model_key' => $model_key,
+        'embedding' => json_encode([1.0, 0.0, 0.0], JSON_THROW_ON_ERROR),
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+
+    $serving = $insert(10, 'prov:serving');
+    $insert(20, 'prov:retired');
+    $insert(30, null);
+
+    $builder = new ScoutBuilder(new ModelEmbedding, 'vector:[1,0,0]');
+    $builder->limit = 10;
+
+    $method = new ReflectionMethod(DatabaseEngine::class, 'performSQLiteVectorSearch');
+    $results = $method->invoke(new DatabaseEngine, [1.0, 0.0, 0.0], new ModelEmbedding, $builder);
+
+    expect(array_column($results, 'id'))->toBe([$serving]);
+});

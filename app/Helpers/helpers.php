@@ -279,7 +279,7 @@ if (! function_exists('connections')) {
 
 if (! function_exists('translations')) {
     /**
-     * get list of available translations.
+     * get list of available translations, scanned once per process for each argument combination.
      *
      * @param  bool  $fullpath  return only unique translation code or full all paths on file system
      * @param  bool  $onlyActive  filter for only active modules
@@ -287,6 +287,14 @@ if (! function_exists('translations')) {
      */
     function translations(bool $fullpath = false, bool $onlyActive = true): array
     {
+        static $memo = [];
+
+        $memo_key = ($fullpath ? '1' : '0') . ($onlyActive ? '1' : '0');
+
+        if (isset($memo[$memo_key])) {
+            return $memo[$memo_key];
+        }
+
         $app_dir = base_path('lang');
         $app_languages = glob($app_dir . DIRECTORY_SEPARATOR . '*', GLOB_ONLYDIR) ?: [];
         $configured_lang_path = config('modules.paths.generator.lang.path');
@@ -317,7 +325,7 @@ if (! function_exists('translations')) {
 
         sort($modules_languages);
 
-        return $modules_languages;
+        return $memo[$memo_key] = $modules_languages;
     }
 }
 

@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Fluent;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use LogicException;
 use Modules\Core\Approvals\PendingDeletionStrategy;
@@ -109,6 +110,7 @@ use Modules\Core\Services\ModificationVoteService;
 use Modules\Core\SoftDeletes\SoftDeletes as CoreSoftDeletes;
 use Modules\Core\Support\ColumnKinds;
 use Modules\Core\Support\ComputedColumnGuard;
+use Modules\Core\Support\CrudReadCaps;
 use Modules\Core\Support\PermissionName;
 use Modules\Core\Support\ReadableColumnGuard;
 use Modules\Core\Support\RelationGuard;
@@ -806,9 +808,7 @@ class CrudService
             $this->query_builder->guardEngineQuery($q->getQuery(), $this->relationAuthorizer(), $requestData->request);
             $q->latest();
 
-            if (isset($requestData->limit)) {
-                $q->take($requestData->limit);
-            }
+            $q->take($requestData->limit ?? CrudReadCaps::history());
         });
 
         // The proposed values waiting for approval are for who may change or approve the record, not for every reader
@@ -904,12 +904,27 @@ class CrudService
         // and the nodes of the walk, which are records of the same class. Any one registered permission allows the
         // per-row check, the record's own among them, so it would pass for every row: it is suppressed for this
         // class while hydrating. Relations of other classes stay guarded.
+        // A keyed read answers one subtree and is not capped. Without a key the roots are bounded: ordered by key so
+        // the cut is stable, one more than the cap is read to tell that the answer was truncated.
+        $has_key = $requestData->request->has(is_array($requestData->primaryKey) ? $requestData->primaryKey[0] : $requestData->primaryKey);
+        $root_cap = CrudReadCaps::pageSize();
+
         $data = RetrievedSelectGuard::without(
             $model::class,
-            fn (): Model|Collection => $requestData->request->has(is_array($requestData->primaryKey) ? $requestData->primaryKey[0] : $requestData->primaryKey)
+            fn (): Model|Collection => $has_key
                 ? $query->sole()
-                : $query->get(),
+                : $query->orderBy($model->getQualifiedKeyName())->limit($root_cap + 1)->get(),
         );
+
+        $truncated = null;
+
+        if (! $has_key && $data instanceof Collection) {
+            $truncated = $root_cap < $data->count();
+
+            if ($truncated) {
+                $data = $data->take($root_cap);
+            }
+        }
 
         $this->applyComputedMethods($data, $requestData);
 
@@ -917,6 +932,7 @@ class CrudService
             class: $model::class,
             table: $model->getTable(),
             cachedAt: Date::now(),
+            truncated: $truncated,
         );
 
         return new CrudResult(
@@ -1506,6 +1522,12 @@ class CrudService
     private function columnValueCounts(Builder $query, string $field, bool $is_real_column): \Illuminate\Support\Collection
     {
         if (! $is_real_column) {
+            $max_rows = CrudReadCaps::facetRows();
+
+            if ($max_rows < $query->count()) {
+                throw ValidationException::withMessages(['columns' => sprintf('facet too large: "%s" is computed over more than %d rows', $field, $max_rows)]);
+            }
+
             return $query->get()->pluck($field)->countBy();
         }
 
@@ -2527,13 +2549,11 @@ class CrudService
         }
 
         /** @var list<int|string> $readable */
-        $readable = $related->newQueryWithoutScopes()
+        return $related->newQueryWithoutScopes()
             ->whereIn($related->qualifyColumn($key), $attached)
             ->whereIn($related->qualifyColumn($key), $visible->toBase())
             ->pluck($key)
             ->all();
-
-        return $readable;
     }
 
     /**

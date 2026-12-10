@@ -21,6 +21,7 @@ use Modules\Core\Search\Exceptions\MissingSearchSchemaException;
 use Modules\Core\Search\Exceptions\SearchCollectionResolutionException;
 use Modules\Core\Search\Jobs\ReindexSearchJob;
 use Modules\Core\Search\Services\TextMatchOptionsResolver;
+use Modules\Core\Search\Support\IndexExistenceMemo;
 use Modules\Core\Search\Support\VectorProfileContext;
 use Modules\Core\Search\Traits\CommonEngineFunctions;
 use Modules\Core\Search\Traits\Searchable;
@@ -153,6 +154,7 @@ final class TypesenseEngine extends BaseTypesenseEngine implements ISearchEngine
             $schema['name'] = $collection;
 
             $this->typesense->collections->create($schema);
+            IndexExistenceMemo::forget($collection);
             Log::info(sprintf("Typesense collection '%s' created", $collection));
         } catch (Exception $exception) {
             Log::error(sprintf("Error creating Typesense collection '%s'", $collection), [
@@ -161,6 +163,21 @@ final class TypesenseEngine extends BaseTypesenseEngine implements ISearchEngine
             ]);
 
             throw $exception;
+        }
+    }
+
+    /**
+     * Drop the index and forget that it was known to exist.
+     *
+     * @param  string  $name
+     */
+    #[Override]
+    public function deleteIndex($name): mixed
+    {
+        try {
+            return parent::deleteIndex($name);
+        } finally {
+            IndexExistenceMemo::forget($name);
         }
     }
 
@@ -183,7 +200,7 @@ final class TypesenseEngine extends BaseTypesenseEngine implements ISearchEngine
      * Scout's update, with each null in a top-level string field of the model's mapping indexed as
      * {@see self::NULL_PLACEHOLDER}, so an equality on null finds the row.
      *
-     * @param  \Illuminate\Support\Collection<int, Model>  $models
+     * @param  SupportCollection<int, Model>  $models
      */
     #[Override]
     public function update($models): void
@@ -551,6 +568,50 @@ final class TypesenseEngine extends BaseTypesenseEngine implements ISearchEngine
     }
 
     /**
+     * @param  array<int, mixed>  $documents
+     *
+     * @throws \JsonException
+     * @throws TypesenseClientError
+     * @throws \Http\Client\Exception
+     */
+    #[Override]
+    protected function importDocuments(TypesenseCollection $collectionIndex, array $documents, ?string $action = null): SupportCollection
+    {
+        foreach ($documents as $index => $document) {
+            if (! is_array($document)) {
+                continue;
+            }
+
+            foreach ($this->null_placeholder_fields as $field) {
+                if (array_key_exists($field, $document) && $document[$field] === null) {
+                    $documents[$index][$field] = self::NULL_PLACEHOLDER;
+                }
+            }
+
+            foreach ($this->date_fields as $field) {
+                $documents[$index][$field] = self::timestamp($document[$field] ?? null) ?? self::NULL_TIMESTAMP;
+            }
+        }
+
+        return parent::importDocuments($collectionIndex, $documents, $action);
+    }
+
+    /**
+     * Seconds since the epoch of a date value: a date, a number, or a string a date can be read from. Null when the
+     * value is null or no date.
+     */
+    private static function timestamp(mixed $value): ?int
+    {
+        return match (true) {
+            $value instanceof DateTimeInterface => $value->getTimestamp(),
+            is_int($value) => $value,
+            is_float($value), is_string($value) && is_numeric($value) => (int) $value,
+            is_string($value) && $value !== '' => rescue(static fn (): int => Date::parse($value)->getTimestamp(), null, false),
+            default => null,
+        };
+    }
+
+    /**
      * @param  array<string, mixed>  $filters  An advanced filter tree, or a `field => value` map
      * @param  list<string>  $date_fields
      */
@@ -662,35 +723,6 @@ final class TypesenseEngine extends BaseTypesenseEngine implements ISearchEngine
     }
 
     /**
-     * @param  array<int, mixed>  $documents
-     *
-     * @throws \JsonException
-     * @throws TypesenseClientError
-     * @throws \Http\Client\Exception
-     */
-    #[Override]
-    protected function importDocuments(TypesenseCollection $collectionIndex, array $documents, ?string $action = null): SupportCollection
-    {
-        foreach ($documents as $index => $document) {
-            if (! is_array($document)) {
-                continue;
-            }
-
-            foreach ($this->null_placeholder_fields as $field) {
-                if (array_key_exists($field, $document) && $document[$field] === null) {
-                    $documents[$index][$field] = self::NULL_PLACEHOLDER;
-                }
-            }
-
-            foreach ($this->date_fields as $field) {
-                $documents[$index][$field] = self::timestamp($document[$field] ?? null) ?? self::NULL_TIMESTAMP;
-            }
-        }
-
-        return parent::importDocuments($collectionIndex, $documents, $action);
-    }
-
-    /**
      * The top-level fields the model's mapping types as `string`.
      *
      * @return list<string>
@@ -735,21 +767,6 @@ final class TypesenseEngine extends BaseTypesenseEngine implements ISearchEngine
         }
 
         return $this->date_fields_by_class[$model::class] = $fields;
-    }
-
-    /**
-     * Seconds since the epoch of a date value: a date, a number, or a string a date can be read from. Null when the
-     * value is null or no date.
-     */
-    private static function timestamp(mixed $value): ?int
-    {
-        return match (true) {
-            $value instanceof DateTimeInterface => $value->getTimestamp(),
-            is_int($value) => $value,
-            is_float($value), is_string($value) && is_numeric($value) => (int) $value,
-            is_string($value) && $value !== '' => rescue(static fn (): int => Date::parse($value)->getTimestamp(), null, false),
-            default => null,
-        };
     }
 
     private function formatTypesenseFilterValue(mixed $value, bool $is_date = false): string

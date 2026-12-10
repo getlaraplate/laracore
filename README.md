@@ -151,6 +151,7 @@ GUEST_USER=anonymous							#guest user name
 HORIZON_DOMAIN=									#horizon domain
 HORIZON_PATH=									#horizon path
 HORIZON_PREFIX=									#horizon prefix
+REDIS_QUEUE_RETRY_AFTER=1000						#redis queue retry_after (seconds); must stay above the longest job and Horizon supervisor timeout (960), or a running job is handed to a second worker
 
 #ai (deprecated - moved to AI module)
 # AI configuration is now in the AI module. See Modules/AI/README.md for configuration.
@@ -176,6 +177,8 @@ SCOUT_QUEUE_TIMEOUT=120							#scout queue timeout
 SCOUT_QUEUE_BACKOFF=30,60,120					#scout queue backoff times
 SCOUT_QUEUE_MAX_EXCEPTIONS=3					#real errors before an indexing job fails (rate-limit releases do not count)
 EMBEDDINGS_QUEUE_RATE_PER_MINUTE=10				#embedding jobs per minute; raise for faster bulk backfills, keep low if the embedding service saturates
+INDEXING_QUEUE_RATE_PER_MINUTE=300				#indexing jobs per minute for each worker process (production only)
+INDEXING_QUEUE_GLOBAL_RATE_PER_MINUTE=1200		#indexing jobs per minute across all workers (production only)
 BULK_INDEX_BATCH=100							#optimistic batch size for bulk (scout:import) reindexing; the adaptive batcher shrinks it when the engine strains
 SCOUT_QUEUE_RETRY_UNTIL_MINUTES=720				#retry window; lets rate-limited indexing jobs wait for a slot instead of dying with MaxAttemptsExceeded
 SCOUT_IDENTIFY=false							#identify user in search engine
@@ -257,6 +260,22 @@ The Elasticsearch client of the stack (`elasticsearch/elasticsearch` 9) writes `
 - **Not for production.** Use it on a development or test machine, to see whether an indexing or a search runs. For anything else use a server of the major of the client, or a client of the major of the server.
 - **Off by default.** Empty or not a positive integer leaves the headers alone. It does not change `ELASTIC_SUPPORTED_MAJOR_MIN` and `_MAX`: the cluster must still be inside that range.
 
+### Boot cost: module cache, translations and commands
+
+A web request must not scan the filesystem at boot, and reads the active modules from the cache. The one query it can still run is the `hasTable()` catalog check of `ModuleDatabaseActivator::checkModulesTable()`, which asks the database whether `core_modules` exists.
+
+- `modules.cache` (root `config/modules.php`): `enabled` (default `true`), `driver` (`null` = default cache store). The database activator reads the active modules through it, so a request does not query `core_modules`. Saving or deleting a `Module` record flushes it (`ModuleDatabaseActivator::flushStatusesCache()`). The activator's own key and lifetime come from `modules.activators.database.cache-key` and `cache-lifetime` (default 3600 seconds).
+- `translations()` scans the language folders once per process for each argument combination. A language folder added while a worker runs appears after it restarts.
+- Command schedules are registered only when the application runs in console. The command class list of each module is cached for an hour under a key that ends in the modification time of the module's command directory (`CacheManager::key('modules', 'commands', <Module>, <mtime>)`), so adding or removing a command file is picked up by Artisan at once, without a cache flush.
+
+### Permission events (`permission.events_enabled`)
+
+`config/permission.php` turns Spatie's `events_enabled` on. Core listens to the role and permission attach/detach events to drop the remembered permission existence and select decisions (`PermissionExistenceMemo`, `PermissionDecisionMemo`), so a grant or revoke is seen by the next hydration in the same process. Turning it off leaves those memos stale until the request or queued job ends. Details: [docs/rag/PERFORMANCE_TOOLKIT.md](docs/rag/PERFORMANCE_TOOLKIT.md).
+
+### Search index existence memo
+
+`scout.index_exists_ttl_seconds` (config key in `Modules/Core/config/scout.php`, default `3600`) is the number of seconds a confirmed-existing search index is remembered, per process and in cache, so saving a searchable model does not query the engine for the index each time. Creating or deleting an index (engine, `ElasticsearchService`, alias swap of a reindex) forgets that index's shared cache entry and the in-process copy; every non-sync queued job clears only the worker's in-process copy, so it re-reads the shared cache. A cache outage makes the memo behave as unknown, never an error.
+
 ### API access configuration
 
 These are config keys under `core.` (set them in the Core config, `Modules/Core/config/config.php`), not environment variables, except where a runtime setting is named:
@@ -266,7 +285,11 @@ These are config keys under `core.` (set them in the Core config, `Modules/Core/
 | `core.expose_api` | `false` | Master switch of every `/api` route, Core and modules (ERP callbacks, SAO webhooks, MES machine data included). Off, they answer `403`. A runtime setting named `expose_api` (Filament > Settings, seeded by Core) overrides the default. |
 | `core.api.rate_limit_per_minute` | `600` | Requests a minute per token, or per client address when there is no token. Also the number of failed bearer authentications a client address may make a minute before it gets `429`. |
 | `core.api_tokens.max_lifetime_days` | `365` | Longest life of a personal access token. Service-account tokens may be non-expiring. |
+| `core.notifications.retention_days` | `90` | Days a read database notification is kept; `notifications:prune` (daily, `onOneServer()`) deletes older ones in chunks of 1,000. `0` disables pruning. Unread notifications are never deleted. |
 | `core.media.signed_url_ttl_minutes` | `60` | Minutes a temporary media URL of the `api` projection stays valid, on a disk whose driver can sign URLs. |
+| `core.crud.max_page_size` | `500` | Rows one CRUD read may ask for: `pagination`, `limit` and the width of a `from`-`to` range (a larger one is `422`; `to` is required with `from` and must be at least `from`). Also the number of roots a tree read without a key returns (ordered by key, `meta.truncated` says whether some were left out; the subtree of each root and a keyed tree read are not capped). A value below 1 is read as 1. |
+| `core.crud.max_history` | `200` | Versions a history read returns when the request names no `limit`; an explicit `limit` above it is `422`. |
+| `core.crud.max_facet_rows` | `5000` | Rows a facet on a computed attribute (one with no column to group on) may hydrate in memory; above it the request is refused with `422` "facet too large". Facets on real columns are a `GROUP BY` and are not capped. |
 
 The anonymous account is the user named by `GUEST_USER` (default `anonymous`). See [docs/rag/API_ACCESS_CONTROL.md](docs/rag/API_ACCESS_CONTROL.md) for the behaviour behind these keys.
 
@@ -282,6 +305,10 @@ The CRUD aggregate route (`GET|POST /app/crud/aggregate/{module}/{entity}`, also
 | `CORE_AGGREGATE_MAX_PERIOD_DAYS` | `core.aggregate.max_period_days` | `1096` | Longest period one request may span, in days. More is `PERIOD_TOO_LONG`. |
 | `CORE_AGGREGATE_MAX_OBJECTS_PER_MESSAGE` | `core.aggregate.max_objects_per_message` | `6` | Objects the assistant may put in one message; read by the AI module's `show_widget` tool, ignored by the route. |
 | `CORE_AGGREGATE_RATE_PER_MINUTE` | `core.aggregate.rate_per_minute` | `60` | Aggregate requests a minute per user (per client address for the anonymous user), through the `aggregate` limiter. Over it the route answers `429`. |
+
+### Import job configuration
+
+`core.import.job_timeout_seconds` (default 570) is the per-attempt timeout of `ProcessImportSessionJob`, which runs on the `imports` queue with a bounded number of attempts (3 tries; it is not retried until a deadline, a failed third attempt fails the session). A retry resumes from the session's `processed_rows`, so a long import completes across attempts. Keep the value below the `supervisor-imports` timeout in `config/horizon.php` (600) and the Redis `retry_after` (`REDIS_QUEUE_RETRY_AFTER`, 1000); raising it requires raising both.
 
 ### Versioning configuration
 

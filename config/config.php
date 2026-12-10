@@ -21,10 +21,16 @@ return [
      * Per-minute rate limits for Core-defined job queues (see RouteServiceProvider).
      * `embeddings` throttles calls to the embedding service; keep it low when the
      * service saturates under load, raise it for faster bulk backfills.
+     * `indexing_per_worker` caps each worker process (production only); `indexing_global`
+     * caps all workers together.
      */
     'queue_rate_limits' => [
         // @phpstan-ignore larastan.noEnvCallsOutsideOfConfig
         'embeddings' => (int) env('EMBEDDINGS_QUEUE_RATE_PER_MINUTE', 10),
+        // @phpstan-ignore larastan.noEnvCallsOutsideOfConfig
+        'indexing_per_worker' => (int) env('INDEXING_QUEUE_RATE_PER_MINUTE', 300),
+        // @phpstan-ignore larastan.noEnvCallsOutsideOfConfig
+        'indexing_global' => (int) env('INDEXING_QUEUE_GLOBAL_RATE_PER_MINUTE', 1200),
     ],
 
     /**
@@ -34,6 +40,17 @@ return [
      */
     // @phpstan-ignore larastan.noEnvCallsOutsideOfConfig
     'bulk_index_batch' => (int) env('BULK_INDEX_BATCH', 100),
+
+    /**
+     * Import job settings. `job_timeout_seconds` is the per-attempt timeout of
+     * ProcessImportSessionJob; keep it below the `supervisor-imports` timeout
+     * (600) and the Redis `retry_after` (REDIS_QUEUE_RETRY_AFTER, 1000). A long
+     * import finishes across attempts because the runner resumes from the
+     * session's processed row count.
+     */
+    'import' => [
+        'job_timeout_seconds' => 570,
+    ],
 
     /**
      * optimistic locking table column.
@@ -188,6 +205,27 @@ return [
         'clear_threshold' => 500,
     ],
 
+    /**
+     * Ceilings of the CRUD read API. A value below 1 is replaced by 1.
+     */
+    'crud' => [
+        /**
+         * Rows one read may ask for: `pagination`, `limit` and the width of a `from`-`to` range (HTTP requests are
+         * refused above it), and the roots a tree read without a key returns.
+         */
+        'max_page_size' => 500,
+
+        /**
+         * Versions a history read returns, by default and at most (an explicit `limit` above it is refused).
+         */
+        'max_history' => 200,
+
+        /**
+         * Rows a facet on a computed attribute (no column to group on) may hydrate; above it the request is refused.
+         */
+        'max_facet_rows' => 5000,
+    ],
+
     'cache' => [
         /**
          * When true, the cache warming command (cache:warm) is executed automatically
@@ -215,6 +253,8 @@ return [
      * Sends notifications to admins when records are waiting for moderation.
      */
     'notifications' => [
+        /** Days a read database notification is kept before `notifications:prune` deletes it; `0` disables pruning. */
+        'retention_days' => 90,
         'approvals' => [
             'recipients' => [
                 'roles' => ['admin', 'superadmin'],

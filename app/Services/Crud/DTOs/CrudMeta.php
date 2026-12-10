@@ -31,6 +31,10 @@ readonly class CrudMeta
          * client renders the right footer without inferring it from field presence.
          */
         public ?PaginationMode $mode = null,
+        /**
+         * Whether a tree read without a key left roots out because it hit `core.crud.max_page_size`.
+         */
+        public ?bool $truncated = null,
         public ?string $class = null,
         public ?string $table = null,
         public ?CarbonInterface $cachedAt = null,
