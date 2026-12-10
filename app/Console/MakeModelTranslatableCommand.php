@@ -259,7 +259,7 @@ class MakeModelTranslatableCommand extends Command
         $fillable_names = array_map(fn (array $col) => $col['name'], $selected_columns);
 
         $fillable_str = implode(",\n        ", array_map(
-            fn ($name): string => "'{$name}'",
+            fn (string $name): string => "'{$name}'",
             $fillable_names,
         ));
 
@@ -276,7 +276,7 @@ class MakeModelTranslatableCommand extends Command
         }
 
         $casts_str = implode(",\n            ", array_map(
-            fn ($field, $type): string => "'{$field}' => '{$type}'",
+            fn (int|string $field, string $type): string => "'{$field}' => '{$type}'",
             array_keys($casts),
             $casts,
         ));
