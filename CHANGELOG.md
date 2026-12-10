@@ -2,6 +2,59 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.9.0] - 2026-12-10
+
+### 🚀 Features
+
+- *(import)* Supervise the import job on the imports queue and resume from processed rows
+- *(core)* Schedule maintenance prunes and add notifications:prune
+
+### 🐛 Bug Fixes
+
+- *(queue)* Key the indexing limiter per worker and make both limits configurable
+- *(search)* Keep chain connection, queue and catch callbacks after a fanned-out reindex
+- *(search)* Forget index memo per name, tolerate cache outage, make ensure helper callable across classes
+- *(core)* Qualify the date filter columns so joined tables stay unambiguous
+- *(boot)* Survive a stale or unreachable command cache
+- *(authorization)* Key the select memo on permission names and cover its dimensions
+- *(core)* Write media metadata and content_hash once the file is stored
+- *(core)* Keep trashed rows out of the preset migration and bound its runs
+- *(core)* Never drop a pgvector profile index from the writer path and filter mysql and sqlite vectors on the serving model
+- *(core)* Take a transaction-scoped try lock for the pgvector writer path inside a transaction
+- *(core)* Fingerprint the command cache, json-encode csv array cells, fix boot cost and import docs
+
+### 📚 Documentation
+
+- *(changelog)* Restore the release history cut by a shallow clone
+- *(core)* Document REDIS_QUEUE_RETRY_AFTER rule
+- *(core)* Summarise the CRUD read caps in the module RAG entry
+
+### ⚡ Performance
+
+- *(search)* Fan the bulk reindex out into key-range batch jobs
+- *(search)* Memoize index existence per process and in cache
+- *(db)* Index version history lookups
+- *(settings)* Serve the runtime overlay from one flat cache entry
+- *(boot)* Keep web boot free of database and filesystem scans
+- *(authorization)* Decide the retrieved select check once per user and class
+- *(core)* Add unread notifications index
+- *(media)* Cache the gallery filter options under the media table label
+- *(core)* Cap CRUD read page size, history, keyless tree and computed facets
+- *(search)* Pass vector candidates as a derived-table subquery
+- *(core)* Cap the history limit, flag a truncated keyless tree, share the read caps helper
+- *(core)* Index embeddings by model_key and add an indexed media content_hash column
+- *(core)* Migrate preset related models in id chunks
+- *(core)* Build the pgvector profile index concurrently outside a transaction
+
+### 🎨 Styling
+
+- *(core)* Apply pint to the search engine and CRUD service touched by the branch
+
+### 🧪 Testing
+
+- *(search)* Rank and exclude candidates in the vector subquery test
+- *(core)* Cover the content_hash writer and make the backfill model-independent
+
 ## [2.8.0] - 2026-12-09
 
 ### 🚀 Features
