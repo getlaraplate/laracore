@@ -32,6 +32,7 @@ return new class extends Migration
             $table->unsignedBigInteger('size')->nullable(false)->comment('The size of the media');
             $table->json('manipulations')->nullable(false)->comment('The manipulations of the media');
             $table->json('custom_properties')->nullable(false)->comment('The custom properties of the media');
+            $table->string('content_hash')->nullable()->index("{$table_name}_content_hash_idx")->comment('File content hash, mirrored from custom_properties for indexed lookups');
             $table->json('generated_conversions')->nullable(false)->comment('The generated conversions of the media');
             $table->json('responsive_images')->nullable(false)->comment('The responsive images of the media');
             $table->integer('order_column')->nullable(false)->default(0)->index("{$table_name}_order_column_IDX")->comment('The order column of the media');

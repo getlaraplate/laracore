@@ -59,6 +59,7 @@ return new class() extends Migration
 
             $table->unique('uuid', 'vsets_uuid_UN');
             $table->index(['root_type', 'root_id'], 'vsets_root_IDX');
+            $table->index('root_table_ref', "{$table_name}_root_table_ref_idx");
             MigrateUtils::prefixIndex($table, 'user_id');
             MigrateUtils::prefixIndex($table, 'reverted_from_set_id');
             // A revert whose target was purged or compacted keeps a null link (D58); Oracle supports SET NULL.

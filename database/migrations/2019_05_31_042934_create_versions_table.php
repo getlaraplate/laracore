@@ -66,6 +66,9 @@ return new class() extends Migration
                 ->references('id')
                 ->on(CoreTables::VersionsEpochs->value)
                 ->restrictOnDelete();
+
+            $table->index(['change_type', 'relation_path'], "{$table_name}_change_type_relation_path_idx");
+            $table->index(['created_at', 'id'], "{$table_name}_created_at_id_idx");
         });
     }
 

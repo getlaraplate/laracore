@@ -29,6 +29,8 @@ return new class extends Migration
             $table->string('module_name')->nullable()->index();
             $table->timestamp('read_at')->nullable();
             $table->timestamps();
+
+            $table->index(['notifiable_type', 'notifiable_id', 'read_at', 'created_at'], 'notifications_unread_idx');
         });
     }
 
