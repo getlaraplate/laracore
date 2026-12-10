@@ -55,6 +55,7 @@ final class EventServiceProvider extends ServiceProvider
         ],
         JobProcessing::class => [
             \Modules\Core\Listeners\ApplySettingsOverlayBeforeJob::class,
+            \Modules\Core\Listeners\FlushIndexExistenceBeforeJob::class,
         ],
         Login::class => [
             \Modules\Core\Listeners\AfterLoginListener::class,

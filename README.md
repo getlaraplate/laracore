@@ -260,6 +260,10 @@ The Elasticsearch client of the stack (`elasticsearch/elasticsearch` 9) writes `
 - **Not for production.** Use it on a development or test machine, to see whether an indexing or a search runs. For anything else use a server of the major of the client, or a client of the major of the server.
 - **Off by default.** Empty or not a positive integer leaves the headers alone. It does not change `ELASTIC_SUPPORTED_MAJOR_MIN` and `_MAX`: the cluster must still be inside that range.
 
+### Search index existence memo
+
+`scout.index_exists_ttl_seconds` (config key in `Modules/Core/config/scout.php`, default `3600`) is the number of seconds a confirmed-existing search index is remembered, per process and in cache, so saving a searchable model does not query the engine for the index each time. Creating or deleting an index through an engine, and every queued job (non-sync), flush it.
+
 ### API access configuration
 
 These are config keys under `core.` (set them in the Core config, `Modules/Core/config/config.php`), not environment variables, except where a runtime setting is named:

@@ -34,6 +34,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Index Existence Memo
+    |--------------------------------------------------------------------------
+    |
+    | Seconds a confirmed-existing search index is remembered in cache, so a
+    | save of a searchable model does not ask the engine whether the index
+    | exists every time. Creating or deleting an index, and every queued job,
+    | flush the memo.
+    |
+    */
+
+    'index_exists_ttl_seconds' => 3600,
+
+    /*
+    |--------------------------------------------------------------------------
     | Queue Data Syncing
     |--------------------------------------------------------------------------
     |

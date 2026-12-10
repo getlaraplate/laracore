@@ -21,6 +21,7 @@ use Modules\Core\Search\Exceptions\MissingSearchSchemaException;
 use Modules\Core\Search\Exceptions\SearchCollectionResolutionException;
 use Modules\Core\Search\Jobs\ReindexSearchJob;
 use Modules\Core\Search\Services\TextMatchOptionsResolver;
+use Modules\Core\Search\Support\IndexExistenceMemo;
 use Modules\Core\Search\Support\VectorProfileContext;
 use Modules\Core\Search\Traits\CommonEngineFunctions;
 use Modules\Core\Search\Traits\Searchable;
@@ -153,6 +154,7 @@ final class TypesenseEngine extends BaseTypesenseEngine implements ISearchEngine
             $schema['name'] = $collection;
 
             $this->typesense->collections->create($schema);
+            IndexExistenceMemo::flush();
             Log::info(sprintf("Typesense collection '%s' created", $collection));
         } catch (Exception $exception) {
             Log::error(sprintf("Error creating Typesense collection '%s'", $collection), [
@@ -162,6 +164,19 @@ final class TypesenseEngine extends BaseTypesenseEngine implements ISearchEngine
 
             throw $exception;
         }
+    }
+
+    /**
+     * Drop the index and forget that it was known to exist.
+     *
+     * @param  string  $name
+     */
+    #[Override]
+    public function deleteIndex($name): mixed
+    {
+        IndexExistenceMemo::flush();
+
+        return parent::deleteIndex($name);
     }
 
     /**

@@ -37,6 +37,7 @@ use Modules\Core\Search\Schema\IndexType;
 use Modules\Core\Search\Schema\SchemaDefinition;
 use Modules\Core\Search\Schema\SchemaManager;
 use Modules\Core\Search\SearchableContributorRegistry;
+use Modules\Core\Search\Support\IndexExistenceMemo;
 use Modules\Core\Search\Support\VectorProfileContext;
 use Modules\Core\SoftDeletes\SoftDeletes;
 use Modules\Core\Support\SearchEngineAvailability;
@@ -686,7 +687,7 @@ trait Searchable
     private function ensureIndexesForModels($models): void
     {
         if (! is_iterable($models)) {
-            $this->ensureIndexExists();
+            $this->ensureIndexKnown();
 
             return;
         }
@@ -700,10 +701,26 @@ trait Searchable
                 continue;
             }
 
-            $model->ensureIndexExists();
+            $model->ensureIndexKnown();
 
             $by_class[$class] = $model;
         }
+    }
+
+    /**
+     * Ensure the index unless it was already confirmed to exist (see IndexExistenceMemo).
+     */
+    private function ensureIndexKnown(): void
+    {
+        $index = $this->searchableAs();
+
+        if (IndexExistenceMemo::known($index)) {
+            return;
+        }
+
+        $this->ensureIndexExists();
+
+        IndexExistenceMemo::remember($index);
     }
 
     private function vectorSearchEnabled(): bool
