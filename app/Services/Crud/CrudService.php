@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Fluent;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use LogicException;
 use Modules\Core\Approvals\PendingDeletionStrategy;
@@ -806,9 +807,7 @@ class CrudService
             $this->query_builder->guardEngineQuery($q->getQuery(), $this->relationAuthorizer(), $requestData->request);
             $q->latest();
 
-            if (isset($requestData->limit)) {
-                $q->take($requestData->limit);
-            }
+            $q->take($requestData->limit ?? max(1, (int) config('core.crud.max_history', 200)));
         });
 
         // The proposed values waiting for approval are for who may change or approve the record, not for every reader
@@ -904,11 +903,13 @@ class CrudService
         // and the nodes of the walk, which are records of the same class. Any one registered permission allows the
         // per-row check, the record's own among them, so it would pass for every row: it is suppressed for this
         // class while hydrating. Relations of other classes stay guarded.
+        $has_key = $requestData->request->has(is_array($requestData->primaryKey) ? $requestData->primaryKey[0] : $requestData->primaryKey);
+
         $data = RetrievedSelectGuard::without(
             $model::class,
-            fn (): Model|Collection => $requestData->request->has(is_array($requestData->primaryKey) ? $requestData->primaryKey[0] : $requestData->primaryKey)
+            fn (): Model|Collection => $has_key
                 ? $query->sole()
-                : $query->get(),
+                : $query->limit(max(1, (int) config('core.crud.max_page_size', 500)))->get(),
         );
 
         $this->applyComputedMethods($data, $requestData);
@@ -1506,6 +1507,12 @@ class CrudService
     private function columnValueCounts(Builder $query, string $field, bool $is_real_column): \Illuminate\Support\Collection
     {
         if (! $is_real_column) {
+            $max_rows = max(1, (int) config('core.crud.max_facet_rows', 5000));
+
+            if ($max_rows < $query->count()) {
+                throw ValidationException::withMessages(['columns' => sprintf('facet too large: "%s" is computed over more than %d rows', $field, $max_rows)]);
+            }
+
             return $query->get()->pluck($field)->countBy();
         }
 
@@ -2527,13 +2534,11 @@ class CrudService
         }
 
         /** @var list<int|string> $readable */
-        $readable = $related->newQueryWithoutScopes()
+        return $related->newQueryWithoutScopes()
             ->whereIn($related->qualifyColumn($key), $attached)
             ->whereIn($related->qualifyColumn($key), $visible->toBase())
             ->pluck($key)
             ->all();
-
-        return $readable;
     }
 
     /**

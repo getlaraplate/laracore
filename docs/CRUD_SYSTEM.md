@@ -648,6 +648,16 @@ Response includes:
 }
 ```
 
+### Read caps
+
+HTTP list requests are bounded by `core.crud.max_page_size` (default `500`): `pagination`, `limit` and the width of a
+`from`-`to` range (`to - from + 1`) above it are `422`. `to` is required with `from` and must be greater than or equal
+to it. A history read without `limit` returns at most `core.crud.max_history` versions (default `200`); a tree read
+without a key returns at most `core.crud.max_page_size` nodes; a facet on a computed attribute (no column, so it is
+counted in memory) over more than `core.crud.max_facet_rows` rows (default `5000`) is `422` "facet too large". The caps
+apply to the HTTP request validation: in-process callers (assistant tools, exporters) build their request data directly
+and are not capped by the page-size rules.
+
 ## Relations
 
 ### Simple Relation

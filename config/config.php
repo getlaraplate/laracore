@@ -205,6 +205,27 @@ return [
         'clear_threshold' => 500,
     ],
 
+    /**
+     * Ceilings of the CRUD read API. A value below 1 is replaced by 1.
+     */
+    'crud' => [
+        /**
+         * Rows one read may ask for: `pagination`, `limit` and the width of a `from`-`to` range (HTTP requests are
+         * refused above it), and the nodes a tree read without a key returns.
+         */
+        'max_page_size' => 500,
+
+        /**
+         * Versions a history read returns when the request names no `limit`.
+         */
+        'max_history' => 200,
+
+        /**
+         * Rows a facet on a computed attribute (no column to group on) may hydrate; above it the request is refused.
+         */
+        'max_facet_rows' => 5000,
+    ],
+
     'cache' => [
         /**
          * When true, the cache warming command (cache:warm) is executed automatically

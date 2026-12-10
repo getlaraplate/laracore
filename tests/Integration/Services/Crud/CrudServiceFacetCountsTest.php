@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use Modules\Core\Casts\Column;
 use Modules\Core\Casts\Filter;
 use Modules\Core\Casts\FilterOperator;
@@ -237,4 +238,30 @@ it('restricts facet counts to the ACL-visible rows', function (): void {
     expect($by_value->has('B'))->toBeFalse()
         ->and($by_value['A']['total'])->toBe(2)
         ->and($by_value['A']['count'])->toBe(2);
+});
+
+it('refuses a computed accessor facet over more rows than the cap and answers one within it', function (): void {
+    Schema::create('facet_accessor_stub', function ($table): void {
+        $table->id();
+        $table->integer('tier');
+    });
+
+    $superadmin = facet_login_superadmin();
+
+    foreach (range(1, 6) as $tier) {
+        FacetAccessorStubModel::query()->create(['tier' => $tier]);
+    }
+
+    $service = app(CrudService::class);
+    $request = facet_make_request();
+    $request->setUserResolver(fn (): User => $superadmin);
+    $base = facet_make_list_data(new FacetAccessorStubModel, $request, [new Column('tier_label')]);
+
+    config()->set('core.crud.max_facet_rows', 5);
+
+    expect(fn (): array => $service->facetCounts($base))->toThrow(ValidationException::class, 'facet too large');
+
+    config()->set('core.crud.max_facet_rows', 6);
+
+    expect($service->facetCounts($base)['tier_label'])->toHaveCount(6);
 });

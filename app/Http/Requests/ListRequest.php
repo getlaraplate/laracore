@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Core\Http\Requests;
 
+use Closure;
 use Modules\Core\Casts\ListRequestData;
 use Modules\Core\Rules\ClientScopeFilters;
 use Modules\Core\Rules\QueryBuilder;
@@ -31,11 +32,25 @@ class ListRequest extends SelectRequest
     public function rules(): array
     {
         $rules = parent::rules() + [
-            'pagination' => ['integer', 'numeric', 'min:1', 'exclude_if:count,true'],
+            'pagination' => ['integer', 'numeric', 'min:1', 'max:' . self::maxPageSize(), 'exclude_if:count,true'],
             'page' => ['integer', 'numeric', 'min:1', 'exclude_if:count,true'],
             'from' => ['integer', 'numeric', 'min:1', 'exclude_if:count,true'],
-            'to' => ['integer', 'numeric', 'min:1', 'exclude_if:count,true'],
-            'limit' => ['integer', 'numeric', 'min:1', 'exclude_if:count,true'],
+            'to' => [
+                'integer',
+                'numeric',
+                'min:1',
+                'required_with:from',
+                'gte:from',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    $from = $this->input('from');
+
+                    if (is_numeric($value) && is_numeric($from) && (int) $value - (int) $from + 1 > self::maxPageSize()) {
+                        $fail(sprintf('The range from-to may not span more than %d rows.', self::maxPageSize()));
+                    }
+                },
+                'exclude_if:count,true',
+            ],
+            'limit' => ['integer', 'numeric', 'min:1', 'max:' . self::maxPageSize(), 'exclude_if:count,true'],
             'count' => ['boolean'],
             'totals' => ['boolean'],
             /** On a host of extenders: include the extended rows the user may read, each as its extender (XS3). */
@@ -99,5 +114,13 @@ class ListRequest extends SelectRequest
 
         /** @phpstan-ignore method.notFound */
         $this->merge($to_merge);
+    }
+
+    /**
+     * Rows a single read may ask for: the page size, the limit and the width of a from-to range.
+     */
+    private static function maxPageSize(): int
+    {
+        return max(1, (int) config('core.crud.max_page_size', 500));
     }
 }
