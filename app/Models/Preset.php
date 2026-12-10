@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Collection;
 use Modules\Core\Cache\HasCache;
 use Modules\Core\Contracts\IActivatableModel;
 use Modules\Core\Contracts\IDynamicEntityTypable;
@@ -140,7 +141,12 @@ abstract class Preset extends Model implements IActivatableModel
 
     /**
      * Migrate all contents to the latest presettable version.
-     * This reassigns every content's presettable_id to the current active version.
+     * This reassigns every content's presettable_id to the current active version, one `chunkById` page at a time
+     * so no single statement rewrites the whole set. Rows already on the active version are left out, so a run
+     * interrupted midway resumes where it stopped and running it again changes nothing. Global scopes (locale,
+     * visibility, trashed) are left out: they depend on the caller, and a queued run has none.
+     *
+     * @return int how many rows were moved to the active version
      */
     final public function migrateRelatedModelsToLastVersion(): int
     {
@@ -151,15 +157,28 @@ abstract class Preset extends Model implements IActivatableModel
         }
 
         $related_model_class = static::getRelatedModelClass();
+        $key = (new $related_model_class())->getKeyName();
+        $moved = 0;
 
-        return $related_model_class::query()
+        $related_model_class::query()
+            ->withoutGlobalScopes()
             ->whereIn('presettable_id', function (QueryBuilder $query): void {
                 $query->select('id')
                     ->from(CoreTables::Presettables->value)
                     ->where('preset_id', $this->id)
                     ->where('entity_id', $this->entity_id);
             })
-            ->update(['presettable_id' => $active->id]);
+            ->where('presettable_id', '!=', $active->id)
+            ->toBase()
+            ->select($key)
+            ->chunkById(1000, function (Collection $rows) use ($related_model_class, $active, $key, &$moved): void {
+                $moved += $related_model_class::query()
+                    ->withoutGlobalScopes()
+                    ->whereIn($key, $rows->pluck($key)->all())
+                    ->update(['presettable_id' => $active->id]);
+            }, $key);
+
+        return $moved;
     }
 
     /**
