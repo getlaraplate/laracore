@@ -262,7 +262,7 @@ The Elasticsearch client of the stack (`elasticsearch/elasticsearch` 9) writes `
 
 ### Search index existence memo
 
-`scout.index_exists_ttl_seconds` (config key in `Modules/Core/config/scout.php`, default `3600`) is the number of seconds a confirmed-existing search index is remembered, per process and in cache, so saving a searchable model does not query the engine for the index each time. Creating or deleting an index through an engine, and every queued job (non-sync), flush it.
+`scout.index_exists_ttl_seconds` (config key in `Modules/Core/config/scout.php`, default `3600`) is the number of seconds a confirmed-existing search index is remembered, per process and in cache, so saving a searchable model does not query the engine for the index each time. Creating or deleting an index (engine, `ElasticsearchService`, alias swap of a reindex) forgets that index's shared cache entry and the in-process copy; every non-sync queued job clears only the worker's in-process copy, so it re-reads the shared cache. A cache outage makes the memo behave as unknown, never an error.
 
 ### API access configuration
 

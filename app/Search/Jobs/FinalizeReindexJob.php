@@ -16,6 +16,7 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Modules\Core\Search\Exceptions\ReindexException;
+use Modules\Core\Search\Support\IndexExistenceMemo;
 use Throwable;
 
 final class FinalizeReindexJob implements ShouldQueue
@@ -65,6 +66,9 @@ final class FinalizeReindexJob implements ShouldQueue
                 'index' => $this->temp_index,
                 'name' => $this->index_name,
             ]);
+
+            IndexExistenceMemo::forget($this->index_name);
+            IndexExistenceMemo::forget($this->temp_index);
 
             // Rimuoviamo il flag di reindicizzazione
             Cache::forget($this->reindex_key);

@@ -154,7 +154,7 @@ final class TypesenseEngine extends BaseTypesenseEngine implements ISearchEngine
             $schema['name'] = $collection;
 
             $this->typesense->collections->create($schema);
-            IndexExistenceMemo::flush();
+            IndexExistenceMemo::forget($collection);
             Log::info(sprintf("Typesense collection '%s' created", $collection));
         } catch (Exception $exception) {
             Log::error(sprintf("Error creating Typesense collection '%s'", $collection), [
@@ -174,9 +174,11 @@ final class TypesenseEngine extends BaseTypesenseEngine implements ISearchEngine
     #[Override]
     public function deleteIndex($name): mixed
     {
-        IndexExistenceMemo::flush();
-
-        return parent::deleteIndex($name);
+        try {
+            return parent::deleteIndex($name);
+        } finally {
+            IndexExistenceMemo::forget($name);
+        }
     }
 
     /**

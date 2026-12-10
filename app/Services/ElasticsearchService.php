@@ -11,6 +11,7 @@ use Elastic\Elasticsearch\Exception\ServerResponseException;
 use Elastic\Elasticsearch\Response\Elasticsearch;
 use Illuminate\Support\Facades\Log;
 use Modules\Core\Search\Exceptions\ElasticsearchException;
+use Modules\Core\Search\Support\IndexExistenceMemo;
 use RuntimeException;
 use Throwable;
 
@@ -162,6 +163,7 @@ final class ElasticsearchService
             }
 
             $response = $this->client->indices()->create($params);
+            IndexExistenceMemo::forget($index);
 
             return $response->asBool();
         } catch (ClientResponseException|ServerResponseException $e) {
@@ -193,6 +195,7 @@ final class ElasticsearchService
 
             // Delete the index
             $response = $this->client->indices()->delete(['index' => $index]);
+            IndexExistenceMemo::forget($index);
 
             return $response->asBool();
         } catch (ClientResponseException|ServerResponseException $e) {

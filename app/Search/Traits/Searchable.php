@@ -541,6 +541,22 @@ trait Searchable
     }
 
     /**
+     * Ensure the index unless it was already confirmed to exist (see IndexExistenceMemo).
+     */
+    public function ensureIndexExistsOnce(): void
+    {
+        $index = $this->searchableAs();
+
+        if (IndexExistenceMemo::known($index)) {
+            return;
+        }
+
+        $this->ensureIndexExists();
+
+        IndexExistenceMemo::remember($index);
+    }
+
+    /**
      * The models Scout hands over (one model or several) as a list.
      *
      * @param  iterable<int, static>|static  $models
@@ -687,7 +703,7 @@ trait Searchable
     private function ensureIndexesForModels($models): void
     {
         if (! is_iterable($models)) {
-            $this->ensureIndexKnown();
+            $this->ensureIndexExistsOnce();
 
             return;
         }
@@ -701,26 +717,10 @@ trait Searchable
                 continue;
             }
 
-            $model->ensureIndexKnown();
+            $model->ensureIndexExistsOnce();
 
             $by_class[$class] = $model;
         }
-    }
-
-    /**
-     * Ensure the index unless it was already confirmed to exist (see IndexExistenceMemo).
-     */
-    private function ensureIndexKnown(): void
-    {
-        $index = $this->searchableAs();
-
-        if (IndexExistenceMemo::known($index)) {
-            return;
-        }
-
-        $this->ensureIndexExists();
-
-        IndexExistenceMemo::remember($index);
     }
 
     private function vectorSearchEnabled(): bool

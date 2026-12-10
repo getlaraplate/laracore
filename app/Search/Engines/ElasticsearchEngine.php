@@ -86,9 +86,11 @@ final class ElasticsearchEngine extends BaseElasticsearchEngine implements ILoca
     #[Override]
     public function deleteIndex($name): void
     {
-        IndexExistenceMemo::flush();
-
-        parent::deleteIndex($name);
+        try {
+            parent::deleteIndex($name);
+        } finally {
+            IndexExistenceMemo::forget($name);
+        }
     }
 
     /**
@@ -160,7 +162,7 @@ final class ElasticsearchEngine extends BaseElasticsearchEngine implements ILoca
                 );
             }
 
-            IndexExistenceMemo::flush();
+            IndexExistenceMemo::forget($collection);
 
             Log::info(sprintf("Elasticsearch collection '%s' created", $collection));
         } catch (Exception $exception) {
