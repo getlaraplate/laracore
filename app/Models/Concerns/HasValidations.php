@@ -292,9 +292,10 @@ trait HasValidations
             });
 
             // Hydrating a list asks the same select question for every row, and the answer never depends on the
-            // row: it is remembered per user, guard, token and class (see PermissionDecisionMemo).
+            // row: it is remembered per user, guard, token and the permission names it reads (see
+            // PermissionDecisionMemo).
             return $operation === 'select'
-                ? PermissionDecisionMemo::remember($user, $model::class, $decide)
+                ? PermissionDecisionMemo::remember($user, implode(',', array_keys($permissions)), $decide)
                 : $decide();
         }
 

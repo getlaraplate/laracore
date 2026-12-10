@@ -24,6 +24,7 @@ use Modules\Core\Models\CronJob;
 use Modules\Core\Models\Entity;
 use Modules\Core\Models\Modification;
 use Modules\Core\Models\Pivot\Fieldable;
+use Modules\Core\Models\Pivot\ModelHasRole;
 use Modules\Core\Models\Preset;
 use Modules\Core\Services\DynamicContentsService;
 use Modules\Core\Support\OwnerTimestamp;
@@ -99,6 +100,8 @@ final class EventServiceProvider extends ServiceProvider
             'eloquent.deleted: ' . config('permission.models.permission'),
             'eloquent.saved: ' . config('permission.models.role'),
             'eloquent.deleted: ' . config('permission.models.role'),
+            'eloquent.saved: ' . ModelHasRole::class,
+            'eloquent.deleted: ' . ModelHasRole::class,
             RoleAttachedEvent::class,
             RoleDetachedEvent::class,
             PermissionAttachedEvent::class,
