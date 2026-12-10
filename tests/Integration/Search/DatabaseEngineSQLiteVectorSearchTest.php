@@ -346,12 +346,18 @@ it('passes the vector candidates as a subquery instead of a bound id list', func
         ]);
     }
 
-    foreach (array_chunk($user_ids, 100) as $chunk) {
+    $excluded_id = (int) (new User)->getConnection()->table('users')->insertGetId([
+        ...$template->getAttributes(),
+        'username' => 'unrelated_best',
+        'email' => 'unrelated_best@example.test',
+    ]);
+
+    foreach (array_chunk($user_ids, 100, true) as $chunk) {
         $connection->table($table)->insert(array_map(
             static fn (int $id, int $position): array => [
                 'model_type' => DatabaseEngineSQLiteVectorSearchUser::class,
                 'model_id' => $id,
-                'embedding' => json_encode([1.0, $position / 4000, 0.0], JSON_THROW_ON_ERROR),
+                'embedding' => json_encode([1.0, (1999 - $position) / 4000, 0.0], JSON_THROW_ON_ERROR),
                 'created_at' => $now,
                 'updated_at' => $now,
             ],
@@ -359,6 +365,14 @@ it('passes the vector candidates as a subquery instead of a bound id list', func
             array_keys($chunk),
         ));
     }
+
+    $connection->table($table)->insert([
+        'model_type' => DatabaseEngineSQLiteVectorSearchUser::class,
+        'model_id' => $excluded_id,
+        'embedding' => json_encode([1.0, 0.0, 0.0], JSON_THROW_ON_ERROR),
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
 
     $builder = new ScoutBuilder(new DatabaseEngineSQLiteVectorSearchUser(), 'bulkvec_');
     $builder->where('vector', [1.0, 0.0, 0.0]);
@@ -375,7 +389,26 @@ it('passes the vector candidates as a subquery instead of a bound id list', func
     $max_bindings = max(array_map(static fn (array $entry): int => count($entry['bindings']), $log));
     $returned = array_column($results, 'model_id');
 
+    $candidate_statements = array_filter($log, static fn (array $entry): bool => str_contains($entry['query'], 'vector_candidates'));
+
     expect($max_bindings)->toBeLessThanOrEqual(50)
+        ->and($candidate_statements)->not->toBeEmpty()
+        ->and($returned)->not->toContain($excluded_id)
         ->and($returned)->toHaveCount(5)
-        ->and(array_map(static fn (int $id): int => array_search($id, $user_ids, true), $returned))->toBe([0, 100, 200, 300, 400]);
+        ->and(array_map(static fn (int $id): int => array_search($id, $user_ids, true), $returned))->toBe([1999, 1998, 1997, 1996, 1995]);
 });
+
+it('embeds a candidate subquery in the pgsql and mysql vector queries without a bound id list', function (string $helper): void {
+    FakeVectorProfile::use(new VectorProfile('', 3, 'cosine'));
+
+    $method = new ReflectionMethod(DatabaseEngine::class, $helper);
+    $method->setAccessible(true);
+    $candidates = (new User)->getConnection()->query()->fromSub(
+        (new User)->getConnection()->table('users')->select('id')->limit(10),
+        'vector_candidates',
+    )->select('id');
+
+    $query = $method->invoke(new DatabaseEngine(), [1.0, 0.5, 0.0], new DatabaseEngineSQLiteVectorSearchUser(), $candidates);
+
+    expect($query->toSql())->toContain('"model_id" in (select "id" from (select "id" from "users" limit 10) as "vector_candidates")');
+})->with(['postgreSQLVectorSearchQuery', 'mySQLVectorSearchQuery']);
