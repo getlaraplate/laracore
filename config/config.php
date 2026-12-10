@@ -232,6 +232,8 @@ return [
      * Sends notifications to admins when records are waiting for moderation.
      */
     'notifications' => [
+        /** Days a read database notification is kept before `notifications:prune` deletes it; `0` disables pruning. */
+        'retention_days' => 90,
         'approvals' => [
             'recipients' => [
                 'roles' => ['admin', 'superadmin'],

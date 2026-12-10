@@ -269,6 +269,7 @@ These are config keys under `core.` (set them in the Core config, `Modules/Core/
 | `core.expose_api` | `false` | Master switch of every `/api` route, Core and modules (ERP callbacks, SAO webhooks, MES machine data included). Off, they answer `403`. A runtime setting named `expose_api` (Filament > Settings, seeded by Core) overrides the default. |
 | `core.api.rate_limit_per_minute` | `600` | Requests a minute per token, or per client address when there is no token. Also the number of failed bearer authentications a client address may make a minute before it gets `429`. |
 | `core.api_tokens.max_lifetime_days` | `365` | Longest life of a personal access token. Service-account tokens may be non-expiring. |
+| `core.notifications.retention_days` | `90` | Days a read database notification is kept; `notifications:prune` (daily, `onOneServer()`) deletes older ones in chunks of 1,000. `0` disables pruning. Unread notifications are never deleted. |
 | `core.media.signed_url_ttl_minutes` | `60` | Minutes a temporary media URL of the `api` projection stays valid, on a disk whose driver can sign URLs. |
 
 The anonymous account is the user named by `GUEST_USER` (default `anonymous`). See [docs/rag/API_ACCESS_CONTROL.md](docs/rag/API_ACCESS_CONTROL.md) for the behaviour behind these keys.

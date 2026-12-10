@@ -67,6 +67,7 @@ use Modules\Core\Cache\Labels\MeasuredLabelIndex;
 use Modules\Core\Cache\Labels\PendingLabelFlushes;
 use Modules\Core\Console\PruneCacheLabelsCommand;
 use Modules\Core\Console\PruneMediaDraftsCommand;
+use Modules\Core\Console\PruneNotificationsCommand;
 use Modules\Core\Console\PruneSearchQueryStatsCommand;
 use Modules\Core\Console\WarmCacheCommand;
 use Modules\Core\Contracts\BootSampler;
@@ -419,6 +420,11 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
             $schedule->command(PruneMediaDraftsCommand::class)->daily()->onOneServer();
             $schedule->command(PruneSearchQueryStatsCommand::class)->daily()->onOneServer();
+            $schedule->command(PruneNotificationsCommand::class)->daily()->onOneServer();
+            $schedule->command('queue:prune-failed', ['--hours' => 168])->daily()->onOneServer();
+            $schedule->command('queue:prune-batches', ['--hours' => 48])->daily()->onOneServer();
+            $schedule->command('sanctum:prune-expired', ['--hours' => 24])->daily()->onOneServer();
+            $schedule->command('horizon:snapshot')->everyFiveMinutes()->onOneServer();
 
             // Housekeeping only: expiry is evaluated on read, so a missed run changes nothing.
             $schedule->command(ModelLockSweepCommand::class)->everyFiveMinutes()->onOneServer();
