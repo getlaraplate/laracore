@@ -13,6 +13,8 @@ use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvi
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
+use Modules\Core\Authorization\PermissionDecisionMemo;
+use Modules\Core\Authorization\PermissionExistenceMemo;
 use Modules\Core\Events\ModificationPreProcessingCompleted;
 use Modules\Core\Events\ModificationRequiresModeration;
 use Modules\Core\Listeners\FlushCacheLabelsOnModelWrite;
@@ -26,6 +28,10 @@ use Modules\Core\Models\Preset;
 use Modules\Core\Services\DynamicContentsService;
 use Modules\Core\Support\OwnerTimestamp;
 use Override;
+use Spatie\Permission\Events\PermissionAttachedEvent;
+use Spatie\Permission\Events\PermissionDetachedEvent;
+use Spatie\Permission\Events\RoleAttachedEvent;
+use Spatie\Permission\Events\RoleDetachedEvent;
 
 final class EventServiceProvider extends ServiceProvider
 {
@@ -56,6 +62,7 @@ final class EventServiceProvider extends ServiceProvider
         JobProcessing::class => [
             \Modules\Core\Listeners\ApplySettingsOverlayBeforeJob::class,
             \Modules\Core\Listeners\FlushIndexExistenceBeforeJob::class,
+            \Modules\Core\Listeners\FlushAuthorizationMemosBeforeJob::class,
         ],
         Login::class => [
             \Modules\Core\Listeners\AfterLoginListener::class,
@@ -79,6 +86,24 @@ final class EventServiceProvider extends ServiceProvider
         // anybody. Subscribing it here is what makes the setting mean something. It stays off by
         // default, so nothing changes for a deployment that has not asked for it.
         Event::subscribe(LockedModelSubscriber::class);
+
+        // The remembered select decisions are made of permissions, roles and their assignments: any change to
+        // one of them drops both maps so the next hydration asks again. Spatie's attach and detach events are
+        // enabled in config/permission.php for exactly this.
+        $flushAuthorizationMemos = static function (): void {
+            PermissionExistenceMemo::flush();
+            PermissionDecisionMemo::flush();
+        };
+        Event::listen([
+            'eloquent.saved: ' . config('permission.models.permission'),
+            'eloquent.deleted: ' . config('permission.models.permission'),
+            'eloquent.saved: ' . config('permission.models.role'),
+            'eloquent.deleted: ' . config('permission.models.role'),
+            RoleAttachedEvent::class,
+            RoleDetachedEvent::class,
+            PermissionAttachedEvent::class,
+            PermissionDetachedEvent::class,
+        ], $flushAuthorizationMemos);
 
         Event::listen('eloquent.deleted: *', [RemoveOriginOfDeletedRecord::class, 'handle']);
 

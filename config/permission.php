@@ -120,6 +120,12 @@ return [
      * (view the latest version of this package's migration file)
      */
 
+    /*
+     * Fire Spatie's attach and detach events when a role or permission is assigned or revoked. Core listens to them
+     * to drop its remembered select decisions (see Modules\Core\Authorization\PermissionDecisionMemo).
+     */
+    'events_enabled' => true,
+
     'teams' => false,
 
     /*

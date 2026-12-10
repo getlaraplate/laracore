@@ -13,6 +13,7 @@ use Illuminate\Validation\Rules\Exists;
 use Illuminate\Validation\Rules\Unique;
 use LogicException;
 use Modules\Core\Authorization\PartOwnerResolver;
+use Modules\Core\Authorization\PermissionDecisionMemo;
 use Modules\Core\Authorization\PermissionExistenceMemo;
 use Modules\Core\Authorization\ResolvingAuthorization;
 use Modules\Core\Authorization\RetrievedSelectGuard;
@@ -275,7 +276,7 @@ trait HasValidations
             // Asked as the CRUD asks it, on the request's guard and within the abilities of the token that
             // authenticated the request: the Gate reads neither, so an `api` role went unseen and a token's
             // abilities did not narrow what its owner's roles grant.
-            return ResolvingAuthorization::resolve(static function () use ($user, $permissions): bool {
+            $decide = static fn (): bool => ResolvingAuthorization::resolve(static function () use ($user, $permissions): bool {
                 foreach (array_keys($permissions) as $permission) {
                     // @phpstan-ignore instanceof.alwaysTrue (true where the application user extends Core's, not for every Authenticatable)
                     $holds = $user instanceof User
@@ -289,6 +290,12 @@ trait HasValidations
 
                 return false;
             });
+
+            // Hydrating a list asks the same select question for every row, and the answer never depends on the
+            // row: it is remembered per user, guard, token and class (see PermissionDecisionMemo).
+            return $operation === 'select'
+                ? PermissionDecisionMemo::remember($user, $model::class, $decide)
+                : $decide();
         }
 
         return true;
@@ -336,9 +343,8 @@ trait HasValidations
         // `default` standing in for models that follow `database.default`. Dropping
         // the connection segment made every lookup miss, and a miss reads as
         // "permission not registered" -> operation allowed.
-        // Existence is memoized for the life of the process (PermissionExistenceMemo), not per
-        // request: PHP-FPM resets it with every request, but a queue worker keeps its answers until
-        // it restarts, so workers must be restarted after a deploy that registers permissions.
+        // Existence is memoized per process (PermissionExistenceMemo), flushed when a permission is
+        // saved or deleted and before every queued job.
         $permissions = [];
         $own = PermissionName::forModel($model, $operation);
 
