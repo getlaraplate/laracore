@@ -16,6 +16,7 @@ use Nwidart\Modules\Facades\Module;
 use Nwidart\Modules\Traits\PathNamespace;
 use Override;
 use ReflectionClass;
+use Throwable;
 
 class ModuleServiceProvider extends ServiceProvider
 {
@@ -159,7 +160,8 @@ class ModuleServiceProvider extends ServiceProvider
     /**
      * The command classes of this module, scanned from the filesystem at most once an hour.
      *
-     * Commands are only needed by Artisan, so a web request neither scans nor reads the cache.
+     * Commands are only needed by Artisan, so a web request neither scans nor reads the cache. A cached list
+     * naming a class that no longer exists is rescanned and overwritten; an unreachable cache falls back to the scan.
      *
      * @param  Closure(): list<string>  $scan
      * @return list<string>
@@ -170,8 +172,28 @@ class ModuleServiceProvider extends ServiceProvider
             return [];
         }
 
-        /** @var list<string> */
-        return Cache::remember(CacheManager::key('modules', 'commands', $this->name), 3600, $scan);
+        $key = CacheManager::key('modules', 'commands', $this->name);
+
+        try {
+            $cached = Cache::get($key);
+
+            if (is_array($cached) && array_all($cached, static fn (mixed $class): bool => is_string($class) && class_exists($class))) {
+                /** @var list<string> */
+                return $cached;
+            }
+        } catch (Throwable) {
+            return $scan();
+        }
+
+        $classes = $scan();
+
+        try {
+            Cache::put($key, $classes, 3600);
+        } catch (Throwable) {
+            // The scan result is still valid for this boot.
+        }
+
+        return $classes;
     }
 
     protected function inspectFolderCommands(string $commandsSubpath): array

@@ -264,7 +264,7 @@ The Elasticsearch client of the stack (`elasticsearch/elasticsearch` 9) writes `
 
 A web request must not scan the database or the filesystem at boot.
 
-- `modules.cache` (root `config/modules.php`): `enabled` (default `true`), `driver` (`null` = default cache store), `key`, `lifetime`. The database activator reads the active modules through it, so a request does not query `core_modules`. Saving or deleting a `Module` record flushes it (`ModuleDatabaseActivator::flushStatusesCache()`). The activator's own key and lifetime come from `modules.activators.database.cache-key` and `cache-lifetime` (default 3600 seconds).
+- `modules.cache` (root `config/modules.php`): `enabled` (default `true`), `driver` (`null` = default cache store). The database activator reads the active modules through it, so a request does not query `core_modules`. Saving or deleting a `Module` record flushes it (`ModuleDatabaseActivator::flushStatusesCache()`). The activator's own key and lifetime come from `modules.activators.database.cache-key` and `cache-lifetime` (default 3600 seconds).
 - `translations()` scans the language folders once per process for each argument combination. A language folder added while a worker runs appears after it restarts.
 - Command schedules are registered only when the application runs in console. The command class list of each module is scanned at most once an hour (`CacheManager::key('modules', 'commands', <Module>)`); a new command class appears in Artisan within the hour, or at once after `cache:clear`.
 

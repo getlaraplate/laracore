@@ -192,7 +192,7 @@ if (! function_exists('laraplate_module_is_owned_at_path')) {
 
 if (! function_exists('normalize_path')) {
     /**
-     * get list of available translations, scanned once per process for each argument combination.
+     * get list of available translations.
      *
      * @param  string  $p  return path with correct directory separator
      */
@@ -279,7 +279,7 @@ if (! function_exists('connections')) {
 
 if (! function_exists('translations')) {
     /**
-     * get list of available translations.
+     * get list of available translations, scanned once per process for each argument combination.
      *
      * @param  bool  $fullpath  return only unique translation code or full all paths on file system
      * @param  bool  $onlyActive  filter for only active modules
