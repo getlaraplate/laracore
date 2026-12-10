@@ -919,7 +919,7 @@ class CrudService
         $truncated = null;
 
         if (! $has_key && $data instanceof Collection) {
-            $truncated = $data->count() > $root_cap;
+            $truncated = $root_cap < $data->count();
 
             if ($truncated) {
                 $data = $data->take($root_cap);
@@ -2549,13 +2549,11 @@ class CrudService
         }
 
         /** @var list<int|string> $readable */
-        $readable = $related->newQueryWithoutScopes()
+        return $related->newQueryWithoutScopes()
             ->whereIn($related->qualifyColumn($key), $attached)
             ->whereIn($related->qualifyColumn($key), $visible->toBase())
             ->pluck($key)
             ->all();
-
-        return $readable;
     }
 
     /**
