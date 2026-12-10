@@ -128,6 +128,7 @@ DB2_ODBC_DRIVER={IBM i Access ODBC Driver}		#db2: name of the installed ODBC dri
 DB2_COMMIT_MODE=2								#db2: ODBC CommitMode, 2 = *CHG (commitment control; use *CHG or stricter)
 DB2_SERVER_VERSION=7.5							#db2: server version reported to the framework, spares a PDO server-version read
 DB2_CCSID=1208									#db2: CCSID of new char, varchar, text, enum and set columns (1208 = UTF-8); lengths stay in bytes, so a multi-byte character takes more than one; empty leaves the system default
+DB2_LUW_ODBC_DRIVER=									#db2_luw: optional name of the ODBC driver; the ibm-db2 build of pdo_odbc ignores it, it is needed only through unixODBC with an ODBC64 libdb2o.so
 
 #https
 FORCE_HTTPS=false								#enables HTTPS

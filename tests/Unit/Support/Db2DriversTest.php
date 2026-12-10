@@ -30,3 +30,12 @@ it('recognises only the IBM i drivers as IBM i', function (string $driver, bool 
     ['db2_ibmi_ibm', true],
     ['db2_expressc_odbc', false],
 ]);
+
+it('recognises only the Db2 LUW driver as LUW', function (string $driver, bool $expected): void {
+    expect(Db2Drivers::isLuw($driver))->toBe($expected);
+})->with([
+    ['db2_expressc_odbc', true],
+    ['db2_ibmi_odbc', false],
+    ['db2_ibmi_ibm', false],
+    ['oracle', false],
+]);
