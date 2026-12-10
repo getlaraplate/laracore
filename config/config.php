@@ -21,10 +21,16 @@ return [
      * Per-minute rate limits for Core-defined job queues (see RouteServiceProvider).
      * `embeddings` throttles calls to the embedding service; keep it low when the
      * service saturates under load, raise it for faster bulk backfills.
+     * `indexing_per_worker` caps each worker process (production only); `indexing_global`
+     * caps all workers together.
      */
     'queue_rate_limits' => [
         // @phpstan-ignore larastan.noEnvCallsOutsideOfConfig
         'embeddings' => (int) env('EMBEDDINGS_QUEUE_RATE_PER_MINUTE', 10),
+        // @phpstan-ignore larastan.noEnvCallsOutsideOfConfig
+        'indexing_per_worker' => (int) env('INDEXING_QUEUE_RATE_PER_MINUTE', 300),
+        // @phpstan-ignore larastan.noEnvCallsOutsideOfConfig
+        'indexing_global' => (int) env('INDEXING_QUEUE_GLOBAL_RATE_PER_MINUTE', 1200),
     ],
 
     /**
