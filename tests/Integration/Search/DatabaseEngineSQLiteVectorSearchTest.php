@@ -327,3 +327,55 @@ it('executes keyword vector and hybrid strategies through the database engine en
         ->and($result->hits[0]['score'])->toBeFloat()
         ->and($result->hits[0]['score_details'])->toHaveKeys(['normalized_score', 'strategies']);
 });
+
+it('passes the vector candidates as a subquery instead of a bound id list', function (): void {
+    config()->set('database.default', 'sqlite');
+
+    $now = now();
+    $connection = (new ModelEmbedding)->getConnection();
+    $table = CoreTables::ModelEmbeddings->value;
+    $template = User::factory()->make(['username' => 'bulkvec_template', 'email' => 'bulkvec_template@example.test']);
+
+    $user_ids = [];
+
+    foreach (range(1, 2000) as $index) {
+        $user_ids[] = (int) (new User)->getConnection()->table('users')->insertGetId([
+            ...$template->getAttributes(),
+            'username' => sprintf('bulkvec_%04d', $index),
+            'email' => sprintf('bulkvec_%04d@example.test', $index),
+        ]);
+    }
+
+    foreach (array_chunk($user_ids, 100) as $chunk) {
+        $connection->table($table)->insert(array_map(
+            static fn (int $id, int $position): array => [
+                'model_type' => DatabaseEngineSQLiteVectorSearchUser::class,
+                'model_id' => $id,
+                'embedding' => json_encode([1.0, $position / 4000, 0.0], JSON_THROW_ON_ERROR),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            $chunk,
+            array_keys($chunk),
+        ));
+    }
+
+    $builder = new ScoutBuilder(new DatabaseEngineSQLiteVectorSearchUser(), 'bulkvec_');
+    $builder->where('vector', [1.0, 0.0, 0.0]);
+
+    $method = new ReflectionMethod(DatabaseEngine::class, 'performSQLiteVectorSearch');
+    $method->setAccessible(true);
+
+    $connection->flushQueryLog();
+    $connection->enableQueryLog();
+    $results = $method->invoke(new DatabaseEngine(), [1.0, 0.0, 0.0], new DatabaseEngineSQLiteVectorSearchUser(), $builder, 5);
+    $log = $connection->getQueryLog();
+    $connection->disableQueryLog();
+
+    $max_bindings = max(array_map(static fn (array $entry): int => count($entry['bindings']), $log));
+    $returned = array_column($results, 'model_id');
+
+    expect($max_bindings)->toBeLessThanOrEqual(50)
+        ->and($returned)->toHaveCount(5)
+        ->and(array_map(static fn (int $id): int => array_search($id, $user_ids, true), $returned))->toBe([0, 100, 200, 300, 400]);
+});

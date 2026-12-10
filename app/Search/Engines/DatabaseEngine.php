@@ -7,6 +7,7 @@ namespace Modules\Core\Search\Engines;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use InvalidArgumentException;
@@ -497,18 +498,30 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
     }
 
     /**
+     * The candidate keys as a derived-table subquery, so the embeddings query binds the candidate filters
+     * and not one placeholder per candidate. A derived table, not a bare `whereIn` subquery: MySQL rejects
+     * LIMIT inside IN, and a callback may add one. Across connections no subquery can reach the model
+     * table, so the keys are fetched.
+     *
      * @param  Builder<covariant Model>  $builder
-     * @return list<mixed>|null
+     * @return list<mixed>|QueryBuilder|null
      */
-    private function vectorCandidateIds(Builder $builder): ?array
+    private function vectorCandidateIds(Builder $builder): array|QueryBuilder|null
     {
         if (! $this->hasVectorCandidateConstraints($builder)) {
             return null;
         }
 
-        return $this->constrainedVectorCandidateQuery($builder)
-            ->pluck($builder->model->getKeyName())
-            ->all();
+        $candidates = $this->constrainedVectorCandidateQuery($builder);
+        $key_name = $builder->model->getKeyName();
+
+        if ((new ModelEmbedding)->getConnection()->getName() !== $builder->model->getConnection()->getName()) {
+            return $candidates->pluck($key_name)->all();
+        }
+
+        $inner = $candidates->select($builder->model->getQualifiedKeyName())->toBase();
+
+        return $inner->newQuery()->fromSub($inner, 'vector_candidates')->select($key_name);
     }
 
     /**
@@ -536,7 +549,7 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
      * @param  Builder<covariant Model>  $builder
      * @return list<array<string, mixed>>
      */
-    private function performPostgreSQLVectorSearch(array $queryVector, Model $model, Builder $builder, ?int $limit = null, ?array $candidateIds = null): array
+    private function performPostgreSQLVectorSearch(array $queryVector, Model $model, Builder $builder, ?int $limit = null, array|QueryBuilder|null $candidateIds = null): array
     {
         $candidateIds ??= $this->vectorCandidateIds($builder);
 
@@ -560,7 +573,7 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
      * @param  list<float>  $queryVector
      * @return EloquentBuilder<ModelEmbedding>
      */
-    private function postgreSQLVectorSearchQuery(array $queryVector, Model $model, ?array $candidateIds = null): EloquentBuilder
+    private function postgreSQLVectorSearchQuery(array $queryVector, Model $model, array|QueryBuilder|null $candidateIds = null): EloquentBuilder
     {
         $vector_string = '[' . implode(',', $queryVector) . ']';
 
@@ -615,7 +628,7 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
      * @param  Builder<covariant Model>  $builder
      * @return list<array<string, mixed>>
      */
-    private function performMySQLVectorSearch(array $queryVector, Model $model, Builder $builder, ?int $limit = null, ?array $candidateIds = null): array
+    private function performMySQLVectorSearch(array $queryVector, Model $model, Builder $builder, ?int $limit = null, array|QueryBuilder|null $candidateIds = null): array
     {
         $candidateIds ??= $this->vectorCandidateIds($builder);
 
@@ -639,7 +652,7 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
      * @param  list<float>  $queryVector
      * @return EloquentBuilder<ModelEmbedding>
      */
-    private function mySQLVectorSearchQuery(array $queryVector, Model $model, ?array $candidateIds = null): EloquentBuilder
+    private function mySQLVectorSearchQuery(array $queryVector, Model $model, array|QueryBuilder|null $candidateIds = null): EloquentBuilder
     {
         $query_vector_json = json_encode($queryVector, JSON_THROW_ON_ERROR);
         $floor = $this->cosineFloor();
@@ -671,7 +684,7 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
      * @param  Builder<covariant Model>  $builder
      * @return list<array<string, mixed>>
      */
-    private function performSQLiteVectorSearch(array $queryVector, Model $model, Builder $builder, ?int $limit = null, ?array $candidateIds = null): array
+    private function performSQLiteVectorSearch(array $queryVector, Model $model, Builder $builder, ?int $limit = null, array|QueryBuilder|null $candidateIds = null): array
     {
         $candidateIds ??= $this->vectorCandidateIds($builder);
         $limit ??= (int) ($builder->limit ?? 10);
@@ -733,10 +746,10 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
      *
      * @param  list<float>  $queryVector
      * @param  Builder<covariant Model>  $builder
-     * @param  list<mixed>|null  $candidateIds
+     * @param  list<mixed>|QueryBuilder|null  $candidateIds
      * @return list<array<string, mixed>>
      */
-    private function performOracleVectorSearch(array $queryVector, Model $model, Builder $builder, ?int $limit = null, ?array $candidateIds = null): array
+    private function performOracleVectorSearch(array $queryVector, Model $model, Builder $builder, ?int $limit = null, array|QueryBuilder|null $candidateIds = null): array
     {
         if (! $this->oracleHasVectorColumn()) {
             return $this->performSQLiteVectorSearch($queryVector, $model, $builder, $limit, $candidateIds);
@@ -768,10 +781,10 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
      * a 3072-dimension vector (35 KB) binds like any other.
      *
      * @param  list<float>  $queryVector
-     * @param  list<mixed>|null  $candidateIds
+     * @param  list<mixed>|QueryBuilder|null  $candidateIds
      * @return EloquentBuilder<ModelEmbedding>
      */
-    private function oracleVectorSearchQuery(array $queryVector, Model $model, ?array $candidateIds = null): EloquentBuilder
+    private function oracleVectorSearchQuery(array $queryVector, Model $model, array|QueryBuilder|null $candidateIds = null): EloquentBuilder
     {
         $column = ModelEmbedding::query()->getQuery()->getGrammar()->wrap('embedding_vector');
         $similarity = sprintf(
