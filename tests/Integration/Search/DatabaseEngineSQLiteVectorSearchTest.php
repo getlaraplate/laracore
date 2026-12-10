@@ -412,3 +412,41 @@ it('embeds a candidate subquery in the pgsql and mysql vector queries without a 
 
     expect($query->toSql())->toContain('"model_id" in (select "id" from (select "id" from "users" limit 10) as "vector_candidates")');
 })->with(['postgreSQLVectorSearchQuery', 'mySQLVectorSearchQuery']);
+
+it('filters the mysql vector query on the model key of the serving profile', function (): void {
+    FakeVectorProfile::use(new VectorProfile('prov:serving', 3, 'cosine'));
+    $method = new ReflectionMethod(DatabaseEngine::class, 'mySQLVectorSearchQuery');
+
+    $query = $method->invoke(new DatabaseEngine(), [1.0, 0.5, 0.0], new DatabaseEngineSQLiteVectorSearchUser(), [101]);
+
+    expect($query->toSql())->toContain('"model_key" = ?')
+        ->and($query->getBindings())->toContain('prov:serving');
+});
+
+it('scores on sqlite only the rows of the model key of the serving profile', function (): void {
+    config()->set('database.default', 'sqlite');
+    FakeVectorProfile::use(new VectorProfile('prov:serving', 3, 'cosine'));
+
+    $now = now();
+    $table = CoreTables::ModelEmbeddings->value;
+    $insert = static fn (int $model_id, ?string $model_key): int => (int) (new ModelEmbedding)->getConnection()->table($table)->insertGetId([
+        'model_type' => ModelEmbedding::class,
+        'model_id' => $model_id,
+        'model_key' => $model_key,
+        'embedding' => json_encode([1.0, 0.0, 0.0], JSON_THROW_ON_ERROR),
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+
+    $serving = $insert(10, 'prov:serving');
+    $insert(20, 'prov:retired');
+    $insert(30, null);
+
+    $builder = new ScoutBuilder(new ModelEmbedding, 'vector:[1,0,0]');
+    $builder->limit = 10;
+
+    $method = new ReflectionMethod(DatabaseEngine::class, 'performSQLiteVectorSearch');
+    $results = $method->invoke(new DatabaseEngine, [1.0, 0.0, 0.0], new ModelEmbedding, $builder);
+
+    expect(array_column($results, 'id'))->toBe([$serving]);
+});

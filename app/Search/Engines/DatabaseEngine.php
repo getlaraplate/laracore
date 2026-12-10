@@ -672,6 +672,8 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
             ->having('similarity_score', $floor === null ? '>' : '>=', $floor ?? self::BUILT_IN_COSINE_CUT)
             ->orderBy('similarity_score', 'desc');
 
+        $this->whereServingModel($query);
+
         if ($candidateIds !== null) {
             $query->whereIn('model_id', $candidateIds);
         }
@@ -697,6 +699,7 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
         $results = [];
         $floor = $this->cosineFloor();
         $query = ModelEmbedding::query()->where('model_type', $model::class);
+        $this->whereServingModel($query);
 
         if ($candidateIds !== null) {
             $query->whereIn('model_id', $candidateIds);
@@ -797,11 +800,7 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
             ->selectRaw("({$similarity}) AS similarity_score", [count($queryVector), json_encode($queryVector, JSON_THROW_ON_ERROR)])
             ->where('model_type', $model::class);
 
-        $profile = VectorProfileContext::get();
-
-        if ($profile instanceof VectorProfile && $profile->modelKey !== '') {
-            $scored->where('model_key', $profile->modelKey);
-        }
+        $this->whereServingModel($scored);
 
         if ($candidateIds !== null) {
             $scored->whereIn('model_id', $candidateIds);
@@ -813,6 +812,23 @@ final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorS
             ->fromSub($scored, 'scored')
             ->where('similarity_score', $floor === null ? '>' : '>=', $floor ?? self::BUILT_IN_COSINE_CUT)
             ->orderByDesc('similarity_score');
+    }
+
+    /**
+     * Restricts `$query` to the rows of the model key of the vector profile in force, when it names
+     * one: during and right after an embedding model switch the table also holds the rows of other
+     * models (the target being embedded, the previous one being deleted), which must never be scored
+     * against a query vector of the serving model. Without a model key every row stays.
+     *
+     * @param  EloquentBuilder<ModelEmbedding>  $query
+     */
+    private function whereServingModel(EloquentBuilder $query): void
+    {
+        $profile = VectorProfileContext::get();
+
+        if ($profile instanceof VectorProfile && $profile->modelKey !== '') {
+            $query->where('model_key', $profile->modelKey);
+        }
     }
 
     private function oracleHasVectorColumn(): bool
