@@ -22,7 +22,8 @@ use Throwable;
  * progress and its counters advance as it goes), and each row runs in its own
  * savepoint — a row that raises {@see RowImportException} (or any error) rolls back
  * only itself, is recorded in the failure report, and never aborts the chunk or the
- * import. On completion it fires {@see ImportSessionCompleted}; a fatal error before
+ * import. A re-run resumes: the first `processed_rows` source rows are skipped
+ * and the counters continue from their persisted values. On completion it fires {@see ImportSessionCompleted}; a fatal error before
  * the stream finishes propagates so the job can mark the session failed.
  */
 final readonly class ImportRunner
@@ -42,14 +43,11 @@ final readonly class ImportRunner
         $connection = $this->database->connection();
         $path = Storage::disk($session->file_disk)->path($session->file_path);
 
+        $alreadyProcessed = $session->processed_rows;
+
         $session->forceFill([
             'status' => ImportSessionStatus::Processing,
-            'started_at' => now(),
-            'processed_rows' => 0,
-            'created_rows' => 0,
-            'updated_rows' => 0,
-            'skipped_rows' => 0,
-            'failed_rows' => 0,
+            'started_at' => $session->started_at ?? now(),
         ])->save();
 
         $rowNumber = 0;
@@ -57,6 +55,11 @@ final readonly class ImportRunner
 
         foreach ($reader->rows($path, $session->options ?? []) as $sourceRow) {
             $rowNumber++;
+
+            if ($rowNumber <= $alreadyProcessed) {
+                continue;
+            }
+
             $chunk[] = [$rowNumber, $this->mapRow($session->mapping ?? [], $sourceRow)];
 
             if (count($chunk) >= self::CHUNK_SIZE) {
@@ -75,6 +78,10 @@ final readonly class ImportRunner
     }
 
     /**
+     * Imports one chunk and persists the rows, the row errors and the session
+     * counters in a single transaction, so `processed_rows` always equals the
+     * number of source rows durably handled and a retry can resume from it.
+     *
      * @param  list<array{0: int, 1: array<string, string>}>  $chunk
      */
     private function processChunk(ImportSession $session, EntityImporterInterface $importer, ConnectionInterface $connection, array $chunk): void
@@ -97,19 +104,19 @@ final readonly class ImportRunner
                     $errors[] = $this->errorRow($session, $rowNumber, ['_' => [$exception->getMessage()]], $mapped);
                 }
             }
+
+            if ($errors !== []) {
+                $session->rowErrors()->createMany($errors);
+            }
+
+            $session->forceFill([
+                'processed_rows' => $session->processed_rows + count($chunk),
+                'created_rows' => $session->created_rows + $counts['created'],
+                'updated_rows' => $session->updated_rows + $counts['updated'],
+                'skipped_rows' => $session->skipped_rows + $counts['skipped'],
+                'failed_rows' => $session->failed_rows + count($errors),
+            ])->save();
         });
-
-        if ($errors !== []) {
-            $session->rowErrors()->createMany($errors);
-        }
-
-        $session->forceFill([
-            'processed_rows' => $session->processed_rows + count($chunk),
-            'created_rows' => $session->created_rows + $counts['created'],
-            'updated_rows' => $session->updated_rows + $counts['updated'],
-            'skipped_rows' => $session->skipped_rows + $counts['skipped'],
-            'failed_rows' => $session->failed_rows + count($errors),
-        ])->save();
     }
 
     /**

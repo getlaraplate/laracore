@@ -42,6 +42,17 @@ return [
     'bulk_index_batch' => (int) env('BULK_INDEX_BATCH', 100),
 
     /**
+     * Import job settings. `job_timeout_seconds` is the per-attempt timeout of
+     * ProcessImportSessionJob; keep it below the `supervisor-imports` timeout
+     * (600) and the Redis `retry_after` (REDIS_QUEUE_RETRY_AFTER, 1000). A long
+     * import finishes across attempts because the runner resumes from the
+     * session's processed row count.
+     */
+    'import' => [
+        'job_timeout_seconds' => 570,
+    ],
+
+    /**
      * optimistic locking table column.
      */
     'locking' => [

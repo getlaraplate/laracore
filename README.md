@@ -286,6 +286,10 @@ The CRUD aggregate route (`GET|POST /app/crud/aggregate/{module}/{entity}`, also
 | `CORE_AGGREGATE_MAX_OBJECTS_PER_MESSAGE` | `core.aggregate.max_objects_per_message` | `6` | Objects the assistant may put in one message; read by the AI module's `show_widget` tool, ignored by the route. |
 | `CORE_AGGREGATE_RATE_PER_MINUTE` | `core.aggregate.rate_per_minute` | `60` | Aggregate requests a minute per user (per client address for the anonymous user), through the `aggregate` limiter. Over it the route answers `429`. |
 
+### Import job configuration
+
+`core.import.job_timeout_seconds` (default 570) is the per-attempt timeout of `ProcessImportSessionJob`, which runs on the `imports` queue with 3 tries. A retry resumes from the session's `processed_rows`, so a long import completes across attempts. Keep the value below the `supervisor-imports` timeout in `config/horizon.php` (600) and the Redis `retry_after` (`REDIS_QUEUE_RETRY_AFTER`, 1000); raising it requires raising both.
+
 ### Versioning configuration
 
 `versioning.strategy.{table}` settings are runtime controls only for models that do not pin a strategy in code. When a model declares `versionStrategy = VersionStrategy::DIFF`, `ForcedVersionStrategySettings` excludes any historical matching row from the Settings resource and prevents recreating it through that form. The row is not deleted automatically.
