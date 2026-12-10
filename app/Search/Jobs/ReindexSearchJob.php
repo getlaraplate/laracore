@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Core\Search\Jobs;
 
 use Exception;
-use Illuminate\Bus\Batch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
@@ -28,6 +27,28 @@ final class ReindexSearchJob extends CommonSearchJob
     public function __construct(private readonly string $model_class, private readonly bool $use_bulk = true, private readonly int $batch_size = 500)
     {
         parent::__construct();
+    }
+
+    /**
+     * Mirrors {@see \Illuminate\Bus\Queueable::dispatchNextJobInChain()}, which
+     * can no longer run from the finished job: it keeps the chain's connection,
+     * queue and catch callbacks on the next job.
+     *
+     * @param  list<string>  $chained
+     * @param  array<array-key, mixed>|null  $chain_catch_callbacks
+     */
+    public static function dispatchChainedJob(array $chained, ?string $chain_connection, ?string $chain_queue, ?array $chain_catch_callbacks): void
+    {
+        dispatch(tap(unserialize(array_shift($chained)), static function (object $next) use ($chained, $chain_connection, $chain_queue, $chain_catch_callbacks): void {
+            $next->chained = $chained;
+
+            $next->onConnection($next->connection ?: $chain_connection);
+            $next->onQueue($next->queue ?: $chain_queue);
+
+            $next->chainConnection = $chain_connection;
+            $next->chainQueue = $chain_queue;
+            $next->chainCatchCallbacks = $chain_catch_callbacks;
+        }));
     }
 
     /**
@@ -123,16 +144,22 @@ final class ReindexSearchJob extends CommonSearchJob
             ->name('reindex:' . $this->model_class)
             ->onQueue(config('scout.queue.queue', 'indexing'));
 
+        if ($this->connection !== null) {
+            $pending->onConnection($this->connection);
+        }
+
         // The jobs chained after this one (CheckIndexCommand) must wait for every
         // range, so the chain is taken off this job and resumed by the batch.
         $chained = $this->chained;
 
         if ($chained !== []) {
+            $chain_connection = $this->chainConnection;
+            $chain_queue = $this->chainQueue;
+            $chain_catch_callbacks = $this->chainCatchCallbacks;
             $this->chained = [];
-            $pending->then(static function (Batch $batch) use ($chained): void {
-                $next = unserialize(array_shift($chained));
-                $next->chained = $chained;
-                dispatch($next);
+
+            $pending->then(static function () use ($chained, $chain_connection, $chain_queue, $chain_catch_callbacks): void {
+                self::dispatchChainedJob($chained, $chain_connection, $chain_queue, $chain_catch_callbacks);
             });
         }
 

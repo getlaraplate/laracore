@@ -50,13 +50,41 @@ it('indexes only the rows of its own range with a single between query', functio
         ->and($selects->first())->toContain('between');
 });
 
-it('resumes the jobs chained after the reindex once every range has run', function (): void {
+it('resumes the chain after the batch with connection, queue and catch callbacks preserved', function (): void {
     Bus::fake();
 
     $job = new ReindexSearchJob(ReindexFanOutStubModel::class);
-    $job->chain([new ReindexSearchJob(ReindexFanOutStubModel::class)]);
+    $job->chainConnection = 'redis';
+    $job->chainQueue = 'indexing';
+    $job->chainCatchCallbacks = [static fn (): bool => true];
+    $job->chain([new ReindexSearchJob(ReindexFanOutStubModel::class), new ReindexSearchJob(ReindexFanOutStubModel::class)]);
     $job->handle();
 
     expect($job->chained)->toBe([]);
-    Bus::assertBatched(fn (PendingBatch $batch): bool => $batch->thenCallbacks() !== []);
+
+    $callback = null;
+    Bus::assertBatched(function (PendingBatch $batch) use (&$callback): bool {
+        $callback = $batch->thenCallbacks()[0] ?? null;
+
+        return $callback !== null;
+    });
+
+    $callback(null);
+
+    Bus::assertDispatched(ReindexSearchJob::class, static fn (ReindexSearchJob $next): bool => count($next->chained) === 1
+        && $next->connection === 'redis'
+        && $next->queue === 'indexing'
+        && $next->chainConnection === 'redis'
+        && $next->chainQueue === 'indexing'
+        && count($next->chainCatchCallbacks) === 1);
+});
+
+it('pins the batch to the job connection', function (): void {
+    Bus::fake();
+
+    $job = new ReindexSearchJob(ReindexFanOutStubModel::class);
+    $job->onConnection('redis');
+    $job->handle();
+
+    Bus::assertBatched(static fn (PendingBatch $batch): bool => $batch->connection() === 'redis');
 });
