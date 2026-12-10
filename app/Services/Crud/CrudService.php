@@ -1361,7 +1361,7 @@ class CrudService
             ->whereIn('modifier_type', $modifier_types)
             ->inactiveOnly()
             ->whereHas('disapprovals')
-            ->with(['disapprovals' => static fn ($query) => $query->latest('id')])
+            ->with(['disapprovals' => static fn (Relation $query) => $query->latest('id')])
             ->latest('id')
             ->first();
 

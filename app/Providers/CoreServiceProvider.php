@@ -50,6 +50,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Translation\Translator;
 use Illuminate\Validation\Rules\Password;
 use InvalidArgumentException;
 use Laravel\Fortify\Features;
@@ -932,8 +933,8 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
     private function registerCacheManager(): void
     {
-        $this->app->singleton('cache', static fn ($app): CoreCacheManager => new CoreCacheManager($app));
-        $this->app->singleton('cache.store', static fn ($app) => $app['cache']->driver());
+        $this->app->singleton('cache', static fn (Application $app): CoreCacheManager => new CoreCacheManager($app));
+        $this->app->singleton('cache.store', static fn (Application $app) => $app['cache']->driver());
         Cache::clearResolvedInstance();
     }
 
@@ -957,7 +958,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
     private function registerValidationOverrides(): void
     {
-        Validator::resolver(static fn ($translator, $data, $rules, $messages, $attributes) => new ContextualValidator(
+        Validator::resolver(static fn (Translator $translator, array $data, array $rules, array $messages, array $attributes) => new ContextualValidator(
             $translator,
             $data,
             $rules,

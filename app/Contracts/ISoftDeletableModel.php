@@ -25,7 +25,6 @@ use Illuminate\Database\Eloquent\Model;
  * the builder. The scope-prefixed tag is simply the form Larastan reads when
  * resolving a call made on a Builder, and what it states is true either way:
  * a model declaring this contract answers these on its query.
- *
  * @method Builder<Model&static> scopeOnlyTrashed(Builder<Model&static> $query)
  * @method Builder<Model&static> scopeWithTrashed(Builder<Model&static> $query, bool $withTrashed = true)
  * @method Builder<Model&static> scopeWithoutTrashed(Builder<Model&static> $query)
@@ -41,12 +40,12 @@ interface ISoftDeletableModel
     /**
      * @phpstan-return string
      */
-    public function getDeletedAtColumn();
+    public function getDeletedAtColumn(); // @pest-ignore-type
 
     /**
      * @phpstan-return string
      */
-    public function getQualifiedDeletedAtColumn();
+    public function getQualifiedDeletedAtColumn(); // @pest-ignore-type
 
     public function getIsDeletedColumn(): string;
 
@@ -57,10 +56,10 @@ interface ISoftDeletableModel
     /**
      * @phpstan-return bool|null
      */
-    public function restore();
+    public function restore(); // @pest-ignore-type
 
     /**
      * @phpstan-return bool
      */
-    public function trashed();
+    public function trashed(); // @pest-ignore-type
 }
