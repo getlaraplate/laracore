@@ -9,6 +9,7 @@ use Modules\Core\Casts\ListRequestData;
 use Modules\Core\Rules\ClientScopeFilters;
 use Modules\Core\Rules\QueryBuilder;
 use Modules\Core\Support\BooleanInput;
+use Modules\Core\Support\CrudReadCaps;
 use Override;
 
 /**
@@ -121,6 +122,6 @@ class ListRequest extends SelectRequest
      */
     private static function maxPageSize(): int
     {
-        return max(1, (int) config('core.crud.max_page_size', 500));
+        return CrudReadCaps::pageSize();
     }
 }

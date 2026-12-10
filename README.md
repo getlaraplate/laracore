@@ -287,8 +287,8 @@ These are config keys under `core.` (set them in the Core config, `Modules/Core/
 | `core.api_tokens.max_lifetime_days` | `365` | Longest life of a personal access token. Service-account tokens may be non-expiring. |
 | `core.notifications.retention_days` | `90` | Days a read database notification is kept; `notifications:prune` (daily, `onOneServer()`) deletes older ones in chunks of 1,000. `0` disables pruning. Unread notifications are never deleted. |
 | `core.media.signed_url_ttl_minutes` | `60` | Minutes a temporary media URL of the `api` projection stays valid, on a disk whose driver can sign URLs. |
-| `core.crud.max_page_size` | `500` | Rows one CRUD read may ask for: `pagination`, `limit` and the width of a `from`-`to` range (a larger one is `422`; `to` is required with `from` and must be at least `from`). Also the number of nodes a tree read without a key returns. A value below 1 is read as 1. |
-| `core.crud.max_history` | `200` | Versions a history read returns when the request names no `limit`. |
+| `core.crud.max_page_size` | `500` | Rows one CRUD read may ask for: `pagination`, `limit` and the width of a `from`-`to` range (a larger one is `422`; `to` is required with `from` and must be at least `from`). Also the number of roots a tree read without a key returns (ordered by key, `meta.truncated` says whether some were left out; the subtree of each root and a keyed tree read are not capped). A value below 1 is read as 1. |
+| `core.crud.max_history` | `200` | Versions a history read returns when the request names no `limit`; an explicit `limit` above it is `422`. |
 | `core.crud.max_facet_rows` | `5000` | Rows a facet on a computed attribute (one with no column to group on) may hydrate in memory; above it the request is refused with `422` "facet too large". Facets on real columns are a `GROUP BY` and are not capped. |
 
 The anonymous account is the user named by `GUEST_USER` (default `anonymous`). See [docs/rag/API_ACCESS_CONTROL.md](docs/rag/API_ACCESS_CONTROL.md) for the behaviour behind these keys.

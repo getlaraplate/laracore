@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Core\Http\Requests;
 
 use Modules\Core\Casts\HistoryRequestData;
+use Modules\Core\Support\CrudReadCaps;
 use Override;
 
 /**
@@ -16,7 +17,7 @@ final class HistoryRequest extends DetailRequest
     public function rules(): array
     {
         return parent::rules() + [
-            'limit' => 'integer|min:1|nullable',
+            'limit' => ['integer', 'min:1', 'max:' . CrudReadCaps::history(), 'nullable'],
         ];
     }
 

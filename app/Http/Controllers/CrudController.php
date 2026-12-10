@@ -530,6 +530,10 @@ class CrudController extends Controller
                 $builder->setHasMore($result->meta->hasMore);
             }
 
+            if ($result->meta->truncated !== null) {
+                $builder->setTruncated($result->meta->truncated);
+            }
+
             if ($result->meta->mode !== null) {
                 $builder->setMode($result->meta->mode);
             }

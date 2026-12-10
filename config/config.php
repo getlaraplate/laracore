@@ -211,12 +211,12 @@ return [
     'crud' => [
         /**
          * Rows one read may ask for: `pagination`, `limit` and the width of a `from`-`to` range (HTTP requests are
-         * refused above it), and the nodes a tree read without a key returns.
+         * refused above it), and the roots a tree read without a key returns.
          */
         'max_page_size' => 500,
 
         /**
-         * Versions a history read returns when the request names no `limit`.
+         * Versions a history read returns, by default and at most (an explicit `limit` above it is refused).
          */
         'max_history' => 200,
 

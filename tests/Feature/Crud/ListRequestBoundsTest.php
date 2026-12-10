@@ -82,7 +82,45 @@ it('caps the history of a record when no limit is asked', function (): void {
     $response->assertOk();
     expect($response->json('data.history'))->toHaveCount(3);
 
-    $limited = $this->getJson($url . '?' . http_build_query(['id' => $user->id, 'limit' => 4]));
+    $limited = $this->getJson($url . '?' . http_build_query(['id' => $user->id, 'limit' => 2]));
 
-    expect($limited->json('data.history'))->toHaveCount(4);
+    expect($limited->json('data.history'))->toHaveCount(2);
+});
+
+it('refuses an explicit history limit above the cap', function (): void {
+    config()->set('core.crud.max_history', 3);
+
+    $user = User::factory()->create();
+
+    $this->getJson(route('core.crud.history', ['module' => 'core', 'entity' => 'users']) . '?' . http_build_query(['id' => $user->id, 'limit' => 4]))
+        ->assertUnprocessable();
+});
+
+it('cuts a tree read without a key at the cap, in key order, and says so', function (): void {
+    config()->set('core.crud.max_page_size', 2);
+
+    foreach (['a', 'b', 'c'] as $suffix) {
+        Role::factory()->create(['name' => 'bounds_tree_' . $suffix . '_' . uniqid(), 'guard_name' => 'web']);
+    }
+
+    $response = $this->json('GET', route('core.crud.tree', ['module' => 'core', 'entity' => 'roles']), ['children' => true]);
+
+    $response->assertOk();
+
+    $ids = collect($response->json('data'))->pluck('id')->all();
+    $sorted = $ids;
+    sort($sorted);
+
+    expect($ids)->toHaveCount(2)
+        ->and($ids)->toBe($sorted)
+        ->and($response->json('meta.truncated'))->toBeTrue();
+});
+
+it('does not flag a tree read that fits the cap as truncated', function (): void {
+    config()->set('core.crud.max_page_size', 500);
+
+    $response = $this->json('GET', route('core.crud.tree', ['module' => 'core', 'entity' => 'roles']), ['children' => true]);
+
+    $response->assertOk();
+    expect($response->json('meta.truncated'))->toBeFalse();
 });
