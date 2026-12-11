@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Core\Models\Concerns;
 
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -469,6 +470,33 @@ trait HasApprovals
     }
 
     /**
+     * Refuses a relation sync that the save guards of this model would have refused had the sync been a save: all
+     * of them hang on a dirty attribute, and a sync dirties none.
+     *
+     * @throws PendingDeletionLock when the record's deletion waits and the model blocks changes meanwhile
+     * @throws AuthorizationException when the model guards its relations and the writer cannot approve
+     */
+    public function assertRelationSyncAllowed(): void
+    {
+        if (! $this->exists || $this->isForcedApprovalUpdate() || ! $this->shouldCapture(Operation::Update)) {
+            return;
+        }
+
+        if (
+            $this->pendingDeletionStrategy() === PendingDeletionStrategy::Block
+            && $this->modifications()->activeOnly()->whereIn('operation', [Operation::Delete->value, Operation::ForceDelete->value])->exists()
+        ) {
+            throw PendingDeletionLock::for(static::class, ModelKey::of($this));
+        }
+
+        throw_if(
+            $this->requiresApprovalForRelationSync() && $this->approvalGate(),
+            AuthorizationException::class,
+            'Changing the relations of this record needs approval, and the user cannot approve it.',
+        );
+    }
+
+    /**
      * The change set a capture decides on. `getDirty()` for most models; a model whose write
      * goes through a staging area (translations, pending scores) folds it in here, as
      * {@see \Modules\CMS\Models\Comment::getDirtyForApproval()} does.
@@ -538,6 +566,17 @@ trait HasApprovals
     protected function requiresApprovalWhen($modifications): bool
     {
         return $modifications !== [] && $this->approvalGate();
+    }
+
+    /**
+     * Whether reassigning the relations of this record, which changes no column of it, is a change that needs
+     * approval from a writer who cannot approve. No: the approval of a write is captured as the diff of its
+     * attributes, and a pivot has none, so a model that guards itself (a live content) says so here and the
+     * writer is refused instead of the change being applied unreviewed.
+     */
+    protected function requiresApprovalForRelationSync(): bool
+    {
+        return false;
     }
 
     /**
