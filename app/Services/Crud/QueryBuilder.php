@@ -418,6 +418,12 @@ final class QueryBuilder
                         }
                     }
 
+                    throw_unless(
+                        $this->isSortableProperty($main_model, $property),
+                        InvalidArgumentException::class,
+                        sprintf("Cannot sort by '%s': %s has no such column.", $property, $main_entity),
+                    );
+
                     $query->orderBy($property, $column->direction->value);
 
                     continue;
@@ -439,6 +445,10 @@ final class QueryBuilder
                 $cloned_column = new Sort($splitted[1], $column->direction);
                 $relations_sorts[$splitted[0]][] = $cloned_column;
             }
+        }
+
+        if ($request_data instanceof ListRequestData) {
+            $this->orderByPrimaryKey($query, $request_data);
         }
 
         // A group_by key through a relation is read from each row: the relation is loaded here, asked for, so that
@@ -641,6 +651,43 @@ final class QueryBuilder
         }
 
         return $model->mountedRelation() . '.' . $property;
+    }
+
+    /**
+     * Whether a request may sort the main query by this name: a column of the entity's table, or the alias a
+     * relation aggregate gives its result (`contents_count`), which the query selects.
+     */
+    private function isSortableProperty(Model $model, string $property): bool
+    {
+        if (preg_match('/_(count|sum|avg|min|max|exists)$/', $property) === 1) {
+            return true;
+        }
+
+        return SchemaInspector::getInstance()->hasColumn($property, $model->getTable(), $model->getConnectionName());
+    }
+
+    /**
+     * Ends the order of a list with the primary key. Rows that tie on every requested sort key come back in whatever
+     * order the engine picks, and can differ between two pages of the same listing: a row then shows twice or never.
+     *
+     * @param  Builder<Model>  $query
+     */
+    private function orderByPrimaryKey(Builder $query, ListRequestData $request_data): void
+    {
+        $model = $query->getModel();
+        $key = $model->getKeyName();
+
+        if ($key === '') {
+            return;
+        }
+
+        foreach ($request_data->sort ?? [] as $sort) {
+            if ($key === (string) $sort->property || (string) $sort->property === $model->getQualifiedKeyName()) {
+                return;
+            }
+        }
+
+        $query->orderBy($model->getQualifiedKeyName());
     }
 
     /**

@@ -170,7 +170,8 @@ it('prepareQuery skips relation sort when stripped sort path has no relation seg
 
     (new QueryBuilder())->prepareQuery($query, $request_data);
 
-    expect($query->getQuery()->orders)->toBeEmpty();
+    // The ignored sort adds nothing; only the primary key tiebreak that ends every list is left.
+    expect(array_column($query->getQuery()->orders ?? [], 'column'))->toBe(['cov_a.id']);
 });
 
 it('prepareQuery owner relation uses crudComputedDependencies merge and nested with()', function (): void {
