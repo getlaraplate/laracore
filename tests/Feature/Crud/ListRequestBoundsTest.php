@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\DB;
 use Modules\Core\Enums\VersionStrategy;
 use Modules\Core\Models\Role;
 use Modules\Core\Models\Setting;
@@ -123,4 +124,54 @@ it('does not flag a tree read that fits the cap as truncated', function (): void
 
     $response->assertOk();
     expect($response->json('meta.truncated'))->toBeFalse();
+});
+
+it('refuses a sort on a property the entity does not have instead of failing in the database', function (): void {
+    Setting::factory()->persistedWithoutApprovalCapture()->create(['name' => 'sort_unknown_' . uniqid()]);
+
+    $response = $this->getJson(listRequestBoundsUrl(['sort' => [['property' => 'not_a_column', 'direction' => 'asc']]]));
+
+    $response->assertStatus(400);
+    expect((string) $response->json('error'))->toContain('not_a_column');
+});
+
+it('still sorts by a real column', function (): void {
+    foreach (['sort_b_', 'sort_a_'] as $prefix) {
+        Setting::factory()->persistedWithoutApprovalCapture()->create(['name' => $prefix . uniqid()]);
+    }
+
+    $response = $this->getJson(listRequestBoundsUrl(['sort' => [['property' => 'name', 'direction' => 'desc']], 'pagination' => 100]));
+
+    $response->assertOk();
+    $names = collect($response->json('data'))->pluck('name')->all();
+
+    expect($names)->toBe(collect($names)->sortDesc()->values()->all())
+        ->and(count($names))->toBeGreaterThanOrEqual(2);
+});
+
+it('ends the order of a list with the primary key, so that equal sort values never make a page repeat or skip a row', function (): void {
+    DB::enableQueryLog();
+
+    $this->getJson(listRequestBoundsUrl(['sort' => [['property' => 'group_name', 'direction' => 'asc']], 'pagination' => 2, 'page' => 1]))->assertOk();
+
+    $list_queries = collect(DB::getQueryLog())
+        ->pluck('query')
+        ->filter(static fn (string $sql): bool => str_contains($sql, 'from "core_settings"') && str_contains($sql, ' limit '))
+        ->values();
+
+    expect($list_queries)->not->toBeEmpty()
+        ->and($list_queries->first())->toMatch('/order by "(core_settings"\."|)group_name" asc, "core_settings"\."id" asc/');
+});
+
+it('orders an unsorted list by the primary key', function (): void {
+    DB::enableQueryLog();
+
+    $this->getJson(listRequestBoundsUrl(['pagination' => 2, 'page' => 1]))->assertOk();
+
+    $list_queries = collect(DB::getQueryLog())
+        ->pluck('query')
+        ->filter(static fn (string $sql): bool => str_contains($sql, 'from "core_settings"') && str_contains($sql, ' limit '))
+        ->values();
+
+    expect($list_queries->first())->toContain('order by "core_settings"."id" asc');
 });

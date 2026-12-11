@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Validation\ValidationException;
 use Modules\Core\Models\Role;
 use Modules\Core\Models\Setting;
 use Modules\Core\Models\User;
@@ -30,7 +34,7 @@ function errorMappingActor(): User
 function errorMappingFailingQuery(): void
 {
     $service = Mockery::mock(CrudService::class);
-    $service->shouldReceive('list')->once()->andThrow(new Illuminate\Database\QueryException(
+    $service->shouldReceive('list')->once()->andThrow(new QueryException(
         'sqlite',
         'select * from "core_settings" where "errmap_no_such_column" = ?',
         ['errmap-binding'],
@@ -133,4 +137,58 @@ it('answers a server error of any controller built on the response builder witho
 
     $response->assertStatus(Response::HTTP_INTERNAL_SERVER_ERROR);
     expect($response->getContent())->not->toContain('errmap internal detail');
+});
+
+it('reports the failed query, so that a server error leaves a trace in the logs', function (): void {
+    Exceptions::fake();
+    errorMappingActor();
+    Setting::factory()->persistedWithoutApprovalCapture()->create();
+    errorMappingFailingQuery();
+
+    $this->getJson(route('core.crud.list', ['module' => 'core', 'entity' => 'settings']))
+        ->assertStatus(Response::HTTP_INTERNAL_SERVER_ERROR);
+
+    Exceptions::assertReported(QueryException::class);
+});
+
+it('answers 409 when a unique key is already taken, without the SQL and without reporting a fault', function (): void {
+    Exceptions::fake();
+    config()->set('app.debug', false);
+    errorMappingActor();
+    Setting::factory()->persistedWithoutApprovalCapture()->create();
+
+    $service = Mockery::mock(CrudService::class);
+    $service->shouldReceive('list')->once()->andThrow(new UniqueConstraintViolationException(
+        'sqlite',
+        'insert into "core_settings" ("name") values (?)',
+        ['errmap-binding'],
+        new PDOException('UNIQUE constraint failed: core_settings.name'),
+    ));
+    app()->instance(CrudService::class, $service);
+
+    $response = $this->getJson(route('core.crud.list', ['module' => 'core', 'entity' => 'settings']));
+
+    $response->assertStatus(Response::HTTP_CONFLICT);
+    expect($response->getContent())->not->toContain('errmap-binding')
+        ->and($response->getContent())->not->toContain('core_settings');
+
+    Exceptions::assertNotReported(UniqueConstraintViolationException::class);
+});
+
+it('answers 422 with the message of each field when a model rule refuses the write', function (): void {
+    errorMappingActor();
+    Setting::factory()->persistedWithoutApprovalCapture()->create();
+
+    $service = Mockery::mock(CrudService::class);
+    $service->shouldReceive('list')->once()->andThrow(ValidationException::withMessages([
+        'slug' => ['The slug is already taken.'],
+        'valid_to' => ['The end must follow the start.'],
+    ]));
+    app()->instance(CrudService::class, $service);
+
+    $response = $this->getJson(route('core.crud.list', ['module' => 'core', 'entity' => 'settings']));
+
+    $response->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY);
+    expect($response->json('data.errors.slug'))->toBe(['The slug is already taken.'])
+        ->and($response->json('data.errors.valid_to'))->toBe(['The end must follow the start.']);
 });

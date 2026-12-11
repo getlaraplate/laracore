@@ -630,7 +630,8 @@ it('prepareQuery ignores relation sort without field segment', function (): void
 
     (new QueryBuilder())->prepareQuery($query, $request_data);
 
-    expect($query->getQuery()->orders ?? [])->toBe([]);
+    // The ignored sort adds nothing; only the primary key tiebreak that ends every list is left.
+    expect(array_column($query->getQuery()->orders ?? [], 'column'))->toBe(['users.id']);
 });
 
 it('prepareQuery eager-loads place for HasPlace models', function (): void {

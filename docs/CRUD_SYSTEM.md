@@ -90,6 +90,13 @@ relation: a tag added meanwhile by somebody else does not block a save that chan
 relation sent without an expected list syncs as before. `lock_version` keeps protecting the record's own fields and is
 not raised by a relation change.
 
+**Guards of the record.** A sync changes no column, and the save guards of a model hang on a dirty column, so the
+service asks them before the sync: a record locked by somebody else, or frozen, answers `423`; a record whose
+deletion waits for approval, on a model that blocks changes meanwhile, answers `409`; and a model that guards its
+relations (`HasApprovals::requiresApprovalForRelationSync()`, true for a live or scheduled `Content`) answers `403`
+to a writer who cannot approve, because a pivot has no diff to put in front of an approver. A draft or expired content,
+a writer who can approve and a superadmin sync as before.
+
 #### Role-scoped ACLs and dynamic placeholders
 
 An `acls.role_id` (nullable) scopes an ACL to a single role: set, it applies only to that
@@ -248,7 +255,7 @@ Anything else is wrapped in a `CrudResult`, so a domain action looks like every 
 response. Authorization and the state guard run before the first byte, so a refusal is
 still a JSON error rather than a corrupt download.
 
-`ValidationException` maps to `422` and `DomainException` to `409`.
+`ValidationException` maps to `422`, with the message of each field under `data.errors` next to the summary in `error`, and `DomainException` to `409`. A unique key taken between the check and the write (`UniqueConstraintViolationException`) answers `409` with a fixed message, never the driver's text; any other `QueryException` is reported and answers `500`.
 
 ## API Access Control
 
@@ -1055,6 +1062,10 @@ curl -X POST /api/v1/select/articles \
     "page": 1
   }'
 ```
+
+A `sort` property must be a column of the entity, a relation path, or the alias of a relation aggregate
+(`contents_count`); anything else answers `400` naming the property. Every list ends its order with the primary key,
+so rows that tie on the requested sort keys keep one order from page to page.
 
 ### Get Single Record
 

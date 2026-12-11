@@ -1037,6 +1037,10 @@ class CrudService
                     // Compared before any write, the record locked by its revision scope (D40).
                     $this->assertExpectedMembership($request, $found_record, $expected_relations);
 
+                    if ($relations !== []) {
+                        $this->assertRelationSyncAllowed($found_record);
+                    }
+
                     /** @psalm-suppress InvalidArgument */
                     $mutated = (bool) $found_record->update($changes);
                     $pending = $mutated ? null : $this->pendingRequestOf($found_record);
@@ -2554,6 +2558,26 @@ class CrudService
             ->whereIn($related->qualifyColumn($key), $visible->toBase())
             ->pluck($key)
             ->all();
+    }
+
+    /**
+     * A relation sync is a write to the record that changes none of its columns, and the save guards of a model (its
+     * lock, a deletion waiting for approval, the approval of a live content) hang on a dirty column. Asks them the
+     * same question before the sync.
+     *
+     * @throws LockedModelException when somebody else holds the record, or it is frozen
+     */
+    private function assertRelationSyncAllowed(Model $record): void
+    {
+        throw_if(
+            method_exists($record, 'blocksWritesByCurrentUser') && $record->blocksWritesByCurrentUser(),
+            LockedModelException::class,
+            'This model is locked',
+        );
+
+        if (method_exists($record, 'assertRelationSyncAllowed')) {
+            $record->assertRelationSyncAllowed();
+        }
     }
 
     /**
