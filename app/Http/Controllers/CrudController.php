@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\MultipleRecordsFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\RecordsNotFoundException as DatabaseRecordsNotFoundException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -589,7 +590,21 @@ class CrudController extends Controller
             }
 
             return $this->buildResponse($serviceCall(), $request);
+        } catch (UniqueConstraintViolationException) {
+            // A concurrent write took the same unique value between the form request's check and the insert. The
+            // request clashes with the current state, so it is a conflict the client can act on, not a server fault.
+            // The message is fixed: the driver's own text carries the SQL and its bindings.
+            return $this->buildResponse(
+                new CrudResult(
+                    data: null,
+                    error: 'A record with the same unique value already exists.',
+                    statusCode: Response::HTTP_CONFLICT,
+                ),
+                $request,
+            );
         } catch (QueryException $ex) {
+            report($ex);
+
             return $this->buildResponse(
                 new CrudResult(
                     data: null,
@@ -628,9 +643,10 @@ class CrudController extends Controller
                 $request,
             );
         } catch (ValidationException $ex) {
+            // The message summarises; the map names the field each message belongs to, which a form needs.
             return $this->buildResponse(
                 new CrudResult(
-                    data: null,
+                    data: ['errors' => $ex->errors()],
                     error: $ex->getMessage(),
                     statusCode: Response::HTTP_UNPROCESSABLE_ENTITY,
                 ),
