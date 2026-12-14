@@ -1060,8 +1060,16 @@ class CrudService
                     // Compared before any write, the record locked by its revision scope (D40).
                     $this->assertExpectedMembership($request, $found_record, $expected_relations);
 
+                    $targets = [];
+
                     if ($relations !== []) {
                         $this->assertRelationSyncAllowed($found_record);
+                        $targets = $this->relationSyncTargets($request, $found_record, $relations);
+
+                        // A pivot dirties no column: staged, the membership joins what the save is captured on.
+                        if (method_exists($found_record, 'stageRelationSync')) {
+                            $found_record->stageRelationSync($targets);
+                        }
                     }
 
                     $this->assertPublishAllowed($request, $found_record, $changes);
@@ -1074,12 +1082,17 @@ class CrudService
                     $mutated = (bool) $found_record->update($changes);
                     $pending = $mutated ? null : $this->pendingRequestOf($found_record);
 
+                    if (method_exists($found_record, 'clearStagedRelationSync')) {
+                        $found_record->clearStagedRelationSync();
+                    }
+
                     if ($pending instanceof Modification) {
                         $captured[] = $pending;
                     }
 
-                    if ($relations !== []) {
-                        $this->syncModelRelations($request, $found_record, $relations);
+                    // A captured write carries the membership in its modification; applying it is the approver's.
+                    if ($relations !== [] && ! $pending instanceof Modification) {
+                        $this->syncRelationTargets($found_record, $targets);
                         $mutated = true;
                     }
 
@@ -2675,11 +2688,40 @@ class CrudService
      */
     private function syncModelRelations(Request $request, Model $record, array $relations): void
     {
+        $this->syncRelationTargets($record, $this->relationSyncTargets($request, $record, $relations));
+    }
+
+    /**
+     * The membership each relation is synced to: the submitted ids plus the attached records the writer cannot read.
+     *
+     * @param  array<string, list<int>>  $relations
+     * @return array<string, list<int>>
+     */
+    private function relationSyncTargets(Request $request, Model $record, array $relations): array
+    {
+        $targets = [];
+
         foreach ($relations as $name => $ids) {
             $relation = $record->{$name}();
 
             if ($relation instanceof BelongsToMany) {
-                $relation->sync($this->syncTarget($request, $record, $relation, $ids));
+                $targets[$name] = $this->syncTarget($request, $record, $relation, $ids);
+            }
+        }
+
+        return $targets;
+    }
+
+    /**
+     * @param  array<string, list<int>>  $targets
+     */
+    private function syncRelationTargets(Model $record, array $targets): void
+    {
+        foreach ($targets as $name => $ids) {
+            $relation = $record->{$name}();
+
+            if ($relation instanceof BelongsToMany) {
+                $relation->sync($ids);
             }
         }
     }
