@@ -387,7 +387,7 @@ final class DynamicEntity extends Model
 
         $soft_delete = in_array($column->name, ['deleted', 'deleted_at', 'deletedAt'], true) && $this->forceDeleting;
 
-        if (! $column->isUnsigned()) {
+        if ($column->isUnsigned()) {
             $this->inspected_rules[Model::DEFAULT_RULE][$column->name][] = 'min:0';
         }
 

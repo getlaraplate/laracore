@@ -351,3 +351,24 @@ it('setReverseRelationInfo adds belongsToMany relation for matching reverse entr
         DynamicEntityService::getInstance()->clearCache($target);
     }
 });
+
+/**
+ * @return array<string, mixed>
+ */
+function dynamicEntityRulesOf(Column $column): array
+{
+    $entity = new DynamicEntity();
+    $method = new ReflectionMethod(DynamicEntity::class, 'setColumnInfo');
+    $method->setAccessible(true);
+    $method->invoke($entity, $column, collect(), collect());
+
+    $rules = $entity->getRules()[DynamicEntity::DEFAULT_RULE][$column->name] ?? [];
+
+    return is_array($rules) ? $rules : [];
+}
+
+it('adds min:0 to an unsigned column and to no other', function (): void {
+    expect(dynamicEntityRulesOf(new Column('qty', collect(['nullable']), null, 'int unsigned')))->toContain('min:0')
+        ->and(dynamicEntityRulesOf(new Column('delta', collect(['nullable']), null, 'int')))->not->toContain('min:0')
+        ->and(dynamicEntityRulesOf(new Column('label', collect(['nullable']), null, 'varchar(255)')))->not->toContain('min:0');
+});

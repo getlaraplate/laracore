@@ -37,10 +37,12 @@ use Modules\Core\Inspector\Types\DoctrineTypeEnum;
 use Modules\Core\Tests\Stubs\Cache\SpyLabelIndex;
 
 it('column entity computes unsigned and length metadata', function (): void {
-    $unsigned = new Column('qty', collect([]), null, 'unsignedInteger');
+    $unsigned = new Column('qty', collect([]), null, 'int unsigned');
+    $signed = new Column('delta', collect([]), null, 'int');
     $with_length = new Column('name', collect([]), null, 'string(120)');
 
-    expect($unsigned->isUnsigned())->toBeFalse()
+    expect($unsigned->isUnsigned())->toBeTrue()
+        ->and($signed->isUnsigned())->toBeFalse()
         ->and($with_length->getLength())->toBe(0);
 });
 
