@@ -72,7 +72,9 @@ final readonly class VersionWriter implements VersionWriterInterface
             'subject_key' => $change->subjectKey,
             'versionable_id' => $change->model->getKey(),
             'versionable_type' => $change->model->getMorphClass(),
-            $this->userForeignKey($change->model) => $change->userId,
+            // The set's own actor, so the row and its set always agree and an actor declared on the set holds even
+            // inside a request with a signed-in user.
+            $this->userForeignKey($change->model) => $active->options()->actorId() ?? $change->userId,
             'original_contents' => $change->originalContents,
             'contents' => $change->contents,
             'version_strategy' => $change->strategy,
