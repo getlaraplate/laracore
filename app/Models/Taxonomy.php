@@ -244,9 +244,19 @@ abstract class Taxonomy extends Model implements IActivatableModel, ILockableMod
         return [...array_map(fn (string $field): string => '{' . $field . '}', $this->dynamicSlugFields()), '{name}'];
     }
 
+    /**
+     * A taxonomy is protected on its validity dates, and a date cleared to null is a change of them: the keys are
+     * tested for presence, not for a truthy value.
+     *
+     * @param  array<string, mixed>  $modifications
+     */
     protected function requiresApprovalWhen(array $modifications): bool
     {
-        return $this->requiresApprovalWhenTrait($modifications) && ($modifications[self::$valid_from_column] ?? $modifications[self::$valid_to_column] ?? false);
+        if (! array_key_exists(self::$valid_from_column, $modifications) && ! array_key_exists(self::$valid_to_column, $modifications)) {
+            return false;
+        }
+
+        return $this->requiresApprovalWhenTrait($modifications);
     }
 
     final protected function title(): Attribute
