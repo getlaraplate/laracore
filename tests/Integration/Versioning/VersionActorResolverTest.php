@@ -87,3 +87,32 @@ it('prefers the explicit actor over the system account', function (): void {
 
     expect(freshVersionActorResolver()->resolve($explicit))->toBe($explicit->getKey());
 });
+
+it('answers from a remembered miss until the system account is forgotten', function (): void {
+    removeSystemAccount();
+    $resolver = freshVersionActorResolver();
+
+    expect($resolver->resolve())->toBeNull();
+
+    $system = createSystemAccount();
+
+    expect($resolver->resolve())->toBeNull();
+
+    $resolver->forgetSystemAccount();
+
+    expect($resolver->resolve())->toBe($system->getKey());
+});
+
+it('does not attribute an anonymous web request to the system account', function (): void {
+    createSystemAccount();
+    $resolver = freshVersionActorResolver();
+    $property = new ReflectionProperty(app(), 'isRunningInConsole');
+    $before = $property->getValue(app());
+    $property->setValue(app(), false);
+
+    try {
+        expect($resolver->resolve())->toBeNull();
+    } finally {
+        $property->setValue(app(), $before);
+    }
+});

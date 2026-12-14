@@ -27,6 +27,7 @@ use Modules\Core\Seeding\SeedReconciler;
 use Modules\Core\Services\PerModelSettingResolver;
 use Modules\Core\Services\SettingsCacheCoordinator;
 use Modules\Core\Support\PermissionName;
+use Modules\Core\Versioning\VersionActorResolver;
 use Override;
 use ReflectionClass;
 use Spatie\Permission\Models\Role as BaseRole;
@@ -477,6 +478,9 @@ final class CoreDatabaseSeeder extends Seeder implements DeclaresSeedDependencie
             ->where($user->qualifyColumn('username'), $system)
             ->where($user->qualifyColumn('is_service_account'), false)
             ->update(['is_service_account' => true]);
+
+        // The account exists from here on: a version written earlier in this process may have remembered its absence.
+        resolve(VersionActorResolver::class)->forgetSystemAccount();
     }
 
     private function defaultSettings(): void

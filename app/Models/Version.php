@@ -429,6 +429,8 @@ final class Version extends Model implements NotServedByCrud
     {
         return [
             'change_type' => VersionChangeType::class,
+            'user_id' => 'integer',
+            'impersonator_id' => 'integer',
             'contents' => 'json',
             'original_contents' => 'json',
             'subject_key' => 'json',

@@ -453,10 +453,14 @@ trait HasVersions
      */
     public function withinRevision(Closure $operation, ?VersionSetOptions $options = null): mixed
     {
-        return app(VersionSetManagerInterface::class)->run(
+        $manager = app(VersionSetManagerInterface::class);
+
+        return $manager->run(
             VersionSetRoot::forModel($this),
             $operation,
-            $options ?? new VersionSetOptions(actor: $this->getVersionUserId()),
+            // Inside a set the default is the outer actor, never the session's: an operation declared with the system
+            // as actor stays the system's for the sets it nests.
+            $options ?? ($manager->current() === null ? new VersionSetOptions(actor: $this->getVersionUserId()) : null),
         );
     }
 

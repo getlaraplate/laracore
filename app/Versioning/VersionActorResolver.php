@@ -14,13 +14,14 @@ use Lab404\Impersonate\Services\ImpersonateManager;
  * versioned model usually names an owner, not whoever made the change.
  *
  * Bound as scoped: the system account is looked up once per request or job, and a worker starts each unit of work
- * without the previous answer.
+ * without the previous answer. A process that creates the account (the seeder) calls `forgetSystemAccount()` after it. The system account stands in only for the console (queue, scheduler,
+ * commands): an anonymous web request has no author.
  */
 final class VersionActorResolver
 {
-    private bool $systemAccountResolved = false;
-
     private ?int $systemAccountId = null;
+
+    private bool $systemAccountLooked = false;
 
     public function resolve(Model|int|null $explicit = null): ?int
     {
@@ -30,7 +31,7 @@ final class VersionActorResolver
             return $explicit_id;
         }
 
-        return $this->positiveId(Auth::id()) ?? $this->systemAccountId();
+        return $this->positiveId(Auth::id()) ?? (app()->runningInConsole() ? $this->systemAccountId() : null);
     }
 
     /**
@@ -46,7 +47,24 @@ final class VersionActorResolver
 
         $manager = resolve(ImpersonateManager::class);
 
-        return $manager->isImpersonating() ? $this->positiveId($manager->getImpersonatorId()) : null;
+        if (! $manager->isImpersonating()) {
+            return null;
+        }
+
+        $impersonator_id = $this->positiveId($manager->getImpersonatorId());
+
+        // The session key is shared by every guard: a panel on another guard acting as the impersonator himself is not
+        // an impersonation.
+        return $impersonator_id === $actorId ? null : $impersonator_id;
+    }
+
+    /**
+     * Drops the remembered answer: the system account was just created or changed in this process.
+     */
+    public function forgetSystemAccount(): void
+    {
+        $this->systemAccountId = null;
+        $this->systemAccountLooked = false;
     }
 
     /**
@@ -54,11 +72,10 @@ final class VersionActorResolver
      */
     private function systemAccountId(): ?int
     {
-        if ($this->systemAccountResolved) {
+        if ($this->systemAccountLooked) {
             return $this->systemAccountId;
         }
 
-        $this->systemAccountResolved = true;
         $username = config('permission.users.system');
 
         if (! is_string($username) || $username === '') {
@@ -67,6 +84,8 @@ final class VersionActorResolver
 
         $user_class = user_class();
         $user = new $user_class();
+
+        $this->systemAccountLooked = true;
 
         return $this->systemAccountId = $this->positiveId(
             $user_class::query()

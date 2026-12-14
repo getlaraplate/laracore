@@ -832,7 +832,7 @@ class CrudService
             // Who made the change and who was really behind it: the caller already holds `history` (above), and the
             // other readers of a version never see either column.
             $history_array = $history_relation
-                ->each(static fn (Version $version): Version => $version->makeVisible(['user_id', 'impersonator_id']))
+                ->each(static fn (Version $version): Version => $version->makeVisible([config('versionable.user_foreign_key', 'user_id'), 'impersonator_id']))
                 ->toArray();
         }
 

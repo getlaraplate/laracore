@@ -139,3 +139,44 @@ it('does not fall back to the owner column when nobody is signed in and the serv
 
     expect(latestAttribution(ForeignOwnerArticle::class))->toBe(['version' => null, 'set' => null]);
 });
+
+it('keeps a set opened without an actor in agreement with its own rows', function (): void {
+    $editor = User::factory()->create();
+    systemAccountForAttribution();
+    $this->actingAs($editor);
+    $article = VersionedArticle::query()->create(['title' => 'First']);
+
+    $article->withinRevision(
+        fn () => $article->update(['title' => 'Recovered']),
+        new VersionSetOptions(reason: 'recovered'),
+    );
+
+    expect(latestAttribution(VersionedArticle::class))->toBe(['version' => $editor->getKey(), 'set' => $editor->getKey()]);
+});
+
+it('lets a nested set of the same root join an outer set whose actor is the system account', function (): void {
+    $system = systemAccountForAttribution();
+    $this->actingAs(User::factory()->create());
+    $article = VersionedArticle::query()->create(['title' => 'First']);
+
+    $article->withinRevision(function () use ($article): void {
+        $article->withinRevision(fn () => $article->update(['title' => 'Inner']));
+    }, new VersionSetOptions(actor: $system));
+
+    expect(latestAttribution(VersionedArticle::class))->toBe(['version' => $system->getKey(), 'set' => $system->getKey()]);
+});
+
+it('attributes a nested set of another root to the actor of the outer set', function (): void {
+    $system = systemAccountForAttribution();
+    $this->actingAs(User::factory()->create());
+    $outer = VersionedArticle::query()->create(['title' => 'Outer']);
+    $inner = VersionedArticle::query()->create(['title' => 'Inner']);
+
+    $outer->withinRevision(function () use ($inner): void {
+        $inner->withinRevision(fn () => $inner->update(['title' => 'Edited inside']));
+    }, new VersionSetOptions(actor: $system));
+
+    $set = VersionSet::query()->where('root_id', (string) $inner->getKey())->latest('id')->firstOrFail();
+
+    expect($set->getAttribute('user_id'))->toBe($system->getKey());
+});

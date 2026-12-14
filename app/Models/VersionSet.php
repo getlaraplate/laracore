@@ -98,6 +98,8 @@ final class VersionSet extends Model implements NotServedByCrud
             'kind' => VersionSetKind::class,
             'capture' => VersionCaptureQuality::class,
             'baseline_from_sequence' => 'integer',
+            'user_id' => 'integer',
+            'impersonator_id' => 'integer',
             'created_at' => 'immutable_datetime',
         ];
     }
