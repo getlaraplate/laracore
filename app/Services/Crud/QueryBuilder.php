@@ -864,6 +864,15 @@ final class QueryBuilder
                 continue;
             }
 
+            // The relation of a client node is one the caller must be able to read; its conditions are columns of
+            // the related entity, not paths from this one.
+            if ($filter instanceof RelationFilter && $filter->from_client) {
+                RelationGuard::assertFilterable($model, $filter);
+                $paths[] = $filter->relation;
+
+                continue;
+            }
+
             if (! $filter instanceof Filter || ! Str::contains($filter->property, '.')) {
                 continue;
             }
@@ -1422,7 +1431,7 @@ final class QueryBuilder
     {
         RelationGuard::assertFilterable($query->getModel(), $filter);
 
-        $has_method = $method . ($filter->morph_types !== null ? 'HasMorph' : 'Has');
+        $has_method = $method . ($filter->negate ? 'DoesntHave' : 'Has') . ($filter->morph_types !== null ? 'Morph' : '');
         $constraint = function (Builder $q) use ($filter, &$relation_columns, $authorizer, $request): void {
             $this->recursivelyApplyFilters($q, $filter->filters, $relation_columns, $authorizer, $request);
         };

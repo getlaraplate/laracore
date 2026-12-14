@@ -47,6 +47,7 @@ use Modules\Core\Casts\FiltersGroup;
 use Modules\Core\Casts\HistoryRequestData;
 use Modules\Core\Casts\ListRequestData;
 use Modules\Core\Casts\ModifyRequestData;
+use Modules\Core\Casts\RelationFilter;
 use Modules\Core\Casts\RevertRequestData;
 use Modules\Core\Casts\SearchMode;
 use Modules\Core\Casts\SearchRequestData;
@@ -1650,6 +1651,39 @@ class CrudService
     {
         foreach (self::filterProperties($filters) as $property) {
             ReadableColumnGuard::assertReadablePath($model, $property);
+        }
+
+        $this->assertReadableRelationFilters($model, $filters);
+    }
+
+    /**
+     * The conditions of a relation node of the request are columns of the related entity, and obey the readable-column
+     * rule there.
+     *
+     * @throws InvalidArgumentException when a condition names a column the caller does not receive
+     */
+    private function assertReadableRelationFilters(Model $model, FiltersGroup $filters): void
+    {
+        foreach ($filters->filters as $node) {
+            if ($node instanceof FiltersGroup) {
+                $this->assertReadableRelationFilters($model, $node);
+
+                continue;
+            }
+
+            if (! $node instanceof RelationFilter || ! $node->from_client) {
+                continue;
+            }
+
+            $related = RelationGuard::relationOf($model, $node->relation)?->getRelated();
+
+            if (! $related instanceof Model) {
+                continue;
+            }
+
+            foreach (self::filterProperties($node->filters) as $property) {
+                ReadableColumnGuard::assertReadablePath($related, $property);
+            }
         }
     }
 
