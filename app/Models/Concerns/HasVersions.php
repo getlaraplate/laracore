@@ -600,6 +600,28 @@ trait HasVersions
         return $image;
     }
 
+    /**
+     * Whether a save of this model opens its revision scope: a root whose history is on, that owns translations or
+     * registers relations, with something to write (D34). The others keep Eloquent's save and no extra transaction.
+     */
+    public function opensRevisionScopeOnSave(): bool
+    {
+        if (! static::$versioning || $this->getVersionStrategy() === false) {
+            return false;
+        }
+
+        $owns_parts = method_exists($this, 'translations')
+            || (method_exists($this, 'hasRegisteredRelations') && $this->hasRegisteredRelations());
+
+        if (! $owns_parts) {
+            return false;
+        }
+
+        return ! $this->exists
+            || $this->isDirty()
+            || (property_exists($this, 'pending_translations') && $this->pending_translations !== []);
+    }
+
     protected static function bootHasVersions(): void
     {
         static::created(function (Model $model): void {
@@ -937,28 +959,6 @@ trait HasVersions
             relationPath: $relationPath,
             subjectKey: $subjectKey,
         );
-    }
-
-    /**
-     * Whether a save of this model opens its revision scope: a root whose history is on, that owns translations or
-     * registers relations, with something to write (D34). The others keep Eloquent's save and no extra transaction.
-     */
-    private function opensRevisionScopeOnSave(): bool
-    {
-        if (! static::$versioning || $this->getVersionStrategy() === false) {
-            return false;
-        }
-
-        $owns_parts = method_exists($this, 'translations')
-            || (method_exists($this, 'hasRegisteredRelations') && $this->hasRegisteredRelations());
-
-        if (! $owns_parts) {
-            return false;
-        }
-
-        return ! $this->exists
-            || $this->isDirty()
-            || (property_exists($this, 'pending_translations') && $this->pending_translations !== []);
     }
 
     private function getVersionDeletedAtColumn(): ?string

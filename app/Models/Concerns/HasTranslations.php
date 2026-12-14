@@ -12,7 +12,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use LogicException;
+use Modules\Core\Contracts\IOptimisticLockableModel;
 use Modules\Core\Contracts\ISoftDeletableModel;
 use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
 use Modules\Core\Events\TranslatedModelSaved;
@@ -177,39 +179,52 @@ trait HasTranslations
     /**
      * Get the translation for current locale (with conditional fallback).
      *
-     * The `locale` column of the preference order goes through the grammar: it is a reserved word on Db2.
-     *
      * @return HasOne<TTranslationModel>
      */
     public function translation(): HasOne
     {
-        $current_locale = LocaleContext::get();
-        $default_locale = LocaleContext::getDefault();
-        $fallback_enabled = $this->isFallbackEnabled();
-
         $relation = $this->hasOne(static::getTranslationModelClass());
 
-        // The backoffice (a picked content locale) shows the default text where a translation is missing, whatever
-        // the model's fallback, and the text of any other locale where the default is missing too: an empty cell
-        // would read as missing data. What it writes never comes from this relation.
-        if (LocaleContext::getContentLocale() !== null) {
-            $relation->orderByRaw(
-                sprintf('CASE WHEN %1$s = ? THEN 0 WHEN %1$s = ? THEN 1 ELSE 2 END', $relation->getGrammar()->wrap('locale')),
-                [$current_locale, $default_locale],
-            )->orderBy('id');
-        } elseif ($fallback_enabled) {
-            // Se fallback abilitato: traduzione corrente o di default
-            $relation->where(function ($query) use ($current_locale, $default_locale): void {
-                $query->where('locale', $current_locale)
-                    ->orWhere('locale', $default_locale);
-            })
-                ->orderByRaw(sprintf('CASE WHEN %s = ? THEN 0 ELSE 1 END', $relation->getGrammar()->wrap('locale')), [$current_locale]);
-        } else {
-            // Se fallback disabilitato: SOLO traduzione corrente (null se non esiste)
-            $relation->where('locale', $current_locale);
-        }
+        $this->constrainTranslationToLocale($relation);
 
         return $relation;
+    }
+
+    /**
+     * Narrows a query on the translation table to the text the model shows: the current locale, the default one
+     * where the model falls back, and the order that puts the preferred row first. Used by the `translation`
+     * relation and by the sort on a translated field, so that both pick the same row.
+     *
+     * The backoffice (a picked content locale) shows the default text where a translation is missing, whatever
+     * the model's fallback, and the text of any other locale where the default is missing too: an empty cell
+     * would read as missing data. What it writes never comes from this relation.
+     *
+     * The `locale` column of the preference order goes through the grammar: it is a reserved word on Db2.
+     *
+     * @param  Builder<TTranslationModel>|HasOne<TTranslationModel, $this>  $query
+     */
+    public function constrainTranslationToLocale(Builder|HasOne $query): void
+    {
+        $current_locale = LocaleContext::get();
+        $default_locale = LocaleContext::getDefault();
+        $locale_column = $query->getGrammar()->wrap('locale');
+
+        if (LocaleContext::getContentLocale() !== null) {
+            $query->orderByRaw(
+                sprintf('CASE WHEN %1$s = ? THEN 0 WHEN %1$s = ? THEN 1 ELSE 2 END', $locale_column),
+                [$current_locale, $default_locale],
+            )->orderBy('id');
+        } elseif ($this->isFallbackEnabled()) {
+            // Se fallback abilitato: traduzione corrente o di default
+            $query->where(function ($inner) use ($current_locale, $default_locale): void {
+                $inner->where('locale', $current_locale)
+                    ->orWhere('locale', $default_locale);
+            })
+                ->orderByRaw(sprintf('CASE WHEN %s = ? THEN 0 ELSE 1 END', $locale_column), [$current_locale]);
+        } else {
+            // Se fallback disabilitato: SOLO traduzione corrente (null se non esiste)
+            $query->where('locale', $current_locale);
+        }
     }
 
     /**
@@ -381,6 +396,119 @@ trait HasTranslations
     }
 
     /**
+     * Writes a locale from its image in the history, values as the table stores them: they skip the casts and
+     * mutators a fill would run a second time on stored values (a JSON column encoded twice). A translation removed
+     * earlier is revived, as {@see writeTranslation()} does. The translation records its row on this instance (D28).
+     *
+     * @param  array<string, mixed>  $storedFields
+     */
+    public function writeTranslationImage(string $locale, array $storedFields): void
+    {
+        $query = $this->translations();
+
+        // @phpstan-ignore instanceof.alwaysTrue (true for the module models, whose base is soft-deletable; a translation on a plain Eloquent model is not)
+        if ($query->getRelated() instanceof ISoftDeletableModel) {
+            $query->withTrashed();
+        }
+
+        $translation = $query->where('locale', $locale)->first();
+
+        if (! $translation instanceof Model) {
+            $translation = $this->translations()->make(['locale' => $locale]);
+        }
+
+        // @phpstan-ignore instanceof.alwaysTrue, function.alreadyNarrowedType (true for the module models, whose base is soft-deletable; a translation on a plain Eloquent model is not)
+        if ($translation instanceof ISoftDeletableModel && $translation->trashed() && method_exists($translation, 'reviveInMemory')) {
+            $translation->reviveInMemory();
+        }
+
+        $translation->setRawAttributes([...$translation->getAttributes(), ...$storedFields]);
+        $this->giveOwnerTo($translation);
+        $translation->save();
+
+        if ($locale === LocaleContext::get()) {
+            $this->load('translation');
+        }
+    }
+
+    /**
+     * Stages the translations of a write, written when the model is saved. Takes the shape of a request, a list of
+     * `{locale, field: value}`, and the shape of a stored change, `{locale: {field: value}}`. Only the translatable
+     * fields are kept, so a key the translation table does not take is dropped, and a locale the application does
+     * not have is refused.
+     *
+     * @param  array<array-key, mixed>  $translations
+     *
+     * @throws InvalidArgumentException when a locale is not one of the available ones
+     */
+    public function fillTranslations(array $translations): void
+    {
+        $fields = static::getTranslatableFields();
+
+        foreach ($translations as $key => $entry) {
+            if (! is_array($entry)) {
+                continue;
+            }
+
+            $locale = is_string($entry['locale'] ?? null) ? $entry['locale'] : (is_string($key) ? $key : null);
+
+            if ($locale === null) {
+                continue;
+            }
+
+            throw_unless(in_array($locale, LocaleContext::getAvailable(), true), InvalidArgumentException::class, sprintf("Unknown locale '%s'.", $locale));
+
+            foreach ($fields as $field) {
+                if (array_key_exists($field, $entry)) {
+                    $this->pending_translations[$locale][$field] = $entry[$field];
+                }
+            }
+        }
+    }
+
+    /**
+     * The translations waiting for the save, `{locale: {field: value}}`.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function pendingTranslations(): array
+    {
+        return $this->pending_translations;
+    }
+
+    /**
+     * Drops what waits for the save: a write that was captured for approval must not be written by a later save.
+     */
+    public function clearPendingTranslations(): void
+    {
+        $this->pending_translations = [];
+        $this->current_setter_locale = null;
+    }
+
+    /**
+     * What is stored now for the locales and fields a change names, in the shape of the change: the side of a captured
+     * diff that a reviewer compares with.
+     *
+     * @param  array<string, array<string, mixed>>  $pending
+     * @return array<string, array<string, mixed>>
+     */
+    public function storedTranslationsFor(array $pending): array
+    {
+        if (! $this->exists || $pending === []) {
+            return [];
+        }
+
+        $stored = [];
+
+        foreach ($this->translations()->whereIn('locale', array_keys($pending))->get() as $translation) {
+            $locale = (string) $translation->getAttribute('locale');
+            $stored[$locale] = array_intersect_key($translation->getAttributes(), $pending[$locale] ?? []);
+        }
+
+        return $stored;
+    }
+
+    /**
      * Get the translation model class name.
      *
      * @return class-string<TTranslationModel>
@@ -465,12 +593,21 @@ trait HasTranslations
 
     /**
      * Save pending translations.
+     *
+     * The text of a record is part of what its stale-record guard compares, so an edit of the translations alone
+     * raises the lock version of the root. With the revision scope open it is raised there (D23); outside it, with
+     * versioning off, nothing else would.
      */
     protected function savePendingTranslations(): void
     {
         if (empty($this->pending_translations)) {
             return;
         }
+
+        $raises_lock_itself = $this instanceof IOptimisticLockableModel
+            && ! $this->wasRecentlyCreated
+            && ! $this->wasChanged()
+            && ! (method_exists($this, 'opensRevisionScopeOnSave') && $this->opensRevisionScopeOnSave());
 
         foreach ($this->pending_translations as $locale => $fields) {
             $this->writeTranslation($locale, $this->ensureTranslationFieldDefaults($fields));
@@ -479,6 +616,10 @@ trait HasTranslations
         // Clear pending translations
         $this->pending_translations = [];
         $this->current_setter_locale = null;
+
+        if ($raises_lock_itself) {
+            $this->raiseLockVersionForTranslations();
+        }
 
         // Reload translation relation
         $this->load('translation');
@@ -684,39 +825,20 @@ trait HasTranslations
     }
 
     /**
-     * Writes a locale from its image in the history, values as the table stores them: they skip the casts and
-     * mutators a fill would run a second time on stored values (a JSON column encoded twice). A translation removed
-     * earlier is revived, as {@see writeTranslation()} does. The translation records its row on this instance (D28).
-     *
-     * @param  array<string, mixed>  $storedFields
+     * A direct update of the version column and no model event, kept in step on the instance, as the revision scope
+     * does when it raises it.
      */
-    public function writeTranslationImage(string $locale, array $storedFields): void
+    private function raiseLockVersionForTranslations(): void
     {
-        $query = $this->translations();
-
-        // @phpstan-ignore instanceof.alwaysTrue (true for the module models, whose base is soft-deletable; a translation on a plain Eloquent model is not)
-        if ($query->getRelated() instanceof ISoftDeletableModel) {
-            $query->withTrashed();
+        if (! $this instanceof IOptimisticLockableModel || $this->currentLockVersion() === null) {
+            return;
         }
 
-        $translation = $query->where('locale', $locale)->first();
-
-        if (! $translation instanceof Model) {
-            $translation = $this->translations()->make(['locale' => $locale]);
-        }
-
-        // @phpstan-ignore instanceof.alwaysTrue, function.alreadyNarrowedType (true for the module models, whose base is soft-deletable; a translation on a plain Eloquent model is not)
-        if ($translation instanceof ISoftDeletableModel && $translation->trashed() && method_exists($translation, 'reviveInMemory')) {
-            $translation->reviveInMemory();
-        }
-
-        $translation->setRawAttributes([...$translation->getAttributes(), ...$storedFields]);
-        $this->giveOwnerTo($translation);
-        $translation->save();
-
-        if ($locale === LocaleContext::get()) {
-            $this->load('translation');
-        }
+        $column = static::lockVersionColumn();
+        $raised = $this->currentLockVersion() + 1;
+        $this->newQueryWithoutScopes()->whereKey($this->getKey())->toBase()->update([$column => $raised]);
+        $this->setAttribute($column, $raised);
+        $this->syncOriginalAttribute($column);
     }
 
     /**

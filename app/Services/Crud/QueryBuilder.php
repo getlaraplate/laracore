@@ -32,6 +32,7 @@ use Modules\Core\Casts\Sort;
 use Modules\Core\Casts\WhereClause;
 use Modules\Core\Contracts\IMountsRelatedAttributes;
 use Modules\Core\Contracts\IPreloadsAppendedRelations;
+use Modules\Core\Contracts\ITranslatableModel;
 use Modules\Core\Exceptions\ScopeFilterException;
 use Modules\Core\Helpers\LocaleContext;
 use Modules\Core\Inspector\SchemaInspector;
@@ -728,10 +729,18 @@ final class QueryBuilder
             );
         }
 
-        $query->orderBy(
-            $relation->getRelationExistenceQuery($related->newQueryWithoutScopes(), $query, [$related->qualifyColumn($column)]),
-            $direction,
-        );
+        $sub_query = $relation->getRelationExistenceQuery($related->newQueryWithoutScopes(), $query, [$related->qualifyColumn($column)]);
+
+        // The relation of a translated model carries the locale it shows, and the scalar sub-select must pick that
+        // one row, not every language of the record.
+        $parent = $relation->getParent();
+
+        if ($relation_name === 'translation' && $parent instanceof ITranslatableModel) {
+            $parent->constrainTranslationToLocale($sub_query);
+            $sub_query->limit(1);
+        }
+
+        $query->orderBy($sub_query, $direction);
 
         return true;
     }
@@ -851,6 +860,15 @@ final class QueryBuilder
         foreach ($filters->filters as $filter) {
             if ($filter instanceof FiltersGroup) {
                 array_push($paths, ...$this->filterRelationPaths($model, $filter));
+
+                continue;
+            }
+
+            // The relation of a client node is one the caller must be able to read; its conditions are columns of
+            // the related entity, not paths from this one.
+            if ($filter instanceof RelationFilter && $filter->from_client) {
+                RelationGuard::assertFilterable($model, $filter);
+                $paths[] = $filter->relation;
 
                 continue;
             }
@@ -1413,7 +1431,7 @@ final class QueryBuilder
     {
         RelationGuard::assertFilterable($query->getModel(), $filter);
 
-        $has_method = $method . ($filter->morph_types !== null ? 'HasMorph' : 'Has');
+        $has_method = $method . ($filter->negate ? 'DoesntHave' : 'Has') . ($filter->morph_types !== null ? 'Morph' : '');
         $constraint = function (Builder $q) use ($filter, &$relation_columns, $authorizer, $request): void {
             $this->recursivelyApplyFilters($q, $filter->filters, $relation_columns, $authorizer, $request);
         };

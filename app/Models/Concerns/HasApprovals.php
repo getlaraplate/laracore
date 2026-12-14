@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Core\Models\Concerns;
 
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes as EloquentSoftDeletes;
 use Illuminate\Support\Facades\App;
@@ -20,6 +20,7 @@ use Modules\Core\Approvals\PendingDeletionLock;
 use Modules\Core\Approvals\PendingDeletionStrategy;
 use Modules\Core\Cache\Labels\CacheLabelInvalidator;
 use Modules\Core\Casts\CrudExecutor;
+use Modules\Core\Contracts\ITranslatableModel;
 use Modules\Core\Enums\RevertMode;
 use Modules\Core\Helpers\ModelKey;
 use Modules\Core\Models\Approval;
@@ -44,6 +45,23 @@ use TypeError;
  */
 trait HasApprovals
 {
+    /**
+     * The key of a captured change that holds the staged translations, `{locale: {field: value}}`.
+     */
+    public const string TRANSLATIONS_KEY = 'translations';
+
+    /**
+     * The key of a captured change that holds the membership of the relations, `{relation: [ids]}`.
+     */
+    public const string RELATIONS_KEY = 'relations';
+
+    /**
+     * The membership a relation sync is about to give the relations, staged so that the capture sees it.
+     *
+     * @var array<string, list<int>>
+     */
+    protected array $pending_relation_sync = [];
+
     /**
      * How many approvals mark the captured write as accepted.
      */
@@ -206,6 +224,13 @@ trait HasApprovals
         $item->applyAuthorApproveCredit($modification);
         $item->pendingModification = $modification->active ? $modification : null;
 
+        // What waits for approval must not be written by a later save of this instance.
+        if ($item instanceof ITranslatableModel) {
+            $item->clearPendingTranslations();
+        }
+
+        $item->clearStagedRelationSync();
+
         return false;
     }
 
@@ -223,6 +248,14 @@ trait HasApprovals
     {
         $diff = collect($item->getDirtyForApproval())
             ->transform(static function ($change, $key) use ($item): array {
+                if ($key === self::TRANSLATIONS_KEY && $item instanceof ITranslatableModel) {
+                    return ['original' => $item->storedTranslationsFor($change), 'modified' => $change];
+                }
+
+                if ($key === self::RELATIONS_KEY) {
+                    return ['original' => $item->currentRelationMembership(array_keys($change)), 'modified' => $change];
+                }
+
                 return [
                     'original' => $item->getOriginal($key),
                     'modified' => $item->{$key},
@@ -427,11 +460,34 @@ trait HasApprovals
         if ($approved && $this->updateWhenApproved) {
             $this->setForcedApprovalUpdate(true);
 
-            foreach ($modification->modifications as $key => $change) {
-                $this->{$key} = $change['modified'];
-            }
+            // The record, its translations and its relations are one revision of it, as when they are written directly.
+            $apply = function () use ($modification): void {
+                foreach ($modification->modifications as $key => $change) {
+                    if ($key === self::TRANSLATIONS_KEY && $this instanceof ITranslatableModel) {
+                        $this->fillTranslations($change['modified']);
 
-            $this->save();
+                        continue;
+                    }
+
+                    if ($key === self::RELATIONS_KEY) {
+                        foreach ($change['modified'] as $name => $ids) {
+                            $relation = $this->{$name}();
+
+                            if ($relation instanceof BelongsToMany) {
+                                $relation->sync($ids);
+                            }
+                        }
+
+                        continue;
+                    }
+
+                    $this->{$key} = $change['modified'];
+                }
+
+                $this->save();
+            };
+
+            method_exists($this, 'withinRevision') ? $this->withinRevision($apply) : $apply();
 
             $this->settleModification($modification);
 
@@ -470,11 +526,56 @@ trait HasApprovals
     }
 
     /**
-     * Refuses a relation sync that the save guards of this model would have refused had the sync been a save: all
-     * of them hang on a dirty attribute, and a sync dirties none.
+     * Stages the membership a relation sync is about to give the many-to-many relations of this record. A pivot
+     * dirties no attribute, so without this a sync is invisible to the capture: it joins the change set under
+     * {@see self::RELATIONS_KEY}, and a write that needs approval is captured with it instead of being applied.
+     *
+     * @param  array<string, list<int>>  $membership
+     */
+    public function stageRelationSync(array $membership): void
+    {
+        foreach ($membership as $name => $ids) {
+            sort($ids);
+            $this->pending_relation_sync[$name] = array_values($ids);
+        }
+    }
+
+    public function clearStagedRelationSync(): void
+    {
+        $this->pending_relation_sync = [];
+    }
+
+    /**
+     * The ids now attached to the named many-to-many relations, in the shape of a staged membership.
+     *
+     * @param  list<string>  $names
+     * @return array<string, list<int>>
+     */
+    public function currentRelationMembership(array $names): array
+    {
+        $current = [];
+
+        foreach ($names as $name) {
+            $relation = $this->{$name}();
+
+            if (! $relation instanceof BelongsToMany) {
+                continue;
+            }
+
+            $ids = $this->exists ? $relation->pluck($relation->getRelated()->getQualifiedKeyName())->map(static fn (mixed $id): int => (int) $id)->all() : [];
+            sort($ids);
+            $current[$name] = array_values($ids);
+        }
+
+        return $current;
+    }
+
+    /**
+     * Refuses a relation sync that the save guards of this model would have refused had the sync been a save: they
+     * hang on a dirty attribute, and a sync dirties none. The approval is not among them: a sync that needs it is
+     * staged with {@see self::stageRelationSync()} and captured by the save like any other change.
      *
      * @throws PendingDeletionLock when the record's deletion waits and the model blocks changes meanwhile
-     * @throws AuthorizationException when the model guards its relations and the writer cannot approve
      */
     public function assertRelationSyncAllowed(): void
     {
@@ -488,12 +589,6 @@ trait HasApprovals
         ) {
             throw PendingDeletionLock::for(static::class, ModelKey::of($this));
         }
-
-        throw_if(
-            $this->requiresApprovalForRelationSync() && $this->approvalGate(),
-            AuthorizationException::class,
-            'Changing the relations of this record needs approval, and the user cannot approve it.',
-        );
     }
 
     /**
@@ -505,7 +600,19 @@ trait HasApprovals
      */
     protected function getDirtyForApproval(): array
     {
-        return $this->getDirty();
+        $dirty = $this->getDirty();
+
+        // The translations wait in a staging area outside the attribute bag, so getDirty() misses them: a write of
+        // the text alone would change nothing the capture can see, and a mixed write would lose the text.
+        if ($this instanceof ITranslatableModel && $this->pendingTranslations() !== []) {
+            $dirty[self::TRANSLATIONS_KEY] = $this->pendingTranslations();
+        }
+
+        if ($this->pending_relation_sync !== []) {
+            $dirty[self::RELATIONS_KEY] = $this->pending_relation_sync;
+        }
+
+        return $dirty;
     }
 
     /**
@@ -566,17 +673,6 @@ trait HasApprovals
     protected function requiresApprovalWhen($modifications): bool
     {
         return $modifications !== [] && $this->approvalGate();
-    }
-
-    /**
-     * Whether reassigning the relations of this record, which changes no column of it, is a change that needs
-     * approval from a writer who cannot approve. No: the approval of a write is captured as the diff of its
-     * attributes, and a pivot has none, so a model that guards itself (a live content) says so here and the
-     * writer is refused instead of the change being applied unreviewed.
-     */
-    protected function requiresApprovalForRelationSync(): bool
-    {
-        return false;
     }
 
     /**

@@ -13,7 +13,9 @@ use InvalidArgumentException;
  * values (`@now`, `@today`, `@user.<attribute>`) as any other filter. A morph relation lists the types it
  * accepts in `morph_types`; a media row owned by a type outside the list never matches.
  *
- * Only ACLs build it: the filters a caller sends in a request never produce one.
+ * An ACL builds it, and a request does too: a `{relation, negate?, filters}` node of the filters a client sends
+ * (`from_client`), whose conditions are plain columns of the related record. `negate` asks for the rows with no
+ * related record that matches.
  */
 final readonly class RelationFilter
 {
@@ -24,6 +26,8 @@ final readonly class RelationFilter
         public string $relation,
         public FiltersGroup $filters,
         public ?array $morph_types = null,
+        public bool $negate = false,
+        public bool $from_client = false,
     ) {
         if ($morph_types === []) {
             throw new InvalidArgumentException('A relation filter on a morph relation must accept at least one morph type.');
@@ -31,7 +35,7 @@ final readonly class RelationFilter
     }
 
     /**
-     * @return array{relation: string, morph_types?: list<string>, filters: array{filters: list<array<string, mixed>>, operator: string}}
+     * @return array{relation: string, morph_types?: list<string>, negate?: true, filters: array{filters: list<array<string, mixed>>, operator: string}}
      */
     public function toArray(): array
     {
@@ -39,6 +43,10 @@ final readonly class RelationFilter
 
         if ($this->morph_types !== null) {
             $data['morph_types'] = $this->morph_types;
+        }
+
+        if ($this->negate) {
+            $data['negate'] = true;
         }
 
         $data['filters'] = $this->filters->toArray();

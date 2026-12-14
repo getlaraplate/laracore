@@ -54,10 +54,9 @@ class ListRequestData extends SelectRequestData
     public protected(set) ?FiltersGroup $filters;
 
     /**
-     * Whether a node of the client filters, at any depth, has a `relation` key. The parser has no relation node: it
-     * reads such a node as the group of its `filters`, applied to the main record. The aggregate refuses a request
-     * that holds one ({@see \Modules\Core\Services\Crud\CrudService::aggregate()}) instead of answering a figure
-     * of other rows.
+     * Whether a node of the client filters, at any depth, has a `relation` key. The aggregate refuses a request that
+     * holds one ({@see \Modules\Core\Services\Crud\CrudService::aggregate()}): it does not evaluate it, and a figure
+     * over the main record would be a figure of other rows.
      */
     public protected(set) bool $hasRelationFilterNode = false;
 
@@ -65,6 +64,11 @@ class ListRequestData extends SelectRequestData
      * @var array<int, string>
      */
     public protected(set) array $group_by = [];
+
+    /**
+     * Set while the group of a relation node is read, so that a second relation node inside it is refused.
+     */
+    private bool $inside_relation_node = false;
 
     /**
      * @var list<string>|null
@@ -355,7 +359,7 @@ class ListRequestData extends SelectRequestData
      * @param  array<mixed, mixed>  $raw
      * @return Filter|FiltersGroup|ScopeFilter|array<int, Filter|FiltersGroup|ScopeFilter>
      */
-    private function conformFilterNode(array $raw, int $level): Filter|FiltersGroup|ScopeFilter|array
+    private function conformFilterNode(array $raw, int $level): Filter|FiltersGroup|RelationFilter|ScopeFilter|array
     {
         if (Arr::isList($raw)) {
             $result = [];
@@ -367,7 +371,7 @@ class ListRequestData extends SelectRequestData
 
                 $conformed = $this->conformFilterNode($item, $level + 1);
 
-                if ($conformed instanceof Filter || $conformed instanceof FiltersGroup || $conformed instanceof ScopeFilter) {
+                if ($conformed instanceof Filter || $conformed instanceof FiltersGroup || $conformed instanceof RelationFilter || $conformed instanceof ScopeFilter) {
                     $result[] = $conformed;
                 } elseif (is_array($conformed)) {
                     array_push($result, ...$conformed);
@@ -383,6 +387,8 @@ class ListRequestData extends SelectRequestData
 
         if (array_key_exists('relation', $raw)) {
             $this->hasRelationFilterNode = true;
+
+            return $this->conformRelationNode($raw, $level);
         }
 
         if (array_key_exists('scope', $raw)) {
@@ -429,6 +435,71 @@ class ListRequestData extends SelectRequestData
         $this->conformFilterValue($typed_filter);
 
         return new Filter($typed_filter['property'], $typed_filter['value'], $typed_filter['operator']);
+    }
+
+    /**
+     * A relation node of the request: `{relation, negate?, filters}`, the conditions that must hold together on one
+     * related record. The conditions are plain columns of the related entity: a path, a scope or another relation
+     * node inside it would be read against the wrong model, so none is accepted.
+     *
+     * @param  array<mixed, mixed>  $raw
+     *
+     * @throws ValidationException when the node is not of that shape
+     */
+    private function conformRelationNode(array $raw, int $level): RelationFilter
+    {
+        $relation = $raw['relation'];
+        $nested = $raw['filters'] ?? null;
+
+        if (! is_string($relation) || $relation === '' || str_contains($relation, '.')) {
+            throw ValidationException::withMessages(['filters' => 'A relation filter needs the name of one relation of the entity.']);
+        }
+
+        if (array_diff(array_keys($raw), ['relation', 'negate', 'filters']) !== []) {
+            throw ValidationException::withMessages(['filters' => 'A relation filter takes only "relation", "negate" and "filters".']);
+        }
+
+        if (! is_array($nested) || array_is_list($nested)) {
+            throw ValidationException::withMessages(['filters' => 'The "filters" of a relation filter must be a filters group.']);
+        }
+
+        if ($this->inside_relation_node) {
+            throw ValidationException::withMessages(['filters' => 'A relation filter cannot be nested in another.']);
+        }
+
+        $this->inside_relation_node = true;
+
+        try {
+            $group = $this->conformFilterNode($nested, $level + 1);
+        } finally {
+            $this->inside_relation_node = false;
+        }
+
+        if (! $group instanceof FiltersGroup) {
+            throw ValidationException::withMessages(['filters' => 'The "filters" of a relation filter must be a filters group.']);
+        }
+
+        $this->assertColumnConditionsOnly($group);
+
+        return new RelationFilter($relation, $group, null, (bool) ($raw['negate'] ?? false), true);
+    }
+
+    /**
+     * @throws ValidationException when a node of the group is not a condition on a plain column
+     */
+    private function assertColumnConditionsOnly(FiltersGroup $group): void
+    {
+        foreach ($group->filters as $node) {
+            if ($node instanceof FiltersGroup) {
+                $this->assertColumnConditionsOnly($node);
+
+                continue;
+            }
+
+            if (! $node instanceof Filter || $node->property === '' || str_contains($node->property, '.')) {
+                throw ValidationException::withMessages(['filters' => 'The conditions of a relation filter are plain columns of the related entity.']);
+            }
+        }
     }
 
     /**

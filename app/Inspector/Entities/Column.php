@@ -19,9 +19,9 @@ final readonly class Column
         public string $name,
         public Collection $attributes,
         public mixed $default,
-        string $type,
+        public string $rawType,
     ) {
-        $this->type = DoctrineTypeEnum::fromString($type);
+        $this->type = DoctrineTypeEnum::fromString($rawType);
     }
 
     public function isAutoincrement(): bool
@@ -34,9 +34,12 @@ final readonly class Column
         return $this->attributes->contains('nullable');
     }
 
+    /**
+     * Read from the type the schema reports (`int unsigned`), not from the mapped Doctrine type, which drops it.
+     */
     public function isUnsigned(): bool
     {
-        return Str::contains($this->type->value, 'unsigned');
+        return Str::contains(Str::lower($this->rawType), 'unsigned');
     }
 
     public function getLength(): ?int

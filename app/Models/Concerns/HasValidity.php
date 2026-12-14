@@ -36,6 +36,20 @@ trait HasValidity
     }
 
     /**
+     * The rules of the two validity dates, so that a model merges them into its create and update rules and the CRUD
+     * carries the dates. Writing them needs the `publish` permission (see CrudService).
+     *
+     * @return array<string, string>
+     */
+    public static function validityRules(): array
+    {
+        return [
+            static::$valid_from_column => 'sometimes|nullable|date',
+            static::$valid_to_column => 'sometimes|nullable|date',
+        ];
+    }
+
+    /**
      * The default expiring window for this model, in hours.
      *
      * Read off a static property when the model declares one, so a model can say

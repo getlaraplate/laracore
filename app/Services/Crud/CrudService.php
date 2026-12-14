@@ -47,6 +47,7 @@ use Modules\Core\Casts\FiltersGroup;
 use Modules\Core\Casts\HistoryRequestData;
 use Modules\Core\Casts\ListRequestData;
 use Modules\Core\Casts\ModifyRequestData;
+use Modules\Core\Casts\RelationFilter;
 use Modules\Core\Casts\RevertRequestData;
 use Modules\Core\Casts\SearchMode;
 use Modules\Core\Casts\SearchRequestData;
@@ -57,6 +58,8 @@ use Modules\Core\Contracts\IExtendableModel;
 use Modules\Core\Contracts\IExtendsModel;
 use Modules\Core\Contracts\ILockableModel;
 use Modules\Core\Contracts\IMountsRelatedAttributes;
+use Modules\Core\Contracts\ITranslatableModel;
+use Modules\Core\Contracts\IValidatableModel;
 use Modules\Core\Contracts\ProvidesFacetLabelSources;
 use Modules\Core\Contracts\ProvidesSyncableRelations;
 use Modules\Core\Contracts\RestrictsCrudWrites;
@@ -979,11 +982,31 @@ class CrudService
         $this->assertCrudWriteAllowed($model, 'insert');
         $this->auth->ensurePermission($requestData->request, $model->getTable(), 'insert', $model->getConnectionName());
         $changes = $requestData->changes;
+        $translations = $this->takeTranslations($model, $changes);
         $discarded_values = $this->removeNonFillableProperties($model, $changes);
+        $this->assertPublishAllowed($requestData->request, $model, $changes);
+        $relations = $this->resolveSyncableRelations($model, $requestData->relations, $requestData->request);
 
-        $created = $model->create($changes);
+        if ($translations === [] || ! $model instanceof ITranslatableModel) {
+            $created = $model->create($changes);
+        } else {
+            $created = $model->newInstance($changes);
+            $created->fillTranslations($translations);
+            $created->save();
+        }
 
         throw_unless($created, LogicException::class, 'Record not created');
+
+        // A creation that waits for approval has no record to attach to.
+        if ($relations !== [] && $created->exists) {
+            $sync = fn () => $this->syncModelRelations($requestData->request, $created, $relations);
+
+            if (method_exists($created, 'withinRevision')) {
+                $created->withinRevision($sync);
+            } else {
+                $sync();
+            }
+        }
 
         $captured = $this->pendingRequestOf($created);
 
@@ -1012,6 +1035,7 @@ class CrudService
             $permission_name,
         )->lazy(100);
         $changes = $requestData->changes;
+        $translations = $this->takeTranslations($model, $changes);
         $discarded_values = $this->removeNonFillableProperties($model, $changes);
         $relations = $this->resolveSyncableRelations($model, $requestData->relations, $requestData->request);
         $expected_relations = array_intersect_key($requestData->expectedRelations, $relations);
@@ -1022,7 +1046,7 @@ class CrudService
         $lock_version = $this->requestedLockVersion($requestData);
         $request = $requestData->request;
 
-        $model->getConnection()->transaction(function () use ($found_records, $updated_records, $changes, $relations, $expected_relations, $lock_version, $request, &$found_count, &$captured): void {
+        $model->getConnection()->transaction(function () use ($found_records, $updated_records, $changes, $translations, $relations, $expected_relations, $lock_version, $request, &$found_count, &$captured): void {
             foreach ($found_records as $found_record) {
                 $found_count++;
 
@@ -1033,24 +1057,43 @@ class CrudService
                 }
 
                 // The record and its relations are one revision of it (D42).
-                $write = function () use ($found_record, $changes, $relations, $expected_relations, $request, &$captured): bool {
+                $write = function () use ($found_record, $changes, $translations, $relations, $expected_relations, $request, &$captured): bool {
                     // Compared before any write, the record locked by its revision scope (D40).
                     $this->assertExpectedMembership($request, $found_record, $expected_relations);
 
+                    $targets = [];
+
                     if ($relations !== []) {
                         $this->assertRelationSyncAllowed($found_record);
+                        $targets = $this->relationSyncTargets($request, $found_record, $relations);
+
+                        // A pivot dirties no column: staged, the membership joins what the save is captured on.
+                        if (method_exists($found_record, 'stageRelationSync')) {
+                            $found_record->stageRelationSync($targets);
+                        }
+                    }
+
+                    $this->assertPublishAllowed($request, $found_record, $changes);
+
+                    if ($translations !== [] && $found_record instanceof ITranslatableModel) {
+                        $found_record->fillTranslations($translations);
                     }
 
                     /** @psalm-suppress InvalidArgument */
                     $mutated = (bool) $found_record->update($changes);
                     $pending = $mutated ? null : $this->pendingRequestOf($found_record);
 
+                    if (method_exists($found_record, 'clearStagedRelationSync')) {
+                        $found_record->clearStagedRelationSync();
+                    }
+
                     if ($pending instanceof Modification) {
                         $captured[] = $pending;
                     }
 
-                    if ($relations !== []) {
-                        $this->syncModelRelations($request, $found_record, $relations);
+                    // A captured write carries the membership in its modification; applying it is the approver's.
+                    if ($relations !== [] && ! $pending instanceof Modification) {
+                        $this->syncRelationTargets($found_record, $targets);
                         $mutated = true;
                     }
 
@@ -1608,6 +1651,39 @@ class CrudService
     {
         foreach (self::filterProperties($filters) as $property) {
             ReadableColumnGuard::assertReadablePath($model, $property);
+        }
+
+        $this->assertReadableRelationFilters($model, $filters);
+    }
+
+    /**
+     * The conditions of a relation node of the request are columns of the related entity, and obey the readable-column
+     * rule there.
+     *
+     * @throws InvalidArgumentException when a condition names a column the caller does not receive
+     */
+    private function assertReadableRelationFilters(Model $model, FiltersGroup $filters): void
+    {
+        foreach ($filters->filters as $node) {
+            if ($node instanceof FiltersGroup) {
+                $this->assertReadableRelationFilters($model, $node);
+
+                continue;
+            }
+
+            if (! $node instanceof RelationFilter || ! $node->from_client) {
+                continue;
+            }
+
+            $related = RelationGuard::relationOf($model, $node->relation)?->getRelated();
+
+            if (! $related instanceof Model) {
+                continue;
+            }
+
+            foreach (self::filterProperties($node->filters) as $property) {
+                ReadableColumnGuard::assertReadablePath($related, $property);
+            }
         }
     }
 
@@ -2561,6 +2637,63 @@ class CrudService
     }
 
     /**
+     * Takes the `translations` of a write off the changes when the model has them, to be staged on the record: they
+     * are not fillable columns, and left in the changes they would be discarded with a 200 that says "saved".
+     *
+     * @param  array<string, mixed>  $changes
+     * @return array<array-key, mixed>
+     */
+    private function takeTranslations(Model $model, array &$changes): array
+    {
+        if (! $model instanceof ITranslatableModel || ! is_array($changes['translations'] ?? null)) {
+            return [];
+        }
+
+        $translations = $changes['translations'];
+        unset($changes['translations']);
+
+        return $translations;
+    }
+
+    /**
+     * Whether a write sets the validity dates of a record to something else than it holds, and so needs the `publish`
+     * permission. The approval decides whether the change takes effect; this decides who may ask for it. A request
+     * that sends the dates back as they are (a form does) asks for nothing; a new record with a date asks for it.
+     * The comparison runs on a copy, so that the record about to be written is left as it is.
+     *
+     * @param  array<string, mixed>  $changes
+     *
+     * @throws AuthorizationException when the writer does not hold `publish` on the model
+     */
+    private function assertPublishAllowed(Request $request, Model $record, array $changes): void
+    {
+        if (! $record instanceof IValidatableModel) {
+            return;
+        }
+
+        $keys = [$record::validFromKey(), $record::validToKey()];
+        $sent = array_intersect_key($changes, array_flip($keys));
+
+        if (! $record->exists) {
+            $sent = array_filter($sent, static fn (mixed $date): bool => $date !== null);
+        }
+
+        if ($sent === []) {
+            return;
+        }
+
+        $probe = $record->newInstance();
+        $probe->setRawAttributes($record->exists ? $record->getAttributes() : [], true);
+        $probe->forceFill($sent);
+
+        if (! $probe->isDirty($keys)) {
+            return;
+        }
+
+        $this->auth->ensurePermission($request, $record->getTable(), 'publish', $record->getConnectionName());
+    }
+
+    /**
      * A relation sync is a write to the record that changes none of its columns, and the save guards of a model (its
      * lock, a deletion waiting for approval, the approval of a live content) hang on a dirty column. Asks them the
      * same question before the sync.
@@ -2589,11 +2722,40 @@ class CrudService
      */
     private function syncModelRelations(Request $request, Model $record, array $relations): void
     {
+        $this->syncRelationTargets($record, $this->relationSyncTargets($request, $record, $relations));
+    }
+
+    /**
+     * The membership each relation is synced to: the submitted ids plus the attached records the writer cannot read.
+     *
+     * @param  array<string, list<int>>  $relations
+     * @return array<string, list<int>>
+     */
+    private function relationSyncTargets(Request $request, Model $record, array $relations): array
+    {
+        $targets = [];
+
         foreach ($relations as $name => $ids) {
             $relation = $record->{$name}();
 
             if ($relation instanceof BelongsToMany) {
-                $relation->sync($this->syncTarget($request, $record, $relation, $ids));
+                $targets[$name] = $this->syncTarget($request, $record, $relation, $ids);
+            }
+        }
+
+        return $targets;
+    }
+
+    /**
+     * @param  array<string, list<int>>  $targets
+     */
+    private function syncRelationTargets(Model $record, array $targets): void
+    {
+        foreach ($targets as $name => $ids) {
+            $relation = $record->{$name}();
+
+            if ($relation instanceof BelongsToMany) {
+                $relation->sync($ids);
             }
         }
     }
