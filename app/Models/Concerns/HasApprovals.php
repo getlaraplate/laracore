@@ -20,6 +20,7 @@ use Modules\Core\Approvals\PendingDeletionLock;
 use Modules\Core\Approvals\PendingDeletionStrategy;
 use Modules\Core\Cache\Labels\CacheLabelInvalidator;
 use Modules\Core\Casts\CrudExecutor;
+use Modules\Core\Contracts\ITranslatableModel;
 use Modules\Core\Enums\RevertMode;
 use Modules\Core\Helpers\ModelKey;
 use Modules\Core\Models\Approval;
@@ -44,6 +45,11 @@ use TypeError;
  */
 trait HasApprovals
 {
+    /**
+     * The key of a captured change that holds the staged translations, `{locale: {field: value}}`.
+     */
+    public const string TRANSLATIONS_KEY = 'translations';
+
     /**
      * How many approvals mark the captured write as accepted.
      */
@@ -206,6 +212,11 @@ trait HasApprovals
         $item->applyAuthorApproveCredit($modification);
         $item->pendingModification = $modification->active ? $modification : null;
 
+        // What waits for approval must not be written by a later save of this instance.
+        if ($item instanceof ITranslatableModel) {
+            $item->clearPendingTranslations();
+        }
+
         return false;
     }
 
@@ -223,6 +234,10 @@ trait HasApprovals
     {
         $diff = collect($item->getDirtyForApproval())
             ->transform(static function ($change, $key) use ($item): array {
+                if ($key === self::TRANSLATIONS_KEY && $item instanceof ITranslatableModel) {
+                    return ['original' => $item->storedTranslationsFor($change), 'modified' => $change];
+                }
+
                 return [
                     'original' => $item->getOriginal($key),
                     'modified' => $item->{$key},
@@ -428,6 +443,12 @@ trait HasApprovals
             $this->setForcedApprovalUpdate(true);
 
             foreach ($modification->modifications as $key => $change) {
+                if ($key === self::TRANSLATIONS_KEY && $this instanceof ITranslatableModel) {
+                    $this->fillTranslations($change['modified']);
+
+                    continue;
+                }
+
                 $this->{$key} = $change['modified'];
             }
 
@@ -505,7 +526,15 @@ trait HasApprovals
      */
     protected function getDirtyForApproval(): array
     {
-        return $this->getDirty();
+        $dirty = $this->getDirty();
+
+        // The translations wait in a staging area outside the attribute bag, so getDirty() misses them: a write of
+        // the text alone would change nothing the capture can see, and a mixed write would lose the text.
+        if ($this instanceof ITranslatableModel && $this->pendingTranslations() !== []) {
+            $dirty[self::TRANSLATIONS_KEY] = $this->pendingTranslations();
+        }
+
+        return $dirty;
     }
 
     /**

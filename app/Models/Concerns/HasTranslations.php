@@ -12,7 +12,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use LogicException;
+use Modules\Core\Contracts\IOptimisticLockableModel;
 use Modules\Core\Contracts\ISoftDeletableModel;
 use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
 use Modules\Core\Events\TranslatedModelSaved;
@@ -430,6 +432,83 @@ trait HasTranslations
     }
 
     /**
+     * Stages the translations of a write, written when the model is saved. Takes the shape of a request, a list of
+     * `{locale, field: value}`, and the shape of a stored change, `{locale: {field: value}}`. Only the translatable
+     * fields are kept, so a key the translation table does not take is dropped, and a locale the application does
+     * not have is refused.
+     *
+     * @param  array<array-key, mixed>  $translations
+     *
+     * @throws InvalidArgumentException when a locale is not one of the available ones
+     */
+    public function fillTranslations(array $translations): void
+    {
+        $fields = static::getTranslatableFields();
+
+        foreach ($translations as $key => $entry) {
+            if (! is_array($entry)) {
+                continue;
+            }
+
+            $locale = is_string($entry['locale'] ?? null) ? $entry['locale'] : (is_string($key) ? $key : null);
+
+            if ($locale === null) {
+                continue;
+            }
+
+            throw_unless(in_array($locale, LocaleContext::getAvailable(), true), InvalidArgumentException::class, sprintf("Unknown locale '%s'.", $locale));
+
+            foreach ($fields as $field) {
+                if (array_key_exists($field, $entry)) {
+                    $this->pending_translations[$locale][$field] = $entry[$field];
+                }
+            }
+        }
+    }
+
+    /**
+     * The translations waiting for the save, `{locale: {field: value}}`.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function pendingTranslations(): array
+    {
+        return $this->pending_translations;
+    }
+
+    /**
+     * Drops what waits for the save: a write that was captured for approval must not be written by a later save.
+     */
+    public function clearPendingTranslations(): void
+    {
+        $this->pending_translations = [];
+        $this->current_setter_locale = null;
+    }
+
+    /**
+     * What is stored now for the locales and fields a change names, in the shape of the change: the side of a captured
+     * diff that a reviewer compares with.
+     *
+     * @param  array<string, array<string, mixed>>  $pending
+     * @return array<string, array<string, mixed>>
+     */
+    public function storedTranslationsFor(array $pending): array
+    {
+        if (! $this->exists || $pending === []) {
+            return [];
+        }
+
+        $stored = [];
+
+        foreach ($this->translations()->whereIn('locale', array_keys($pending))->get() as $translation) {
+            $locale = (string) $translation->getAttribute('locale');
+            $stored[$locale] = array_intersect_key($translation->getAttributes(), $pending[$locale] ?? []);
+        }
+
+        return $stored;
+    }
+
+    /**
      * Get the translation model class name.
      *
      * @return class-string<TTranslationModel>
@@ -514,12 +593,21 @@ trait HasTranslations
 
     /**
      * Save pending translations.
+     *
+     * The text of a record is part of what its stale-record guard compares, so an edit of the translations alone
+     * raises the lock version of the root. With the revision scope open it is raised there (D23); outside it, with
+     * versioning off, nothing else would.
      */
     protected function savePendingTranslations(): void
     {
         if (empty($this->pending_translations)) {
             return;
         }
+
+        $raises_lock_itself = $this instanceof IOptimisticLockableModel
+            && ! $this->wasRecentlyCreated
+            && ! $this->wasChanged()
+            && ! (method_exists($this, 'opensRevisionScopeOnSave') && $this->opensRevisionScopeOnSave());
 
         foreach ($this->pending_translations as $locale => $fields) {
             $this->writeTranslation($locale, $this->ensureTranslationFieldDefaults($fields));
@@ -528,6 +616,10 @@ trait HasTranslations
         // Clear pending translations
         $this->pending_translations = [];
         $this->current_setter_locale = null;
+
+        if ($raises_lock_itself) {
+            $this->raiseLockVersionForTranslations();
+        }
 
         // Reload translation relation
         $this->load('translation');
@@ -730,6 +822,23 @@ trait HasTranslations
     protected function translationsSet(string $key, mixed $value): void
     {
         $this->setTranslatableFieldValue($key, $value);
+    }
+
+    /**
+     * A direct update of the version column and no model event, kept in step on the instance, as the revision scope
+     * does when it raises it.
+     */
+    private function raiseLockVersionForTranslations(): void
+    {
+        if (! $this instanceof IOptimisticLockableModel || $this->currentLockVersion() === null) {
+            return;
+        }
+
+        $column = static::lockVersionColumn();
+        $raised = $this->currentLockVersion() + 1;
+        $this->newQueryWithoutScopes()->whereKey($this->getKey())->toBase()->update([$column => $raised]);
+        $this->setAttribute($column, $raised);
+        $this->syncOriginalAttribute($column);
     }
 
     /**

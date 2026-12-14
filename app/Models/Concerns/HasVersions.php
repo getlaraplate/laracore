@@ -943,7 +943,7 @@ trait HasVersions
      * Whether a save of this model opens its revision scope: a root whose history is on, that owns translations or
      * registers relations, with something to write (D34). The others keep Eloquent's save and no extra transaction.
      */
-    private function opensRevisionScopeOnSave(): bool
+    public function opensRevisionScopeOnSave(): bool
     {
         if (! static::$versioning || $this->getVersionStrategy() === false) {
             return false;

@@ -41,6 +41,28 @@ interface ITranslatableModel
     public function constrainTranslationToLocale(Builder|HasOne $query): void;
 
     /**
+     * Stages the translations of a write, `[{locale, field: value}]` or `{locale: {field: value}}`, for the save.
+     *
+     * @param  array<array-key, mixed>  $translations
+     */
+    public function fillTranslations(array $translations): void;
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    public function pendingTranslations(): array;
+
+    public function clearPendingTranslations(): void;
+
+    /**
+     * The stored text of the locales and fields a staged change names, in the shape of the change.
+     *
+     * @param  array<string, array<string, mixed>>  $pending
+     * @return array<string, array<string, mixed>>
+     */
+    public function storedTranslationsFor(array $pending): array;
+
+    /**
      * @return HasMany<covariant Model, covariant Model>
      */
     public function translations(): HasMany;

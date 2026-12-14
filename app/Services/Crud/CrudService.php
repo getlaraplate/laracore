@@ -57,6 +57,7 @@ use Modules\Core\Contracts\IExtendableModel;
 use Modules\Core\Contracts\IExtendsModel;
 use Modules\Core\Contracts\ILockableModel;
 use Modules\Core\Contracts\IMountsRelatedAttributes;
+use Modules\Core\Contracts\ITranslatableModel;
 use Modules\Core\Contracts\IValidatableModel;
 use Modules\Core\Contracts\ProvidesFacetLabelSources;
 use Modules\Core\Contracts\ProvidesSyncableRelations;
@@ -980,12 +981,31 @@ class CrudService
         $this->assertCrudWriteAllowed($model, 'insert');
         $this->auth->ensurePermission($requestData->request, $model->getTable(), 'insert', $model->getConnectionName());
         $changes = $requestData->changes;
+        $translations = $this->takeTranslations($model, $changes);
         $discarded_values = $this->removeNonFillableProperties($model, $changes);
         $this->assertPublishAllowed($requestData->request, $model, $changes);
+        $relations = $this->resolveSyncableRelations($model, $requestData->relations, $requestData->request);
 
-        $created = $model->create($changes);
+        if ($translations === [] || ! $model instanceof ITranslatableModel) {
+            $created = $model->create($changes);
+        } else {
+            $created = $model->newInstance($changes);
+            $created->fillTranslations($translations);
+            $created->save();
+        }
 
         throw_unless($created, LogicException::class, 'Record not created');
+
+        // A creation that waits for approval has no record to attach to.
+        if ($relations !== [] && $created->exists) {
+            $sync = fn () => $this->syncModelRelations($requestData->request, $created, $relations);
+
+            if (method_exists($created, 'withinRevision')) {
+                $created->withinRevision($sync);
+            } else {
+                $sync();
+            }
+        }
 
         $captured = $this->pendingRequestOf($created);
 
@@ -1014,6 +1034,7 @@ class CrudService
             $permission_name,
         )->lazy(100);
         $changes = $requestData->changes;
+        $translations = $this->takeTranslations($model, $changes);
         $discarded_values = $this->removeNonFillableProperties($model, $changes);
         $relations = $this->resolveSyncableRelations($model, $requestData->relations, $requestData->request);
         $expected_relations = array_intersect_key($requestData->expectedRelations, $relations);
@@ -1024,7 +1045,7 @@ class CrudService
         $lock_version = $this->requestedLockVersion($requestData);
         $request = $requestData->request;
 
-        $model->getConnection()->transaction(function () use ($found_records, $updated_records, $changes, $relations, $expected_relations, $lock_version, $request, &$found_count, &$captured): void {
+        $model->getConnection()->transaction(function () use ($found_records, $updated_records, $changes, $translations, $relations, $expected_relations, $lock_version, $request, &$found_count, &$captured): void {
             foreach ($found_records as $found_record) {
                 $found_count++;
 
@@ -1035,7 +1056,7 @@ class CrudService
                 }
 
                 // The record and its relations are one revision of it (D42).
-                $write = function () use ($found_record, $changes, $relations, $expected_relations, $request, &$captured): bool {
+                $write = function () use ($found_record, $changes, $translations, $relations, $expected_relations, $request, &$captured): bool {
                     // Compared before any write, the record locked by its revision scope (D40).
                     $this->assertExpectedMembership($request, $found_record, $expected_relations);
 
@@ -1044,6 +1065,10 @@ class CrudService
                     }
 
                     $this->assertPublishAllowed($request, $found_record, $changes);
+
+                    if ($translations !== [] && $found_record instanceof ITranslatableModel) {
+                        $found_record->fillTranslations($translations);
+                    }
 
                     /** @psalm-suppress InvalidArgument */
                     $mutated = (bool) $found_record->update($changes);
@@ -2562,6 +2587,25 @@ class CrudService
             ->whereIn($related->qualifyColumn($key), $visible->toBase())
             ->pluck($key)
             ->all();
+    }
+
+    /**
+     * Takes the `translations` of a write off the changes when the model has them, to be staged on the record: they
+     * are not fillable columns, and left in the changes they would be discarded with a 200 that says "saved".
+     *
+     * @param  array<string, mixed>  $changes
+     * @return array<array-key, mixed>
+     */
+    private function takeTranslations(Model $model, array &$changes): array
+    {
+        if (! $model instanceof ITranslatableModel || ! is_array($changes['translations'] ?? null)) {
+            return [];
+        }
+
+        $translations = $changes['translations'];
+        unset($changes['translations']);
+
+        return $translations;
     }
 
     /**
