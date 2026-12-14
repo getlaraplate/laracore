@@ -60,10 +60,10 @@ change, so a changelog must not list it. The filter is the `Version::withoutBase
 
 One resolver, `Modules\Core\Versioning\VersionActorResolver`, decides the author of a version, in this order:
 
-1. The actor the active version set declares (`VersionSetOptions::$actor`). Nested sets of other roots take the actor of the outer set. A system action running inside a user's request opens its set with the system account as actor and is attributed to it.
+1. The actor the active version set declares (`VersionSetOptions::$actor`). Nested sets of other roots take the actor of the outer set. A system action running inside a user's request opens its set with the system account as actor and is attributed to it. A set opened without an actor resolves it once, stores it, and its rows copy it.
 2. The signed-in user of the request.
-3. The system service account (the user whose username is `permission.users.system`), when nobody is signed in: queue, console, scheduler.
-4. Nobody (`null`), when that account is not seeded.
+3. The system service account (the user whose username is `permission.users.system`), when nobody is signed in and the code runs in the console: queue, scheduler, commands. The seeder calls `VersionActorResolver::forgetSystemAccount()` once the account exists, since a miss is remembered for the request or job.
+4. Nobody (`null`): an anonymous web request, or a console run on an installation without that account.
 
 The version row takes the actor of its set, so the row and its set always agree. `HasVersions::getVersionUserId()` answers from the resolver (session, then system account) and never reads an attribute of the record: a column such as `user_id` on a model usually names an owner, not whoever made the change, and is not used. `getUserForeignKeyName()` only names the column of the version tables.
 
