@@ -2,6 +2,35 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.10.0] - 2026-12-14
+
+### 🚀 Features
+
+- *(core)* Ask for the publish permission when a write changes the validity dates
+- *(core)* Write the translations of a record through the CRUD and stage them for approval
+- *(core)* Capture a relation sync that needs approval instead of refusing it
+- *(core)* A relation filter node of a list request matches the same related record
+
+### 🐛 Bug Fixes
+
+- *(crud)* Report failed queries, answer 409 on a taken unique key, keep the per-field validation map
+- *(crud)* Refuse a sort on an unknown property and end every list with the primary key
+- *(crud)* Ask the save guards before a relation sync, which dirties no column
+- *(core)* A taxonomy validity date cleared to null needs approval
+- *(core)* Bind the translated sort to one row of the current locale
+- *(core)* Read the unsigned flag of a column from the schema type
+- *(core)* Keep the inspected state of a DynamicEntity through serialization
+
+### 📚 Documentation
+
+- *(core)* Document the error mapping, the relation sync guards and the sort rules
+- *(core)* Document the CRUD write path integrity changes
+
+### ⚙️ Miscellaneous Tasks
+
+- *(core)* Type the closures and parameters that the type-coverage gate reports
+- *(deps)* Require yajra/laravel-oci8 13.16
+
 ## [2.9.1] - 2026-12-10
 
 ### 🐛 Bug Fixes
