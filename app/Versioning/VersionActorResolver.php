@@ -6,6 +6,7 @@ namespace Modules\Core\Versioning;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Lab404\Impersonate\Services\ImpersonateManager;
 
 /**
  * Decides which user a version is attributed to: the actor a version set declares, else the signed-in user, else
@@ -30,6 +31,22 @@ final class VersionActorResolver
         }
 
         return $this->positiveId(Auth::id()) ?? $this->systemAccountId();
+    }
+
+    /**
+     * The real user behind the session when it impersonates another one, and only for the user the session acts as:
+     * a set whose actor is somebody else (the system account, a user named on purpose) is not the impersonated
+     * user's act. Null when nobody impersonates, in a job, in the console.
+     */
+    public function impersonatorFor(?int $actorId): ?int
+    {
+        if ($actorId === null || $actorId !== $this->positiveId(Auth::id())) {
+            return null;
+        }
+
+        $manager = resolve(ImpersonateManager::class);
+
+        return $manager->isImpersonating() ? $this->positiveId($manager->getImpersonatorId()) : null;
     }
 
     /**

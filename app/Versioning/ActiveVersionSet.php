@@ -94,7 +94,7 @@ final class ActiveVersionSet
      */
     public function isRevertOf(Model $model): bool
     {
-        return $this->isRevert() && $this->root->model() === $model;
+        return $this->isRevert() && $model === $this->root->model();
     }
 
     public function connectionName(): string
@@ -117,6 +117,7 @@ final class ActiveVersionSet
             'root_connection_ref' => $this->root->connectionName(),
             'root_table_ref' => $this->root->tableName(),
             config('versionable.user_foreign_key', 'user_id') => $this->options->actorId(),
+            'impersonator_id' => resolve(VersionActorResolver::class)->impersonatorFor($this->options->actorId()),
             'kind' => $this->stored_kind ?? $this->options->kind,
             'capture' => $this->capture,
             'reason' => $this->options->reason,

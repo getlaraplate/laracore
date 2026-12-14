@@ -24,6 +24,7 @@ use Override;
  * @property string|null $root_connection_ref
  * @property string|null $root_table_ref
  * @property int|null $user_id
+ * @property int|null $impersonator_id
  * @property VersionSetKind $kind
  * @property VersionCaptureQuality $capture
  * @property string|null $reason

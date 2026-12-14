@@ -80,6 +80,7 @@ use Modules\Core\Models\Disapproval;
 use Modules\Core\Models\Modification;
 use Modules\Core\Models\Permission;
 use Modules\Core\Models\User;
+use Modules\Core\Models\Version;
 use Modules\Core\Overrides\CustomSoftDeletingScope;
 use Modules\Core\Search\Contracts\IAuthorizesSearchRehydration;
 use Modules\Core\Search\DTOs\AdvancedSearchResult;
@@ -828,7 +829,11 @@ class CrudService
         $history_array = [];
 
         if ($history_relation !== null && $history_relation instanceof Collection) {
-            $history_array = $history_relation->toArray();
+            // Who made the change and who was really behind it: the caller already holds `history` (above), and the
+            // other readers of a version never see either column.
+            $history_array = $history_relation
+                ->each(static fn (Version $version): Version => $version->makeVisible(['user_id', 'impersonator_id']))
+                ->toArray();
         }
 
         $meta = new CrudMeta(

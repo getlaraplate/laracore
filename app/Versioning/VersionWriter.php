@@ -75,6 +75,7 @@ final readonly class VersionWriter implements VersionWriterInterface
             // The set's own actor, so the row and its set always agree and an actor declared on the set holds even
             // inside a request with a signed-in user.
             $this->userForeignKey($change->model) => $active->options()->actorId() ?? $change->userId,
+            'impersonator_id' => $version_set->getAttribute('impersonator_id'),
             'original_contents' => $change->originalContents,
             'contents' => $change->contents,
             'version_strategy' => $change->strategy,
