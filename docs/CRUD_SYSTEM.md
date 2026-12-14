@@ -91,11 +91,33 @@ relation sent without an expected list syncs as before. `lock_version` keeps pro
 not raised by a relation change.
 
 **Guards of the record.** A sync changes no column, and the save guards of a model hang on a dirty column, so the
-service asks them before the sync: a record locked by somebody else, or frozen, answers `423`; a record whose
-deletion waits for approval, on a model that blocks changes meanwhile, answers `409`; and a model that guards its
-relations (`HasApprovals::requiresApprovalForRelationSync()`, true for a live or scheduled `Content`) answers `403`
-to a writer who cannot approve, because a pivot has no diff to put in front of an approver. A draft or expired content,
-a writer who can approve and a superadmin sync as before.
+service asks them before the sync: a record locked by somebody else, or frozen, answers `423`, and a record whose
+deletion waits for approval, on a model that blocks changes meanwhile, answers `409`.
+
+**A sync that needs approval is captured.** The membership the sync would give is staged on the record
+(`HasApprovals::stageRelationSync()`) and joins the change set of the save under the reserved key `relations`:
+`{ "relations": { "original": { "categories": [1] }, "modified": { "categories": [1, 2] } } }`. A writer who cannot
+approve, on a live or scheduled content, gets `202` and nothing changes; the approver applies the whole modification,
+columns, translations and relations, in one revision of the record. A writer who needs no approval syncs directly.
+The membership kept for the related records the writer cannot read is part of the captured target.
+
+#### Translations in the payload
+
+A translatable model (`ITranslatableModel`) accepts a `translations` key next to `changes` on `insert` and `update`:
+`{ "changes": { "translations": [{ "locale": "it", "title": "Titolo", "slug": "titolo" }] } }` (a `{ "it": { ... } }`
+map works too). Only the translatable fields (the fillable of the translation model, minus `locale` and the keys of
+the owner) are kept, and a locale the application does not offer answers `400`. The text is staged and written when the
+record is saved, so it follows the record: a draft takes it directly, a live content captures it with the rest of the
+change under the reserved key `translations` (`{ locale: { field: value } }`, original and modified), and the approver
+applies it. A change made of translations alone still raises `lock_version`, so an optimistic lock sees it.
+`insert` takes `translations` and `relations` too, written with the new record.
+
+#### Validity dates and the `publish` permission
+
+`valid_from` and `valid_to` of a model with `HasValidity` are validated as nullable dates. Moving either of them
+publishes, schedules or withdraws the record, so the write needs the `publish` permission of the entity on top of
+`update` (`403` otherwise); on `insert` the permission is asked only when a date is set. The Filament publish and
+unpublish table actions are hidden from a user without it. The Filament edit form is not gated by this rule.
 
 #### Role-scoped ACLs and dynamic placeholders
 
@@ -154,7 +176,8 @@ locked record, unlocking an unlocked one — returns `304 Not Modified`.
 `activate`/`inactivate` are the exception: they do **not** share a permission. `activate`
 restores a soft-deleted record and requires the `restore` permission; `inactivate`
 soft-deletes a live record and requires the `delete` permission (hard delete via
-`/api/v1/delete` and `/app/crud/delete` requires `forceDelete`).
+`/api/v1/delete` and `/app/crud/delete` requires `forceDelete`). The `delete` route is permanent by design: it calls
+`forceDelete()`, so it asks for the permission that matches. To take a record out of use and keep it, use `inactivate`.
 
 ### Domain Actions
 
@@ -542,6 +565,15 @@ The symbol and the named spelling of an operator are the same operator: `{"opera
 - An `operator` that is in neither spelling (`contains`, an empty string, `null`, a number, a list) is refused, never read as `=`. A request gets a `422` whose `filters` error names the failing node and the allowed operators (`filters.filters.1 "operator" must be one of: > (gt), >= (ge), ...`); the aggregate route answers its own `INVALID_FIELD` error with the same message. A tree parsed without the request validation raises a `ValidationException` with the allowed operators and without the offending value.
 - The operator of a group (`and` or `or`, in any letter case) is a different field with its own list. A group without an `operator`, or with a `null` one, is an `and`; one that names anything else (`xor`, an empty string, a number, a list) is refused the same way: a `422` whose `filters` error reads `filters.filters.0 "operator" must be one of: and, or`, the aggregate route's `INVALID_FIELD` with the same message, and a `ValidationException` for a tree parsed without the request validation.
 - A filter on an ACL accepts both spellings but is stored with the symbols only (see [ACL_SYSTEM.md](ACL_SYSTEM.md#supported-operators)).
+
+### Relation filter node
+
+A node `{ "relation": "roles", "negate": false, "filters": { "operator": "and", "filters": [ ... ] } }` is evaluated on
+the related records: its conditions must hold together on **one** related record (`whereHas`), and `"negate": true`
+returns the rows with no such record (`whereDoesntHave`). The `relation` is a relation of the entity, authorized like a
+relation named by a dotted column (the caller must be able to select its entity). The conditions are plain columns of
+the related entity, checked against its readable columns; a path, a scope node or another relation node inside it is
+refused with `422`. The aggregate route does not evaluate the node and answers `INVALID_FIELD` on `filters`.
 
 ### Nested Filters
 
