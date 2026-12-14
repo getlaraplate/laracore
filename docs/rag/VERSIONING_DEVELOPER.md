@@ -49,11 +49,25 @@ change, so a changelog must not list it. The filter is the `Version::withoutBase
 | `contents` | the values written by this change: only the changed attributes with the `DIFF` strategy, the whole image with `SNAPSHOT` |
 | `original_contents` | the values before the change |
 | `change_type` | `VersionChangeType`: `created`, `updated`, `trashed`, `restored`, `deleted` |
-| `user_id` | who made the change |
+| `user_id` | who made the change: see *Who a version is attributed to* |
+| `impersonator_id` | the real user behind an impersonation, null otherwise |
 | `created_at` | when |
 | `version_set_id`, `sequence` | the set (one operation) the row belongs to and its position |
 | `version_strategy` | the strategy in force when the row was written |
 | `relation_path`, `subject_key` | for a row that describes a translation or a relation link instead of the record itself |
+
+## Who a version is attributed to
+
+One resolver, `Modules\Core\Versioning\VersionActorResolver`, decides the author of a version, in this order:
+
+1. The actor the active version set declares (`VersionSetOptions::$actor`). Nested sets of other roots take the actor of the outer set. A system action running inside a user's request opens its set with the system account as actor and is attributed to it. A set opened without an actor resolves it once, stores it, and its rows copy it.
+2. The signed-in user of the request.
+3. The system service account (the user whose username is `permission.users.system`), when nobody is signed in and the code runs in the console: queue, scheduler, commands. The seeder calls `VersionActorResolver::forgetSystemAccount()` once the account exists, since a miss is remembered for the request or job.
+4. Nobody (`null`): an anonymous web request, or a console run on an installation without that account.
+
+The version row takes the actor of its set, so the row and its set always agree. `HasVersions::getVersionUserId()` answers from the resolver (session, then system account) and never reads an attribute of the record: a column such as `user_id` on a model usually names an owner, not whoever made the change, and is not used. `getUserForeignKeyName()` only names the column of the version tables.
+
+**Impersonation.** During an impersonation `auth()->id()` is the impersonated user, who is the effective author, and `impersonator_id` holds the real user (`ImpersonateManager::getImpersonatorId()`, read from the session). It is recorded only when the set's actor is the user the session acts as: a set with another actor (the system account, a user named on purpose) has a null impersonator. A queue job or console run has no session, so its impersonator is null. A revert records the reverting user and impersonator the same way.
 
 Useful methods on a version:
 
@@ -181,6 +195,7 @@ where a compaction cut the history (null when it never did): the rows before it 
 - `core_versions` has no generated permission: the history is only ever read through the record it belongs to.
 - The record is serialized through the model, so hidden attributes and the media projection apply, and history
   rows carry no nested copy of the record.
+- Each history row carries `user_id` (the effective author) and `impersonator_id` (the real user behind an impersonation, or null). Everywhere else a version keeps both columns hidden; only this endpoint, which already requires `history`, makes them visible.
 
 ## Limits to know
 

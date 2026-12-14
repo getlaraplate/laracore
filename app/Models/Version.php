@@ -43,13 +43,14 @@ use Override;
  * @property string $versionable_type
  * @property int|string $versionable_id
  * @property int|null $user_id
+ * @property int|null $impersonator_id
  * @property array<string, mixed>|null $original_contents
  * @property array<string, mixed>|null $contents
  * @property VersionStrategy|null $version_strategy
  * @property string|null $connection_ref
  * @property string|null $table_ref
- * @property \Carbon\CarbonImmutable|null $created_at
- * @property \Carbon\CarbonImmutable|null $compacted_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $compacted_at
  *
  * Derived from overtrue/laravel-versionable (MIT), see NOTICES/laravel-versionable.md: the relation to the
  * versioned record, the ordering scopes, revert() and the uuid key were the package's.
@@ -101,6 +102,7 @@ final class Version extends Model implements NotServedByCrud
     #[Override]
     protected $hidden = [
         'user_id',
+        'impersonator_id',
         'connection_ref',
         'table_ref',
         'versionable_type',
@@ -255,7 +257,7 @@ final class Version extends Model implements NotServedByCrud
         $compacted_before = method_exists($versionable, 'versions') ? resolve(AggregateAnchors::class)->compactedBefore($versionable) : null;
 
         throw_if(
-            $compacted_before !== null && (int) $this->version_set_id < $compacted_before,
+            $compacted_before !== null && $compacted_before > (int) $this->version_set_id,
             RevertRefusedException::class,
             RevertRefusedException::COMPACTED,
         );
@@ -427,6 +429,8 @@ final class Version extends Model implements NotServedByCrud
     {
         return [
             'change_type' => VersionChangeType::class,
+            'user_id' => 'integer',
+            'impersonator_id' => 'integer',
             'contents' => 'json',
             'original_contents' => 'json',
             'subject_key' => 'json',

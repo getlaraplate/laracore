@@ -38,6 +38,7 @@ return new class() extends Migration
             $table->string('root_connection_ref')->nullable();
             $table->string('root_table_ref')->nullable();
             $table->unsignedBigInteger(config('versionable.user_foreign_key', 'user_id'))->nullable();
+            $table->unsignedBigInteger('impersonator_id')->nullable()->comment('The real user behind an impersonation; null when nobody impersonates');
             $table->enum(
                 'kind',
                 array_map(static fn (VersionSetKind $case): string => $case->value, VersionSetKind::cases()),

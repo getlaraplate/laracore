@@ -35,6 +35,7 @@ use Modules\Core\Versioning\Exceptions\RevertRefusedException;
 use Modules\Core\Versioning\HardDeleteCoordinator;
 use Modules\Core\Versioning\NeverVersionedModels;
 use Modules\Core\Versioning\RevisionReverter;
+use Modules\Core\Versioning\VersionActorResolver;
 use Modules\Core\Versioning\VersionStrategyCache;
 
 // use Illuminate\Database\Eloquent\Relations\Pivot;
@@ -223,6 +224,9 @@ trait HasVersions
         return $this->versionModel ?? config('versionable.version_model', Version::class);
     }
 
+    /**
+     * The column of the version tables that holds the author. Not an attribute of the record.
+     */
     public function getUserForeignKeyName(): string
     {
         return $this->userForeignKeyName ?? config('versionable.user_foreign_key', 'user_id');
@@ -413,28 +417,14 @@ trait HasVersions
     }
 
     /**
-     * The user a version is attributed to, or null when the record carries no such
-     * column. Deliberately not falling back to auth()->id() the way the package
-     * does: a version written by a queue worker or a seeder has no user behind it,
-     * and naming whoever happens to be logged in would be a lie.
+     * The user a version of this record is attributed to now: the signed-in user, else the system service account,
+     * else null ({@see VersionActorResolver}). It never reads an attribute of the record: a column such as
+     * `user_id` usually names an owner, not whoever made the change. An actor declared on a version set is applied
+     * by the set itself and wins over this value.
      */
     public function getVersionUserId(): ?int
     {
-        $user_key = $this->getUserForeignKeyName();
-
-        // Was isset($this['attributes'][$user_key]), which reads an attribute
-        // literally named "attributes" through ArrayAccess: it does not exist, so
-        // the branch never ran and every version was stored with no author.
-        if (! array_key_exists($user_key, $this->getAttributes())) {
-            return null;
-        }
-
-        // VersionChange stores it as ?int, which is what every user key in this
-        // application is; anything else means the column holds something a version
-        // row cannot reference.
-        $user_id = $this->getAttribute($user_key);
-
-        return is_numeric($user_id) ? (int) $user_id : null;
+        return resolve(VersionActorResolver::class)->resolve();
     }
 
     /**
@@ -463,10 +453,14 @@ trait HasVersions
      */
     public function withinRevision(Closure $operation, ?VersionSetOptions $options = null): mixed
     {
-        return app(VersionSetManagerInterface::class)->run(
+        $manager = app(VersionSetManagerInterface::class);
+
+        return $manager->run(
             VersionSetRoot::forModel($this),
             $operation,
-            $options ?? new VersionSetOptions(actor: $this->getVersionUserId()),
+            // Inside a set the default is the outer actor, never the session's: an operation declared with the system
+            // as actor stays the system's for the sets it nests.
+            $options ?? ($manager->current() === null ? new VersionSetOptions(actor: $this->getVersionUserId()) : null),
         );
     }
 

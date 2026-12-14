@@ -94,7 +94,7 @@ final class ActiveVersionSet
      */
     public function isRevertOf(Model $model): bool
     {
-        return $this->isRevert() && $this->root->model() === $model;
+        return $this->isRevert() && $model === $this->root->model();
     }
 
     public function connectionName(): string
@@ -110,13 +110,18 @@ final class ActiveVersionSet
 
         $version_set = new VersionSet;
         $version_set->setConnection($this->connection_name);
+        // The actor is resolved here, once, and stored: the rows of the set copy it, so a set opened without an actor
+        // still agrees with them.
+        $resolver = resolve(VersionActorResolver::class);
+        $actor_id = $this->options->actorId() ?? $resolver->resolve();
         $version_set->forceFill([
             'uuid' => (string) str()->uuid(),
             'root_type' => $this->root->type(),
             'root_id' => $this->root->id(),
             'root_connection_ref' => $this->root->connectionName(),
             'root_table_ref' => $this->root->tableName(),
-            config('versionable.user_foreign_key', 'user_id') => $this->options->actorId(),
+            config('versionable.user_foreign_key', 'user_id') => $actor_id,
+            'impersonator_id' => $resolver->impersonatorFor($actor_id),
             'kind' => $this->stored_kind ?? $this->options->kind,
             'capture' => $this->capture,
             'reason' => $this->options->reason,

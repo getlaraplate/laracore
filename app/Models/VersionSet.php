@@ -24,6 +24,7 @@ use Override;
  * @property string|null $root_connection_ref
  * @property string|null $root_table_ref
  * @property int|null $user_id
+ * @property int|null $impersonator_id
  * @property VersionSetKind $kind
  * @property VersionCaptureQuality $capture
  * @property string|null $reason
@@ -97,6 +98,8 @@ final class VersionSet extends Model implements NotServedByCrud
             'kind' => VersionSetKind::class,
             'capture' => VersionCaptureQuality::class,
             'baseline_from_sequence' => 'integer',
+            'user_id' => 'integer',
+            'impersonator_id' => 'integer',
             'created_at' => 'immutable_datetime',
         ];
     }

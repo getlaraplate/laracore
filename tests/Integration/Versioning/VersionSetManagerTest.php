@@ -82,6 +82,7 @@ function createManagerTestAffinitySchema(): void
         $table->string('root_connection_ref')->nullable();
         $table->string('root_table_ref')->nullable();
         $table->unsignedBigInteger(config('versionable.user_foreign_key', 'user_id'))->nullable();
+        $table->unsignedBigInteger('impersonator_id')->nullable();
         $table->string('kind');
         $table->string('capture')->default('best_effort');
         $table->string('reason')->nullable();
@@ -99,6 +100,7 @@ function createManagerTestAffinitySchema(): void
         $table->string('connection_ref')->nullable();
         $table->string('table_ref')->nullable();
         $table->unsignedBigInteger(config('versionable.user_foreign_key', 'user_id'))->nullable();
+        $table->unsignedBigInteger('impersonator_id')->nullable();
         $table->unsignedBigInteger('versionable_id');
         $table->string('versionable_type');
         $table->json('original_contents')->nullable();

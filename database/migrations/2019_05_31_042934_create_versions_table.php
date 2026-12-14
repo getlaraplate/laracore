@@ -34,6 +34,7 @@ return new class() extends Migration
             $table->string('connection_ref')->nullable()->comment('The connection reference of the version');
             $table->string('table_ref')->nullable()->comment('The table reference of the version');
             $table->unsignedBigInteger(config('versionable.user_foreign_key', 'user_id'))->nullable(true)->comment('The user that created the version');
+            $table->unsignedBigInteger('impersonator_id')->nullable()->comment('The real user behind an impersonation; null when nobody impersonates');
 
             $uuid ? $table->uuidMorphs('versionable', "{$table_name}_morph_idx") : $table->morphs('versionable', "{$table_name}_morph_idx");
 

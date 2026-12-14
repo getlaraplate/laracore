@@ -352,7 +352,7 @@ it('does not query DB or access persistent cache on second call for any model cl
     Illuminate\Support\Facades\Cache::shouldNotHaveReceived('rememberForever');
 })->repeat(10);
 
-it('attributes a version to the record own user column, and to nobody when there is none', function (): void {
+it('attributes a version to the resolved actor and never to the record own user column', function (): void {
     Schema::create(VersionedArticle::TABLE, function (Blueprint $table): void {
         $table->id();
         $table->string('title');
@@ -360,16 +360,22 @@ it('attributes a version to the record own user column, and to nobody when there
         $table->timestamps();
     });
 
-    // The guard used to read $this['attributes'], an attribute literally named
-    // "attributes" that no model has, so this always answered null.
-    $owned = VersionedArticle::query()->create(['title' => 'owned', 'user_id' => 42]);
-    expect($owned->getVersionUserId())->toBe(42);
+    try {
+        $editor = User::factory()->create();
+        $this->actingAs($editor);
 
-    $unowned = VersionedArticle::query()->create(['title' => 'unowned']);
-    expect($unowned->getVersionUserId())->toBeNull();
+        // The column names an owner, not whoever makes the change.
+        $owned = VersionedArticle::query()->create(['title' => 'owned', 'user_id' => 42]);
+        expect($owned->getVersionUserId())->toBe($editor->getKey());
 
-    $without_column = new VersionableStub();
-    expect($without_column->getVersionUserId())->toBeNull();
+        $unowned = VersionedArticle::query()->create(['title' => 'unowned']);
+        expect($unowned->getVersionUserId())->toBe($editor->getKey());
+
+        $without_column = new VersionableStub();
+        expect($without_column->getVersionUserId())->toBe($editor->getKey());
+    } finally {
+        Schema::dropIfExists(VersionedArticle::TABLE);
+    }
 });
 
 it('exposes the first and latest versions through the absorbed members', function (): void {
