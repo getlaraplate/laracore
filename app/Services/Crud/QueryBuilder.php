@@ -32,6 +32,7 @@ use Modules\Core\Casts\Sort;
 use Modules\Core\Casts\WhereClause;
 use Modules\Core\Contracts\IMountsRelatedAttributes;
 use Modules\Core\Contracts\IPreloadsAppendedRelations;
+use Modules\Core\Contracts\ITranslatableModel;
 use Modules\Core\Exceptions\ScopeFilterException;
 use Modules\Core\Helpers\LocaleContext;
 use Modules\Core\Inspector\SchemaInspector;
@@ -728,10 +729,18 @@ final class QueryBuilder
             );
         }
 
-        $query->orderBy(
-            $relation->getRelationExistenceQuery($related->newQueryWithoutScopes(), $query, [$related->qualifyColumn($column)]),
-            $direction,
-        );
+        $sub_query = $relation->getRelationExistenceQuery($related->newQueryWithoutScopes(), $query, [$related->qualifyColumn($column)]);
+
+        // The relation of a translated model carries the locale it shows, and the scalar sub-select must pick that
+        // one row, not every language of the record.
+        $parent = $relation->getParent();
+
+        if ($relation_name === 'translation' && $parent instanceof ITranslatableModel) {
+            $parent->constrainTranslationToLocale($sub_query);
+            $sub_query->limit(1);
+        }
+
+        $query->orderBy($sub_query, $direction);
 
         return true;
     }
