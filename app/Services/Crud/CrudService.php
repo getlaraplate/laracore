@@ -57,6 +57,7 @@ use Modules\Core\Contracts\IExtendableModel;
 use Modules\Core\Contracts\IExtendsModel;
 use Modules\Core\Contracts\ILockableModel;
 use Modules\Core\Contracts\IMountsRelatedAttributes;
+use Modules\Core\Contracts\IValidatableModel;
 use Modules\Core\Contracts\ProvidesFacetLabelSources;
 use Modules\Core\Contracts\ProvidesSyncableRelations;
 use Modules\Core\Contracts\RestrictsCrudWrites;
@@ -980,6 +981,7 @@ class CrudService
         $this->auth->ensurePermission($requestData->request, $model->getTable(), 'insert', $model->getConnectionName());
         $changes = $requestData->changes;
         $discarded_values = $this->removeNonFillableProperties($model, $changes);
+        $this->assertPublishAllowed($requestData->request, $model, $changes);
 
         $created = $model->create($changes);
 
@@ -1040,6 +1042,8 @@ class CrudService
                     if ($relations !== []) {
                         $this->assertRelationSyncAllowed($found_record);
                     }
+
+                    $this->assertPublishAllowed($request, $found_record, $changes);
 
                     /** @psalm-suppress InvalidArgument */
                     $mutated = (bool) $found_record->update($changes);
@@ -2558,6 +2562,44 @@ class CrudService
             ->whereIn($related->qualifyColumn($key), $visible->toBase())
             ->pluck($key)
             ->all();
+    }
+
+    /**
+     * Whether a write sets the validity dates of a record to something else than it holds, and so needs the `publish`
+     * permission. The approval decides whether the change takes effect; this decides who may ask for it. A request
+     * that sends the dates back as they are (a form does) asks for nothing; a new record with a date asks for it.
+     * The comparison runs on a copy, so that the record about to be written is left as it is.
+     *
+     * @param  array<string, mixed>  $changes
+     *
+     * @throws AuthorizationException when the writer does not hold `publish` on the model
+     */
+    private function assertPublishAllowed(Request $request, Model $record, array $changes): void
+    {
+        if (! $record instanceof IValidatableModel) {
+            return;
+        }
+
+        $keys = [$record::validFromKey(), $record::validToKey()];
+        $sent = array_intersect_key($changes, array_flip($keys));
+
+        if (! $record->exists) {
+            $sent = array_filter($sent, static fn (mixed $date): bool => $date !== null);
+        }
+
+        if ($sent === []) {
+            return;
+        }
+
+        $probe = $record->newInstance();
+        $probe->setRawAttributes($record->exists ? $record->getAttributes() : [], true);
+        $probe->forceFill($sent);
+
+        if (! $probe->isDirty($keys)) {
+            return;
+        }
+
+        $this->auth->ensurePermission($request, $record->getTable(), 'publish', $record->getConnectionName());
     }
 
     /**

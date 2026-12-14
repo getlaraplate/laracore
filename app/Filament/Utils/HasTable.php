@@ -502,7 +502,9 @@ trait HasTable
             );
         }
 
-        if ($hasValidity) {
+        // Both change when a record is live, so both sit behind the publish permission, which the CRUD asks for on
+        // the same dates.
+        if ($hasValidity && self::checkPermissionCached($user, $permissionsPrefix . '.publish')) {
             $default_actions->push(
                 Action::make('publish')
                     ->hiddenLabel()
