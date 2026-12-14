@@ -49,6 +49,17 @@ final class DynamicEntity extends Model
     private array $inspected_rules = [];
 
     /**
+     * The state built by the inspection is private to this class, and Eloquent's own `__sleep()` lists only what it
+     * can see: without it a serialized entity (a cache hit) comes back with no rules and no casts.
+     *
+     * @return list<string>
+     */
+    public function __sleep(): array
+    {
+        return [...parent::__sleep(), 'dynamic_relations', 'dynamic_casts', 'inspected_rules'];
+    }
+
+    /**
      * Returns a DynamicEntity for the table or a concrete Model (e.g. User) when one exists.
      *
      * @param  array<string, mixed>  $attributes
