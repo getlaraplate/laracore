@@ -487,6 +487,39 @@ host. `with_extended=true` on `/select` and `/search` of the host includes them 
 ACL: a filter on an attribute the extender reads from its host, or on one of its own columns it indexes, is accepted;
 any other filter on an own column answers 400. `/select` of an extender reads its own table as any model.
 
+#### Row abilities: `abilities`
+
+A list can say which rows of its page the caller may update or delete, so a client shows an action only where it will
+be accepted (spec `docs/superpowers/specs/2026-12-14-row-abilities-in-lists-design.md`):
+
+```http
+GET /api/v1/select/core/users?page=1&pagination=25&abilities[]=update&abilities[]=delete
+```
+
+```json
+{
+  "data": [
+    { "id": 12, "name": "Ada", "abilities": { "update": true, "delete": false } }
+  ],
+  "meta": { "abilities": ["update", "delete"] }
+}
+```
+
+- The option is a list drawn from `update` and `delete`; any other value is a `422`. Without it the list is unchanged:
+  no extra query, no `abilities` key on the rows and none in the meta.
+- A row carries a key for the operations that were asked and only for them, so an absent key never reads as `false`.
+  `meta.abilities` names the operations that were evaluated.
+- The value is the answer of the write gate that does not need the row to be locked or approved: the table permission
+  (`update` and `delete`), the model's own refusal (`RestrictsCrudWrites::deniedCrudWrites()`) and the row ACL of that
+  permission. It is indicative, not a promise: a lock, an approval workflow or a change made after the list was read can
+  still refuse the write, and the write endpoint stays the authority. `delete` follows the `delete` permission (the
+  soft delete of `inactivate`), not `forceDelete`.
+- Cost: one query by primary key per asked operation whose ACL has a row filter, whatever the size of the page, and
+  none when the caller lacks the table permission, the model denies the operation or the ACL has no row filter. A
+  grouped list (`group_by`) ignores the option.
+- The response cache keys a list by its input and its caller, so two callers with different ACL never share an answer,
+  and a change of the ACL shows in the next list.
+
 ### Detail Request
 
 ```json

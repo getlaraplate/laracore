@@ -220,3 +220,17 @@ it('answers an empty page with no rows and no query', function (): void {
 
     expect(rowAbilities()->for($model, rowAbilitiesRequest($caller), ['update'], []))->toBe([]);
 });
+
+it('resolves the acl of an operation once however many rows the page holds', function (): void {
+    $model = new Setting();
+    $ids = rowAbilitiesSettings(5);
+    $caller = rowAbilitiesCaller($model, ['select', 'update']);
+    rowAbilitiesAclAbove($model, $caller, 'update', $ids[1]);
+    $request = rowAbilitiesRequest($caller);
+
+    $queries = rowAbilitiesQueriesOnTable('core_acls', function () use ($model, $request, $ids): void {
+        rowAbilities()->for($model, $request, ['update'], $ids);
+    });
+
+    expect($queries)->toBe(1);
+});
