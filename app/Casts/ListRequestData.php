@@ -47,6 +47,15 @@ class ListRequestData extends SelectRequestData
     public protected(set) bool $with_extended = false;
 
     /**
+     * The operations the caller asks the page to answer per row (`abilities`, spec
+     * 2026-12-14-row-abilities-in-lists-design.md): a subset of `update`, `delete`, each once, in the order asked.
+     * Empty when the option is absent, which is the only case where nothing is evaluated.
+     *
+     * @var list<'update'|'delete'>
+     */
+    public protected(set) array $abilities = [];
+
+    /**
      * @var array<int, Sort>
      */
     public protected(set) array $sort;
@@ -92,6 +101,7 @@ class ListRequestData extends SelectRequestData
         $this->count = isset($validated['count']) && (bool) $validated['count'];
         $this->totals = array_key_exists('totals', $validated) && (bool) $validated['totals'];
         $this->with_extended = filter_var($validated['with_extended'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $this->abilities = $this->abilitiesFrom($validated['abilities'] ?? []);
         $this->sort = $this->conformSorts($this->sortInput($validated['sort'] ?? []));
         $this->relations = $this->conformRelations($this->stringList($validated['relations'] ?? []));
 
@@ -246,6 +256,22 @@ class ListRequestData extends SelectRequestData
         }
 
         $filter['value'] = BooleanInput::coerce($filter['value']);
+    }
+
+    /**
+     * @return list<'update'|'delete'>
+     */
+    private function abilitiesFrom(mixed $input): array
+    {
+        $operations = [];
+
+        foreach ($this->stringList($input) as $operation) {
+            if (($operation === 'update' || $operation === 'delete') && ! in_array($operation, $operations, true)) {
+                $operations[] = $operation;
+            }
+        }
+
+        return $operations;
     }
 
     private function intFromMixed(mixed $value, int $default): int
