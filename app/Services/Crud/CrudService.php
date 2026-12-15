@@ -248,10 +248,11 @@ class CrudService
         }
 
         // The operations a client asked the page to answer per row (`abilities`): evaluated on the rows of the page
-        // only, with two queries by key at most, and not at all for a grouped answer, whose rows are buckets.
+        // only, with two queries by key at most, and not at all for a grouped answer, whose rows are buckets, nor for a host list that includes extended rows, which are
+        // upcast to their extenders and no longer carry the key of the host row the abilities would be asked about.
         $abilities = [];
 
-        if ($requestData->abilities !== [] && $requestData->group_by === [] && $data instanceof Collection) {
+        if ($requestData->abilities !== [] && $requestData->group_by === [] && ! $readable instanceof ReadableExtenders && $data instanceof Collection) {
             $abilities = $requestData->abilities;
             $this->attachRowAbilities($data, $requestData, $abilities);
         }

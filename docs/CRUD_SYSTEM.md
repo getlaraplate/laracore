@@ -493,7 +493,7 @@ A list can say which rows of its page the caller may update or delete, so a clie
 be accepted (spec `docs/superpowers/specs/2026-12-14-row-abilities-in-lists-design.md`):
 
 ```http
-GET /api/v1/select/core/users?page=1&pagination=25&abilities[]=update&abilities[]=delete
+GET /app/crud/select/core/users?page=1&pagination=25&abilities[]=update&abilities[]=delete
 ```
 
 ```json
@@ -512,11 +512,16 @@ GET /api/v1/select/core/users?page=1&pagination=25&abilities[]=update&abilities[
 - The value is the answer of the write gate that does not need the row to be locked or approved: the table permission
   (`update` and `delete`), the model's own refusal (`RestrictsCrudWrites::deniedCrudWrites()`) and the row ACL of that
   permission. It is indicative, not a promise: a lock, an approval workflow or a change made after the list was read can
-  still refuse the write, and the write endpoint stays the authority. `delete` follows the `delete` permission (the
-  soft delete of `inactivate`), not `forceDelete`.
+  still refuse the write, and the write endpoint stays the authority. `delete` follows the `delete` permission, which
+  is the one the `inactivate` route (soft delete, under `/app`) checks. The `/delete` route (`/app` and `/api/v1`)
+  checks `forceDelete`: a client whose delete button calls it must not read this flag as its answer.
 - Cost: one query by primary key per asked operation whose ACL has a row filter, whatever the size of the page, and
   none when the caller lacks the table permission, the model denies the operation or the ACL has no row filter. A
-  grouped list (`group_by`) ignores the option.
+  grouped list (`group_by`) and a host list that includes extended rows (`with_extended`) ignore the option: they
+  carry no `meta.abilities`. `/search` accepts the option and ignores it too.
+- A cached list keeps the flags until a label of its dependencies is flushed. An edit of the operation's ACL does that;
+  a change in the data a relation filter of that ACL reads, or the passing of time under a time placeholder (`@now`),
+  does not, so such an ACL can show a stale flag until the cache entry expires.
 - The response cache keys a list by its input and its caller, so two callers with different ACL never share an answer,
   and a change of the ACL shows in the next list.
 
