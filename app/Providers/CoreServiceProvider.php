@@ -32,6 +32,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\Console\Migrations\StatusCommand as LaravelStatusCommand;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes as BaseSoftDeletes;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Migrations\Migrator as LaravelMigrator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Application;
@@ -110,6 +111,7 @@ use Modules\Core\Locking\Console\ModelLockSweepCommand;
 use Modules\Core\Locking\LockAwareUserProvider;
 use Modules\Core\Locking\Locked;
 use Modules\Core\Locking\LockingSettingConfirmation;
+use Modules\Core\Logging\SlowQueryLogger;
 use Modules\Core\Models\CronJob;
 use Modules\Core\Models\License;
 use Modules\Core\Models\User as CoreUser;
@@ -243,6 +245,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->registerCacheWarmOnBoot();
         $this->registerImportEntities();
         $this->registerImportListeners();
+        $this->registerSlowQueryLog();
         $this->registerTaxonomyOwnerCascades();
     }
 
@@ -342,6 +345,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->app->scoped(VersionSetManagerInterface::class, VersionSetManager::class);
         $this->app->scoped(VersionWriterInterface::class, VersionWriter::class);
         $this->app->scoped(VersionActorResolver::class);
+        $this->app->singleton(SlowQueryLogger::class);
         // Per process on purpose: the shape of a root class is read at its first write, and a deploy that migrates
         // restarts the workers (D33).
         $this->app->singleton(VersionEpochs::class);
@@ -529,6 +533,21 @@ final class CoreServiceProvider extends ModuleServiceProvider
                 static fn (Builder $taxonomies, Model $deleted): Builder => DynamicEntityCascade::rowsTakenBy($taxonomies, $deleted),
             ));
         }
+    }
+
+    /**
+     * Listens to the queries of the database connections only when the slow query log is on, so a disabled log adds no
+     * listener and costs nothing per query. The logger is one instance for the process, which keeps its re-entrancy
+     * guard and its once-reported failure between queries. The switch is read here, at boot: a long-lived worker needs
+     * a restart after a change.
+     */
+    private function registerSlowQueryLog(): void
+    {
+        if (config('core.slow_query_log.enabled') !== true) {
+            return;
+        }
+
+        Event::listen(QueryExecuted::class, [SlowQueryLogger::class, 'handle']);
     }
 
     /**
