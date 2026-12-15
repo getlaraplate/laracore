@@ -247,6 +247,15 @@ class CrudService
             $data = $this->upcastExtendedRows($readable, $data);
         }
 
+        // The operations a client asked the page to answer per row (`abilities`): evaluated on the rows of the page
+        // only, with two queries by key at most, and not at all for a grouped answer, whose rows are buckets.
+        $abilities = [];
+
+        if ($requestData->abilities !== [] && $requestData->group_by === [] && $data instanceof Collection) {
+            $abilities = $requestData->abilities;
+            $this->attachRowAbilities($data, $requestData, $abilities);
+        }
+
         // The number of records in the current page is the count of the fetched rows.
         // It must be captured before grouping, otherwise `applyGroupBy` would collapse
         // the collection into its group buckets and `currentRecords` would report the
@@ -278,6 +287,7 @@ class CrudService
             class: $model::class,
             table: $model->getTable(),
             cachedAt: Date::now(),
+            abilities: $abilities,
         );
 
         return new CrudResult(
@@ -1531,6 +1541,23 @@ class CrudService
         return $query
             ->selectRaw($grammar->wrap($key) . ' as facet_key')
             ->selectRaw('count(distinct ' . $grammar->wrap($counted) . ') as aggregate');
+    }
+
+    /**
+     * Sets `abilities` on each row of the page: the flags of the requested operations only.
+     *
+     * @param  Collection<int|string, mixed>  $rows
+     * @param  list<'update'|'delete'>  $operations
+     */
+    private function attachRowAbilities(Collection $rows, ListRequestData $requestData, array $operations): void
+    {
+        $models = $rows->filter(static fn (mixed $row): bool => $row instanceof Model);
+        $keys = $models->map(static fn (Model $row): int|string => $row->getKey())->values()->all();
+        $answer = new RowAbilities($this->auth)->for($requestData->model, $requestData->request, $operations, $keys);
+
+        foreach ($models as $row) {
+            $row->setAttribute('abilities', $answer[$row->getKey()] ?? []);
+        }
     }
 
     /**
