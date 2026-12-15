@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.11.0] - 2026-12-15
+
+### 🚀 Features
+
+- *(core)* Resolve the author of a version from the set, the session or the system
+- *(core)* Record the impersonator behind a version
+
+### 🐛 Bug Fixes
+
+- *(core)* Keep a version set, its rows and its impersonator in agreement
+
+### 📚 Documentation
+
+- *(core)* Who a version is attributed to and the impersonator
+- *(core)* Console-only system account and set-level actor
+
 ## [2.10.0] - 2026-12-14
 
 ### 🚀 Features

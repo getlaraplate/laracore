@@ -2,7 +2,7 @@
   "name": "getlaraplate/laracore",
   "vendor": "getlaraplate",
   "description": "Laraplate Core module: users, ACL, settings, CRUD API, search, versioning and the shared services every other module builds on.",
-  "version": "v2.10.0",
+  "version": "v2.11.0",
   "keywords": [
     "laravel",
     "laraplate",
