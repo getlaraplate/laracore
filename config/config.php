@@ -42,6 +42,19 @@ return [
     'bulk_index_batch' => (int) env('BULK_INDEX_BATCH', 100),
 
     /**
+     * Slow query log. A query slower than `threshold_ms` milliseconds is written to the `slow_queries` log channel with
+     * its SQL (placeholders, never the bindings), a fingerprint of its shape, the binding count, its duration and the
+     * route, command or queue it came from. Off by default. The switch is read once when the application boots, so a
+     * long-lived worker needs a restart after a change.
+     */
+    'slow_query_log' => [
+        // @phpstan-ignore larastan.noEnvCallsOutsideOfConfig
+        'enabled' => (bool) env('SLOW_QUERY_LOG_ENABLED', false),
+        // @phpstan-ignore larastan.noEnvCallsOutsideOfConfig
+        'threshold_ms' => (int) env('SLOW_QUERY_LOG_THRESHOLD_MS', 500),
+    ],
+
+    /**
      * Import job settings. `job_timeout_seconds` is the per-attempt timeout of
      * ProcessImportSessionJob; keep it below the `supervisor-imports` timeout
      * (600) and the Redis `retry_after` (REDIS_QUEUE_RETRY_AFTER, 1000). A long

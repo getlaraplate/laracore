@@ -24,5 +24,11 @@ return [
                 ],
             ],
         ],
+        'slow_queries' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/slow-queries.log'),
+            'level' => 'warning',
+            'days' => 14,
+        ],
     ],
 ];
