@@ -684,8 +684,8 @@ flowchart LR
 
 - **No bindings, ever.** The values of a query can be personal data or secrets: only their count is logged. A literal written into the SQL string itself (a raw expression) is kept as the framework reports it.
 - **`fingerprint`** is 16 hex characters of a SHA-256 over the query shape: case folded, strings and numbers replaced by `?`, a list of placeholders (`in (?, ?, ?)`, the rows of a multi-row insert) reduced to one, whitespace collapsed. Same shape, same fingerprint: count the repeats of one slow query without storage or a dashboard.
-- **`origin`** is the route name (its URI when the route has no name) for an HTTP request, the console command otherwise (`queue:work` for a queued job). The model that issued the query is not known to the event and is not logged.
-- **It never breaks the query.** A failing channel is reported once per process and then ignored; a query issued while an entry is being written is not logged. The switch is read at boot, so a long-lived worker needs a restart after a change.
+- **`origin`** is the route name (its URI when the route has no name) for an HTTP request, the artisan command otherwise (`queue:work` for a queued job; the arguments of any other script are never named, the origin is then `console`). The model that issued the query is not known to the event and is not logged.
+- **It never breaks the query.** A failing channel is mentioned once per process in the default log, by the class of its exception only (the exception's trace can carry the values the query ran with), and then ignored; a query issued while an entry is being written is not logged. The switch is read at boot, so a long-lived worker needs a restart after a change.
 
 ### Database connection affinity
 

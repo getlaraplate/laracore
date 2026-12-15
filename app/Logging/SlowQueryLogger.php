@@ -17,7 +17,7 @@ use Throwable;
  * console command (a queue worker is named by its own command). The fingerprint is the same for the same query run
  * with other values or a longer `in` list, so repeated slow queries group in any log reader.
  *
- * It never throws: a failing channel is reported once per instance, and a query issued while an entry is being
+ * It never throws: a failing channel is mentioned once per instance, by the class of its exception, and a query issued while an entry is being
  * written (a database log channel) is not logged.
  */
 final class SlowQueryLogger
@@ -66,13 +66,24 @@ final class SlowQueryLogger
     private function fingerprint(string $sql): string
     {
         $shape = mb_strtolower($sql);
-        $shape = (string) preg_replace("/'(?:[^'\\\\]|\\\\.|'')*'/", '?', $shape);
-        $shape = (string) preg_replace('/\b\d+(?:\.\d+)?\b/', '?', $shape);
-        $shape = (string) preg_replace('/\(\s*\?(?:\s*,\s*\?)*\s*\)(?:\s*,\s*\(\s*\?(?:\s*,\s*\?)*\s*\))+/', '(?)', $shape);
-        $shape = (string) preg_replace('/\(\s*\?(?:\s*,\s*\?)+\s*\)/', '(?)', $shape);
-        $shape = (string) preg_replace('/\s+/', ' ', $shape);
+        // Possessive quantifiers: a backtracking engine runs out of its JIT stack on a long literal or list, returns
+        // null, and every long query would then share the hash of an empty string.
+        $shape = $this->replace("/'(?:[^'\\\\]++|\\\\.|'')*+'/", '?', $shape);
+        $shape = $this->replace('/\b\d+(?:\.\d+)?\b/', '?', $shape);
+        $shape = $this->replace('/\(\s*+\?(?:\s*+,\s*+\?)*+\s*+\)(?:\s*+,\s*+\(\s*+\?(?:\s*+,\s*+\?)*+\s*+\))++/', '(?)', $shape);
+        $shape = $this->replace('/\(\s*+\?(?:\s*+,\s*+\?)++\s*+\)/', '(?)', $shape);
+        $shape = $this->replace('/\s++/', ' ', $shape);
 
         return mb_substr(hash('sha256', mb_trim($shape)), 0, 16);
+    }
+
+    /**
+     * One normalising step. A step the regular expression engine cannot finish leaves the shape as it was, so the
+     * fingerprint stays that of the query and never that of an empty string.
+     */
+    private function replace(string $pattern, string $replacement, string $shape): string
+    {
+        return preg_replace($pattern, $replacement, $shape) ?? $shape;
     }
 
     private function origin(): string
@@ -83,15 +94,35 @@ final class SlowQueryLogger
             return $route->getName() ?? $route->uri();
         }
 
-        if (app()->runningInConsole()) {
-            $command = $_SERVER['argv'][1] ?? null;
-
-            return is_string($command) ? $command : 'console';
-        }
-
-        return 'unknown';
+        return app()->runningInConsole() ? $this->consoleCommand() : 'unknown';
     }
 
+    /**
+     * The artisan command of this process: the first argument that is not an option. Another script's arguments are
+     * never named, since they can be anything, a personal value included.
+     */
+    private function consoleCommand(): string
+    {
+        $arguments = $_SERVER['argv'] ?? [];
+        $script = $arguments[0] ?? null;
+
+        if (! is_string($script) || ! str_ends_with($script, 'artisan')) {
+            return 'console';
+        }
+
+        foreach (array_slice($arguments, 1) as $argument) {
+            if (is_string($argument) && ! str_starts_with($argument, '-')) {
+                return $argument;
+            }
+        }
+
+        return 'console';
+    }
+
+    /**
+     * Says once per instance that the channel failed, by the class of the exception alone: the exception itself would
+     * carry a trace, and the arguments of the frames above the query can hold the values it was run with.
+     */
     private function reportOnce(Throwable $exception): void
     {
         if ($this->failureReported) {
@@ -101,7 +132,7 @@ final class SlowQueryLogger
         $this->failureReported = true;
 
         try {
-            report($exception);
+            Log::error('The slow_queries log channel failed', ['exception' => $exception::class]);
         } catch (Throwable) {
             // The log is a courtesy: nothing it does may break the request or the command that ran the query.
         }

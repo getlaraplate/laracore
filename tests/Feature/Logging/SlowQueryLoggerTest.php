@@ -127,13 +127,14 @@ it('gives one fingerprint to one query shape and another to a different one', fu
         ->and($first)->not->toContain('users');
 });
 
-it('swallows a failing channel and reports it once', function (): void {
+it('swallows a failing channel and says so once, without the exception or its trace', function (): void {
     $channel = Mockery::mock(LoggerInterface::class);
     $channel->shouldReceive('warning')->andThrow(new RuntimeException('disk full'));
     Log::shouldReceive('channel')->with('slow_queries')->andReturn($channel);
+    Log::shouldReceive('error')->once()->with('The slow_queries log channel failed', ['exception' => RuntimeException::class]);
 
     $handler = Mockery::mock(ExceptionHandler::class);
-    $handler->shouldReceive('report')->once();
+    $handler->shouldNotReceive('report');
     app()->instance(ExceptionHandler::class, $handler);
 
     $logger = new SlowQueryLogger;
@@ -141,6 +142,42 @@ it('swallows a failing channel and reports it once', function (): void {
     $logger->handle(slow_query_event());
 
     expect(true)->toBeTrue();
+});
+
+it('keeps the shape of a very long query instead of collapsing it to an empty hash', function (): void {
+    $written = [];
+    slow_query_channel($written);
+    $logger = new SlowQueryLogger;
+    $empty = mb_substr(hash('sha256', ''), 0, 16);
+
+    $logger->handle(slow_query_event('select * from t where id in (' . implode(', ', array_fill(0, 30000, '?')) . ')'));
+    $logger->handle(slow_query_event('select * from t where id in (?)'));
+    $logger->handle(slow_query_event('insert into t (a, b, c) values ' . implode(', ', array_fill(0, 6000, '(?, ?, ?)'))));
+    $logger->handle(slow_query_event('insert into t (a, b, c) values (?, ?, ?)'));
+    $logger->handle(slow_query_event("select '" . str_repeat('a', 9000) . "' as v"));
+    $logger->handle(slow_query_event("select 'a' as v"));
+
+    $fingerprints = array_map(static fn (array $entry): string => $entry[1]['fingerprint'], $written);
+
+    expect($fingerprints)->not->toContain($empty)
+        ->and($fingerprints[0])->toBe($fingerprints[1])
+        ->and($fingerprints[2])->toBe($fingerprints[3])
+        ->and($fingerprints[4])->toBe($fingerprints[5]);
+});
+
+it('names only a console command as the origin, never an argument of another script', function (): void {
+    $written = [];
+    slow_query_channel($written);
+    $logger = new SlowQueryLogger;
+
+    $_SERVER['argv'] = ['artisan', '-v', '--env=testing', 'queue:work'];
+    $logger->handle(slow_query_event());
+    $_SERVER['argv'] = ['script.php', 'mario.rossi@example.test'];
+    $logger->handle(slow_query_event());
+    $_SERVER['argv'] = ['./artisan'];
+    $logger->handle(slow_query_event());
+
+    expect(array_map(static fn (array $entry): string => $entry[1]['origin'], $written))->toBe(['queue:work', 'console', 'console']);
 });
 
 it('does not log the queries its own write issues', function (): void {
