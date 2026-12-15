@@ -310,6 +310,17 @@ The CRUD aggregate route (`GET|POST /app/crud/aggregate/{module}/{entity}`, also
 
 `core.import.job_timeout_seconds` (default 570) is the per-attempt timeout of `ProcessImportSessionJob`, which runs on the `imports` queue with a bounded number of attempts (3 tries; it is not retried until a deadline, a failed third attempt fails the session). A retry resumes from the session's `processed_rows`, so a long import completes across attempts. Keep the value below the `supervisor-imports` timeout in `config/horizon.php` (600) and the Redis `retry_after` (`REDIS_QUEUE_RETRY_AFTER`, 1000); raising it requires raising both.
 
+### Slow query log configuration
+
+A query slower than a threshold is written to the `slow_queries` log channel (a daily file, `storage/logs/slow-queries.log`, kept 14 days). It is off by default.
+
+| Variable | Config key | Default | Meaning |
+|---|---|---|---|
+| `SLOW_QUERY_LOG_ENABLED` | `core.slow_query_log.enabled` | `false` | Turns the log on. Read once when the application boots: restart queue workers and Octane after a change. |
+| `SLOW_QUERY_LOG_THRESHOLD_MS` | `core.slow_query_log.threshold_ms` | `500` | Milliseconds a query must exceed to be logged; a query exactly at the threshold is not. |
+
+Each entry holds the connection, the duration, the SQL with its `?` placeholders, the number of bindings, a fingerprint of the query shape and the origin (route name, or the console command, a queue worker being named by its own command). The bindings are never logged. The fingerprint is the same for the same query run with other values or a longer `in` list, so repeated slow queries group in any log reader: `grep` or count by `fingerprint`.
+
 ### Versioning configuration
 
 `versioning.strategy.{table}` settings are runtime controls only for models that do not pin a strategy in code. When a model declares `versionStrategy = VersionStrategy::DIFF`, `ForcedVersionStrategySettings` excludes any historical matching row from the Settings resource and prevents recreating it through that form. The row is not deleted automatically.
