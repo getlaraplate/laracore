@@ -678,6 +678,15 @@ flowchart LR
   Cache -.-> Activator
 ```
 
+### Slow query log
+
+`Modules\Core\Logging\SlowQueryLogger` is a listener on `QueryExecuted`, registered by `CoreServiceProvider::registerSlowQueryLog()` only when `core.slow_query_log.enabled` is true (env `SLOW_QUERY_LOG_ENABLED`, off by default), so a disabled log adds no listener. A query over `core.slow_query_log.threshold_ms` (env `SLOW_QUERY_LOG_THRESHOLD_MS`, default 500) is written at `warning` level to the `slow_queries` channel (a daily file declared in Core's `config/logging.php`). Entry keys: `connection`, `time_ms`, `sql` (placeholders), `binding_count`, `fingerprint`, `origin`.
+
+- **No bindings, ever.** The values of a query can be personal data or secrets: only their count is logged. A literal written into the SQL string itself (a raw expression) is kept as the framework reports it.
+- **`fingerprint`** is 16 hex characters of a SHA-256 over the query shape: case folded, strings and numbers replaced by `?`, a list of placeholders (`in (?, ?, ?)`, the rows of a multi-row insert) reduced to one, whitespace collapsed. Same shape, same fingerprint: count the repeats of one slow query without storage or a dashboard.
+- **`origin`** is the route name (its URI when the route has no name) for an HTTP request, the console command otherwise (`queue:work` for a queued job). The model that issued the query is not known to the event and is not logged.
+- **It never breaks the query.** A failing channel is reported once per process and then ignored; a query issued while an entry is being written is not logged. The switch is read at boot, so a long-lived worker needs a restart after a change.
+
 ### Database connection affinity
 
 The native modules (`Core`, `CMS`, `AI`, `ERP`, `MES`, `SAO`) share one schema on one connection: cross-module foreign keys, `whereHas` and joins are allowed, and no module can be moved to a database of its own (decided 2026-09-04, rationale in `docs/database-connection-affinity-audit.md`). Each connection points at one host: Laravel does no read/write split, and read replicas, when needed, sit behind a database load balancer in front of `DB_HOST`. `core.model_connections` and `erp.model_connections` are frozen with no entries, and new code must not use `ConnectionScoped*` or `ErpConnectionContext`.
