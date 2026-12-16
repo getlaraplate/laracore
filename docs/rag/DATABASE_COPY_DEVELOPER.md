@@ -1,0 +1,23 @@
+# Copying a database to another engine: developer guide
+
+`db:copy` moves the data of the default connection into a freshly migrated connection of another engine. It exists to run the same schema and the same rows on every supported database, for comparisons and for reproducing an engine-specific bug with real data. It is a development tool, not a production migration path between engines.
+
+## How it works
+
+1. `DatabaseCopier` refuses a target equal to the source and a non-local target without `--force`, replaces the configuration of the named target connection with the `--set` overrides for the run (drivers such as Db2's are registered per connection name at boot, so it cannot be a new name) and runs `migrate:fresh` on it, so the schema is the one the current migrations build for that engine.
+2. It lists the tables that exist on both sides, minus `core.db_copy.skip_tables`, `--except` and what `--only` leaves out. A source table with no target counterpart is reported as not copied.
+3. `LoadMode::begin()` switches foreign keys and triggers off for the load. PostgreSQL: `session_replication_role = replica`. Oracle: `ALTER TABLE ... DISABLE CONSTRAINT` for every foreign key and `DISABLE ALL TRIGGERS` for every table with one, undone with `ENABLE` at the end (a constraint the copied rows violate is reported and fails the run). MySQL, MariaDB and SQLite: the schema builder's foreign key switch.
+4. `TableOrder` sorts the target tables by foreign key. With the keys off the order does not matter for correctness, but a family without a switch needs it and refuses a cycle.
+5. `TableCopier` empties each target table (children first), reads the source in chunks keyed on the single primary key when there is one, converts each value with `ValueConverter` by the type of the target column, and writes the chunk in a transaction. A generated column is skipped. A spatial column is read with `ST_AsText` and rebuilt on the target with `ST_GeomFromText`; where the target has no such column (Oracle, Db2) nothing is written, latitude and longitude carry the point.
+6. `SequenceSync` moves identity counters to the highest id copied: `setval` on PostgreSQL, `START WITH LIMIT VALUE` on Oracle identity columns. MySQL and SQLite follow the highest id by themselves.
+7. The report holds the source and target row count of every table; any difference, any failed table and any constraint that could not be enabled again make the command fail.
+
+## Adding an engine
+
+Add its family name to `LoadMode` (how to switch constraints and triggers off and on), to `SequenceSync` (identity counters) and to `ValueConverter` if it stores booleans, JSON or vectors differently. Add one converter test per rule, and run the command against a container of the engine before writing it down as supported.
+
+## Known limits
+
+- A full load into an empty schema: no incremental copy, no schema translation, no masking.
+- MySQL as a target cannot silence its triggers: a trigger that derives rows will insert them as well as the copy.
+- Large `LOB` values travel through PHP memory one row at a time on Oracle and Db2.

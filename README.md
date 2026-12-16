@@ -321,6 +321,31 @@ A query slower than a threshold is written to the `slow_queries` log channel (a 
 
 Each entry holds the connection, the duration, the SQL with its `?` placeholders, the number of bindings, a fingerprint of the query shape and the origin (route name, or the console command, a queue worker being named by its own command). The bindings are never logged. The fingerprint is the same for the same query run with other values or a longer `in` list, so repeated slow queries group in any log reader: `grep` or count by `fingerprint`.
 
+### Copying the database to another engine (`db:copy`)
+
+`php artisan db:copy {target}` rebuilds a connection with the migrations (`migrate:fresh`) and copies into it every table of the default connection, so the same data can be run on MySQL, PostgreSQL, Oracle or Db2, for example to compare their performance. It reads from `database.default`, or from `--source`; the target is a connection name from `config/database.php`.
+
+A connection of `config/database.php` reads `DB_HOST`, `DB_PORT` and the other `DB_*` variables, which describe the default connection. Replace the keys of the target with `--set key=value`, repeated as needed:
+
+```bash
+php artisan db:copy pgsql --set=host=127.0.0.1 --set=port=5432 --set=database=laraplate --set=username=postgres --set=password=secret
+```
+
+| Option | Meaning |
+|---|---|
+| `--source=` | Connection to read from, instead of the default one. |
+| `--set=key=value` | Replace a key of the target connection. A password given here stays in the shell history. |
+| `--only=table` / `--except=table` | Copy only these tables, or leave these out, on top of the skip list. Repeatable. |
+| `--chunk=` | Rows read and written per round trip; default `core.db_copy.chunk` (1000). |
+| `--no-migrate` | Do not run `migrate:fresh` on the target first, to resume or to copy into a schema prepared by hand. |
+| `--force` | Allow a target whose host is not local. Without it the command refuses, because `migrate:fresh` drops every table. |
+
+`core.db_copy.skip_tables` lists the tables whose rows are never copied (`migrations`, cache, cache locks, sessions, jobs, job batches, failed jobs). The tables it does copy are emptied first: what the migrations seeded on the target is replaced by the source rows.
+
+The load runs with foreign keys and triggers off, as a dump is restored: PostgreSQL uses the replica role (the connecting role must be allowed to set it, a superuser in practice), Oracle disables every foreign key and trigger of the schema and enables them again at the end, MySQL and SQLite switch foreign key checks off. Values follow the type of the target column: booleans, JSON, `vector` embeddings, MySQL zero dates and spatial points (read as text and rebuilt, and left out where the target has no `geolocation` column). Identity counters are moved to the highest id copied on PostgreSQL and Oracle. Oracle and Db2 get one row per insert statement.
+
+The command prints, per table, the row count on the source and on the target, and exits with failure on any difference, any table that could not be copied, or any constraint that could not be enabled again. It never writes to the source, and an error from the database is shown without the bound values.
+
 ### Versioning configuration
 
 `versioning.strategy.{table}` settings are runtime controls only for models that do not pin a strategy in code. When a model declares `versionStrategy = VersionStrategy::DIFF`, `ForcedVersionStrategySettings` excludes any historical matching row from the Settings resource and prevents recreating it through that form. The row is not deleted automatically.

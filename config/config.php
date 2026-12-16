@@ -55,6 +55,16 @@ return [
     ],
 
     /**
+     * `db:copy` rebuilds a connection with the migrations and copies into it the rows of the default connection.
+     * `skip_tables` are tables whose rows are never copied: the target has its own migration history, and cache,
+     * sessions and queues hold nothing worth moving. `chunk` is the rows read and written per round trip.
+     */
+    'db_copy' => [
+        'skip_tables' => ['migrations', 'cache', 'cache_locks', 'sessions', 'jobs', 'job_batches', 'failed_jobs'],
+        'chunk' => 1000,
+    ],
+
+    /**
      * Import job settings. `job_timeout_seconds` is the per-attempt timeout of
      * ProcessImportSessionJob; keep it below the `supervisor-imports` timeout
      * (600) and the Redis `retry_after` (REDIS_QUEUE_RETRY_AFTER, 1000). A long
