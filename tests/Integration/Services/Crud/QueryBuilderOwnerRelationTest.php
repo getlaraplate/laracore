@@ -19,6 +19,7 @@ use Modules\Core\Models\License;
 use Modules\Core\Models\User;
 use Modules\Core\Services\Crud\QueryBuilder;
 use Modules\Core\Tests\Fixtures\QueryBuilderOwner;
+use Modules\Core\Tests\Stubs\Crud\GloballyOrderedUserStub;
 
 /**
  * @param  array<int,Column>  $columns
@@ -171,7 +172,7 @@ it('prepareQuery skips relation sort when stripped sort path has no relation seg
     (new QueryBuilder())->prepareQuery($query, $request_data);
 
     // The ignored sort adds nothing; only the primary key tiebreak that ends every list is left.
-    expect(array_column($query->getQuery()->orders ?? [], 'column'))->toBe(['cov_a.id']);
+    expect(array_column($query->applyScopes()->getQuery()->orders ?? [], 'column'))->toBe(['cov_a.id']);
 });
 
 it('prepareQuery owner relation uses crudComputedDependencies merge and nested with()', function (): void {
@@ -390,4 +391,25 @@ it('exercises QueryBuilder private helpers via reflection for remaining branches
         new Filter('users.username', 'x', FilterOperator::Equals),
     ], WhereClause::And);
     expect($extract_for_relation->invoke($qb, $user_for_filter, $only_main_filter, 'roles'))->toBeNull();
+});
+
+it('keeps the order of a global scope ahead of the primary key on an unsorted list', function (): void {
+    $query = (new GloballyOrderedUserStub())->newQuery();
+    $request_data = qb_fullcov_list_data(columns: [new Column('users.id', ColumnType::Column)]);
+
+    (new QueryBuilder())->prepareQuery($query, $request_data);
+
+    expect($query->toSql())->toEndWith('order by "users"."username" desc, "users"."id" asc');
+});
+
+it('puts the order of a global scope between the requested sort and the primary key', function (): void {
+    $query = (new GloballyOrderedUserStub())->newQuery();
+    $request_data = qb_fullcov_list_data(
+        columns: [new Column('users.id', ColumnType::Column)],
+        sort: [new Sort('name', SortDirection::Asc)],
+    );
+
+    (new QueryBuilder())->prepareQuery($query, $request_data);
+
+    expect($query->toSql())->toEndWith('order by "name" asc, "users"."username" desc, "users"."id" asc');
 });

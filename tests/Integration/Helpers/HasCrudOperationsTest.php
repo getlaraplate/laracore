@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Modules\Core\Authorization\RetrievedSelectGuard;
 use Modules\Core\Casts\ListRequestData;
 use Modules\Core\Models\User;
@@ -188,68 +189,67 @@ it('applyFilter supports like, in, between and default operators', function (): 
     expect($bindings)->toContain(5);
 });
 
+/**
+ * The select a paginated list ran for the query, global scopes included.
+ *
+ * @param  Builder<User>  $query
+ */
+function has_crud_operations_paginated_sql(Builder $query, ListRequestData $filters, int $totalRecords): string
+{
+    $connection = DB::connection($query->getModel()->getConnectionName());
+    $connection->flushQueryLog();
+    $connection->enableQueryLog();
+
+    RetrievedSelectGuard::without(User::class, fn (): EloquentCollection => (new CrudOperationsHarness())->exposeListByPagination($query, $filters, $totalRecords));
+
+    $queries = $connection->getQueryLog();
+    $connection->disableQueryLog();
+
+    return (string) end($queries)['query'];
+}
+
 it('listByPagination reads a counted tail page from the end with the order reversed', function (): void {
-    $harness = new CrudOperationsHarness();
-    $filters = has_crud_operations_make_list_request_data([
-        'from' => 91,
-        'to' => 100,
-        'totals' => true,
-    ]);
-
+    $filters = has_crud_operations_make_list_request_data(['from' => 91, 'to' => 100, 'totals' => true]);
     $query = User::query()->orderBy('username', 'desc')->orderBy((new User)->getQualifiedKeyName());
-    RetrievedSelectGuard::without(User::class, fn (): EloquentCollection => $harness->exposeListByPagination($query, $filters, 95));
-
-    $orders = $query->getQuery()->orders;
 
     // 95 rows: page 91..100 holds rows 91..95, the last five, read with no offset from the end.
-    expect($query->getQuery()->offset)->toBe(0)
-        ->and($query->getQuery()->limit)->toBe(5)
-        ->and($orders[0]['direction'])->toBe('asc')
-        ->and($orders[1]['direction'])->toBe('desc');
+    expect(has_crud_operations_paginated_sql($query, $filters, 95))
+        ->toEndWith('order by "username" asc, "users"."id" desc limit 5 offset 0');
+});
+
+it('listByPagination reverses the orders a global scope adds with the others', function (): void {
+    $filters = has_crud_operations_make_list_request_data(['from' => 91, 'to' => 100, 'totals' => true]);
+    $query = User::query()->withGlobalScope('ordered_by_key', static function (Builder $scoped): void {
+        $scoped->orderBy($scoped->getModel()->getQualifiedKeyName());
+    });
+
+    $sql = has_crud_operations_paginated_sql($query, $filters, 100);
+
+    // Applied once and reversed, not added again in its forward direction when the copy runs.
+    expect($sql)->toEndWith('order by "users"."id" desc limit 10 offset 0')
+        ->and(mb_substr_count($sql, 'order by'))->toBe(1);
 });
 
 it('listByPagination keeps the forward offset when an order cannot be reversed', function (): void {
-    $harness = new CrudOperationsHarness();
-    $filters = has_crud_operations_make_list_request_data([
-        'from' => 91,
-        'to' => 100,
-        'totals' => true,
-    ]);
-
+    $filters = has_crud_operations_make_list_request_data(['from' => 91, 'to' => 100, 'totals' => true]);
     $query = User::query()->orderByRaw('username desc')->orderBy((new User)->getQualifiedKeyName());
-    RetrievedSelectGuard::without(User::class, fn (): EloquentCollection => $harness->exposeListByPagination($query, $filters, 100));
 
-    expect($query->getQuery()->offset)->toBe(90)
-        ->and($query->getQuery()->limit)->toBe(10)
-        ->and($query->getQuery()->orders[1]['direction'])->toBe('asc');
+    expect(has_crud_operations_paginated_sql($query, $filters, 100))
+        ->toEndWith('order by username desc, "users"."id" asc limit 10 offset 90');
 });
 
-it('listByPagination keeps the forward offset when the primary key does not close the order', function (): void {
-    $harness = new CrudOperationsHarness();
-    $filters = has_crud_operations_make_list_request_data([
-        'from' => 91,
-        'to' => 100,
-        'totals' => true,
-    ]);
-
+it('listByPagination keeps the forward offset when the primary key is not among the orders', function (): void {
+    $filters = has_crud_operations_make_list_request_data(['from' => 91, 'to' => 100, 'totals' => true]);
     $query = User::query()->orderBy('username');
-    RetrievedSelectGuard::without(User::class, fn (): EloquentCollection => $harness->exposeListByPagination($query, $filters, 100));
 
-    expect($query->getQuery()->offset)->toBe(90)
-        ->and($query->getQuery()->orders[0]['direction'])->toBe('asc');
+    expect(has_crud_operations_paginated_sql($query, $filters, 100))
+        ->toEndWith('order by "username" asc limit 10 offset 90');
 });
 
 it('listByPagination keeps the forward offset in look-ahead mode', function (): void {
-    $harness = new CrudOperationsHarness();
-    $filters = has_crud_operations_make_list_request_data([
-        'from' => 91,
-        'to' => 100,
-        'totals' => false,
-    ]);
-
+    $filters = has_crud_operations_make_list_request_data(['from' => 91, 'to' => 100, 'totals' => false]);
     $query = User::query()->orderBy((new User)->getQualifiedKeyName());
-    RetrievedSelectGuard::without(User::class, fn (): EloquentCollection => $harness->exposeListByPagination($query, $filters, 0));
 
-    expect($query->getQuery()->offset)->toBe(90)
-        ->and($query->getQuery()->limit)->toBe(11);
+    expect(has_crud_operations_paginated_sql($query, $filters, 0))
+        ->toEndWith('order by "users"."id" asc limit 11 offset 90');
 });
