@@ -20,6 +20,7 @@ use Modules\Core\Services\Authorization\AuthorizationService;
 use Modules\Core\Services\Crud\CrudService;
 use Modules\Core\Services\Crud\DTOs\PaginationMode;
 use Modules\Core\Services\Crud\QueryBuilder;
+use Modules\Core\Tests\Stubs\Crud\GloballyOrderedUserStub;
 
 /**
  * @param  array<string,mixed>  $validated
@@ -520,4 +521,37 @@ it('counted last page is queried in reverse order with a small offset', function
     expect($result->data->count())->toBe(1)
         ->and($result->data->first()?->getKey())->toBe(User::query()->max('id'))
         ->and($page_query)->toMatch('/order by "users"\."id" desc limit 1 offset 0/i');
+});
+
+it('keeps the default order of a global scope on every counted page, forward and reversed', function (): void {
+    $superadmin = crud_login_as_superadmin();
+
+    User::factory()->count(30)->create();
+
+    $expected = User::query()->orderBy('username', 'desc')->orderBy('users.id')->pluck('id')->all();
+
+    $service = new CrudService(app(AuthorizationService::class), new QueryBuilder());
+    $request = crud_make_validated_request();
+    $request->setUserResolver(fn () => $superadmin);
+
+    $per_page = 4;
+    $collected = [];
+
+    for ($page = 1; $page <= 8; $page++) {
+        $request_data = crud_make_list_request_data(new GloballyOrderedUserStub(), $request, [
+            new Column('users.id', ColumnType::Column),
+        ]);
+
+        $from = ($page - 1) * $per_page + 1;
+
+        foreach (['page' => $page, 'pagination' => $per_page, 'skip' => $from - 1, 'take' => $per_page, 'from' => $from, 'to' => $from + $per_page - 1, 'totals' => true] as $prop => $value) {
+            crud_set_request_data_prop($request_data, $prop, $value);
+        }
+
+        foreach ($service->list($request_data)->data as $record) {
+            $collected[] = $record->getKey();
+        }
+    }
+
+    expect($collected)->toBe($expected);
 });

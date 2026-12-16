@@ -67,6 +67,11 @@ final class QueryBuilder
      *
      * @var list<string>
      */
+    /**
+     * The global scope that ends the order of a list with the primary key ({@see self::orderByPrimaryKey()}).
+     */
+    public const string PRIMARY_KEY_ORDER_SCOPE = 'crud_primary_key_order';
+
     public const array RELATION_BLACK_LIST = [
         'history',
         'versions',
@@ -671,6 +676,11 @@ final class QueryBuilder
      * Ends the order of a list with the primary key. Rows that tie on every requested sort key come back in whatever
      * order the engine picks, and can differ between two pages of the same listing: a row then shows twice or never.
      *
+     * The key is added as the last global scope of the query, not as an order now: Eloquent applies global scopes when
+     * the query runs, after every order the request added, so an order added now would come before the default order
+     * of a model (the `global_ordered` scope of contents and taxonomies) and make it unreachable. As a scope it comes
+     * after the requested sort and after the default order, and breaks only their ties.
+     *
      * @param  Builder<Model>  $query
      */
     private function orderByPrimaryKey(Builder $query, ListRequestData $request_data): void
@@ -688,7 +698,11 @@ final class QueryBuilder
             }
         }
 
-        $query->orderBy($model->getQualifiedKeyName());
+        $qualified_key = $model->getQualifiedKeyName();
+
+        $query->withGlobalScope(self::PRIMARY_KEY_ORDER_SCOPE, static function (Builder $scoped) use ($qualified_key): void {
+            $scoped->orderBy($qualified_key);
+        });
     }
 
     /**

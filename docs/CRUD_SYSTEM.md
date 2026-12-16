@@ -1146,6 +1146,11 @@ A `sort` property must be a column of the entity, a relation path, or the alias 
 (`contents_count`); anything else answers `400` naming the property. Every list ends its order with the primary key,
 so rows that tie on the requested sort keys keep one order from page to page.
 
+The default order of a model, the `global_ordered` scope of contents and taxonomies (`order_column`), comes after the
+requested sort and before the primary key: a list that names no sort keeps it, and the key only breaks its ties. The
+key is added as the last global scope of the query (`QueryBuilder::PRIMARY_KEY_ORDER_SCOPE`), because Eloquent applies
+global scopes when the query runs, after the orders the request added.
+
 ### Get Single Record
 
 ```bash

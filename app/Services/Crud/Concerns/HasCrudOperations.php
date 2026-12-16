@@ -36,10 +36,10 @@ trait HasCrudOperations
             $end = min($offset + $per_page, $totalRecords);
             $tail_offset = $totalRecords - $end;
 
-            if ($offset < $end && $tail_offset < $offset && $this->reverseOrders($query)) {
-                $query->skip($tail_offset)->take($end - $offset);
+            $reversed = $offset < $end && $tail_offset < $offset ? $this->reversedQuery($query) : null;
 
-                return $query->get()->reverse()->values();
+            if ($reversed instanceof Builder) {
+                return $reversed->skip($tail_offset)->take($end - $offset)->get()->reverse()->values();
             }
         }
 
@@ -135,27 +135,36 @@ trait HasCrudOperations
     }
 
     /**
-     * Reverses every order of the query, so that a page in the second half of a counted listing is read from the end
-     * with a small offset instead of skipping most of the rows. The engine walks the same index backwards, or keeps a
-     * smaller top-N heap when no index serves the order, and the caller reverses the fetched page back.
+     * A copy of the query with every order reversed, so that a page in the second half of a counted listing is read
+     * from the end with a small offset instead of skipping most of the rows. The engine walks the same index
+     * backwards, or keeps a smaller top-N heap when no index serves the order, and the caller reverses the fetched
+     * page back.
      *
-     * The reversed order returns the same rows only when the order is total: the primary key must be one of its keys,
-     * which {@see \Modules\Core\Services\Crud\QueryBuilder} guarantees for every list. Orders a global scope adds at
-     * execution come after it and cannot change the result. A raw order, a union or a join (which can repeat a key)
-     * leaves the query untouched.
+     * The global scopes are applied to the copy first and then dropped from it, so that the orders they add (the
+     * default order of a model, the primary key that ends every list, {@see \Modules\Core\Services\Crud\QueryBuilder})
+     * are reversed with the others and not added again when it runs. The reversed order returns the same rows only when
+     * the order is total: without the primary key among its keys, with a raw order, a union or a join (which can
+     * repeat a key), the copy is not made and the query keeps the forward offset.
      *
      * @template TModel of Model
      *
      * @param  Builder<TModel>  $query
+     * @return Builder<TModel>|null
      */
-    private function reverseOrders(Builder $query): bool
+    private function reversedQuery(Builder $query): ?Builder
     {
-        $base = $query->getQuery();
         $model = $query->getModel();
         $key_name = $model->getKeyName();
 
-        if (! is_string($key_name) || $key_name === '' || $base->orders === null || $base->orders === [] || $base->unions !== null || $base->joins !== null) {
-            return false;
+        if (! is_string($key_name) || $key_name === '') {
+            return null;
+        }
+
+        $scoped = (clone $query)->applyScopes()->withoutGlobalScopes();
+        $base = $scoped->getQuery();
+
+        if ($base->orders === null || $base->orders === [] || $base->unions !== null || $base->joins !== null) {
+            return null;
         }
 
         $key_columns = [$key_name, $model->getQualifiedKeyName()];
@@ -164,7 +173,7 @@ trait HasCrudOperations
 
         foreach ($base->orders as $order) {
             if (! isset($order['column'], $order['direction'])) {
-                return false;
+                return null;
             }
 
             $has_key = $has_key || (is_string($order['column']) && in_array($order['column'], $key_columns, true));
@@ -173,12 +182,12 @@ trait HasCrudOperations
         }
 
         if (! $has_key) {
-            return false;
+            return null;
         }
 
         $base->orders = $reversed;
 
-        return true;
+        return $scoped;
     }
 
     /**
