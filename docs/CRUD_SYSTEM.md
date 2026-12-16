@@ -499,15 +499,16 @@ GET /app/crud/select/core/users?page=1&pagination=25&abilities[]=update&abilitie
 ```json
 {
   "data": [
-    { "id": 12, "name": "Ada", "abilities": { "update": true, "delete": false } }
+    { "id": 12, "name": "Ada", "_abilities": { "update": true, "delete": false } }
   ],
   "meta": { "abilities": ["update", "delete"] }
 }
 ```
 
 - The option is a list drawn from `update` and `delete`; any other value is a `422`. Without it the list is unchanged:
-  no extra query, no `abilities` key on the rows and none in the meta.
+  no extra query, no `_abilities` key on the rows and none in the meta.
 - A row carries a key for the operations that were asked and only for them, so an absent key never reads as `false`.
+  The attribute is `_abilities`, so a model that has a column called `abilities` keeps its own value.
   `meta.abilities` names the operations that were evaluated.
 - The value is the answer of the write gate that does not need the row to be locked or approved: the table permission
   (`update` and `delete`), the model's own refusal (`RestrictsCrudWrites::deniedCrudWrites()`) and the row ACL of that
@@ -518,7 +519,8 @@ GET /app/crud/select/core/users?page=1&pagination=25&abilities[]=update&abilitie
 - Cost: one query by primary key per asked operation whose ACL has a row filter, whatever the size of the page, and
   none when the caller lacks the table permission, the model denies the operation or the ACL has no row filter. A
   grouped list (`group_by`) and a host list that includes extended rows (`with_extended`) ignore the option: they
-  carry no `meta.abilities`. `/search` accepts the option and ignores it too.
+  carry no `meta.abilities`. The routes that return no rows to flag (`/search`, `/facets`, `/aggregate`, `/freshness`)
+  refuse the option with a validation error instead of ignoring it.
 - A cached list keeps the flags until a label of its dependencies is flushed. An edit of the operation's ACL does that;
   a change in the data a relation filter of that ACL reads, or the passing of time under a time placeholder (`@now`),
   does not, so such an ACL can show a stale flag until the cache entry expires.
