@@ -708,6 +708,15 @@ Response includes:
 - `meta.totalPages` - Total pages
 - `meta.pagination` - Items per page
 
+`meta.totalRecords` and `meta.totalPages` come only with `totals=true` (the counted mode). Without it the list skips
+the `COUNT(*)` and reports `meta.hasMore` instead (the look-ahead mode); `meta.mode` says which one applied.
+
+In the counted mode a page in the second half of the listing is read from the end: the order is reversed, the offset
+counts from the last row, and the page is reversed back before it is returned. The database skips at most half of the
+rows instead of all those before the page, so the last pages cost what the first ones do. The rows and their order are
+the same, because the order of every list includes the primary key. A raw order, a union or a join keeps the forward
+offset.
+
 ### From-To Pagination
 
 ```json
