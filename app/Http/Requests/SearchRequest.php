@@ -54,6 +54,12 @@ class SearchRequest extends ListRequest
     }
 
     #[Override]
+    protected function acceptsAbilities(): bool
+    {
+        return false;
+    }
+
+    #[Override]
     protected function prepareForValidation(): void
     {
         parent::prepareForValidation();
