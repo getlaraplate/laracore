@@ -1,0 +1,223 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Modules\Core\Casts\Filter;
+use Modules\Core\Casts\FilterOperator;
+use Modules\Core\Casts\FiltersGroup;
+use Modules\Core\Contracts\ICacheLabelIndex;
+use Modules\Core\Models\ACL;
+use Modules\Core\Models\Permission;
+use Modules\Core\Models\Role;
+use Modules\Core\Models\Setting;
+use Modules\Core\Models\User;
+use Modules\Core\Support\PermissionName;
+use Modules\Core\Tests\Stubs\Cache\SpyLabelIndex;
+use Spatie\Permission\PermissionRegistrar;
+
+beforeEach(function (): void {
+    app()->instance(ICacheLabelIndex::class, new SpyLabelIndex());
+});
+
+/**
+ * A caller that reads settings and may update and delete them, with a row ACL on both writes: ids above $threshold.
+ *
+ * @return array{0: User, 1: list<ACL>}
+ */
+function listAbilitiesCaller(int $threshold): array
+{
+    $role = Role::query()->create(['name' => 'list_abilities_' . uniqid(), 'guard_name' => 'web']);
+    $acls = [];
+
+    foreach (['select', 'update', 'delete'] as $operation) {
+        $permission = Permission::query()->firstOrCreate(['name' => PermissionName::forModel(new Setting(), $operation), 'guard_name' => 'web']);
+        $role->givePermissionTo($permission);
+
+        if ($operation === 'select') {
+            continue;
+        }
+
+        $acl = new ACL;
+        $acl->setSkipValidation(true);
+        $acl->forceFill([
+            'permission_id' => $permission->id,
+            'role_id' => $role->id,
+            'filters' => new FiltersGroup([new Filter('id', $threshold, FilterOperator::Great)]),
+            'unrestricted' => false,
+            'priority' => 10,
+            'is_active' => true,
+        ]);
+        $acl->save();
+        $acls[] = $acl;
+    }
+
+    $caller = User::factory()->create();
+    $caller->assignRole($role);
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+    return [$caller, $acls];
+}
+
+/**
+ * @return list<int>
+ */
+function listAbilitiesSettings(int $count): array
+{
+    $ids = [];
+
+    foreach (range(1, $count) as $i) {
+        $ids[] = (int) Setting::factory()->persistedWithoutApprovalCapture()->create(['name' => 'list_abilities_' . $i . '_' . uniqid()])->getKey();
+    }
+
+    sort($ids);
+
+    return $ids;
+}
+
+/**
+ * @param  array<string, mixed>  $query
+ */
+function listAbilitiesUrl(array $query = []): string
+{
+    return route('core.crud.list', ['module' => 'core', 'entity' => 'settings'])
+        . '?' . http_build_query(['sort' => [['property' => 'id', 'direction' => 'asc']], ...$query]);
+}
+
+/**
+ * How many queries the call runs that read the settings table.
+ */
+function listAbilitiesTableQueries(Closure $call): int
+{
+    $count = 0;
+    $recording = true;
+    $table = (new Setting())->getTable();
+
+    DB::listen(static function (QueryExecuted $query) use (&$count, &$recording, $table): void {
+        if ($recording && str_contains($query->sql, '"' . $table . '"')) {
+            $count++;
+        }
+    });
+
+    try {
+        $call();
+    } finally {
+        $recording = false;
+    }
+
+    return $count;
+}
+
+/**
+ * How many queries by key (`where ... id in (...)`) the call runs on the settings table.
+ */
+function listAbilitiesKeyQueries(Closure $call): int
+{
+    $count = 0;
+    $recording = true;
+    $table = preg_quote(new Setting()->getTable(), '/');
+
+    DB::listen(static function (QueryExecuted $query) use (&$count, &$recording, $table): void {
+        if ($recording && preg_match('/from\s+[`"]' . $table . '[`"]\s+where\s+[`"]' . $table . '[`"]\.[`"]id[`"]\s+in\s*\(/i', $query->sql) === 1) {
+            $count++;
+        }
+    });
+
+    try {
+        $call();
+    } finally {
+        $recording = false;
+    }
+
+    return $count;
+}
+
+it('adds abilities to each row only when asked', function (): void {
+    $ids = listAbilitiesSettings(4);
+    [$caller] = listAbilitiesCaller($ids[1]);
+    $this->actingAs($caller);
+
+    $with = $this->getJson(listAbilitiesUrl(['abilities' => ['update', 'delete']]))->assertOk()->json('data');
+    $without = $this->getJson(listAbilitiesUrl())->assertOk()->json('data');
+
+    foreach ($with as $row) {
+        expect($row['abilities'])->toBe(['update' => $row['id'] > $ids[1], 'delete' => $row['id'] > $ids[1]]);
+    }
+
+    expect(collect($with)->pluck('id')->all())->toContain(...$ids)
+        ->and(collect($with)->firstWhere('id', $ids[0])['abilities'])->toBe(['update' => false, 'delete' => false])
+        ->and(collect($with)->firstWhere('id', $ids[3])['abilities'])->toBe(['update' => true, 'delete' => true]);
+
+    foreach ($without as $row) {
+        expect($row)->not->toHaveKey('abilities');
+    }
+});
+
+it('adds no query by key without the option and two with it', function (): void {
+    $ids = listAbilitiesSettings(6);
+    [$caller] = listAbilitiesCaller($ids[2]);
+    $this->actingAs($caller);
+
+    $absent = listAbilitiesKeyQueries(fn () => $this->getJson(listAbilitiesUrl(['no_cache' => 1]))->assertOk());
+    $present = listAbilitiesKeyQueries(fn () => $this->getJson(listAbilitiesUrl(['no_cache' => 1, 'abilities' => ['update', 'delete']]))->assertOk());
+
+    expect($absent)->toBe(0)->and($present)->toBe(2);
+});
+
+it('names the evaluated operations in the meta', function (): void {
+    $ids = listAbilitiesSettings(2);
+    [$caller] = listAbilitiesCaller($ids[0]);
+    $this->actingAs($caller);
+
+    $this->getJson(listAbilitiesUrl(['abilities' => ['delete']]))->assertOk()->assertJsonPath('meta.abilities', ['delete']);
+
+    expect($this->getJson(listAbilitiesUrl())->assertOk()->json('meta'))->not->toHaveKey('abilities');
+});
+
+it('does not share a cached list between callers with different ACL', function (): void {
+    $ids = listAbilitiesSettings(4);
+    [$low] = listAbilitiesCaller($ids[0]);
+    [$high] = listAbilitiesCaller($ids[2]);
+    $url = listAbilitiesUrl(['abilities' => ['update']]);
+
+    $abilitiesOf = static fn (array $data): array => collect($data)->mapWithKeys(static fn (array $row): array => [$row['id'] => $row['abilities']['update']])->all();
+
+    $this->actingAs($low);
+    $low_first = $abilitiesOf($this->getJson($url)->assertOk()->json('data'));
+    $low_cached_queries = listAbilitiesTableQueries(function () use ($url, $abilitiesOf, &$low_cached): void {
+        $low_cached = $abilitiesOf($this->getJson($url)->assertOk()->json('data'));
+    });
+    $this->flushSession();
+    Auth::forgetGuards();
+    $this->actingAs($high);
+    $high_answer = $abilitiesOf($this->getJson($url)->assertOk()->json('data'));
+
+    expect($low_cached_queries)->toBe(0)
+        ->and($low_cached)->toBe($low_first)
+        ->and($low_first[$ids[1]])->toBeTrue()
+        ->and($high_answer[$ids[1]])->toBeFalse()
+        ->and($high_answer[$ids[3]])->toBeTrue();
+});
+
+it('shows a changed acl in the next list', function (): void {
+    $ids = listAbilitiesSettings(4);
+    [$caller, $acls] = listAbilitiesCaller($ids[2]);
+    $this->actingAs($caller);
+    $url = listAbilitiesUrl(['abilities' => ['update']]);
+
+    $before = collect($this->getJson($url)->assertOk()->json('data'))->firstWhere('id', $ids[1]);
+    $repeat_queries = listAbilitiesTableQueries(fn () => $this->getJson($url)->assertOk());
+
+    $update_acl = $acls[0];
+    $update_acl->setSkipValidation(true);
+    $update_acl->filters = new FiltersGroup([new Filter('id', $ids[0], FilterOperator::Great)]);
+    $update_acl->save();
+
+    $after = collect($this->getJson($url)->assertOk()->json('data'))->firstWhere('id', $ids[1]);
+
+    expect($repeat_queries)->toBe(0)
+        ->and($before['abilities']['update'])->toBeFalse()
+        ->and($after['abilities']['update'])->toBeTrue();
+});

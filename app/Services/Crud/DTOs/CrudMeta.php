@@ -49,5 +49,11 @@ readonly class CrudMeta
          * @var array<string, array{hidden: int}>
          */
         public array $relations = [],
+        /**
+         * The operations a list evaluated per row (`abilities`), empty when the list was not asked for them.
+         *
+         * @var list<string>
+         */
+        public array $abilities = [],
     ) {}
 }

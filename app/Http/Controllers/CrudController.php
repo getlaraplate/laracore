@@ -555,6 +555,10 @@ class CrudController extends Controller
                 $builder->setRelationsMeta($result->meta->relations);
             }
 
+            if ($result->meta->abilities !== []) {
+                $builder->setAbilitiesMeta($result->meta->abilities);
+            }
+
             if (is_array($result->meta->search['search'] ?? null)) {
                 $builder->setSearchMeta($result->meta->search['search']);
             }

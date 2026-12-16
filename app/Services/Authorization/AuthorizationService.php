@@ -355,6 +355,17 @@ final class AuthorizationService
     }
 
     /**
+     * Whether the permission's ACL narrows the rows the current user reaches: false for a superadmin, an
+     * unrestricted ACL and a permission with no ACL, true when a row filter would be applied to a query.
+     *
+     * @throws AuthorizationException when a scope node of an ACL no longer applies
+     */
+    public function hasRowAclFilters(Model $model, string $permission_name): bool
+    {
+        return $this->checkedAclFilters($permission_name, $model) instanceof FiltersGroup;
+    }
+
+    /**
      * Clear ACL cache for the current user.
      */
     public function clearCacheForCurrentUser(): void

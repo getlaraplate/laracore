@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Core\Http\Requests;
 
 use Closure;
+use Illuminate\Validation\Rule;
 use Modules\Core\Casts\ListRequestData;
 use Modules\Core\Rules\ClientScopeFilters;
 use Modules\Core\Rules\QueryBuilder;
@@ -56,6 +57,9 @@ class ListRequest extends SelectRequest
             'totals' => ['boolean'],
             /** On a host of extenders: include the extended rows the user may read, each as its extender (XS3). */
             'with_extended' => ['boolean'],
+            /** The operations the caller asks to see per row of the page: `update`, `delete` (spec 2026-12-14-row-abilities-in-lists-design.md). */
+            'abilities' => ['sometimes', 'array'],
+            'abilities.*' => ['string', Rule::in(['update', 'delete'])],
             'sort.*.property' => ['string'],
             'sort.*.direction' => ['in:asc,desc,ASC,DESC'],
             'filters' => [new QueryBuilder(), new ClientScopeFilters($this->model)],

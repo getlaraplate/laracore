@@ -63,6 +63,11 @@ class ResponseBuilder
     private array $relationsMeta = [];
 
     /**
+     * @var list<string>
+     */
+    private array $abilitiesMeta = [];
+
+    /**
      * @var array{mode_requested: string, mode_applied: string, degraded_reason: string|null, retries_used: int}|array{}
      */
     private array $searchMeta = [];
@@ -411,6 +416,18 @@ class ResponseBuilder
     }
 
     /**
+     * Names the operations a list evaluated per row, as `meta.abilities`.
+     *
+     * @param  list<string>  $operations
+     */
+    public function setAbilitiesMeta(array $operations): self
+    {
+        $this->abilitiesMeta = $operations;
+
+        return $this;
+    }
+
+    /**
      * Declares the relations of the returned record that the related ACL left partial, as
      * `meta.relations.{name}.hidden`, so that a client can warn before editing them.
      *
@@ -595,6 +612,10 @@ class ResponseBuilder
 
         if ($this->relationsMeta !== []) {
             $payload['meta']['relations'] = $this->relationsMeta;
+        }
+
+        if ($this->abilitiesMeta !== []) {
+            $payload['meta']['abilities'] = $this->abilitiesMeta;
         }
 
         if ($this->searchMeta !== []) {
