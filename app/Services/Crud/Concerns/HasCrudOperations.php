@@ -30,8 +30,20 @@ trait HasCrudOperations
         // by one row so the caller can tell whether a further page exists without a
         // separate COUNT(*). The extra row is trimmed by the caller.
         $take = $filters->totals ? $per_page : $per_page + 1;
+        $offset = $filters->from - 1;
 
-        $query->skip($filters->from - 1)->take($take);
+        if ($filters->totals) {
+            $end = min($offset + $per_page, $totalRecords);
+            $tail_offset = $totalRecords - $end;
+
+            if ($offset < $end && $tail_offset < $offset && $this->reverseOrders($query)) {
+                $query->skip($tail_offset)->take($end - $offset);
+
+                return $query->get()->reverse()->values();
+            }
+        }
+
+        $query->skip($offset)->take($take);
 
         return $query->get();
     }
@@ -120,6 +132,53 @@ trait HasCrudOperations
             md5(json_encode($params)),
             auth()->id() !== null ? (string) auth()->id() : 'guest',
         );
+    }
+
+    /**
+     * Reverses every order of the query, so that a page in the second half of a counted listing is read from the end
+     * with a small offset instead of skipping most of the rows. The engine walks the same index backwards, or keeps a
+     * smaller top-N heap when no index serves the order, and the caller reverses the fetched page back.
+     *
+     * The reversed order returns the same rows only when the order is total: the primary key must be one of its keys,
+     * which {@see \Modules\Core\Services\Crud\QueryBuilder} guarantees for every list. Orders a global scope adds at
+     * execution come after it and cannot change the result. A raw order, a union or a join (which can repeat a key)
+     * leaves the query untouched.
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query
+     */
+    private function reverseOrders(Builder $query): bool
+    {
+        $base = $query->getQuery();
+        $model = $query->getModel();
+        $key_name = $model->getKeyName();
+
+        if (! is_string($key_name) || $key_name === '' || $base->orders === null || $base->orders === [] || $base->unions !== null || $base->joins !== null) {
+            return false;
+        }
+
+        $key_columns = [$key_name, $model->getQualifiedKeyName()];
+        $has_key = false;
+        $reversed = [];
+
+        foreach ($base->orders as $order) {
+            if (! isset($order['column'], $order['direction'])) {
+                return false;
+            }
+
+            $has_key = $has_key || (is_string($order['column']) && in_array($order['column'], $key_columns, true));
+            $order['direction'] = mb_strtolower((string) $order['direction']) === 'desc' ? 'asc' : 'desc';
+            $reversed[] = $order;
+        }
+
+        if (! $has_key) {
+            return false;
+        }
+
+        $base->orders = $reversed;
+
+        return true;
     }
 
     /**
