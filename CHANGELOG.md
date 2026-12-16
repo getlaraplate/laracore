@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.12.0] - 2026-12-16
+
+### 🚀 Features
+
+- *(core)* Declare the slow query log switch, threshold and channel
+- *(core)* Log the queries slower than a threshold, without their bindings
+- *(core)* Register the slow query log when it is enabled
+- *(core)* The abilities option of a list request
+- *(core)* Evaluate the update and delete abilities of the rows of a page
+- *(core)* A list can say which of its rows the caller may update or delete
+- *(core)* Add db:copy to rebuild a connection and copy the default one into it
+
+### 🐛 Bug Fixes
+
+- *(core)* Keep the slow query log free of values and its fingerprint on long queries
+- *(core)* Leave the abilities out of a host list that includes extended rows
+- *(crud)* Keep the default order of a model ahead of the primary key
+
+### 📚 Documentation
+
+- *(core)* Document the slow query log
+- *(core)* Document the abilities option of a list
+
+### ⚡ Performance
+
+- *(core)* Read the tail pages of a counted list from the end
+
 ## [2.11.0] - 2026-12-15
 
 ### 🚀 Features
