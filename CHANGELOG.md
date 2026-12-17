@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.13.0] - 2026-12-17
+
+### 🚀 Features
+
+- *(core)* Name the row attribute _abilities and pin more cases of row abilities
+
+### 🐛 Bug Fixes
+
+- *(core)* Refuse the abilities option on the routes that return no rows
+
 ## [2.12.0] - 2026-12-16
 
 ### 🚀 Features
