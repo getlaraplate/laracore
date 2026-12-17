@@ -16,6 +16,8 @@ use Throwable;
 /**
  * Rebuilds a target connection with the migrations and copies into it the rows of a source connection.
  *
+ * Unless told otherwise it first runs the pending migrations of the source too, so both sides are at the same version.
+ *
  * The tables it copies are emptied first: what the migrations seeded is replaced by the source's rows.
  */
 final readonly class DatabaseCopier
@@ -37,18 +39,35 @@ final readonly class DatabaseCopier
         // The target keeps its own name: drivers such as Db2's are registered per connection name when the
         // application boots, so a connection created now under a new name would have none.
         $original = config('database.connections.' . $target_name);
+        // The same connection may be both: another database on the same server. The source then keeps its own
+        // configuration under a second name for the run.
+        $source_connection = $source_name === $target_name ? $source_name . '__copy_source' : $source_name;
+
+        if ($source_connection !== $source_name) {
+            Config::set('database.connections.' . $source_connection, $source_config);
+            $this->db->purge($source_connection);
+        }
+
         Config::set('database.connections.' . $target_name, $target_config);
         $this->db->purge($target_name);
 
         try {
             if ($options->migrate) {
-                $this->migrate($target_name);
+                // Both sides are brought to the version of the code, so the schemas the rows move between are the same.
+                // The source only gets its pending migrations, never a fresh start: its rows are what is copied.
+                $this->migrate($source_connection, false);
+                $this->migrate($target_name, true);
             }
 
-            return $this->copyTables($this->db->connection($source_name), $this->db->connection($target_name), $options, $progress);
+            return $this->copyTables($this->db->connection($source_connection), $this->db->connection($target_name), $options, $progress);
         } finally {
             Config::set('database.connections.' . $target_name, $original);
             $this->db->purge($target_name);
+
+            if ($source_connection !== $source_name) {
+                Config::set('database.connections.' . $source_connection, null);
+                $this->db->purge($source_connection);
+            }
         }
     }
 
@@ -58,7 +77,7 @@ final readonly class DatabaseCopier
      */
     public function assertCopyable(string $source_name, array $source_config, string $target_name, array $target_config, bool $force): void
     {
-        if ($source_name === $target_name || $this->identity($source_config) === $this->identity($target_config)) {
+        if ($this->identity($source_config) === $this->identity($target_config)) {
             throw new InvalidArgumentException('The target is the same database as the source: nothing would be left to copy from.');
         }
 
@@ -69,12 +88,13 @@ final readonly class DatabaseCopier
         }
     }
 
-    private function migrate(string $connection): void
+    private function migrate(string $connection, bool $fresh): void
     {
-        $exit_code = $this->artisan->call('migrate:fresh', ['--database' => $connection, '--force' => true]);
+        $command = $fresh ? 'migrate:fresh' : 'migrate';
+        $exit_code = $this->artisan->call($command, ['--database' => $connection, '--force' => true]);
 
         if ($exit_code !== 0) {
-            throw new RuntimeException('migrate:fresh failed on the target: ' . mb_trim($this->artisan->output()));
+            throw new RuntimeException($command . ' failed on the ' . ($fresh ? 'target' : 'source') . ': ' . mb_trim($this->artisan->output()));
         }
     }
 

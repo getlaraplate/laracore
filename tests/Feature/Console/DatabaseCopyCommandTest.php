@@ -2,9 +2,13 @@
 
 declare(strict_types=1);
 
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Core\Database\Copy\CopyOptions;
+use Modules\Core\Database\Copy\CopyReport;
+use Modules\Core\Database\Copy\DatabaseCopier;
 use Modules\Core\Database\Copy\TableOrder;
 
 beforeEach(function (): void {
@@ -92,6 +96,69 @@ it('reads from the connection named by --source instead of the default one', fun
 
     DB::purge('copy_dst2');
     @unlink($second);
+});
+
+it('copies between two databases of the same connection when --set names another database', function (): void {
+    $other = tempnam(sys_get_temp_dir(), 'db-copy-');
+    config(['database.connections.copy_other' => [
+        'driver' => 'sqlite',
+        'database' => $other,
+        'prefix' => '',
+        'foreign_key_constraints' => true,
+    ]]);
+    Schema::connection('copy_other')->create('copy_parent', function (Blueprint $table): void {
+        $table->id();
+        $table->string('name');
+        $table->boolean('active')->default(true);
+        $table->json('meta')->nullable();
+        $table->boolean('is_inactive')->virtualAs('active = 0');
+    });
+    DB::purge('copy_other');
+    DB::connection('copy_dst')->table('copy_parent')->insert(['id' => 5, 'name' => 'in the first file', 'active' => 1]);
+
+    $this->artisan('db:copy', ['target' => 'copy_dst', '--source' => 'copy_dst', '--set' => ['database=' . $other], '--no-migrate' => true, '--only' => ['copy_parent']])
+        ->assertSuccessful();
+
+    expect(DB::connection('copy_other')->table('copy_parent')->pluck('name')->all())->toBe(['in the first file'])
+        ->and(DB::connection('copy_dst')->table('copy_parent')->pluck('name')->all())->toBe(['in the first file']);
+
+    DB::purge('copy_other');
+    @unlink($other);
+});
+
+it('migrates the source first and then rebuilds the target, so both are at the same version', function (): void {
+    $calls = [];
+    $kernel = Mockery::mock(Kernel::class);
+    $kernel->shouldReceive('call')->twice()->andReturnUsing(function (string $command, array $parameters) use (&$calls): int {
+        $calls[] = [$command, $parameters['--database']];
+
+        return 0;
+    });
+
+    (new DatabaseCopier(app('db'), $kernel))->copy((string) config('database.default'), 'copy_dst', new CopyOptions(only: ['copy_parent']));
+
+    expect($calls)->toBe([['migrate', (string) config('database.default')], ['migrate:fresh', 'copy_dst']])
+        ->and(DB::connection('copy_dst')->table('copy_parent')->count())->toBe(3);
+});
+
+it('does not migrate either side with --no-migrate', function (): void {
+    $kernel = Mockery::mock(Kernel::class);
+    $kernel->shouldNotReceive('call');
+
+    (new DatabaseCopier(app('db'), $kernel))->copy((string) config('database.default'), 'copy_dst', new CopyOptions(only: ['copy_parent'], migrate: false));
+
+    expect(DB::connection('copy_dst')->table('copy_parent')->count())->toBe(3);
+});
+
+it('stops before touching the target when the source cannot be migrated', function (): void {
+    $kernel = Mockery::mock(Kernel::class);
+    $kernel->shouldReceive('call')->once()->andReturn(1);
+    $kernel->shouldReceive('output')->andReturn('boom');
+    DB::connection('copy_dst')->table('copy_parent')->insert(['id' => 9, 'name' => 'kept', 'active' => 1]);
+
+    expect(fn (): CopyReport => (new DatabaseCopier(app('db'), $kernel))->copy((string) config('database.default'), 'copy_dst', new CopyOptions(only: ['copy_parent'])))
+        ->toThrow(RuntimeException::class, 'migrate failed on the source: boom')
+        ->and(DB::connection('copy_dst')->table('copy_parent')->pluck('name')->all())->toBe(['kept']);
 });
 
 it('refuses a target that is the source', function (): void {
