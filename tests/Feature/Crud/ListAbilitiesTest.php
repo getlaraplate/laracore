@@ -143,15 +143,15 @@ it('adds abilities to each row only when asked', function (): void {
     $without = $this->getJson(listAbilitiesUrl())->assertOk()->json('data');
 
     foreach ($with as $row) {
-        expect($row['abilities'])->toBe(['update' => $row['id'] > $ids[1], 'delete' => $row['id'] > $ids[1]]);
+        expect($row['_abilities'])->toBe(['update' => $row['id'] > $ids[1], 'delete' => $row['id'] > $ids[1]]);
     }
 
     expect(collect($with)->pluck('id')->all())->toContain(...$ids)
-        ->and(collect($with)->firstWhere('id', $ids[0])['abilities'])->toBe(['update' => false, 'delete' => false])
-        ->and(collect($with)->firstWhere('id', $ids[3])['abilities'])->toBe(['update' => true, 'delete' => true]);
+        ->and(collect($with)->firstWhere('id', $ids[0])['_abilities'])->toBe(['update' => false, 'delete' => false])
+        ->and(collect($with)->firstWhere('id', $ids[3])['_abilities'])->toBe(['update' => true, 'delete' => true]);
 
     foreach ($without as $row) {
-        expect($row)->not->toHaveKey('abilities');
+        expect($row)->not->toHaveKey('_abilities');
     }
 });
 
@@ -182,7 +182,7 @@ it('does not share a cached list between callers with different ACL', function (
     [$high] = listAbilitiesCaller($ids[2]);
     $url = listAbilitiesUrl(['abilities' => ['update']]);
 
-    $abilitiesOf = static fn (array $data): array => collect($data)->mapWithKeys(static fn (array $row): array => [$row['id'] => $row['abilities']['update']])->all();
+    $abilitiesOf = static fn (array $data): array => collect($data)->mapWithKeys(static fn (array $row): array => [$row['id'] => $row['_abilities']['update']])->all();
 
     $this->actingAs($low);
     $low_first = $abilitiesOf($this->getJson($url)->assertOk()->json('data'));
@@ -218,6 +218,45 @@ it('shows a changed acl in the next list', function (): void {
     $after = collect($this->getJson($url)->assertOk()->json('data'))->firstWhere('id', $ids[1]);
 
     expect($repeat_queries)->toBe(0)
-        ->and($before['abilities']['update'])->toBeFalse()
-        ->and($after['abilities']['update'])->toBeTrue();
+        ->and($before['_abilities']['update'])->toBeFalse()
+        ->and($after['_abilities']['update'])->toBeTrue();
+});
+
+it('runs the same two key queries for a small and a large page', function (): void {
+    $ids = listAbilitiesSettings(40);
+    [$caller] = listAbilitiesCaller($ids[2]);
+    $this->actingAs($caller);
+
+    $small = listAbilitiesKeyQueries(fn () => $this->getJson(listAbilitiesUrl(['no_cache' => 1, 'limit' => 3, 'abilities' => ['update', 'delete']]))->assertOk());
+    $large = listAbilitiesKeyQueries(fn () => $this->getJson(listAbilitiesUrl(['no_cache' => 1, 'limit' => 40, 'abilities' => ['update', 'delete']]))->assertOk());
+
+    expect($small)->toBe(2)->and($large)->toBe(2);
+});
+
+it('keeps a cached list per set of requested operations', function (): void {
+    $ids = listAbilitiesSettings(4);
+    [$caller] = listAbilitiesCaller($ids[1]);
+    $this->actingAs($caller);
+
+    foreach ([['update'], ['delete'], ['update', 'delete'], ['update']] as $operations) {
+        $response = $this->getJson(listAbilitiesUrl(['abilities' => $operations]))->assertOk();
+
+        expect($response->json('meta.abilities'))->toBe($operations);
+
+        foreach ($response->json('data') as $row) {
+            expect(array_keys($row['_abilities']))->toBe($operations);
+        }
+    }
+});
+
+it('leaves the abilities out of a grouped list that has rows', function (): void {
+    listAbilitiesSettings(4);
+    [$caller] = listAbilitiesCaller(0);
+    $this->actingAs($caller);
+
+    $response = $this->getJson(listAbilitiesUrl(['abilities' => ['update'], 'group_by' => ['group_name']]))->assertOk();
+
+    expect($response->json('data'))->not->toBeEmpty()
+        ->and($response->json('meta'))->not->toHaveKey('abilities')
+        ->and(json_encode($response->json()))->not->toContain('"_abilities"');
 });

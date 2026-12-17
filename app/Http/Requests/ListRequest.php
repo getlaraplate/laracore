@@ -58,7 +58,7 @@ class ListRequest extends SelectRequest
             /** On a host of extenders: include the extended rows the user may read, each as its extender (XS3). */
             'with_extended' => ['boolean'],
             /** The operations the caller asks to see per row of the page: `update`, `delete` (spec 2026-12-14-row-abilities-in-lists-design.md). */
-            'abilities' => ['sometimes', 'array'],
+            'abilities' => ['sometimes', 'array', Rule::prohibitedIf(fn (): bool => ! $this->acceptsAbilities())],
             'abilities.*' => ['string', Rule::in(['update', 'delete'])],
             'sort.*.property' => ['string'],
             'sort.*.direction' => ['in:asc,desc,ASC,DESC'],
@@ -78,6 +78,15 @@ class ListRequest extends SelectRequest
     {
         /** @phpstan-ignore method.notFound */
         return new ListRequestData($this, $this->resolveMainEntity(), $this->validated(), $this->primaryKey, $this->input('module'));
+    }
+
+    /**
+     * Whether the route answers a page of rows the `abilities` option can flag: the list does, the routes that return
+     * counts, buckets, hits or presence do not, and refuse the option instead of ignoring it.
+     */
+    protected function acceptsAbilities(): bool
+    {
+        return ! $this->routeIs('*freshness');
     }
 
     #[Override]

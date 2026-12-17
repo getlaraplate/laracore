@@ -1545,7 +1545,7 @@ class CrudService
     }
 
     /**
-     * Sets `abilities` on each row of the page: the flags of the requested operations only.
+     * Sets `_abilities` on each row of the page: the flags of the requested operations only.
      *
      * @param  Collection<int|string, mixed>  $rows
      * @param  list<'update'|'delete'>  $operations
@@ -1557,7 +1557,7 @@ class CrudService
         $answer = new RowAbilities($this->auth)->for($requestData->model, $requestData->request, $operations, $keys);
 
         foreach ($models as $row) {
-            $row->setAttribute('abilities', $answer[$row->getKey()] ?? []);
+            $row->setAttribute('_abilities', $answer[$row->getKey()] ?? []);
         }
     }
 

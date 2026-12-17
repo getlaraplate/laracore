@@ -234,3 +234,18 @@ it('resolves the acl of an operation once however many rows the page holds', fun
 
     expect($queries)->toBe(1);
 });
+
+it('answers for keys that arrive as text', function (): void {
+    $model = new Setting();
+    $ids = rowAbilitiesSettings(3);
+    $caller = rowAbilitiesCaller($model, ['select', 'update']);
+    rowAbilitiesAclAbove($model, $caller, 'update', $ids[0]);
+
+    $answer = rowAbilities()->for($model, rowAbilitiesRequest($caller), ['update'], array_map(strval(...), $ids));
+
+    expect($answer)->toBe([
+        $ids[0] => ['update' => false],
+        $ids[1] => ['update' => true],
+        $ids[2] => ['update' => true],
+    ]);
+});

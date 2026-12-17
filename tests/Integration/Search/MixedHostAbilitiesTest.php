@@ -45,7 +45,7 @@ it('leaves the abilities out of a host list that includes extended rows', functi
         ->and($result->meta->abilities)->toBe([]);
 
     foreach ($result->data as $row) {
-        expect($row->getAttributes())->not->toHaveKey('abilities');
+        expect($row->getAttributes())->not->toHaveKey('_abilities');
     }
 });
 
@@ -57,5 +57,5 @@ it('still answers the abilities of a host list without the extended rows', funct
 
     expect($result->data)->toHaveCount(1)
         ->and($result->meta->abilities)->toBe(['update'])
-        ->and($result->data->first()->getAttribute('abilities'))->toBe(['update' => true]);
+        ->and($result->data->first()->getAttribute('_abilities'))->toBe(['update' => true]);
 });

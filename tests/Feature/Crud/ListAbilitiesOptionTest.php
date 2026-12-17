@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use Modules\Core\Http\Requests\ListRequest;
+use Modules\Core\Http\Requests\SearchRequest;
 use Modules\Core\Models\Role;
 use Modules\Core\Models\User;
 
@@ -47,4 +48,31 @@ it('reads a repeated operation once', function (): void {
     $this->getJson(listAbilitiesProbeUrl(['abilities' => ['update', 'update']]))
         ->assertOk()
         ->assertExactJson(['abilities' => ['update']]);
+});
+
+it('refuses the option on the routes that return no rows to flag', function (string $route, array $query): void {
+    $base = route($route, ['module' => 'core', 'entity' => 'settings']);
+
+    expect($this->getJson($base . '?' . http_build_query($query))->getStatusCode())->toBe(200)
+        ->and($this->getJson($base . '?' . http_build_query([...$query, 'abilities' => ['update']]))->getStatusCode())->toBeIn([400, 422]);
+})->with([
+    'facets' => ['core.crud.facets', []],
+    'aggregate' => ['core.crud.aggregate', ['measures' => [['fn' => 'count']]]],
+    'freshness' => ['core.crud.freshness', []],
+]);
+
+it('still reads the option on the list route', function (): void {
+    $url = route('core.crud.list', ['module' => 'core', 'entity' => 'settings']) . '?' . http_build_query(['abilities' => ['update']]);
+
+    $this->getJson($url)->assertOk()->assertJsonPath('meta.abilities', ['update']);
+});
+
+it('refuses the option on a search request', function (): void {
+    Route::get('/__search-abilities-probe/{module}/{entity}', static fn (SearchRequest $request): array => ['ok' => true])->middleware('web');
+    $url = '/__search-abilities-probe/core/settings?' . http_build_query(['qs' => 'needle']);
+
+    $this->getJson($url)->assertOk();
+    $this->getJson($url . '&' . http_build_query(['abilities' => ['update']]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['abilities']);
 });
