@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Core\Services\Crud;
+
+use BadMethodCallException;
+use DomainException;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\RecordsNotFoundException;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+use Modules\Core\Approvals\PendingDeletionLock;
+use Modules\Core\Exceptions\CrudWriteNotAllowedException;
+use Modules\Core\Locking\Exceptions\CannotUnlockException;
+use Modules\Core\Locking\Exceptions\LockedModelException;
+use Modules\Core\Locking\Exceptions\MissingLockVersionException;
+use Modules\Core\Locking\Exceptions\StaleModelLockingException;
+use Modules\Core\Services\Crud\DTOs\BulkOutcome;
+use Modules\Core\Services\Crud\DTOs\BulkOutcomeStatus;
+use Modules\Core\Versioning\Exceptions\MembershipConflictException;
+use Modules\Core\Versioning\Exceptions\RevisionConflictException;
+use Throwable;
+use UnexpectedValueException;
+
+/**
+ * Turns the exceptions a single-record write answers with an HTTP status into the outcome of that record in a bulk
+ * operation: the ones `CrudController` maps to `4xx` are a refusal (or a missing record) with their reason, anything
+ * else is not a refusal and the caller decides what it is.
+ */
+final class BulkRefusal
+{
+    /**
+     * @return BulkOutcome|null null when the exception is not one a client acts on (a fault of the server)
+     */
+    public static function outcomeFor(int|string $id, Throwable $exception): ?BulkOutcome
+    {
+        if ($exception instanceof ModelNotFoundException || $exception instanceof RecordsNotFoundException) {
+            return new BulkOutcome($id, BulkOutcomeStatus::NotFound);
+        }
+
+        $reason = self::reasonFor($exception);
+
+        return $reason === null ? null : new BulkOutcome($id, BulkOutcomeStatus::Refused, $reason);
+    }
+
+    private static function reasonFor(Throwable $exception): ?string
+    {
+        if ($exception instanceof UniqueConstraintViolationException) {
+            return 'A record with the same unique value already exists.';
+        }
+
+        if ($exception instanceof ValidationException) {
+            return $exception->getMessage();
+        }
+
+        $refusals = [
+            PendingDeletionLock::class,
+            LockedModelException::class,
+            CannotUnlockException::class,
+            StaleModelLockingException::class,
+            MissingLockVersionException::class,
+            RevisionConflictException::class,
+            MembershipConflictException::class,
+            CrudWriteNotAllowedException::class,
+            AuthorizationException::class,
+            DomainException::class,
+            UnexpectedValueException::class,
+            BadMethodCallException::class,
+            InvalidArgumentException::class,
+        ];
+
+        foreach ($refusals as $refusal) {
+            if ($exception instanceof $refusal) {
+                return $exception->getMessage();
+            }
+        }
+
+        return null;
+    }
+}
