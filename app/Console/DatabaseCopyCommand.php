@@ -24,7 +24,7 @@ final class DatabaseCopyCommand extends Command
         {--only=* : Copy only these tables}
         {--except=* : Do not copy these tables, on top of core.db_copy.skip_tables}
         {--chunk= : Rows read and written per chunk}
-        {--no-migrate : Do not run migrate:fresh on the target first}
+        {--no-migrate : Do not migrate the source (migrate) and the target (migrate:fresh) first}
         {--force : Allow a target whose host is not local}';
 
     #[Override]

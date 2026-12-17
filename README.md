@@ -337,7 +337,7 @@ php artisan db:copy pgsql --set=host=127.0.0.1 --set=port=5432 --set=database=la
 | `--set=key=value` | Replace a key of the target connection. A password given here stays in the shell history. |
 | `--only=table` / `--except=table` | Copy only these tables, or leave these out, on top of the skip list. Repeatable. |
 | `--chunk=` | Rows read and written per round trip; default `core.db_copy.chunk` (1000). |
-| `--no-migrate` | Do not run `migrate:fresh` on the target first, to resume or to copy into a schema prepared by hand. |
+| `--no-migrate` | Do not migrate either side first, to resume or to copy into a schema prepared by hand. Without it the command runs `migrate` on the source, applying only its pending migrations, then `migrate:fresh` on the target, so both are at the version of the code. |
 | `--force` | Allow a target whose host is not local. Without it the command refuses, because `migrate:fresh` drops every table. |
 
 `core.db_copy.skip_tables` lists the tables whose rows are never copied (`migrations`, cache, cache locks, sessions, jobs, job batches, failed jobs). The tables it does copy are emptied first: what the migrations seeded on the target is replaced by the source rows.

@@ -16,6 +16,8 @@ use Throwable;
 /**
  * Rebuilds a target connection with the migrations and copies into it the rows of a source connection.
  *
+ * Unless told otherwise it first runs the pending migrations of the source too, so both sides are at the same version.
+ *
  * The tables it copies are emptied first: what the migrations seeded is replaced by the source's rows.
  */
 final readonly class DatabaseCopier
@@ -51,7 +53,10 @@ final readonly class DatabaseCopier
 
         try {
             if ($options->migrate) {
-                $this->migrate($target_name);
+                // Both sides are brought to the version of the code, so the schemas the rows move between are the same.
+                // The source only gets its pending migrations, never a fresh start: its rows are what is copied.
+                $this->migrate($source_connection, false);
+                $this->migrate($target_name, true);
             }
 
             return $this->copyTables($this->db->connection($source_connection), $this->db->connection($target_name), $options, $progress);
@@ -83,12 +88,13 @@ final readonly class DatabaseCopier
         }
     }
 
-    private function migrate(string $connection): void
+    private function migrate(string $connection, bool $fresh): void
     {
-        $exit_code = $this->artisan->call('migrate:fresh', ['--database' => $connection, '--force' => true]);
+        $command = $fresh ? 'migrate:fresh' : 'migrate';
+        $exit_code = $this->artisan->call($command, ['--database' => $connection, '--force' => true]);
 
         if ($exit_code !== 0) {
-            throw new RuntimeException('migrate:fresh failed on the target: ' . mb_trim($this->artisan->output()));
+            throw new RuntimeException($command . ' failed on the ' . ($fresh ? 'target' : 'source') . ': ' . mb_trim($this->artisan->output()));
         }
     }
 
