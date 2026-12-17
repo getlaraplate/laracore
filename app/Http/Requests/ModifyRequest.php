@@ -247,7 +247,11 @@ final class ModifyRequest extends CrudRequest implements IParsableRequest
         $key = $this->primaryKey;
 
         if ($this->isJson() && str_starts_with(mb_ltrim($this->getContent()), '[')) {
-            if (! is_array(json_decode($this->getContent(), true))) {
+            $decoded = json_decode($this->getContent(), true);
+
+            // `[]` is what a client that has no fields to send writes for an empty body: the single request of
+            // always, which the validation answers with the fields it lacks.
+            if (! is_array($decoded) || $decoded === []) {
                 return null;
             }
 

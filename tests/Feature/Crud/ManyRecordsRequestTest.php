@@ -84,7 +84,6 @@ it('refuses a body that does not name records, and writes nothing', function (st
 
     expect(array_keys($response->json('errors')))->each->toStartWith('records');
 })->with([
-    'an empty array' => ['update', []],
     'an array of scalars' => ['update', [3, 7, 9]],
     'an element that is a list' => ['insert', [[1, 2]]],
     'an empty list of keys' => ['delete', ['id' => []]],
@@ -147,3 +146,13 @@ it('reads the bodies of a list as the single request reads them: trimmed, an emp
         ->assertOk()
         ->assertJsonPath('records', [['description' => 'x', 'id' => 5], ['description' => 'x', 'id' => 6]]);
 });
+
+it('reads an empty array as the single request with no fields it has always been', function (string $verb, string $field): void {
+    $response = manyProbe($this, $verb, [])->assertUnprocessable();
+
+    expect(array_keys($response->json('errors')))->toContain($field)
+        ->and(array_keys($response->json('errors')))->not->toContain('records');
+})->with([
+    'update' => ['update', 'id'],
+    'delete' => ['delete', 'id'],
+]);
