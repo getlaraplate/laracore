@@ -161,3 +161,8 @@ it('takes the same bodies on the api surface, behind the api switch', function (
     $this->patchJson(route('core.api.replace', ['module' => 'core', 'entity' => 'settings']), ['id' => $ids, 'description' => 'off'])
         ->assertStatus(Response::HTTP_FORBIDDEN);
 });
+
+it('does not serve an entity the CRUD API does not expose, whatever the body', function (): void {
+    $this->postJson(manyRoute('core.crud.delete', 'versions'), ['id' => [1, 2]])->assertStatus(Response::HTTP_NOT_FOUND);
+    $this->postJson(manyRoute('core.crud.delete', 'versions'), [['id' => 1]])->assertStatus(Response::HTTP_NOT_FOUND);
+});

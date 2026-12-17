@@ -249,7 +249,7 @@ return [
         'max_facet_rows' => 5000,
 
         /**
-         * Ids one bulk write (`POST /crud/bulk/{module}/{entity}`) may name; above it the request is refused with 422.
+         * Records one write request may name (a JSON array of bodies, or one patch on a list of keys); above it the request is refused with 422.
          */
         'bulk_max_ids' => 200,
     ],

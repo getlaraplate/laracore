@@ -39,7 +39,6 @@ use Modules\Core\Approvals\PendingDeletionStrategy;
 use Modules\Core\Authorization\RetrievedSelectGuard;
 use Modules\Core\Cache\Repository as CacheRepository;
 use Modules\Core\Casts\ActionEnum;
-use Modules\Core\Casts\BulkRequestData;
 use Modules\Core\Casts\ColumnType;
 use Modules\Core\Casts\CrudRequestData;
 use Modules\Core\Casts\DetailRequestData;
@@ -1225,36 +1224,6 @@ class CrudService
         return new CrudResult(
             data: $found_record,
         );
-    }
-
-    /**
-     * One operation over many records (spec 2026-12-14-bulk-operations-with-per-record-outcome-design.md). Each id is
-     * its own unit: it runs through the single-record write of the operation, in its own transaction, with that
-     * write's validation, permission, row ACL, lock and approval capture, and gets its own outcome. A refusal or a
-     * failure of one id never stops the others; there is no all-or-nothing mode.
-     *
-     * The table permission and the model's own refusal are checked once, before any id: a caller who may not do the
-     * operation at all gets the single write's answer for the whole request.
-     */
-    public function bulk(BulkRequestData $requestData): CrudResult
-    {
-        $model = $requestData->model;
-        [$guarded_operation, $permission] = match ($requestData->operation) {
-            'update' => ['update', 'update'],
-            'activate' => ['restore', 'restore'],
-            'inactivate' => ['delete', 'delete'],
-            default => ['delete', 'forceDelete'],
-        };
-        $this->assertCrudWriteAllowed($model, $guarded_operation);
-        $this->auth->ensurePermission($requestData->request, $model->getTable(), $permission, $model->getConnectionName());
-
-        $outcomes = [];
-
-        foreach ($requestData->ids as $id) {
-            $outcomes[] = $this->bulkOutcomeOf($requestData, $id)->toArray();
-        }
-
-        return new CrudResult(data: $outcomes, statusCode: Response::HTTP_OK);
     }
 
     /**
@@ -4190,50 +4159,6 @@ class CrudService
         $values = array_filter(array_map(static fn (string $column): mixed => $record[$column] ?? null, $key), is_scalar(...));
 
         return $values === [] ? null : implode(',', $values);
-    }
-
-    /**
-     * The request a write on this record was just turned into, or null when the write ran.
-     */
-    private function bulkOutcomeOf(BulkRequestData $requestData, int|string $id): BulkOutcome
-    {
-        try {
-            $result = $requestData->model->getConnection()->transaction(function () use ($requestData, $id): CrudResult {
-                $single = $requestData->forRecord($id);
-
-                return match ($requestData->operation) {
-                    'update' => $this->update($single),
-                    'activate' => $this->activate($single),
-                    'inactivate' => $this->inactivate($single),
-                    default => $this->delete($single),
-                };
-            });
-        } catch (Throwable $exception) {
-            $outcome = BulkRefusal::outcomeFor($id, $exception);
-
-            if (! $outcome instanceof BulkOutcome) {
-                // A fault of the server, not a decision about this record: kept out of the answer's detail.
-                report($exception);
-
-                return new BulkOutcome($id, BulkOutcomeStatus::Refused, 'The operation could not be completed.');
-            }
-
-            return $outcome;
-        }
-
-        if ($result->statusCode === Response::HTTP_ACCEPTED) {
-            return new BulkOutcome($id, BulkOutcomeStatus::Captured);
-        }
-
-        // An update that found nothing returns no record, and a delete that found nothing deleted none: on a key that
-        // is not called `id` the single write answers 200 for them, where the bulk answer must not say applied.
-        $found_nothing = match ($requestData->operation) {
-            'update' => $result->data instanceof Collection && $result->data->isEmpty(),
-            'delete' => is_array($result->data) && ($result->data['deleted'] ?? null) === 0,
-            default => false,
-        };
-
-        return new BulkOutcome($id, $found_nothing ? BulkOutcomeStatus::NotFound : BulkOutcomeStatus::Applied);
     }
 
     private function pendingRequestOf(Model $record): ?Modification

@@ -10,6 +10,7 @@ use Modules\Core\Http\Requests\ModifyRequest;
 use Modules\Core\Models\Role;
 use Modules\Core\Models\Setting;
 use Modules\Core\Models\User;
+use Modules\Core\Support\CrudReadCaps;
 
 beforeEach(function (): void {
     $actor = User::factory()->create();
@@ -128,3 +129,11 @@ it('validates the key only for the verbs that write no field', function (string 
 
     expect($record->changes)->toMatchArray(['id' => 11]);
 })->with(['delete', 'activate', 'inactivate', 'lock', 'unlock']);
+
+it('reads the cap from the config with a default of 200 and a floor of 1', function (): void {
+    expect(CrudReadCaps::bulkIds())->toBe(200);
+
+    config()->set('core.crud.bulk_max_ids', 0);
+
+    expect(CrudReadCaps::bulkIds())->toBe(1);
+});
