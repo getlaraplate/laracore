@@ -711,6 +711,18 @@ What differs on Db2:
 - Use the Redis queue: the database queue has no `SKIP LOCKED` on Db2, so its workers block each other.
 - `composer test:db2` runs the `db2` Pest group against the configured Db2 library; the group and its tests are listed in the Core README, *Code Quality and Testing*.
 
+### IBM Db2 for LUW
+
+The `db2_luw` connection (driver `db2_expressc_odbc`, `Db2Drivers::isLuw()`) runs the same code on Db2 for Linux, Unix and Windows. `migrate:fresh --seed --database=db2_luw` and the `db2` group pass on Db2 12.1 Community Edition in a container, locally and in the CI job `.github/workflows/db2-luw.yml`. It needs a `pdo_odbc` built with PHP's `ibm-db2` flavour against IBM's public Data Server Driver (unixODBC and `pdo_ibm` do not work: wrong lengths for NULL strings, crashing LOB streams); the build, the container one-liner and the `PHP_INI_SCAN_DIR` setup are in the Core README, section *IBM Db2 for LUW*. Settings: the `DB_*` keys, `DB_PORT` defaulting to 50000, and `DB2_LUW_ODBC_DRIVER` (optional, ignored by that build).
+
+What differs from Db2 for i:
+
+- `is_deleted` triggers: `NO CASCADE BEFORE INSERT` and `BEFORE UPDATE OF deleted_at` (an unscoped `BEFORE UPDATE` is refused on a table reached through two `set null` keys, `SQL20253N`; an `AFTER` trigger fails inside a `MERGE`, `SQL0907N`). An `UPDATE` that writes `is_deleted` without touching `deleted_at` is not corrected. Db2 for i keeps unscoped triggers. The `live_key` update trigger is unscoped on both, so on LUW a table with `liveUniqueIndex()` must not be reached through two `set null` keys.
+- `set null` keys that LUW refuses (`42915`: `SQL20255N` self-reference on a cascade-reached table, `SQL20254N` delete cycle) are emulated by the driver: the key is created `NOT ENFORCED` with `<key>_SN_DEL`, `_SN_INS` and `_SN_UPD` triggers; an orphan fails with SQLSTATE `7F503`, not `23503`. Migrations keep `nullOnDelete()`. Emulated today: `core_taxonomies.parent_id`, `cms_comments.parent_id`, `mes_machine_sources.active_config_id`. Limits: not race-proof, parent key updates unchecked, introspection reports `NOT ENFORCED` and `NO ACTION`, and `dropForeign()` must drop the key or its triggers stay inoperative. Proven by `Db2SetNullForeignKeyTest`.
+- Unique keys over nullable columns are unique indexes with `EXCLUDE NULL KEYS`: a single nullable column takes any number of NULLs, a compound key with NULL beside a value is compared. Live unique keys use `live_key`.
+- `timestamp` is `TIMESTAMP(0)`; `date` and `immutable_date` casts are stored as `Y-m-d` on every driver (`StoresDatesInApplicationTimezone`, applied by `Overrides\Model`, `Overrides\Pivot` and `User`); JSON path keys are bare; `whereJsonContains` and `whereJsonLength` do not work yet; `truncate()` must be the first statement of a transaction (`SQL0428N`, `25001`); the DSN carries `IgnoreWarnings=1`; `->change()` is not supported.
+- `pdo_odbc` (like Oracle) returns integer columns as strings: a model with `$incrementing = false` and integer columns compared strictly need an `integer` cast.
+
 ## Built-in abstractions used by other modules
 
 Core exposes reusable primitives for module authors:
