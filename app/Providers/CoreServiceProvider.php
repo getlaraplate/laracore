@@ -7,6 +7,7 @@ namespace Modules\Core\Providers;
 use Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider;
 use BladeUI\Icons\Factory as IconFactory;
 use Carbon\CarbonImmutable;
+use Closure;
 use Easi\DB2\Database\ReservedWords;
 use Easi\DB2\DB2ServiceProvider;
 use Elastic\Client\ClientBuilderInterface;
@@ -27,6 +28,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Application as ArtisanApplication;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Console\Migrations\StatusCommand as LaravelStatusCommand;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes as BaseSoftDeletes;
@@ -74,6 +76,7 @@ use Modules\Core\Contracts\BootSampler;
 use Modules\Core\Contracts\ICacheLabelIndex;
 use Modules\Core\Contracts\OutboxPublisher;
 use Modules\Core\Contracts\RefreshesConfigCache;
+use Modules\Core\Database\SqlServer\SqlServerConnection;
 use Modules\Core\Enums\CoreTables;
 use Modules\Core\Exceptions\ConfigurationException;
 use Modules\Core\Filament\Generators\LaraplateResourceClassGenerator;
@@ -162,6 +165,7 @@ use Modules\Core\Versioning\VersionSetManager;
 use Modules\Core\Versioning\VersionWriter;
 use Nwidart\Modules\Module as NwidartModule;
 use Override;
+use PDO;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use ReflectionClass;
@@ -260,6 +264,12 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
         parent::register();
 
+        Connection::resolverFor('sqlsrv', static fn (Closure|PDO $pdo, string $database, string $prefix, array $config): SqlServerConnection => new SqlServerConnection($pdo, $database, $prefix, $config));
+
+        // A provider that booted earlier may already have opened the connection with Laravel's own class.
+        if ($this->app->resolved('db')) {
+            $this->app->make('db')->purge('sqlsrv');
+        }
         $this->registerCacheManager();
         $this->registerCacheLabelIndex();
 

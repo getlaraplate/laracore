@@ -236,6 +236,21 @@ return new class() extends Migration
             $connection->statement("ALTER TABLE {$wrapped_permissions_table} ADD ({$wrapped_module_name} GENERATED ALWAYS AS ({$module_expr}) VIRTUAL)");
             $connection->statement("CREATE INDEX {$wrapped_module_index} ON {$wrapped_permissions_table} ({$wrapped_module_name})");
             $connection->statement("ALTER TABLE {$wrapped_permissions_table} ADD CONSTRAINT {$wrapped_name_check} CHECK (REGEXP_LIKE({$name}, '^\\w+\\.\\w+\\.\\w+$'))");
+        } elseif ($driver_family === 'sqlsrv') {
+            // Persisted computed columns built on CHARINDEX/SUBSTRING/LEFT, written so that a name without the
+            // three dot-separated parts yields a value instead of an error: the CHECK below is what refuses it.
+            $name = $grammar->wrap('name');
+            $rest_expr = "SUBSTRING({$name}, CHARINDEX('.', {$name} + '.') + 1, 4000)";
+            $table_expr = "LEFT({$rest_expr}, CHARINDEX('.', {$rest_expr} + '.') - 1)";
+            $module_expr = "LEFT({$table_expr}, CHARINDEX('_', {$table_expr} + '_') - 1)";
+
+            $connection->statement("ALTER TABLE {$wrapped_permissions_table} ADD connection_name AS (LEFT({$name}, CHARINDEX('.', {$name} + '.') - 1)) PERSISTED");
+            $connection->statement("ALTER TABLE {$wrapped_permissions_table} ADD table_name AS ({$table_expr}) PERSISTED");
+            $connection->statement("CREATE INDEX {$wrapped_reference_index} ON {$wrapped_permissions_table} (connection_name, table_name)");
+            // Module = the table's prefix (chars before the first underscore), e.g. `sao_tickets` -> `sao`.
+            $connection->statement("ALTER TABLE {$wrapped_permissions_table} ADD module_name AS ({$module_expr}) PERSISTED");
+            $connection->statement("CREATE INDEX {$wrapped_module_index} ON {$wrapped_permissions_table} (module_name)");
+            $connection->statement("ALTER TABLE {$wrapped_permissions_table} ADD CONSTRAINT {$wrapped_name_check} CHECK ({$name} LIKE '[A-Za-z0-9_]%.[A-Za-z0-9_]%.[A-Za-z0-9_]%' AND {$name} NOT LIKE '%.%.%.%' AND {$name} NOT LIKE '%[^A-Za-z0-9_.]%')");
         } else {
             throw new RuntimeException('Unsupported database driver');
         }
