@@ -4165,6 +4165,11 @@ class CrudService
         $record = $requestData->records[$index];
         $key = $requestData->primaryKey;
 
+        // The write ignores the key an insert on an incrementing model carries: a creation has none until it is made.
+        if ($requestData->verb === 'insert' && $requestData->model->incrementing) {
+            return null;
+        }
+
         if (! is_array($key)) {
             $value = $record[$key] ?? null;
 

@@ -126,7 +126,7 @@ it('lists applied, captured and refused records in one notification', function (
     ]);
 
     expect($notification->getTitle())->toBe(__('app.messages.bulkOutcomePartial'))
-        ->and($notification->getBody())->toContain('1 ' . __('app.messages.bulkOutcomeApplied'))
+        ->and((string) $notification->getBody())->toContain('1 ' . __('app.messages.bulkOutcomeApplied'))
         ->toContain('1 ' . __('app.messages.bulkOutcomeCaptured'))
         ->toContain('1 ' . __('app.messages.bulkOutcomeRefused'))
         ->toContain('#3: Locked by Ada');
@@ -155,4 +155,14 @@ it('reports a frozen record as refused with the reason, not as applied', functio
         ->assertNotified(__('app.messages.bulkOutcomePartial'));
 
     expect($free->fresh()->isLocked())->toBeTrue();
+});
+
+it('puts each line of the notification on its own row and escapes a reason', function (): void {
+    $notification = BulkOutcomeHost::bulkOutcomeNotification([
+        new BulkOutcome(1, BulkOutcomeStatus::Applied),
+        new BulkOutcome(3, BulkOutcomeStatus::Refused, 'Locked by <b>Ada</b>'),
+    ]);
+
+    expect($notification->getBody())->toContain('1 ' . __('app.messages.bulkOutcomeApplied') . '<br>')
+        ->toContain('#3: Locked by &lt;b&gt;Ada&lt;/b&gt;');
 });

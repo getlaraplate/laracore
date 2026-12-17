@@ -71,7 +71,8 @@ trait ReportsBulkOutcome
             $lines[] = __('app.messages.bulkOutcomeMore', ['count' => count($refused) - self::BULK_OUTCOME_REASON_LIMIT]);
         }
 
-        $notification = Notification::make()->body(implode("\n", $lines));
+        // One row per line: Filament prints the body as sanitized HTML, so a reason is escaped and the lines are joined by a break.
+        $notification = Notification::make()->body(implode('<br>', array_map(e(...), $lines)));
 
         if ($refused === [] && $captured === 0) {
             return $notification->success()->title(__('app.messages.bulkOutcomeDone'));

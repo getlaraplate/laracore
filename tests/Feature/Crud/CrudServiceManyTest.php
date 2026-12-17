@@ -250,3 +250,12 @@ it('reports an unexpected failure of one record as a refusal and goes on', funct
     expect(array_column($outcomes, 'status'))->toBe(['refused', 'applied'])
         ->and($outcomes[0]['error'])->toBe('The operation could not be completed.');
 });
+
+it('reports no key for a creation that is refused, whatever key its body carried', function (): void {
+    $this->actingAs(manyServiceSuperadmin());
+
+    $outcomes = manyServiceRun($this, 'insert', [['id' => 987654, 'name' => 'many_invalid']]);
+
+    expect($outcomes[0]['status'])->toBe('refused')
+        ->and($outcomes[0]['id'])->toBeNull();
+});
