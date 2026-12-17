@@ -121,7 +121,7 @@ LOCKING_LEASE_TTL=900							#lifetime in seconds of the lease an edit form takes
 LOCKING_CAN_BE_UNLOCKED=						#comma separated list of classes exempt when the above is false
 
 #database
-DB_EMULATE_PREPARES=false						#pgsql: one round trip per query instead of prepare + execute (Overrides\PostgresConnection binds booleans for it)
+DB_EMULATE_PREPARES=false						#pgsql: one round trip per query instead of prepare + execute
 DB_SCHEMA=										#db2: the library (schema) that holds the tables; also the ODBC default library
 DB2_DRIVER=db2_ibmi_odbc						#db2: driver of the db2 connection (db2_ibmi_odbc, db2_ibmi_ibm, db2_expressc_odbc)
 DB2_ODBC_DRIVER={IBM i Access ODBC Driver}		#db2: name of the installed ODBC driver
