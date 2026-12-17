@@ -25,7 +25,8 @@ final class BulkRequest extends CrudRequest
     #[Override]
     public function rules(): array
     {
-        $key_rules = $this->model?->getKeyType() === 'int' ? ['integer'] : ['string'];
+        // A whole number written as one: `integer` alone lets `true`, `5.0` and " 5" through.
+        $key_rules = $this->model?->getKeyType() === 'int' ? ['integer', 'regex:/^-?\d+$/'] : ['string'];
 
         return [
             ...parent::rules(),

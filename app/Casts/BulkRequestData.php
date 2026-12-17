@@ -38,8 +38,17 @@ final class BulkRequestData extends CrudRequestData
         $this->operation = is_string($validated['operation'] ?? null) ? $validated['operation'] : '';
         $this->changes = is_array($validated['changes'] ?? null) ? $validated['changes'] : [];
 
+        $integer_keys = $this->model->getKeyType() === 'int';
+
         foreach (is_array($validated['ids'] ?? null) ? $validated['ids'] : [] as $id) {
-            if ((is_int($id) || is_string($id)) && ! in_array($id, $this->ids, true)) {
+            if (! is_int($id) && ! is_string($id)) {
+                continue;
+            }
+
+            // 5 and "5" are one record: the key is read as the type the model keys by.
+            $id = $integer_keys ? (int) $id : $id;
+
+            if (! in_array($id, $this->ids, true)) {
                 $this->ids[] = $id;
             }
         }

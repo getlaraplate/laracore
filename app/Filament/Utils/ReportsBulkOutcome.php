@@ -112,6 +112,18 @@ trait ReportsBulkOutcome
     }
 
     /**
+     * A fault that is not a decision about the record, as the stock bulk actions treat it: reported, the record is
+     * refused with a generic reason and the loop goes on, so the records after it are still tried and the user gets
+     * the notification of what was done.
+     */
+    private static function bulkOutcomeOfFault(int|string $id, Throwable $exception): BulkOutcome
+    {
+        report($exception);
+
+        return new BulkOutcome($id, BulkOutcomeStatus::Refused, __('app.messages.bulkOutcomeNotApplied'));
+    }
+
+    /**
      * @param  Closure(Model): ?bool  $apply
      */
     private static function bulkOutcomeOf(Model $record, ?Operation $operation, Closure $apply): BulkOutcome
@@ -123,7 +135,7 @@ trait ReportsBulkOutcome
                 return new BulkOutcome($id, BulkOutcomeStatus::Applied);
             }
         } catch (Throwable $exception) {
-            return BulkRefusal::outcomeFor($id, $exception) ?? throw $exception;
+            return BulkRefusal::outcomeFor($id, $exception) ?? self::bulkOutcomeOfFault($id, $exception);
         }
 
         if (method_exists($record, 'pendingModification') && $record->pendingModification() !== null) {

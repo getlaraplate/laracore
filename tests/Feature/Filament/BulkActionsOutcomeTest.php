@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Filament\Facades\Filament;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -103,11 +104,19 @@ it('refuses with a reason the records the caller may not act on', function (): v
         ]);
 });
 
-it('does not hide an unexpected failure behind a refusal', function (): void {
-    $records = bulkOutcomeApprovalRecords(1);
+it('reports an unexpected failure of one record as a refusal and goes on with the others', function (): void {
+    $records = bulkOutcomeApprovalRecords(3);
+    $failing = $records->first()->getKey();
 
-    BulkOutcomeHost::runPerRecord($records, null, static fn (): bool => throw new RuntimeException('disk full'));
-})->throws(RuntimeException::class, 'disk full');
+    $outcomes = BulkOutcomeHost::runPerRecord($records, null, static function (Model $record) use ($failing): bool {
+        throw_if($failing === $record->getKey(), RuntimeException::class, 'disk full');
+
+        return true;
+    });
+
+    expect(array_map(static fn (BulkOutcome $outcome): string => $outcome->status->value, $outcomes))->toBe(['refused', 'applied', 'applied'])
+        ->and($outcomes[0]->error)->not->toContain('disk full');
+});
 
 it('lists applied, captured and refused records in one notification', function (): void {
     $notification = BulkOutcomeHost::bulkOutcomeNotification([

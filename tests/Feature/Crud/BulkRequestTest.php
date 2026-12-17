@@ -85,3 +85,18 @@ it('builds the single-record request of an id, validated as the single write val
     expect($record->changes)->toMatchArray(['id' => $setting->getKey(), 'description' => 'new'])
         ->and($record->model->getTable())->toBe($setting->getTable());
 });
+
+it('reads one id once whatever its representation', function (): void {
+    bulkProbe($this, ['operation' => 'delete', 'ids' => [5, '5', 7]])
+        ->assertOk()
+        ->assertJsonPath('ids', [5, 7]);
+});
+
+it('refuses an id that is not a whole number written as such', function (mixed $id): void {
+    bulkProbe($this, ['operation' => 'delete', 'ids' => [$id]])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['ids.0']);
+})->with([
+    'a boolean' => [true],
+    'a float string' => ['5.0'],
+]);
