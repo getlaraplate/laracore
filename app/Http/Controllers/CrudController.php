@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Core\Http\Controllers;
 
 use BadMethodCallException;
+use Closure;
 use DomainException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -22,6 +23,8 @@ use InvalidArgumentException;
 use LogicException;
 use Modules\Core\Approvals\PendingDeletionLock;
 use Modules\Core\Casts\CrudRequestData;
+use Modules\Core\Casts\ManyRecordsData;
+use Modules\Core\Casts\ModifyRequestData;
 use Modules\Core\Enums\AggregateErrorCode;
 use Modules\Core\Exceptions\AggregateException;
 use Modules\Core\Exceptions\CrudWriteNotAllowedException;
@@ -245,41 +248,17 @@ class CrudController extends Controller
 
     final public function insert(ModifyRequest $request): Response
     {
-        $requestData = $request->parsed();
-
-        try {
-            $result = $this->crudService->insert($requestData);
-
-            return $this->buildResponse($result, $request);
-        } catch (Throwable $ex) {
-            return $this->handleServiceCall(fn () => throw $ex, $request);
-        }
+        return $this->writeOrMany($request, fn (ModifyRequestData $requestData): CrudResult => $this->crudService->insert($requestData));
     }
 
     final public function update(ModifyRequest $request): Response
     {
-        $requestData = $request->parsed();
-
-        try {
-            $result = $this->crudService->update($requestData);
-
-            return $this->buildResponse($result, $request);
-        } catch (Throwable $ex) {
-            return $this->handleServiceCall(fn () => throw $ex, $request);
-        }
+        return $this->writeOrMany($request, fn (ModifyRequestData $requestData): CrudResult => $this->crudService->update($requestData));
     }
 
     final public function delete(ModifyRequest $request): Response
     {
-        $requestData = $request->parsed();
-
-        try {
-            $result = $this->crudService->delete($requestData);
-
-            return $this->buildResponse($result, $request);
-        } catch (Throwable $ex) {
-            return $this->handleServiceCall(fn () => throw $ex, $request);
-        }
+        return $this->writeOrMany($request, fn (ModifyRequestData $requestData): CrudResult => $this->crudService->delete($requestData));
     }
 
     /**
@@ -292,15 +271,7 @@ class CrudController extends Controller
      */
     final public function doActivateOperation(ModifyRequest $request, string $operation): Response
     {
-        $requestData = $request->parsed();
-
-        try {
-            $result = $this->crudService->doActivateOperation($requestData, $operation);
-
-            return $this->buildResponse($result, $request);
-        } catch (Throwable $ex) {
-            return $this->handleServiceCall(fn () => throw $ex, $request);
-        }
+        return $this->writeOrMany($request, fn (ModifyRequestData $requestData): CrudResult => $this->crudService->doActivateOperation($requestData, $operation));
     }
 
     final public function activate(ModifyRequest $request): Response
@@ -413,28 +384,12 @@ class CrudController extends Controller
 
     final public function lock(ModifyRequest $request): Response
     {
-        $requestData = $request->parsed();
-
-        try {
-            $result = $this->crudService->lock($requestData);
-
-            return $this->buildResponse($result, $request);
-        } catch (Throwable $ex) {
-            return $this->handleServiceCall(fn () => throw $ex, $request);
-        }
+        return $this->writeOrMany($request, fn (ModifyRequestData $requestData): CrudResult => $this->crudService->lock($requestData));
     }
 
     final public function unlock(ModifyRequest $request): Response
     {
-        $requestData = $request->parsed();
-
-        try {
-            $result = $this->crudService->unlock($requestData);
-
-            return $this->buildResponse($result, $request);
-        } catch (Throwable $ex) {
-            return $this->handleServiceCall(fn () => throw $ex, $request);
-        }
+        return $this->writeOrMany($request, fn (ModifyRequestData $requestData): CrudResult => $this->crudService->unlock($requestData));
     }
 
     final public function clearModelCache(CrudRequest $request): Response
@@ -477,6 +432,25 @@ class CrudController extends Controller
             Cache::clearByEntity($model);
 
             return $this->buildResponse(new CrudResult(data: $result), $request);
+        } catch (Throwable $ex) {
+            return $this->handleServiceCall(fn () => throw $ex, $request);
+        }
+    }
+
+    /**
+     * A write route: the single write of its verb for a request that names one record, and the outcome of each record
+     * for one that names many (see {@see CrudService::many()}).
+     *
+     * @param  Closure(ModifyRequestData): CrudResult  $single
+     */
+    private function writeOrMany(ModifyRequest $request, Closure $single): Response
+    {
+        $requestData = $request->isMany() ? $request->parsedMany() : $request->parsed();
+
+        try {
+            $result = $requestData instanceof ManyRecordsData ? $this->crudService->many($requestData) : $single($requestData);
+
+            return $this->buildResponse($result, $request);
         } catch (Throwable $ex) {
             return $this->handleServiceCall(fn () => throw $ex, $request);
         }

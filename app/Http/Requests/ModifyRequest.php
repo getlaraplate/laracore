@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Modules\Core\Http\Requests;
 
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Modules\Core\Casts\IParsableRequest;
+use Modules\Core\Casts\ManyRecordsData;
 use Modules\Core\Casts\ModifyRequestData;
 use Modules\Core\Models\Concerns\HasValidations;
 use Modules\Core\Support\BooleanInput;
+use Modules\Core\Support\CrudReadCaps;
 use Override;
 
 // use Illuminate\Foundation\Http\FormRequest;
@@ -21,10 +24,46 @@ final class ModifyRequest extends CrudRequest implements IParsableRequest
      */
     private array $mergeRules = [];
 
+    /**
+     * The body of each record when the request names many (a JSON array, or an object whose key is a list); null
+     * for the single request of one record.
+     *
+     * @var list<mixed>|null
+     */
+    private ?array $manyRecords = null;
+
+    /**
+     * Why a body that names many records cannot be read as such, when it cannot.
+     */
+    private ?string $manyError = null;
+
+    /**
+     * Whether the many records are one patch on a list of keys.
+     */
+    private bool $manyIsPatch = false;
+
     #[Override]
     public function rules(): array
     {
         return array_merge(parent::rules(), $this->mergeRules);
+    }
+
+    /**
+     * Whether the request names many records (spec 2026-12-17-crud-write-routes-take-many-records-design.md): known
+     * once the request is validated.
+     */
+    public function isMany(): bool
+    {
+        return $this->manyRecords !== null;
+    }
+
+    public function parsedMany(): ManyRecordsData
+    {
+        /** @var list<array<string, mixed>> $records */
+        $records = $this->manyRecords ?? [];
+
+        /** @phpstan-ignore method.notFound */
+        return new ManyRecordsData($this, $this->resolveMainEntity(), $this->safe()->only(['connection']), $this->primaryKey, $this->resolveModule(), $this->manyVerb(), $records, $this->manyIsPatch);
     }
 
     #[Override]
@@ -38,6 +77,15 @@ final class ModifyRequest extends CrudRequest implements IParsableRequest
     protected function prepareForValidation(): void
     {
         parent::prepareForValidation();
+
+        $this->manyRecords = $this->readManyRecords();
+
+        if ($this->manyRecords !== null) {
+            $this->mergeRules = $this->manyRules();
+            $this->merge(['records' => $this->manyRecords]);
+
+            return;
+        }
 
         // Model is resolved by CrudRequest: coerce only known boolean attributes so
         // "true"/"yes" survive Laravel's boolean rule without touching string fields.
@@ -165,6 +213,162 @@ final class ModifyRequest extends CrudRequest implements IParsableRequest
 
         $this->mergeRules = $to_merge;
         $this->merge(['filters' => $this->filters ?? []]);
+    }
+
+    /**
+     * The route's verb when it is one that names records, otherwise ''.
+     */
+    private function manyVerb(): string
+    {
+        foreach (ManyRecordsData::VERBS as $verb) {
+            /** @phpstan-ignore method.notFound */
+            if (Str::contains($this->url(), sprintf('/%s/', $verb))) {
+                return $verb;
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * One body per record when the body names many: a JSON array of bodies, or an object whose primary key holds a
+     * list of keys and whose other fields are the patch each of them receives. Null for a single request.
+     *
+     * @return list<mixed>|null
+     */
+    private function readManyRecords(): ?array
+    {
+        $verb = $this->manyVerb();
+
+        if ($verb === '' || ! $this->model instanceof Model) {
+            return null;
+        }
+
+        $key = $this->primaryKey;
+
+        if ($this->isJson() && str_starts_with(mb_ltrim($this->getContent()), '[')) {
+            $decoded = json_decode($this->getContent(), true);
+
+            // `[]` is what a client that has no fields to send writes for an empty body: the single request of
+            // always, which the validation answers with the fields it lacks.
+            if (! is_array($decoded) || $decoded === []) {
+                return null;
+            }
+
+            // The bodies are read from the cleaned JSON bag (trimmed strings, empty strings as null), as a single
+            // request reads its own: the listed ones are the numeric keys, the others were merged in by the request.
+            $listed = array_values(array_filter($this->json()->all(), static fn (mixed $record, int|string $position): bool => is_int($position), ARRAY_FILTER_USE_BOTH));
+
+            return array_map(fn (mixed $record): mixed => is_array($record) && ! is_array($key) ? $this->withKeyRead($record, $key) : $record, $listed);
+        }
+
+        if (is_array($key)) {
+            return null;
+        }
+
+        $keys = $this->input($key);
+
+        if (! is_array($keys) || ! array_is_list($keys)) {
+            return null;
+        }
+
+        if ($verb === 'insert') {
+            $this->manyError = 'A list of keys names nothing to create: send a list of bodies instead.';
+        }
+
+        $this->manyIsPatch = true;
+        $patch = array_diff_key($this->getInputSource()->all(), array_flip([$key, 'entity', 'module', 'connection']));
+
+        return array_map(fn (mixed $one): array => [...$patch, $key => $this->keyRead($one)], $keys);
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $record
+     * @return array<array-key, mixed>
+     */
+    private function withKeyRead(array $record, string $key): array
+    {
+        if (array_key_exists($key, $record)) {
+            $record[$key] = $this->keyRead($record[$key]);
+        }
+
+        return $record;
+    }
+
+    /**
+     * A key as the model keys by: a whole number is read as one whatever its spelling (` 5` and `5` are the same
+     * record), and anything else is left for the validation to refuse.
+     */
+    private function keyRead(mixed $key): mixed
+    {
+        if (is_string($key)) {
+            $key = mb_trim($key);
+        }
+
+        if ($this->model?->getKeyType() === 'int' && is_string($key) && preg_match('/^-?\d+$/', $key) === 1) {
+            return (int) $key;
+        }
+
+        return $key;
+    }
+
+    /**
+     * The rules of the envelope of a request that names many records: how many, what shape and which keys. What a
+     * record may carry is validated by its own single-record request.
+     *
+     * @return array<string, mixed>
+     */
+    private function manyRules(): array
+    {
+        $keys = is_array($this->primaryKey) ? $this->primaryKey : [$this->primaryKey];
+        $key_rules = $this->model?->getKeyType() === 'int' ? ['integer', 'regex:/^-?\d+$/'] : ['string'];
+        $needs_key = $this->manyVerb() !== 'insert' || ! $this->model?->incrementing;
+
+        $rules = [
+            'records' => [
+                'required',
+                'array',
+                'min:1',
+                'max:' . CrudReadCaps::bulkIds(),
+                function (string $attribute, mixed $value, Closure $fail) use ($keys): void {
+                    if ($this->manyError !== null) {
+                        $fail($this->manyError);
+
+                        return;
+                    }
+
+                    $seen = [];
+
+                    foreach (is_array($value) ? $value : [] as $record) {
+                        $identity = is_array($record) ? array_map(static fn (string $column): mixed => $record[$column] ?? null, $keys) : [];
+
+                        if (is_array($record) && ! in_array(null, $identity, true) && isset($seen[json_encode($identity)])) {
+                            $fail('A record is named twice in the same request.');
+
+                            return;
+                        }
+
+                        $seen[json_encode($identity)] = true;
+                    }
+                },
+            ],
+            'records.*' => [
+                'array',
+                static function (string $attribute, mixed $value, Closure $fail): void {
+                    if (is_array($value) && $value !== [] && array_is_list($value)) {
+                        $fail('A record is an object of fields, not a list.');
+                    }
+                },
+            ],
+        ];
+
+        if ($needs_key) {
+            foreach ($keys as $column) {
+                $rules['records.*.' . $column] = ['required', ...$key_rules];
+            }
+        }
+
+        return $rules;
     }
 
     /**

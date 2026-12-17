@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Core\Filament\Utils;
 
 use DateTimeInterface;
+use DomainException;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -37,6 +38,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
 use InvalidArgumentException as GlobalInvalidArgumentException;
 use LogicException;
+use Modules\Core\Approvals\Operation;
 use Modules\Core\Contracts\IActivatableModel;
 use Modules\Core\Contracts\ILockableModel;
 use Modules\Core\Contracts\ISearchableModel;
@@ -54,6 +56,8 @@ use ReflectionClass;
 
 trait HasTable
 {
+    use ReportsBulkOutcome;
+
     public static function formatValidityColumnState(Model $record): string
     {
         if (! method_exists($record, 'validFromKey') || ! method_exists($record, 'validToKey')) {
@@ -567,17 +571,26 @@ trait HasTable
                         }),
                 );
                 $default_bulk_actions->add(
-                    BulkAction::make('freeze')
-                        ->icon(Heroicon::OutlinedNoSymbol)
-                        ->color('warning')
-                        ->requiresConfirmation()
-                        ->action(static function (Collection $records): void {
-                            foreach ($records as $record) {
-                                if ($record instanceof ILockableModel && ! $record->isLocked()) {
-                                    $record->lock();
-                                }
+                    self::reportingBulkOutcome(
+                        BulkAction::make('freeze')
+                            ->icon(Heroicon::OutlinedNoSymbol)
+                            ->color('warning')
+                            ->requiresConfirmation(),
+                        null,
+                        static function (Model $record): bool {
+                            if (! $record instanceof ILockableModel) {
+                                throw new DomainException(__('app.messages.bulkNotSupported'));
                             }
-                        }),
+
+                            if ($record->isLocked()) {
+                                throw new DomainException(__('app.messages.bulkAlreadyFrozen'));
+                            }
+
+                            $record->lock();
+
+                            return true;
+                        },
+                    ),
                 );
             }
 
@@ -595,16 +608,25 @@ trait HasTable
                         }),
                 );
                 $default_bulk_actions->add(
-                    BulkAction::make('unfreeze')
-                        ->icon(Heroicon::OutlinedLockOpen)
-                        ->requiresConfirmation()
-                        ->action(static function (Collection $records): void {
-                            foreach ($records as $record) {
-                                if ($record instanceof ILockableModel && $record->isLocked()) {
-                                    $record->forceUnlock();
-                                }
+                    self::reportingBulkOutcome(
+                        BulkAction::make('unfreeze')
+                            ->icon(Heroicon::OutlinedLockOpen)
+                            ->requiresConfirmation(),
+                        null,
+                        static function (Model $record): bool {
+                            if (! $record instanceof ILockableModel) {
+                                throw new DomainException(__('app.messages.bulkNotSupported'));
                             }
-                        }),
+
+                            if (! $record->isLocked()) {
+                                throw new DomainException(__('app.messages.bulkNotFrozen'));
+                            }
+
+                            $record->forceUnlock();
+
+                            return true;
+                        },
+                    ),
                 );
             }
         }
@@ -619,15 +641,19 @@ trait HasTable
                     }),
             );
             $default_bulk_actions->add(
-                BulkAction::make('reindex')
-                    ->icon(Heroicon::ArrowPath)
-                    ->action(static function (Collection $records): void {
-                        foreach ($records as $record) {
-                            if ($record instanceof ISearchableModel) {
-                                $record->reindex();
-                            }
+                self::reportingBulkOutcome(
+                    BulkAction::make('reindex')->icon(Heroicon::ArrowPath),
+                    null,
+                    static function (Model $record): bool {
+                        if (! $record instanceof ISearchableModel) {
+                            throw new DomainException(__('app.messages.bulkNotSupported'));
                         }
-                    }),
+
+                        $record->reindex();
+
+                        return true;
+                    },
+                ),
             );
         }
 
@@ -647,9 +673,13 @@ trait HasTable
                         ->requiresConfirmation(),
                 );
                 $default_bulk_actions->add(
-                    RestoreBulkAction::make()
-                        ->deselectRecordsAfterCompletion()
-                        ->requiresConfirmation(),
+                    self::reportingBulkOutcome(
+                        RestoreBulkAction::make()
+                            ->deselectRecordsAfterCompletion()
+                            ->requiresConfirmation(),
+                        Operation::Restore,
+                        static fn (Model $record): ?bool => method_exists($record, 'restore') ? $record->restore() : null,
+                    ),
                 );
             }
 
@@ -660,9 +690,13 @@ trait HasTable
                         ->hiddenLabel(),
                 );
                 $default_bulk_actions->add(
-                    DeleteBulkAction::make()
-                        ->icon(Heroicon::OutlinedEyeSlash)
-                        ->deselectRecordsAfterCompletion(),
+                    self::reportingBulkOutcome(
+                        DeleteBulkAction::make()
+                            ->icon(Heroicon::OutlinedEyeSlash)
+                            ->deselectRecordsAfterCompletion(),
+                        Operation::Delete,
+                        static fn (Model $record): ?bool => $record->delete(),
+                    ),
                 );
             }
         }
@@ -675,10 +709,14 @@ trait HasTable
                     ->hiddenLabel(),
             );
             $default_bulk_actions->add(
-                ForceDeleteBulkAction::make()
-                    ->visible(true)
-                    ->requiresConfirmation()
-                    ->deselectRecordsAfterCompletion(),
+                self::reportingBulkOutcome(
+                    ForceDeleteBulkAction::make()
+                        ->visible(true)
+                        ->requiresConfirmation()
+                        ->deselectRecordsAfterCompletion(),
+                    Operation::ForceDelete,
+                    static fn (Model $record): ?bool => $record->forceDelete(),
+                ),
             );
         }
 

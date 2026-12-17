@@ -65,6 +65,34 @@ flowchart TD
 | `/api/v1/update/{module}/{entity}` | PATCH | Update existing record(s) |
 | `/api/v1/delete/{module}/{entity}` | DELETE | Hard delete record(s) |
 
+#### Writing many records
+
+`insert`, `update` and `delete` (and, on `/app`, `activate`, `inactivate`, `lock` and `unlock`) take many records in one request and answer what happened to each of them. The shape of the body tells the two forms apart:
+
+- **A list of records.** The body is a JSON array and each element is the body of a single request for that route, with its own key and its own fields: `[{ "id": 3, "name": "A" }, { "id": 7, "status": "draft" }]`. It is the only form of `insert` (a list of bodies to create), and the one to use when each record changes differently.
+- **One patch on many keys.** The body is an object whose key field holds a list, and the remaining fields are the patch each of those records receives: `{ "id": [3, 7, 9], "status": "archived" }`. An entity with a composite key takes the first form only.
+
+An object whose key is a scalar, and an empty array (what a client with no field to send writes for an empty body), are the single request they always were and answer as they always did. `delete` also answers to `POST`, which is the way to send a list to it (a `DELETE` body is fragile in clients and proxies).
+
+Each of these is a `422` and nothing is written: a list of scalars (`[3, 7, 9]`: the keys go in the object form), an element that is not an object, a key that is not a whole number written as one, the same key twice (`5` and `"5"` are one key), more records than `core.crud.bulk_max_ids` (default `200`, a value below 1 is read as 1), and a list of keys on `insert`. In the second form the patch is checked before any write: when no key accepts it (a type, a length, a missing field) it is one `422`. A rule that reads the record, such as a `unique` rule that excludes the record from its own check or a value rule that reads the type of the record, can refuse the patch for one key and accept it for another, so it refuses key by key and the answer does not depend on the order of the keys: a patch that gives the same unique value to several records is applied to one and refused, with its reason, on the others.
+
+Each record is its own unit. It goes through the single-record write of the route, in its own transaction, with that write's validation, row ACL, locks and approval capture, so a list can never do what the single write refuses. There is no all-or-nothing mode: a refusal or a failure of one record never rolls back or stops the others. The table permission of the verb (`insert`, `update`, `restore`, `delete`, `forceDelete`) and a model that denies generic writes (`RestrictsCrudWrites`) are checked once before any record and refuse the whole request with `403`; a lock asks its permission by the shape of the lock, so that one is asked of each record.
+
+The answer is `200` with `data` a list in the order received, one entry per record:
+
+| `status` | Meaning |
+|----------|---------|
+| `applied` | The write took effect. |
+| `captured` | The model needs approval: the write was sent for approval instead of being applied (as the single write answers `202`). |
+| `refused` | The write was refused; `error` says why (a lock held by someone else, a frozen record, a validation error, a stale lock version, a unique key already taken, a missing right). |
+| `not_found` | No record of that key is visible to the caller. A record the caller's row ACL hides is `not_found`, never `refused`, so a list does not tell which hidden keys exist. |
+
+`[{ "index": 0, "id": 12, "status": "applied" }, { "index": 1, "id": 13, "status": "refused", "error": "..." }, { "index": 2, "id": 14, "status": "not_found" }]`
+
+`index` is the position of the record in the request and `id` its key; for an `insert` the key is the one the new record was given, and `null` when nothing was created (a refusal, or a creation sent for approval).
+
+The Filament tables report the same outcomes: the bulk actions of `HasTable` (delete, restore, delete for good, freeze, unfreeze, reindex) run each selected record through its own write (and its own authorization where the action asks for it) and show one notification with the counts per status and the reason of each refused record (the first ten).
+
 #### Relation sync on update
 
 `update` writes only fillable columns. To reassign many-to-many relations in the same
@@ -1103,6 +1131,7 @@ pending deletion does to the record.
 | `Casts/HistoryRequestData.php` | Record with history |
 | `Casts/TreeRequestData.php` | Hierarchical record |
 | `Casts/ModifyRequestData.php` | Insert/Update/Delete |
+| `Casts/ManyRecordsData.php` | A write over many records: the verb, one body per record, and the single-record request of each |
 
 ### DTOs
 
@@ -1110,6 +1139,7 @@ pending deletion does to the record.
 |------|---------|
 | `Services/Crud/DTOs/CrudResult.php` | Operation result wrapper |
 | `Services/Crud/DTOs/CrudMeta.php` | Result metadata |
+| `Services/Crud/DTOs/BulkOutcome.php` | Outcome of one record of a write over many (`BulkOutcomeStatus`) |
 
 ### Form Requests
 
