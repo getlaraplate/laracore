@@ -96,8 +96,6 @@ What differs on Db2:
 
 The `db2_luw` connection (`config/database.php`) runs the same application on Db2 for Linux, Unix and Windows through the `db2_expressc_odbc` driver of the `easi-power/laravel-db2` fork (`swolley/laravel-db2`, branch `laraplate`). It is registered only when `pdo_odbc` is loaded. Select it with `DB_CONNECTION=db2_luw`, or migrate into it with `--database=db2_luw`.
 
-> **Status.** `php artisan migrate:fresh --seed --database=db2_luw` and the whole `db2` test group pass on Db2 12.1 Community Edition in a container (206 migrations; 93 tests plus `Db2SetNullForeignKeyTest`, about 9 and 52 minutes). The same run is the CI job `.github/workflows/db2-luw.yml`. No other Db2 LUW version or edition has been tried.
-
 Settings of the connection: `DB_HOST`, `DB_PORT` (default `50000`), `DB_DATABASE` (the database name, for example `LARAPLAT`), `DB_USERNAME`, `DB_PASSWORD`, `DB_PREFIX`, `DB_SCHEMA` (the schema that holds the tables; the catalog stores names upper case and every catalog query upper-cases the configured one, so `laraplate` and `LARAPLATE` are the same schema), and `DB2_LUW_ODBC_DRIVER` (optional, see below). The database codeset must be UTF-8: the connection has no `ccsid`.
 
 **Driver install.** `pdo_odbc` has to be built against IBM's public Data Server Driver for ODBC and CLI. Neither unixODBC nor `pdo_ibm` works:
