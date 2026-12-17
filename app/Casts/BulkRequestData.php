@@ -60,8 +60,12 @@ final class BulkRequestData extends CrudRequestData
             $body['connection'] = $this->connection;
         }
 
+        // The request validates by the verb in its url: only an update carries fields to validate. Activating,
+        // inactivating and deleting name a record and write none of its fields, so they validate as a delete does
+        // (the key only), where the single activate and inactivate routes would ask for the model's required fields.
+        $validated_as = $verb === 'update' ? 'update' : 'delete';
         $single = ModifyRequest::create(
-            sprintf('/crud/%s/%s/%s', $verb, $this->module ?? 'core', $this->mainEntity),
+            sprintf('/crud/%s/%s/%s', $validated_as, $this->module ?? 'core', $this->mainEntity),
             $verb === 'delete' ? 'DELETE' : 'PATCH',
             $body,
         );
