@@ -94,7 +94,7 @@ What differs on Db2:
 
 ### IBM Db2 for LUW
 
-The `db2_luw` connection (`config/database.php`) runs the same application on Db2 for Linux, Unix and Windows through the `db2_expressc_odbc` driver of the `easi-power/laravel-db2` fork (`swolley/laravel-db2`, branch `laraplate`). It is registered only when `pdo_odbc` is loaded. Select it with `DB_CONNECTION=db2_luw`, or migrate into it with `--database=db2_luw`.
+**Experimental.** The `db2_luw` connection (`config/database.php`) runs the same application on Db2 for Linux, Unix and Windows through the `db2_expressc_odbc` driver of the `easi-power/laravel-db2` fork (`swolley/laravel-db2`, branch `laraplate`). It is registered only when `pdo_odbc` is loaded. Select it with `DB_CONNECTION=db2_luw`, or migrate into it with `--database=db2_luw`.
 
 Settings of the connection: `DB_HOST`, `DB_PORT` (default `50000`), `DB_DATABASE` (the database name, for example `LARAPLAT`), `DB_USERNAME`, `DB_PASSWORD`, `DB_PREFIX`, `DB_SCHEMA` (the schema that holds the tables; the catalog stores names upper case and every catalog query upper-cases the configured one, so `laraplate` and `LARAPLATE` are the same schema), and `DB2_LUW_ODBC_DRIVER` (optional, see below). The database codeset must be UTF-8: the connection has no `ccsid`.
 
@@ -103,7 +103,7 @@ Settings of the connection: `DB_HOST`, `DB_PORT` (default `50000`), `DB_DATABASE
 -   through unixODBC the public `libdb2.so` is built without `ODBC64` (4-byte `SQLLEN`), and every NULL `VARCHAR` comes back with a garbage length;
 -   `pdo_ibm` returns LOBs as lazy streams: a CLOB followed by another LOB reads empty and a stream read after `fetchAll()` (what Laravel does) crashes PHP. Laraplate's `json` and long text columns are CLOBs.
 
-The build replaces the system `pdo_odbc` (a PHP has one), so one PHP configuration cannot serve Db2 for i (unixODBC with IBM i Access) and LUW at once. The recipe below is the one of the CI workflow; IBM binaries are downloaded, never committed:
+The build replaces the system `pdo_odbc` (a PHP has one), so one PHP configuration cannot serve Db2 for i (unixODBC with IBM i Access) and LUW at once. The recipe below matches the CI workflow `.github/workflows/db2-luw.yml`; IBM binaries are downloaded, never committed:
 
 ```bash
 # 1. the driver (a tarball; unpack it, keep the clidriver directory)
@@ -121,7 +121,7 @@ make CFLAGS="-O2 -Wno-int-conversion" -j"$(nproc)"      # -Wno-int-conversion: G
 # modules/pdo_odbc.so is the build; `php -m` must list PDO_ODBC and `ldd` must show libdb2.so
 ```
 
-Load it instead of the system one. In CI it is installed next to the other extensions; on a developer machine, point `PHP_INI_SCAN_DIR` at a directory that holds copies of the system `conf.d` files except the one that loads `pdo_odbc`, plus one file with `extension=/path/to/php-src/ext/pdo_odbc/modules/pdo_odbc.so`, so the system PHP stays as it is. The `ibm_db2` extension may stay loaded: the `SQL1013N` conflict of Db2 for i does not appear against LUW. With this build `DRIVER=` in the DSN is ignored, so `DB2_LUW_ODBC_DRIVER` may stay empty; it is needed only if you go through unixODBC with an `ODBC64` `libdb2o.so` (not in the public tarball). A path or a registered name (`{IBM DB2 ODBC DRIVER}`) goes into `DRIVER=` unchanged.
+Load it instead of the system one. The workflow installs it next to the other extensions; on a developer machine, point `PHP_INI_SCAN_DIR` at a directory that holds copies of the system `conf.d` files except the one that loads `pdo_odbc`, plus one file with `extension=/path/to/php-src/ext/pdo_odbc/modules/pdo_odbc.so`, so the system PHP stays as it is. The `ibm_db2` extension may stay loaded: the `SQL1013N` conflict of Db2 for i does not appear against LUW. With this build `DRIVER=` in the DSN is ignored, so `DB2_LUW_ODBC_DRIVER` may stay empty; it is needed only if you go through unixODBC with an `ODBC64` `libdb2o.so` (not in the public tarball). A path or a registered name (`{IBM DB2 ODBC DRIVER}`) goes into `DRIVER=` unchanged.
 
 **Development database.** Db2 Community Edition runs in a container (about 1 GB of RAM; setup takes about 20 seconds after the image pull). The password below is a placeholder: generate your own and keep it out of the repository.
 

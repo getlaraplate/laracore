@@ -713,7 +713,7 @@ What differs on Db2:
 
 ### IBM Db2 for LUW
 
-The `db2_luw` connection (driver `db2_expressc_odbc`, `Db2Drivers::isLuw()`) runs the same code on Db2 for Linux, Unix and Windows. `migrate:fresh --seed --database=db2_luw` and the `db2` group pass on Db2 12.1 Community Edition in a container on a local run; the workflow `.github/workflows/db2-luw.yml` runs the `db2` group. It needs a `pdo_odbc` built with PHP's `ibm-db2` flavour against IBM's public Data Server Driver (unixODBC and `pdo_ibm` do not work: wrong lengths for NULL strings, crashing LOB streams); the build, the container one-liner and the `PHP_INI_SCAN_DIR` setup are in the Core README, section *IBM Db2 for LUW*. Settings: the `DB_*` keys, `DB_PORT` defaulting to 50000, and `DB2_LUW_ODBC_DRIVER` (optional, ignored by that build).
+Experimental. The `db2_luw` connection (driver `db2_expressc_odbc`, `Db2Drivers::isLuw()`) runs the same code on Db2 for Linux, Unix and Windows. `migrate:fresh --seed --database=db2_luw` and the `db2` group pass on Db2 12.1 Community Edition in a container on a local run; the workflow `.github/workflows/db2-luw.yml` runs the `db2` group. It needs a `pdo_odbc` built with PHP's `ibm-db2` flavour against IBM's public Data Server Driver (unixODBC and `pdo_ibm` do not work: wrong lengths for NULL strings, crashing LOB streams); the build, the container one-liner and the `PHP_INI_SCAN_DIR` setup are in the Core README, section *IBM Db2 for LUW*. Settings: the `DB_*` keys, `DB_PORT` defaulting to 50000, and `DB2_LUW_ODBC_DRIVER` (optional, ignored by that build).
 
 What differs from Db2 for i:
 
