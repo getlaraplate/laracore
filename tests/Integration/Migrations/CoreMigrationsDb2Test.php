@@ -224,3 +224,16 @@ it('keeps the taxonomies triggers and validity indexes when the migration runs i
         ->and($sql)->toContain('CREATE INDEX core_taxonomies_validity_idx ON core_taxonomies (valid_from, valid_to)')
         ->and($sql)->toContain('CREATE INDEX core_taxonomies_validity_deleted_idx ON core_taxonomies (valid_from, valid_to, is_deleted)');
 });
+
+it('sets a deleted taxonomy parent to null on both Db2 variants', function (string $driver): void {
+    $foreign_key = core_db2_normalised(
+        core_db2_run_migration('2024_11_28_225853_create_taxonomies_table.php', $driver),
+        'core_taxonomies_parent_id_FK',
+    );
+
+    expect($foreign_key)->toHaveCount(1)
+        ->and($foreign_key[0])->toEndWith('references core_taxonomies ("ID") on delete set null');
+})->with([
+    'Db2 for i' => ['db2_ibmi_odbc'],
+    'Db2 LUW' => ['db2_expressc_odbc'],
+]);
