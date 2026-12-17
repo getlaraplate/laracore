@@ -27,11 +27,15 @@ final class BulkRequestData extends CrudRequestData
      */
     public protected(set) array $changes = [];
 
+    /**
+     * @param  array<string, mixed>  $validated
+     * @param  string|array<string>  $primaryKey
+     */
     public function __construct(BulkRequest $request, string $mainEntity, array $validated, string|array $primaryKey, ?string $module = null)
     {
         parent::__construct($request, $mainEntity, $validated, $primaryKey, $module);
 
-        $this->operation = (string) ($validated['operation'] ?? '');
+        $this->operation = is_string($validated['operation'] ?? null) ? $validated['operation'] : '';
         $this->changes = is_array($validated['changes'] ?? null) ? $validated['changes'] : [];
 
         foreach (is_array($validated['ids'] ?? null) ? $validated['ids'] : [] as $id) {

@@ -19,6 +19,9 @@ final class BulkRequest extends CrudRequest
      */
     public const array OPERATIONS = ['update', 'activate', 'inactivate', 'delete'];
 
+    /**
+     * @return array<string, mixed>
+     */
     #[Override]
     public function rules(): array
     {
@@ -36,7 +39,6 @@ final class BulkRequest extends CrudRequest
     #[Override]
     public function parsed(): BulkRequestData
     {
-        /** @phpstan-ignore method.notFound */
-        return new BulkRequestData($this, $this->resolveMainEntity(), $this->validated(), $this->primaryKey, $this->input('module'));
+        return new BulkRequestData($this, $this->resolveMainEntity(), $this->safe()->all(), $this->primaryKey, $this->resolveModule());
     }
 }
