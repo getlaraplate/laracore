@@ -64,6 +64,33 @@ flowchart TD
 | `/api/v1/insert/{module}/{entity}` | POST | Create new record |
 | `/api/v1/update/{module}/{entity}` | PATCH | Update existing record(s) |
 | `/api/v1/delete/{module}/{entity}` | DELETE | Hard delete record(s) |
+| `/api/v1/bulk/{module}/{entity}` | POST | One operation over many records, one outcome per id (see [Bulk writes](#bulk-writes)) |
+
+#### Bulk writes
+
+`POST /crud/bulk/{module}/{entity}` (route `core.crud.bulk`) applies one operation to many records of an entity and answers what happened to each of them:
+
+```json
+{ "operation": "update", "ids": [12, 13, 14], "changes": { "description": "reviewed" } }
+```
+
+- `operation` is `update` (needs `changes`, applied to every id), `activate` (restore), `inactivate` (soft delete) or `delete` (delete for good, like `/delete`). Any other value, an empty `ids` list or an id that is not a key of the entity is `422`.
+- `ids` holds at most `core.crud.bulk_max_ids` ids (default `200`, a value below 1 is read as 1); a longer list is `422` and nothing is written. An id named twice is processed once, in the position of its first appearance.
+- Each id is its own unit. It goes through the single-record write of the operation (`update`, `activate`, `inactivate`, `delete`), in its own transaction, with that write's validation, row ACL, locks and approval capture, so a bulk write can never do what the single one refuses. There is no all-or-nothing mode: a refusal or a failure of one id never rolls back or stops the others.
+- The table permission of the operation (`update`, `restore`, `delete`, `forceDelete`) and a model that denies generic writes (`RestrictsCrudWrites`) are checked once before any id and refuse the whole request with `403`.
+
+The answer is `200` with `data` a list in the order of `ids`, one entry per id:
+
+| `status` | Meaning |
+|----------|---------|
+| `applied` | The write took effect. |
+| `captured` | The model needs approval: the write was sent for approval instead of being applied (as the single write answers `202`). |
+| `refused` | The write was refused; `error` says why (a lock held by someone else, a frozen record, a validation error, a stale lock version, a unique key already taken, a missing right). |
+| `not_found` | No record of that key is visible to the caller. A record the caller's row ACL hides is `not_found`, never `refused`, so a bulk write does not tell which hidden ids exist. |
+
+`[{ "id": 12, "status": "applied" }, { "id": 13, "status": "refused", "error": "..." }, { "id": 14, "status": "not_found" }]`
+
+The Filament tables report the same outcomes: the bulk actions of `HasTable` (delete, restore, delete for good, freeze, unfreeze, reindex) run each selected record through its own write (and its own authorization where the action asks for it) and show one notification with the counts per status and the reason of each refused record (the first ten).
 
 #### Relation sync on update
 
@@ -1103,6 +1130,7 @@ pending deletion does to the record.
 | `Casts/HistoryRequestData.php` | Record with history |
 | `Casts/TreeRequestData.php` | Hierarchical record |
 | `Casts/ModifyRequestData.php` | Insert/Update/Delete |
+| `Casts/BulkRequestData.php` | Bulk write: operation, ids, changes, and the single-record request of each id |
 
 ### DTOs
 
@@ -1110,6 +1138,7 @@ pending deletion does to the record.
 |------|---------|
 | `Services/Crud/DTOs/CrudResult.php` | Operation result wrapper |
 | `Services/Crud/DTOs/CrudMeta.php` | Result metadata |
+| `Services/Crud/DTOs/BulkOutcome.php` | Outcome of one record of a bulk write (`BulkOutcomeStatus`) |
 
 ### Form Requests
 
@@ -1119,6 +1148,7 @@ pending deletion does to the record.
 | `Http/Requests/ListRequest.php` | List validation |
 | `Http/Requests/DetailRequest.php` | Detail validation |
 | `Http/Requests/ModifyRequest.php` | Modify validation |
+| `Http/Requests/BulkRequest.php` | Bulk write validation (operation, ids up to the cap, changes) |
 | `Http/Requests/HistoryRequest.php` | History validation |
 | `Http/Requests/TreeRequest.php` | Tree validation |
 
