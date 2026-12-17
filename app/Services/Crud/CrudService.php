@@ -4077,7 +4077,7 @@ class CrudService
             return;
         }
 
-        $refusal = null;
+        $refusals = [];
 
         foreach (array_keys($requestData->records) as $index) {
             try {
@@ -4093,11 +4093,12 @@ class CrudService
                     return;
                 }
 
-                $refusal ??= $exception;
+                $refusals[] = $exception;
             }
         }
 
-        throw_if($refusal instanceof ValidationException, $refusal);
+        // Every key refused it, and the list is never empty here: the patch is what is wrong.
+        throw $refusals[0];
     }
 
     /**
