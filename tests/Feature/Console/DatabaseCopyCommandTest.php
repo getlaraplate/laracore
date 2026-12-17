@@ -94,6 +94,34 @@ it('reads from the connection named by --source instead of the default one', fun
     @unlink($second);
 });
 
+it('copies between two databases of the same connection when --set names another database', function (): void {
+    $other = tempnam(sys_get_temp_dir(), 'db-copy-');
+    config(['database.connections.copy_other' => [
+        'driver' => 'sqlite',
+        'database' => $other,
+        'prefix' => '',
+        'foreign_key_constraints' => true,
+    ]]);
+    Schema::connection('copy_other')->create('copy_parent', function (Blueprint $table): void {
+        $table->id();
+        $table->string('name');
+        $table->boolean('active')->default(true);
+        $table->json('meta')->nullable();
+        $table->boolean('is_inactive')->virtualAs('active = 0');
+    });
+    DB::purge('copy_other');
+    DB::connection('copy_dst')->table('copy_parent')->insert(['id' => 5, 'name' => 'in the first file', 'active' => 1]);
+
+    $this->artisan('db:copy', ['target' => 'copy_dst', '--source' => 'copy_dst', '--set' => ['database=' . $other], '--no-migrate' => true, '--only' => ['copy_parent']])
+        ->assertSuccessful();
+
+    expect(DB::connection('copy_other')->table('copy_parent')->pluck('name')->all())->toBe(['in the first file'])
+        ->and(DB::connection('copy_dst')->table('copy_parent')->pluck('name')->all())->toBe(['in the first file']);
+
+    DB::purge('copy_other');
+    @unlink($other);
+});
+
 it('refuses a target that is the source', function (): void {
     $this->artisan('db:copy', ['target' => (string) config('database.default'), '--no-migrate' => true])
         ->expectsOutputToContain('same database as the source')
