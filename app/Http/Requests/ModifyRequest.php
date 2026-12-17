@@ -247,13 +247,15 @@ final class ModifyRequest extends CrudRequest implements IParsableRequest
         $key = $this->primaryKey;
 
         if ($this->isJson() && str_starts_with(mb_ltrim($this->getContent()), '[')) {
-            $decoded = json_decode($this->getContent(), true);
-
-            if (! is_array($decoded)) {
+            if (! is_array(json_decode($this->getContent(), true))) {
                 return null;
             }
 
-            return array_map(fn (mixed $record): mixed => is_array($record) && ! is_array($key) ? $this->withKeyRead($record, $key) : $record, array_values($decoded));
+            // The bodies are read from the cleaned JSON bag (trimmed strings, empty strings as null), as a single
+            // request reads its own: the listed ones are the numeric keys, the others were merged in by the request.
+            $listed = array_values(array_filter($this->json()->all(), static fn (mixed $record, int|string $position): bool => is_int($position), ARRAY_FILTER_USE_BOTH));
+
+            return array_map(fn (mixed $record): mixed => is_array($record) && ! is_array($key) ? $this->withKeyRead($record, $key) : $record, $listed);
         }
 
         if (is_array($key)) {

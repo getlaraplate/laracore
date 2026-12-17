@@ -4062,10 +4062,12 @@ class CrudService
     }
 
     /**
-     * One patch on many keys is validated once, before any record is written: a patch the model refuses for a
-     * reason that does not depend on the record (a type, a length, a missing field) is one 422 for the whole request
-     * and writes nothing. A `unique` rule does depend on the record, which it excludes from its own check, so a
-     * patch that only fails it is left to each record, and refuses only the keys it collides on.
+     * One patch on many keys is refused as a whole, before any record is written, only when no key accepts it: a
+     * patch the model refuses whatever the record (a type, a length, a missing field) is one 422 and writes nothing.
+     * A rule that reads the record (a `unique` rule excludes the record from its own check, a value rule reads the
+     * type of the record it is written to) can refuse the patch for one key and accept it for another, so it is left
+     * to each key and refuses only the keys it collides on. The answer therefore does not depend on the order of the
+     * keys.
      *
      * @throws ValidationException
      */
@@ -4075,15 +4077,27 @@ class CrudService
             return;
         }
 
-        try {
-            $requestData->forRecord(0);
-        } catch (ValidationException $exception) {
-            $depends_on_the_record = collect($exception->validator->failed())
-                ->flatMap(static fn (array $rules): array => array_keys($rules))
-                ->every(static fn (string $rule): bool => $rule === 'Unique');
+        $refusal = null;
 
-            throw_unless($depends_on_the_record, $exception);
+        foreach (array_keys($requestData->records) as $index) {
+            try {
+                $requestData->forRecord($index);
+
+                return;
+            } catch (ValidationException $exception) {
+                $only_unique = collect($exception->validator->failed())
+                    ->flatMap(static fn (array $rules): array => array_keys($rules))
+                    ->every(static fn (string $rule): bool => $rule === 'Unique');
+
+                if ($only_unique) {
+                    return;
+                }
+
+                $refusal ??= $exception;
+            }
         }
+
+        throw_if($refusal instanceof ValidationException, $refusal);
     }
 
     /**

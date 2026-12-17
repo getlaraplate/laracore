@@ -137,3 +137,13 @@ it('reads the cap from the config with a default of 200 and a floor of 1', funct
 
     expect(CrudReadCaps::bulkIds())->toBe(1);
 });
+
+it('reads the bodies of a list as the single request reads them: trimmed, an empty string being null', function (): void {
+    manyProbe($this, 'update', [['id' => 5, 'description' => '  x  '], ['id' => 6, 'description' => '']])
+        ->assertOk()
+        ->assertJsonPath('records', [['id' => 5, 'description' => 'x'], ['id' => 6, 'description' => null]]);
+
+    manyProbe($this, 'update', ['id' => [5, 6], 'description' => '  x  '])
+        ->assertOk()
+        ->assertJsonPath('records', [['description' => 'x', 'id' => 5], ['description' => 'x', 'id' => 6]]);
+});

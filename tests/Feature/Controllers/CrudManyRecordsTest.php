@@ -166,3 +166,18 @@ it('does not serve an entity the CRUD API does not expose, whatever the body', f
     $this->postJson(manyRoute('core.crud.delete', 'versions'), ['id' => [1, 2]])->assertStatus(Response::HTTP_NOT_FOUND);
     $this->postJson(manyRoute('core.crud.delete', 'versions'), [['id' => 1]])->assertStatus(Response::HTTP_NOT_FOUND);
 });
+
+it('does not fail a whole patch for what the first record alone makes of it', function (): void {
+    $integer = (int) Setting::factory()->persistedWithoutApprovalCapture()->create(['name' => 'many_int_' . uniqid(), 'type' => 'integer', 'value' => '1', 'choices' => null])->getKey();
+    $string = (int) Setting::factory()->persistedWithoutApprovalCapture()->create(['name' => 'many_str_' . uniqid(), 'type' => 'string', 'value' => 'old', 'choices' => null])->getKey();
+
+    foreach ([[$integer, $string], [$string, $integer]] as $ids) {
+        $outcomes = $this->patchJson(manyRoute('core.crud.replace'), ['id' => $ids, 'value' => 'abc'])->assertOk()->json('data');
+
+        $statuses = array_column($outcomes, 'status', 'id');
+        expect($statuses[$string])->toBe('applied')
+            ->and($statuses[$integer])->toBe('refused');
+
+        Setting::query()->whereKey($string)->update(['value' => 'old']);
+    }
+});
