@@ -156,6 +156,10 @@ final class MigrateUtils
      * partial or null-skipping unique index in common. Call it after `Schema::create()`; the
      * table must have `deleted_at`.
      *
+     * The `live_key` triggers are BEFORE triggers on both Db2 variants, because the key must hold the value when the
+     * unique index is checked. Db2 for LUW refuses a BEFORE trigger on a table that one ancestor reaches through two
+     * `set null` foreign keys (SQL20253N): on LUW a table with a live unique index must not be reached that way.
+     *
      * @param  list<string>  $columns
      */
     public static function liveUniqueIndex(
@@ -579,19 +583,29 @@ final class MigrateUtils
 
     /**
      * Db2 has no expression-based generated column: a trigger keeps `is_{suffix}` in step with `{suffix}_at`.
+     *
+     * Db2 for i gets BEFORE triggers that set the column on the row being written. Db2 for LUW refuses a BEFORE
+     * trigger on a table that one ancestor reaches through two `set null` foreign keys (SQL20253N), so there the
+     * column is kept by AFTER triggers on every table, see {@see self::createDb2AfterTriggers()}.
      */
     private static function createBooleanTriggers(Blueprint $table, string $suffix, Connection $connection): void
     {
-        if (! Db2Drivers::is($connection->getDriverName())) {
+        $driver_name = $connection->getDriverName();
+
+        if (! Db2Drivers::is($driver_name)) {
             return;
         }
 
-        self::createDb2Triggers(
-            $table->getTable(),
-            'is_' . $suffix,
-            sprintf('CASE WHEN N.%s IS NULL THEN 0 ELSE 1 END', $connection->getQueryGrammar()->wrap($suffix . '_at')),
-            $connection,
-        );
+        $source_column = $suffix . '_at';
+        $expression = sprintf('CASE WHEN N.%s IS NULL THEN 0 ELSE 1 END', $connection->getQueryGrammar()->wrap($source_column));
+
+        if (Db2Drivers::isLuw($driver_name)) {
+            self::createDb2AfterTriggers($table->getTable(), 'is_' . $suffix, $source_column, $expression, $connection);
+
+            return;
+        }
+
+        self::createDb2Triggers($table->getTable(), 'is_' . $suffix, $expression, $connection);
     }
 
     private static function dropBooleanTriggers(Blueprint $table, string $suffix, Connection $connection): void
@@ -645,6 +659,37 @@ final class MigrateUtils
                 $grammar->wrapTable($table),
                 $grammar->wrap($column),
                 $expression,
+            ));
+        }
+    }
+
+    /**
+     * Create the two AFTER triggers that keep a derived column of a Db2 for LUW table in step with its source column.
+     *
+     * One fires after an insert, the other after an update of the source column; each updates the row, by `id`, when
+     * the derived value differs from the stored one. The update writes only the derived column, so it does not fire
+     * the update trigger again. The names are those of {@see self::createDb2Triggers()}, so the same drop removes them.
+     */
+    private static function createDb2AfterTriggers(string $table, string $column, string $sourceColumn, string $expression, Connection $connection): void
+    {
+        $grammar = $connection->getQueryGrammar();
+        $wrapped_column = $grammar->wrap($column);
+        $wrapped_table = $grammar->wrapTable($table);
+        $wrapped_id = $grammar->wrap('id');
+
+        foreach (self::DB2_TRIGGER_EVENTS as $event) {
+            $connection->unprepared(sprintf(
+                'CREATE OR REPLACE TRIGGER %s AFTER %s ON %s REFERENCING NEW AS N FOR EACH ROW WHEN (N.%s <> %s) UPDATE %s SET %s = %s WHERE %s = N.%s',
+                $grammar->wrap($table . '_' . $column . '_' . $event . '_trigger'),
+                $event === 'update' ? 'UPDATE OF ' . $grammar->wrap($sourceColumn) : 'INSERT',
+                $wrapped_table,
+                $wrapped_column,
+                $expression,
+                $wrapped_table,
+                $wrapped_column,
+                $expression,
+                $wrapped_id,
+                $wrapped_id,
             ));
         }
     }

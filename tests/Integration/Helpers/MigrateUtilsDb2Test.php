@@ -45,6 +45,44 @@ it('maintains is_deleted with a trigger on Db2', function (): void {
         ->and(db2_statements_matching($sql, 'widgets_is_deleted_idx'))->not->toBeEmpty();
 });
 
+it('maintains is_deleted with AFTER triggers that update the row on Db2 LUW', function (): void {
+    $sql = Db2PretendConnection::capture(function (): void {
+        Schema::create('widgets', function (Blueprint $table): void {
+            $table->id();
+            MigrateUtils::timestamps($table, hasSoftDelete: true);
+        });
+    }, 'db2_expressc_odbc');
+
+    $triggers = db2_statements_matching($sql, 'TRIGGER');
+    $derived = 'CASE WHEN N.deleted_at IS NULL THEN 0 ELSE 1 END';
+
+    expect($triggers)->toHaveCount(2)
+        ->and(preg_replace('/\s+/', ' ', mb_trim($triggers[0])))->toBe(
+            'CREATE OR REPLACE TRIGGER widgets_is_deleted_insert_trigger AFTER INSERT ON widgets REFERENCING NEW AS N FOR EACH ROW '
+            . "WHEN (N.is_deleted <> {$derived}) UPDATE widgets SET is_deleted = {$derived} WHERE \"ID\" = N.\"ID\"",
+        )
+        ->and(preg_replace('/\s+/', ' ', mb_trim($triggers[1])))->toBe(
+            'CREATE OR REPLACE TRIGGER widgets_is_deleted_update_trigger AFTER UPDATE OF deleted_at ON widgets REFERENCING NEW AS N FOR EACH ROW '
+            . "WHEN (N.is_deleted <> {$derived}) UPDATE widgets SET is_deleted = {$derived} WHERE \"ID\" = N.\"ID\"",
+        )
+        ->and(implode("\n", $triggers))->not->toContain('BEFORE');
+});
+
+it('keeps the live_key triggers BEFORE on Db2 LUW beside AFTER is_deleted triggers', function (): void {
+    $sql = Db2PretendConnection::capture(function (): void {
+        Schema::create('widgets', function (Blueprint $table): void {
+            $table->id();
+            $table->string('code');
+            MigrateUtils::timestamps($table, hasSoftDelete: true);
+        });
+        MigrateUtils::liveUniqueIndex('widgets', ['code'], 'widgets_live_unique', DB::connection());
+    }, 'db2_expressc_odbc');
+
+    expect(db2_statements_matching($sql, 'widgets_live_key_insert_trigger NO CASCADE BEFORE INSERT'))->toHaveCount(1)
+        ->and(db2_statements_matching($sql, 'widgets_live_key_update_trigger NO CASCADE BEFORE UPDATE'))->toHaveCount(1)
+        ->and(db2_statements_matching($sql, 'widgets_is_deleted_insert_trigger AFTER INSERT'))->toHaveCount(1);
+});
+
 it('drops the is_deleted trigger with the column on Db2', function (): void {
     $sql = Db2PretendConnection::capture(function (): void {
         Schema::table('widgets', function (Blueprint $table): void {
