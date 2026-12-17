@@ -97,11 +97,72 @@ To use it:
 
 What differs on Db2:
 
--   Columns derived from other columns (`is_deleted`, `is_live`, the permission name parts) are plain columns kept by `BEFORE INSERT OR UPDATE` triggers, because Db2 for i has no expression-based generated columns. A write that bypasses the database (a copy at file level) does not run them.
--   A unique key over live rows (`MigrateUtils::liveUniqueIndex()`) is a `CREATE UNIQUE WHERE NOT NULL INDEX` over the key and `is_live`, which is null on a deleted row.
+-   Columns derived from other columns (`is_deleted`, `live_key`, the permission name parts) are plain columns kept by a pair of `BEFORE INSERT` and `BEFORE UPDATE` triggers (`<table>_<column>_insert_trigger` and `_update_trigger`; the permission name parts share one pair, `<table>_name_parts_insert_trigger` and `_update_trigger`), because Db2 has no expression-based generated columns and Db2 for LUW refuses `BEFORE INSERT OR UPDATE`. A write that bypasses the database (a copy at file level) does not run them. On Db2 for i the `is_deleted` update trigger fires on any update; on Db2 for LUW it is `BEFORE UPDATE OF deleted_at` (see below).
+-   A unique key over live rows (`MigrateUtils::liveUniqueIndex()`) is a plain unique index over the key and `live_key`, a `BIGINT NOT NULL DEFAULT 0` column that is 0 on a live row and the row id on a deleted one, so deleted duplicates are accepted and a live duplicate is refused.
 -   Reserved words used as column names (`position`, `type`, `value`, `locale` and others) are quoted, upper case, in the schema and in Laraplate's raw SQL.
 -   Not supported: semantic and hybrid search (vector columns and indexes), full-text indexes, fuzzy indexes and spatial columns. Database search falls back to the portable `LIKE` match; `places` has no `geolocation` column and keeps the point in `latitude`/`longitude`, as on SQLite. Neuron's database chat and workflow stores write `ON CONFLICT` upserts that Db2 refuses: do not configure them on a Db2 connection.
 -   Filament table search is made case-insensitive on Db2 (`LIKE` is case-sensitive there).
+
+### IBM Db2 for LUW
+
+**Experimental.** The `db2_luw` connection (`config/database.php`) runs the same application on Db2 for Linux, Unix and Windows through the `db2_expressc_odbc` driver of the `easi-power/laravel-db2` fork (`swolley/laravel-db2`, branch `laraplate`). It is registered only when `pdo_odbc` is loaded. Select it with `DB_CONNECTION=db2_luw`, or migrate into it with `--database=db2_luw`.
+
+Settings of the connection: `DB_HOST`, `DB_PORT` (default `50000`), `DB_DATABASE` (the database name, for example `LARAPLAT`), `DB_USERNAME`, `DB_PASSWORD`, `DB_PREFIX`, `DB_SCHEMA` (the schema that holds the tables; the catalog stores names upper case and every catalog query upper-cases the configured one, so `laraplate` and `LARAPLATE` are the same schema), and `DB2_LUW_ODBC_DRIVER` (optional, see below). The database codeset must be UTF-8: the connection has no `ccsid`.
+
+**Driver install.** `pdo_odbc` has to be built against IBM's public Data Server Driver for ODBC and CLI. Neither unixODBC nor `pdo_ibm` works:
+
+-   through unixODBC the public `libdb2.so` is built without `ODBC64` (4-byte `SQLLEN`), and every NULL `VARCHAR` comes back with a garbage length;
+-   `pdo_ibm` returns LOBs as lazy streams: a CLOB followed by another LOB reads empty and a stream read after `fetchAll()` (what Laravel does) crashes PHP. Laraplate's `json` and long text columns are CLOBs.
+
+The build replaces the system `pdo_odbc` (a PHP has one), so one PHP configuration cannot serve Db2 for i (unixODBC with IBM i Access) and LUW at once. The recipe below matches the workflow `.github/workflows/db2-luw.yml`, which is defined but does not run while GitHub Actions is disabled on the repository; IBM binaries are downloaded, never committed:
+
+```bash
+# 1. the driver (a tarball; unpack it, keep the clidriver directory)
+curl -fsSL -o odbc_cli.tar.gz https://public.dhe.ibm.com/ibmdl/export/pub/software/data/db2/drivers/odbc_cli/linuxx64_odbc_cli.tar.gz
+mkdir ibm && tar -xzf odbc_cli.tar.gz -C ibm          # ibm/clidriver/lib/libdb2.so
+export LD_LIBRARY_PATH="$PWD/ibm/clidriver/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+# 2. pdo_odbc from the source of the running PHP version, the ibm-db2 flavour
+git clone --depth 1 --filter=blob:none --sparse --branch "php-$(php -r 'echo PHP_VERSION;')" https://github.com/php/php-src.git
+git -C php-src sparse-checkout set ext/pdo_odbc
+cd php-src/ext/pdo_odbc
+phpize
+./configure --with-pdo-odbc=ibm-db2,"$PWD/../../../ibm/clidriver"
+make CFLAGS="-O2 -Wno-int-conversion" -j"$(nproc)"      # -Wno-int-conversion: GCC 14 and later
+# modules/pdo_odbc.so is the build; `php -m` must list PDO_ODBC and `ldd` must show libdb2.so
+```
+
+Load it instead of the system one. The workflow installs it next to the other extensions; on a developer machine, point `PHP_INI_SCAN_DIR` at a directory that holds copies of the system `conf.d` files except the one that loads `pdo_odbc`, plus one file named so it sorts last (for example `zz-pdo_odbc-ibm.ini`) with `extension=/path/to/php-src/ext/pdo_odbc/modules/pdo_odbc.so`, so the system PHP stays as it is. The name matters: this build brings IBM's Db2 CLI library, whose ODBC functions take over those of unixODBC for every extension PHP loads after it, and `pdo_sqlsrv` loaded after it crashes PHP at startup (`pdo_dbh_t was null`, segmentation fault); loaded after `pdo_sqlsrv`, both work. Laraplate does not use the `ibm_db2` extension: leave it unloaded, since it brings the same library and causes the same crash. With this build `DRIVER=` in the DSN is ignored, so `DB2_LUW_ODBC_DRIVER` may stay empty; it is needed only if you go through unixODBC with an `ODBC64` `libdb2o.so` (not in the public tarball). A path or a registered name (`{IBM DB2 ODBC DRIVER}`) goes into `DRIVER=` unchanged.
+
+**Development database.** Db2 Community Edition runs in a container (about 1 GB of RAM; setup takes about 20 seconds after the image pull). The password below is a placeholder: generate your own and keep it out of the repository.
+
+```bash
+docker run -d --name laraplate-db2 --privileged -p 127.0.0.1:50000:50000 \
+  -e LICENSE=accept -e DB2INSTANCE=db2inst1 -e DB2INST1_PASSWORD='<password>' \
+  -e DBNAME=LARAPLAT -e ARCHIVE_LOGS=false -e AUTOCONFIG=false \
+  icr.io/db2_community/db2:latest
+docker logs -f laraplate-db2        # wait for "Setup has completed"
+
+export DB_CONNECTION=db2_luw DB_HOST=127.0.0.1 DB_PORT=50000 DB_DATABASE=LARAPLAT \
+  DB_USERNAME=db2inst1 DB_PASSWORD='<password>' DB_SCHEMA=LARAPLATE
+php artisan migrate:fresh --seed --database=db2_luw
+composer test:db2                   # the same environment
+```
+
+`migrate:fresh` drops every table of the schema, so point it at a dedicated one. Each `RefreshDatabase` or `migrate:fresh` rebuild takes about 9 to 12 minutes on LUW.
+
+What differs on Db2 for LUW, on top of the Db2 for i list above:
+
+-   **Derived columns.** `is_deleted` is kept by `NO CASCADE BEFORE INSERT` and `BEFORE UPDATE OF deleted_at` triggers. LUW refuses an unscoped `BEFORE UPDATE` trigger on a table that one ancestor reaches through two `set null` keys (`SQL20253N`), and an `AFTER` trigger that rewrites the row fails inside a `MERGE` (`SQL0907N`, every upsert); the `OF deleted_at` form is accepted in both cases. Consequence: an `UPDATE` that writes `is_deleted` without touching `deleted_at` is not corrected. Db2 for i keeps the unscoped triggers. The `live_key` update trigger is unscoped on both: a table with `MigrateUtils::liveUniqueIndex()` must not be reached through two `set null` keys on LUW.
+-   **`ON DELETE SET NULL` keys.** LUW refuses some of them with SQLSTATE `42915`: a self-reference on a table that another table's delete cascades into (`SQL20255N`) and a key that closes a delete cycle (`SQL20254N`). The driver tries the real key first and, when LUW refuses it, creates it `NOT ENFORCED` with three triggers (`<key>_SN_DEL`, `_SN_INS`, `_SN_UPD`): a parent delete nulls the children, and an orphan insert or update fails with SQLSTATE `7F503` (not `23503`). Migrations keep a plain `nullOnDelete()`. Today three keys are emulated: `core_taxonomies.parent_id`, `cms_comments.parent_id` and `mes_machine_sources.active_config_id`; `Modules/Core/tests/Feature/Db2/Db2SetNullForeignKeyTest.php` proves the emulation on `core_taxonomies.parent_id` on a real LUW. Limits (details in the fork README, section *Db2 LUW*): the check is a trigger, so two concurrent transactions can leave an orphan; changing a parent's key is not checked; introspection reports the key as `NOT ENFORCED` with `NO ACTION`; drop such a key with `dropForeign()`, otherwise dropping one table leaves the other side's triggers inoperative.
+-   **Unique keys over nullable columns.** LUW refuses a unique constraint on a nullable column (`SQL0542N`), so the driver creates a unique index with `EXCLUDE NULL KEYS` instead. LUW counts NULLs as equal in a unique index: a key made of a single nullable column takes any number of NULLs, but in a compound key a NULL beside a value is compared, so two rows with the same other columns and NULL collide. `unique(['name', 'deleted_at'])` therefore allows one live row per name, stricter than MySQL and PostgreSQL. Live unique keys use `live_key`, not this mechanism.
+-   **Types.** `timestamp` and `dateTime` are `TIMESTAMP(0)` unless the blueprint asks for more (a bare `TIMESTAMP` is `(6)`, and a row written in the current second would compare as later than the `now()` the application binds). A `date` or `immutable_date` cast is stored as `Y-m-d` on every driver, by the base models (`Overrides\Model`, `Overrides\Pivot`, `User`, trait `StoresDatesInApplicationTimezone`), taken in the zone the value carries: a DATE column on LUW refuses a time part (`CLI0114E`). A column added `NOT NULL` without a default is added `with default` and the default is dropped again (`SQL0193N`). `->change()` is not supported by the Db2 grammar: fold the change into the create migration.
+-   **JSON.** Path keys are bare (`$.meta.erp_role`), because LUW reads a quoted key as a name that includes the quotes. A key with whitespace, a dot or a quote cannot be addressed. `whereJsonContains()` and `whereJsonLength()` do not work on LUW yet.
+-   **`truncate()`** compiles to `truncate table ... immediate` and must be the first statement of its unit of work: after any write in the same transaction LUW fails with `SQL0428N` (SQLSTATE `25001`) and the `QueryException` reaches the caller. Nothing turns it into a `DELETE`.
+-   **Warnings.** The DSN carries `IgnoreWarnings=1`, because `pdo_odbc` raises every CLI warning as an exception (SQLSTATE `01003` on a `max()` over a nullable column). It also hides truncation warnings; override with `'odbc_keywords' => ['IgnoreWarnings' => 0]`.
+-   **`migrate:fresh`** drops foreign keys, then triggers, then tables, so no inoperative trigger is left behind (`SYSCAT.TRIGGERS.VALID = 'X'`). Catalog queries read `SYSCAT`, not `information_schema`.
+
+Developer note: through `pdo_odbc` (as through Oracle) integer columns come back as strings. A model with `$incrementing = false`, whose key Eloquent does not cast, and any integer column compared strictly, need an `integer` cast.
 
 ## Keeping the `.env` aligned with `.env.example`
 
@@ -133,12 +194,13 @@ LOCKING_CAN_BE_UNLOCKED=						#comma separated list of classes exempt when the a
 
 #database
 DB_EMULATE_PREPARES=false						#pgsql: one round trip per query instead of prepare + execute
-DB_SCHEMA=										#db2: the library (schema) that holds the tables; also the ODBC default library
+DB_SCHEMA=										#db2: the library (schema) that holds the tables; also the ODBC default library on Db2 for i (on Db2 for LUW the schema name, upper-cased for catalog queries)
 DB2_DRIVER=db2_ibmi_odbc						#db2: driver of the db2 connection (db2_ibmi_odbc, db2_ibmi_ibm, db2_expressc_odbc)
 DB2_ODBC_DRIVER={IBM i Access ODBC Driver}		#db2: name of the installed ODBC driver
 DB2_COMMIT_MODE=2								#db2: ODBC CommitMode, 2 = *CHG (commitment control; use *CHG or stricter)
 DB2_SERVER_VERSION=7.5							#db2: server version reported to the framework, spares a PDO server-version read
 DB2_CCSID=1208									#db2: CCSID of new char, varchar, text, enum and set columns (1208 = UTF-8); lengths stay in bytes, so a multi-byte character takes more than one; empty leaves the system default
+DB2_LUW_ODBC_DRIVER=									#db2_luw: optional name of the ODBC driver; the ibm-db2 build of pdo_odbc ignores it, it is needed only through unixODBC with an ODBC64 libdb2o.so
 
 #https
 FORCE_HTTPS=false								#enables HTTPS
@@ -975,11 +1037,11 @@ the way through. Run it as `php -d memory_limit=-1 vendor/bin/pest --compact`, o
 suite.
 
 **Db2 test group:** the `db2` Pest group collects the tests that exercise what differs on a
-Db2 for i connection: schema build and introspection, real rollbacks, reserved-word columns,
+Db2 connection (for i or LUW): schema build and introspection, real rollbacks, reserved-word columns,
 `insertOrIgnore`, JSON path wheres, soft deletes with `is_deleted`, a live unique index, the
 permission columns, a `/app` CRUD round trip and a queue round trip. The tag changes nothing
 in the default suite: tagged tests keep running on SQLite under `phpunit.xml` like any other.
-`phpunit.db2.xml` (application root) selects the group and sets `DB_CONNECTION=db2` without
+`phpunit.db2.xml` (application root) selects the group and sets `DB_CONNECTION=db2` by default (`DB_CONNECTION=db2_luw` selects LUW) without
 forcing `DB_HOST`, `DB_PORT`, `DB_URL` or `DB_READ_HOSTS`, so the connection comes from the
 shell or `.env` (`DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`,
 `DB_PREFIX`, `DB_SCHEMA`). The environment guard refuses a remote `DB_HOST` unless
@@ -998,6 +1060,10 @@ Tagged tests:
 | application | `tests/Feature/Db2/Db2UnicodeRoundTripTest` | `città €✓ 日本` written and read back through a varchar and a text column |
 | Core | `Feature/Db2/Db2SchemaTest` | transaction rollback, schema introspection of `users`, indexes and foreign keys of `core_taxonomies`, reserved-word column `value` |
 | Core | `Feature/Db2/Db2QueueRoundTripTest` | a job pushed on the database queue and worked off |
+| Core | `Feature/Db2/Db2SetNullForeignKeyTest` | emulated `set null` key on `core_taxonomies.parent_id`: children nulled, orphan refused (`7F503` on LUW), catalog state (LUW only) |
+| application | `tests/Feature/Db2/Db2LuwCatalogTest` | after `migrate:fresh` no inoperative trigger and no table outside the migrations (LUW only) |
+| application | `tests/Feature/Db2/Db2TruncateTest` | `truncate()` after a write in a transaction fails with `25001` (LUW only) |
+| CMS | `Feature/Db2/Db2LiveUniqueKeyTest` | two soft-deleted rows with one natural key, one live row, restore over a live row refused |
 | Core | `Feature/Helpers/ModuleDatabaseActivatorChoicesTest` | `insertOrIgnore` through `ModuleDatabaseActivator` |
 | Core | `Feature/Authorization/InheritedPermissionTest` | permission and role columns |
 | Core | `Integration/SoftDeletes/SoftDeletesSwitchTest` | soft deletes with `is_deleted` |

@@ -12,6 +12,10 @@ return new class extends Migration
 {
     /**
      * Run the migrations.
+     *
+     * `source_updated_at` is DATETIME, not TIMESTAMP: the registry writes the source instant as a UTC wall-clock
+     * string, and MySQL and MariaDB read a TIMESTAMP string in the session time zone, so a UTC instant that falls in
+     * a local DST gap (for example 2025-03-30 02:45:37 in Europe/Rome) is rejected with error 1292.
      */
     public function up(): void
     {
@@ -24,7 +28,7 @@ return new class extends Migration
             $table->string('external_id')->nullable()->comment('Identifier of the record in the origin source, null for manual origins');
             $table->char('fingerprint', 64)->nullable();
             $table->string('url', 2048)->nullable()->comment('Link to the record in the origin source');
-            $table->timestamp('source_updated_at')->nullable();
+            $table->dateTime('source_updated_at')->nullable();
 
             MigrateUtils::timestamps($table, hasCreateUpdate: true);
 

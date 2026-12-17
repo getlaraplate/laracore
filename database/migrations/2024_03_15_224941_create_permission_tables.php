@@ -91,7 +91,7 @@ return new class() extends Migration
             $connection->statement("CREATE INDEX {$wrapped_module_index} ON {$wrapped_permissions_table} (module_name)");
             $connection->statement("ALTER TABLE {$wrapped_permissions_table} ADD CONSTRAINT {$wrapped_name_check} CHECK (REGEXP_INSTR(name, '^\\\\w+\\\\.\\\\w+\\\\.\\\\w+$') = 1)");
         } elseif ($driver_family === Db2Drivers::FAMILY) {
-            // Db2 has no generated column with a regular expression: plain columns kept by one BEFORE trigger,
+            // Db2 has no generated column with a regular expression: plain columns kept by BEFORE triggers,
             // with the same values as the PostgreSQL generated columns (module = table prefix before the first underscore).
             $connection->statement("ALTER TABLE {$wrapped_permissions_table} ADD COLUMN connection_name VARCHAR(50)");
             $connection->statement("ALTER TABLE {$wrapped_permissions_table} ADD COLUMN table_name VARCHAR(50)");
@@ -101,26 +101,30 @@ return new class() extends Migration
             $wrapped_connection_name = $grammar->wrap('connection_name');
             $wrapped_table_name = $grammar->wrap('table_name');
             $wrapped_module_name = $grammar->wrap('module_name');
-            $wrapped_name_trigger = $grammar->wrap("{$permissions_table}_name_parts_trigger");
 
             // The name is validated first: an invalid one is refused here instead of failing on the VARCHAR(50) columns.
             $table_part = sprintf("REGEXP_SUBSTR(N.%s, '%s', 1, %d)", $wrapped_name, self::DB2_PART_PATTERN, self::DB2_TABLE_OCCURRENCE);
-            $connection->unprepared(sprintf(
-                "CREATE OR REPLACE TRIGGER %s NO CASCADE BEFORE INSERT OR UPDATE ON %s REFERENCING NEW AS N FOR EACH ROW BEGIN ATOMIC IF NOT REGEXP_LIKE(N.%s, '%s') THEN SIGNAL SQLSTATE '75001' SET MESSAGE_TEXT = 'Invalid permission name'; END IF; SET N.%s = REGEXP_SUBSTR(N.%s, '%s', 1, %d); SET N.%s = %s; SET N.%s = REGEXP_SUBSTR(%s, '%s'); END",
-                $wrapped_name_trigger,
-                $wrapped_permissions_table,
-                $wrapped_name,
-                self::DB2_NAME_PATTERN,
-                $wrapped_connection_name,
-                $wrapped_name,
-                self::DB2_PART_PATTERN,
-                self::DB2_CONNECTION_OCCURRENCE,
-                $wrapped_table_name,
-                $table_part,
-                $wrapped_module_name,
-                $table_part,
-                self::DB2_MODULE_PATTERN,
-            ));
+
+            // Db2 for LUW refuses BEFORE INSERT OR UPDATE: one trigger per event, with the same body.
+            foreach (['insert', 'update'] as $event) {
+                $connection->unprepared(sprintf(
+                    "CREATE OR REPLACE TRIGGER %s NO CASCADE BEFORE %s ON %s REFERENCING NEW AS N FOR EACH ROW BEGIN ATOMIC IF NOT REGEXP_LIKE(N.%s, '%s') THEN SIGNAL SQLSTATE '75001' SET MESSAGE_TEXT = 'Invalid permission name'; END IF; SET N.%s = REGEXP_SUBSTR(N.%s, '%s', 1, %d); SET N.%s = %s; SET N.%s = REGEXP_SUBSTR(%s, '%s'); END",
+                    $grammar->wrap("{$permissions_table}_name_parts_{$event}_trigger"),
+                    mb_strtoupper($event),
+                    $wrapped_permissions_table,
+                    $wrapped_name,
+                    self::DB2_NAME_PATTERN,
+                    $wrapped_connection_name,
+                    $wrapped_name,
+                    self::DB2_PART_PATTERN,
+                    self::DB2_CONNECTION_OCCURRENCE,
+                    $wrapped_table_name,
+                    $table_part,
+                    $wrapped_module_name,
+                    $table_part,
+                    self::DB2_MODULE_PATTERN,
+                ));
+            }
             $connection->statement("CREATE INDEX {$wrapped_reference_index} ON {$wrapped_permissions_table} (connection_name, table_name)");
             $connection->statement("CREATE INDEX {$wrapped_module_index} ON {$wrapped_permissions_table} (module_name)");
         } elseif ($driver_family === 'sqlite') {
