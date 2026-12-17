@@ -87,12 +87,15 @@ it('builds the mysql vector query with json table cosine scoring without executi
 
     $query = $method->invoke(new DatabaseEngine(), [1.0, 0.5, 0.0], new DatabaseEngineSQLiteVectorSearchUser(), [101, 202]);
 
-    expect($query->toSql())->toContain("JSON_TABLE(?, '$[*]' COLUMNS")
+    expect($query->toSql())->toContain('CASE WHEN JSON_LENGTH(embedding) = ?')
+        ->and($query->toSql())->toContain("JSON_TABLE(?, '$[*]' COLUMNS (ordinal FOR ORDINALITY")
+        ->and($query->toSql())->toContain('ON b.ordinal = a.ordinal')
         ->and($query->toSql())->toContain('AS similarity_score')
         ->and($query->toSql())->toContain('"model_id" in (?, ?)')
         ->and($query->toSql())->toContain('having "similarity_score" > ?')
         ->and($query->toSql())->toContain('order by "similarity_score" desc')
         ->and($query->getBindings())->toBe([
+            3,
             '[1,0.5,0]',
             DatabaseEngineSQLiteVectorSearchUser::class,
             101,

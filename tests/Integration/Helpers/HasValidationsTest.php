@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Once;
+use Modules\Core\Authorization\PermissionExistenceMemo;
 use Modules\Core\Models\Concerns\HasValidations;
 
 it('trait can be used', function (): void {
@@ -73,9 +73,11 @@ it('can get operation rules', function (): void {
 });
 
 it('trait methods are callable', function (): void {
-    $trait = new class
+    $trait = new class extends Illuminate\Database\Eloquent\Model
     {
         use HasValidations;
+
+        protected $table = 'test_table';
     };
 
     expect(fn () => $trait->setSkipValidation(true))->not->toThrow(Throwable::class);
@@ -170,7 +172,7 @@ it('trait can be used in different scenarios', function (): void {
 // Feature: performance-optimization, Property 1: permission existence cache eliminates redundant DB queries
 
 it('does not issue a second DB query for the same permission name', function (): void {
-    Once::flush();
+    PermissionExistenceMemo::flush();
 
     $permission_name = 'test_table_cache.' . fake()->unique()->word();
     $query_count = 0;
@@ -201,7 +203,7 @@ it('does not issue a second DB query for the same permission name', function ():
 });
 
 it('uses and caches the permission model connection independently of the authorized model connection', function (): void {
-    Once::flush();
+    PermissionExistenceMemo::flush();
 
     $connection_name = 'permission_affinity';
     $permission_model_class = config('permission.models.permission');
@@ -277,7 +279,7 @@ it('uses and caches the permission model connection independently of the authori
             ->and($queried_connections)->not->toContain($connection_name);
     } finally {
         Illuminate\Support\Facades\Auth::logout();
-        Once::flush();
+        PermissionExistenceMemo::flush();
         Illuminate\Support\Facades\DB::disconnect($connection_name);
         Illuminate\Support\Facades\DB::purge($connection_name);
     }
@@ -305,7 +307,7 @@ it('shares one permission existence query between two model classes on the same 
     };
     $second->setTable($table_name);
 
-    Once::flush();
+    PermissionExistenceMemo::flush();
 
     $permission_query_count = 0;
     Illuminate\Support\Facades\DB::listen(static function (Illuminate\Database\Events\QueryExecuted $query) use ($table_name, &$permission_query_count): void {
@@ -325,7 +327,7 @@ it('shares one permission existence query between two model classes on the same 
 });
 
 it('issues a fresh DB query after the request-scoped memo is flushed', function (): void {
-    Once::flush();
+    PermissionExistenceMemo::flush();
 
     // After the flush the memo is empty — next call will query DB again
     $model = new class extends Illuminate\Database\Eloquent\Model
@@ -338,7 +340,7 @@ it('issues a fresh DB query after the request-scoped memo is flushed', function 
     $method = new ReflectionMethod(HasValidations::class, 'checkUserCanDo');
     $method->invoke(null, $model, 'select');
 
-    Once::flush();
+    PermissionExistenceMemo::flush();
 
     $query_count = 0;
     Illuminate\Support\Facades\DB::listen(static function (Illuminate\Database\Events\QueryExecuted $event) use (&$query_count): void {
@@ -363,7 +365,7 @@ it('issues a fresh DB query after the request-scoped memo is flushed', function 
  */
 it('does not query DB on warm cache for any permission name (property test)', function (): void {
     // Feature: performance-optimization, Property 1: permission existence cache eliminates redundant DB queries
-    Once::flush();
+    PermissionExistenceMemo::flush();
 
     $table = fake()->unique()->word();
     $operation = fake()->randomElement(['select', 'insert', 'update', 'delete']);
