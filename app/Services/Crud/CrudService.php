@@ -1284,6 +1284,8 @@ class CrudService
             $this->auth->ensurePermission($requestData->request, $model->getTable(), $permission, $model->getConnectionName());
         }
 
+        $this->assertSharedPatchValid($requestData);
+
         $outcomes = [];
 
         foreach (array_keys($requestData->records) as $index) {
@@ -4088,6 +4090,31 @@ class CrudService
         return new CrudResult(
             data: $found_record,
         );
+    }
+
+    /**
+     * One patch on many keys is validated once, before any record is written: a patch the model refuses for a
+     * reason that does not depend on the record (a type, a length, a missing field) is one 422 for the whole request
+     * and writes nothing. A `unique` rule does depend on the record, which it excludes from its own check, so a
+     * patch that only fails it is left to each record, and refuses only the keys it collides on.
+     *
+     * @throws ValidationException
+     */
+    private function assertSharedPatchValid(ManyRecordsData $requestData): void
+    {
+        if (! $requestData->sharedPatch || $requestData->records === [] || ! in_array($requestData->verb, ['insert', 'update'], true)) {
+            return;
+        }
+
+        try {
+            $requestData->forRecord(0);
+        } catch (ValidationException $exception) {
+            $depends_on_the_record = collect($exception->validator->failed())
+                ->flatMap(static fn (array $rules): array => array_keys($rules))
+                ->every(static fn (string $rule): bool => $rule === 'Unique');
+
+            throw_unless($depends_on_the_record, $exception);
+        }
     }
 
     /**

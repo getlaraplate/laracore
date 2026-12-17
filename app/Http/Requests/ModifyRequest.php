@@ -37,6 +37,11 @@ final class ModifyRequest extends CrudRequest implements IParsableRequest
      */
     private ?string $manyError = null;
 
+    /**
+     * Whether the many records are one patch on a list of keys.
+     */
+    private bool $manyIsPatch = false;
+
     #[Override]
     public function rules(): array
     {
@@ -58,7 +63,7 @@ final class ModifyRequest extends CrudRequest implements IParsableRequest
         $records = $this->manyRecords ?? [];
 
         /** @phpstan-ignore method.notFound */
-        return new ManyRecordsData($this, $this->resolveMainEntity(), $this->safe()->only(['connection']), $this->primaryKey, $this->resolveModule(), $this->manyVerb(), $records);
+        return new ManyRecordsData($this, $this->resolveMainEntity(), $this->safe()->only(['connection']), $this->primaryKey, $this->resolveModule(), $this->manyVerb(), $records, $this->manyIsPatch);
     }
 
     #[Override]
@@ -265,6 +270,7 @@ final class ModifyRequest extends CrudRequest implements IParsableRequest
             $this->manyError = 'A list of keys names nothing to create: send a list of bodies instead.';
         }
 
+        $this->manyIsPatch = true;
         $patch = array_diff_key($this->getInputSource()->all(), array_flip([$key, 'entity', 'module', 'connection']));
 
         return array_map(fn (mixed $one): array => [...$patch, $key => $this->keyRead($one)], $keys);

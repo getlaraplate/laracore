@@ -22,6 +22,7 @@ final class ManyRecordsData extends CrudRequestData
      * @param  array<string, mixed>  $validated
      * @param  string|array<string>  $primaryKey
      * @param  list<array<string, mixed>>  $records
+     * @param  bool  $sharedPatch  the records are one patch on a list of keys, not bodies of their own
      */
     public function __construct(
         ModifyRequest $request,
@@ -31,6 +32,7 @@ final class ManyRecordsData extends CrudRequestData
         ?string $module,
         public readonly string $verb,
         public readonly array $records,
+        public readonly bool $sharedPatch = false,
     ) {
         parent::__construct($request, $mainEntity, $validated, $primaryKey, $module);
     }
