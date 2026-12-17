@@ -27,6 +27,7 @@ use Modules\Core\Exceptions\AggregateException;
 use Modules\Core\Exceptions\CrudWriteNotAllowedException;
 use Modules\Core\Helpers\ResponseBuilder;
 use Modules\Core\Http\Requests\AggregateRequest;
+use Modules\Core\Http\Requests\BulkRequest;
 use Modules\Core\Http\Requests\CrudRequest;
 use Modules\Core\Http\Requests\DetailRequest;
 use Modules\Core\Http\Requests\DomainActionRequest;
@@ -262,6 +263,22 @@ class CrudController extends Controller
 
         try {
             $result = $this->crudService->update($requestData);
+
+            return $this->buildResponse($result, $request);
+        } catch (Throwable $ex) {
+            return $this->handleServiceCall(fn () => throw $ex, $request);
+        }
+    }
+
+    /**
+     * One operation over many records of an entity; the answer lists the outcome of each id (see {@see CrudService::bulk()}).
+     */
+    final public function bulk(BulkRequest $request): Response
+    {
+        $requestData = $request->parsed();
+
+        try {
+            $result = $this->crudService->bulk($requestData);
 
             return $this->buildResponse($result, $request);
         } catch (Throwable $ex) {

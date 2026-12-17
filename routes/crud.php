@@ -18,4 +18,5 @@ Route::controller(CrudController::class)->group(function (): void {
     Route::post('/insert/{module}/{entity}', 'insert')->name('insert');
     Route::match(['patch', 'put'], '/update/{module}/{entity}', 'update')->name('replace');
     Route::match(['delete', 'post'], '/delete/{module}/{entity}', 'delete')->name('delete');
+    Route::post('/bulk/{module}/{entity}', 'bulk')->name('bulk');
 });
