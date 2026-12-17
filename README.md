@@ -68,6 +68,17 @@ Then, you can install the module by running the following command:
 php artisan module:install Core
 ```
 
+### Microsoft SQL Server
+
+The `sqlsrv` connection (`config/database.php`, `pdo_sqlsrv` and the ODBC Driver 18) runs every migration: `php artisan migrate:fresh` builds the whole schema. The application itself does not run on it yet, for example `insertOrIgnore` has no SQL Server grammar, so `ModuleDatabaseActivator` fails once the tables exist.
+
+SQL Server refuses two things the other engines accept, and the Core schema grammar (`Modules\Core\Database\SqlServer\SqlServerSchemaGrammar`, registered for the `sqlsrv` driver) rewrites them to `no action`:
+
+-   `restrict`, which it does not have;
+-   a cascading action (`cascade`, `set null`) on a key that would reach a table by two paths or close a cycle: a key to its own table, the two columns of a closure table, a table reached both directly and through another one. The first key keeps its action, the next ones become `no action`. Deleting a parent that still has children is then refused, so the code has to detach or delete the children first (the history compactor already clears `reverted_from_set_id` before it deletes a set).
+
+`DB_ENCRYPT` and `DB_TRUST_SERVER_CERTIFICATE` (set to `true` for a container with a self-signed certificate) are read from the environment.
+
 ### IBM Db2 for i
 
 The `db2` connection (`config/database.php`) uses the `easi-power/laravel-db2` fork. It is registered only when `pdo_odbc` is loaded.
