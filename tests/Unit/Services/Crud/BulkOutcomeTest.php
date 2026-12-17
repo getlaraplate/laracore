@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Modules\Core\Services\Crud\BulkRefusal;
 use Modules\Core\Services\Crud\DTOs\BulkOutcome;
 use Modules\Core\Services\Crud\DTOs\BulkOutcomeStatus;
 
@@ -22,3 +24,16 @@ it('refuses an error on a captured or not found outcome', function (BulkOutcomeS
     'captured' => [BulkOutcomeStatus::Captured],
     'not found' => [BulkOutcomeStatus::NotFound],
 ]);
+
+it('serializes the position of a record and an id that does not exist yet', function (): void {
+    expect((new BulkOutcome(null, BulkOutcomeStatus::Refused, 'x', 2))->toArray())->toBe(['index' => 2, 'id' => null, 'status' => 'refused', 'error' => 'x'])
+        ->and((new BulkOutcome(5, BulkOutcomeStatus::Applied, index: 0))->toArray())->toBe(['index' => 0, 'id' => 5, 'status' => 'applied']);
+});
+
+it('keeps the position on the outcome of a mapped refusal', function (): void {
+    $outcome = BulkRefusal::outcomeFor(null, new DomainException('frozen'), 1);
+
+    expect($outcome)->toBeInstanceOf(BulkOutcome::class)
+        ->and($outcome->toArray())->toBe(['index' => 1, 'id' => null, 'status' => 'refused', 'error' => 'frozen'])
+        ->and(BulkRefusal::outcomeFor(4, new ModelNotFoundException(), 3)?->toArray())->toBe(['index' => 3, 'id' => 4, 'status' => 'not_found']);
+});

@@ -35,15 +35,15 @@ final class BulkRefusal
     /**
      * @return BulkOutcome|null null when the exception is not one a client acts on (a fault of the server)
      */
-    public static function outcomeFor(int|string $id, Throwable $exception): ?BulkOutcome
+    public static function outcomeFor(int|string|null $id, Throwable $exception, ?int $index = null): ?BulkOutcome
     {
         if ($exception instanceof ModelNotFoundException || $exception instanceof RecordsNotFoundException) {
-            return new BulkOutcome($id, BulkOutcomeStatus::NotFound);
+            return new BulkOutcome($id, BulkOutcomeStatus::NotFound, index: $index);
         }
 
         $reason = self::reasonFor($exception);
 
-        return $reason === null ? null : new BulkOutcome($id, BulkOutcomeStatus::Refused, $reason);
+        return $reason === null ? null : new BulkOutcome($id, BulkOutcomeStatus::Refused, $reason, $index);
     }
 
     private static function reasonFor(Throwable $exception): ?string
