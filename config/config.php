@@ -247,6 +247,11 @@ return [
          * Rows a facet on a computed attribute (no column to group on) may hydrate; above it the request is refused.
          */
         'max_facet_rows' => 5000,
+
+        /**
+         * Ids one bulk write (`POST /crud/bulk/{module}/{entity}`) may name; above it the request is refused with 422.
+         */
+        'bulk_max_ids' => 200,
     ],
 
     'cache' => [

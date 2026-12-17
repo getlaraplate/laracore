@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Core\Support;
 
 /**
- * The ceilings of the CRUD read API (`core.crud.*`), read when asked so a changed config applies at once. A value
+ * The ceilings of the CRUD read API and of its bulk write (`core.crud.*`), read when asked so a changed config applies at once. A value
  * below 1 or not numeric is replaced by 1 (or by the default when missing), so a wrong setting never switches a cap off.
  */
 final class CrudReadCaps
@@ -32,6 +32,14 @@ final class CrudReadCaps
     public static function facetRows(): int
     {
         return self::read('max_facet_rows', 5000);
+    }
+
+    /**
+     * Ids one bulk write may name.
+     */
+    public static function bulkIds(): int
+    {
+        return self::read('bulk_max_ids', 200);
     }
 
     private static function read(string $key, int $default): int
