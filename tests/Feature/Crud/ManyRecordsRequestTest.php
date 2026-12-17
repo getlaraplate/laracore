@@ -44,6 +44,11 @@ function manyProbe(mixed $test, string $verb, mixed $body): TestResponse
     return $test->postJson(sprintf('/__many/%s/core/settings', $verb), $body);
 }
 
+function manyProbeRaw(mixed $test, string $verb, string $json): TestResponse
+{
+    return $test->call('POST', sprintf('/__many/%s/core/settings', $verb), [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], $json);
+}
+
 it('reads a JSON array as one body per record', function (): void {
     manyProbe($this, 'update', [['id' => 3, 'description' => 'a'], ['id' => 7, 'description' => 'b']])
         ->assertOk()
@@ -156,3 +161,27 @@ it('reads an empty array as the single request with no fields it has always been
     'update' => ['update', 'id'],
     'delete' => ['delete', 'id'],
 ]);
+
+it('counts a float spelling of a key as the same record', function (): void {
+    $response = manyProbeRaw($this, 'update', '[{"id":5,"description":"a"},{"id":5.0,"description":"b"}]')->assertUnprocessable();
+
+    expect(array_keys($response->json('errors')))->toContain('records');
+});
+
+it('reads a float key that is a whole number as an integer', function (): void {
+    manyProbeRaw($this, 'update', '[{"id":5.0,"description":"a"}]')
+        ->assertOk()
+        ->assertJsonPath('records.0.id', 5);
+});
+
+it('refuses a record that names its own connection', function (): void {
+    $response = manyProbe($this, 'update', [['id' => 3, 'description' => 'a', 'connection' => 'other']])->assertUnprocessable();
+
+    expect(array_keys($response->json('errors')))->toContain('records.0.connection');
+});
+
+it('does not count the key an insert carries on an incrementing model as a repeat', function (): void {
+    manyProbe($this, 'insert', [['id' => 9, 'name' => 'a'], ['id' => 9, 'name' => 'b']])
+        ->assertOk()
+        ->assertJsonPath('many', true);
+});

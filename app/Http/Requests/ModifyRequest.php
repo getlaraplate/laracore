@@ -339,6 +339,12 @@ final class ModifyRequest extends CrudRequest implements IParsableRequest
 
                     $seen = [];
 
+                    // An insert on an incrementing model names no record by the key its body carries: the write
+                    // ignores it, so two bodies with the same one are not a repeat.
+                    if ($this->manyVerb() === 'insert' && $this->model?->incrementing === true) {
+                        return;
+                    }
+
                     foreach (is_array($value) ? $value : [] as $record) {
                         $identity = is_array($record) ? array_map(static fn (string $column): mixed => $record[$column] ?? null, $keys) : [];
 
@@ -352,6 +358,9 @@ final class ModifyRequest extends CrudRequest implements IParsableRequest
                     }
                 },
             ],
+            // The connection is the request's, named once: a record naming another would leave the permission check
+            // and the transaction on the request's connection while its own write ran on the other.
+            'records.*.connection' => ['prohibited'],
             'records.*' => [
                 'array',
                 static function (string $attribute, mixed $value, Closure $fail): void {
