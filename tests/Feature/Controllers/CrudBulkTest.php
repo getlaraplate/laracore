@@ -56,3 +56,21 @@ it('does not serve an entity the CRUD API does not expose', function (): void {
     $this->postJson(route('core.crud.bulk', ['module' => 'core', 'entity' => 'versions']), ['operation' => 'delete', 'ids' => [1]])
         ->assertStatus(Response::HTTP_NOT_FOUND);
 });
+
+it('mounts the route on the app and api surfaces', function (string $name, string $uri): void {
+    $route = app('router')->getRoutes()->getByName($name);
+
+    expect($route)->not->toBeNull()
+        ->and($route->uri())->toBe($uri)
+        ->and($route->methods())->toContain('POST');
+})->with([
+    'app' => ['core.crud.bulk', 'app/crud/bulk/{module}/{entity}'],
+    'api' => ['core.api.bulk', 'api/v1/bulk/{module}/{entity}'],
+]);
+
+it('is not served on the api surface while the CRUD API is not exposed', function (): void {
+    config()->set('core.expose_api', false);
+
+    $this->postJson(route('core.api.bulk', ['module' => 'core', 'entity' => 'users']), ['operation' => 'delete', 'ids' => [1]])
+        ->assertStatus(Response::HTTP_FORBIDDEN);
+});
