@@ -231,7 +231,7 @@ abstract class Taxonomy extends Model implements IActivatableModel, ILockableMod
         return array_merge($this->activationCasts(), $this->translatedDynamicContentsCasts(), [
             'parent_id' => 'integer',
             'model_type_id' => 'integer',
-            'order' => 'integer',
+            'order_column' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'datetime',
             'content' => 'json',
