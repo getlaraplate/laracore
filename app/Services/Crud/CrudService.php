@@ -47,6 +47,7 @@ use Modules\Core\Casts\Filter;
 use Modules\Core\Casts\FiltersGroup;
 use Modules\Core\Casts\HistoryRequestData;
 use Modules\Core\Casts\ListRequestData;
+use Modules\Core\Casts\ManyRecordsData;
 use Modules\Core\Casts\ModifyRequestData;
 use Modules\Core\Casts\RelationFilter;
 use Modules\Core\Casts\RevertRequestData;
@@ -1251,6 +1252,42 @@ class CrudService
 
         foreach ($requestData->ids as $id) {
             $outcomes[] = $this->bulkOutcomeOf($requestData, $id)->toArray();
+        }
+
+        return new CrudResult(data: $outcomes, statusCode: Response::HTTP_OK);
+    }
+
+    /**
+     * A write over many records (spec 2026-12-17-crud-write-routes-take-many-records-design.md). Each record is its
+     * own unit: it runs through the single-record write of the verb, in its own transaction, with that write's
+     * validation, permission, row ACL, lock and approval capture, and gets its own outcome. A refusal or a failure
+     * of one record never stops the others; there is no all-or-nothing mode.
+     *
+     * The table permission and the model's own refusal are checked once, before any record: a caller who may not do
+     * the verb at all gets the single write's answer for the whole request. A lock asks its permission by the shape
+     * of the lock, so that one is asked of each record.
+     */
+    public function many(ManyRecordsData $requestData): CrudResult
+    {
+        $model = $requestData->model;
+        [$guarded_operation, $permission] = match ($requestData->verb) {
+            'insert' => ['insert', 'insert'],
+            'update' => ['update', 'update'],
+            'activate' => ['restore', 'restore'],
+            'inactivate' => ['delete', 'delete'],
+            'delete' => ['delete', 'forceDelete'],
+            default => [$requestData->verb, null],
+        };
+        $this->assertCrudWriteAllowed($model, $guarded_operation);
+
+        if ($permission !== null) {
+            $this->auth->ensurePermission($requestData->request, $model->getTable(), $permission, $model->getConnectionName());
+        }
+
+        $outcomes = [];
+
+        foreach (array_keys($requestData->records) as $index) {
+            $outcomes[] = $this->manyOutcomeOf($requestData, $index)->toArray();
         }
 
         return new CrudResult(data: $outcomes, statusCode: Response::HTTP_OK);
@@ -4051,6 +4088,81 @@ class CrudService
         return new CrudResult(
             data: $found_record,
         );
+    }
+
+    /**
+     * The outcome of the record at this position of a write over many records.
+     */
+    private function manyOutcomeOf(ManyRecordsData $requestData, int $index): BulkOutcome
+    {
+        $id = $this->manyKeyOf($requestData, $index);
+
+        try {
+            $result = $requestData->model->getConnection()->transaction(function () use ($requestData, $index): CrudResult {
+                $single = $requestData->forRecord($index);
+
+                return match ($requestData->verb) {
+                    'insert' => $this->insert($single),
+                    'update' => $this->update($single),
+                    'delete' => $this->delete($single),
+                    'activate' => $this->activate($single),
+                    'inactivate' => $this->inactivate($single),
+                    'lock' => $this->lock($single),
+                    default => $this->unlock($single),
+                };
+            });
+        } catch (Throwable $exception) {
+            $outcome = BulkRefusal::outcomeFor($id, $exception, $index);
+
+            if (! $outcome instanceof BulkOutcome) {
+                // A fault of the server, not a decision about this record: kept out of the answer's detail.
+                report($exception);
+
+                return new BulkOutcome($id, BulkOutcomeStatus::Refused, 'The operation could not be completed.', $index);
+            }
+
+            return $outcome;
+        }
+
+        if ($result->statusCode === Response::HTTP_ACCEPTED) {
+            return new BulkOutcome($id, BulkOutcomeStatus::Captured, index: $index);
+        }
+
+        if ($requestData->verb === 'insert') {
+            $created_key = $result->data instanceof Model ? $result->data->getKey() : null;
+
+            return new BulkOutcome(is_int($created_key) || is_string($created_key) ? $created_key : $id, BulkOutcomeStatus::Applied, index: $index);
+        }
+
+        // An update that found nothing returns no record, and a delete that found nothing deleted none: on a key that
+        // is not called `id` the single write answers 200 for them, where the answer must not say applied.
+        $found_nothing = match ($requestData->verb) {
+            'update' => $result->data instanceof Collection && $result->data->isEmpty(),
+            'delete' => is_array($result->data) && ($result->data['deleted'] ?? null) === 0,
+            default => false,
+        };
+
+        return new BulkOutcome($id, $found_nothing ? BulkOutcomeStatus::NotFound : BulkOutcomeStatus::Applied, index: $index);
+    }
+
+    /**
+     * The key a record of a write over many records names: its one key column, or its key columns joined by a comma;
+     * null for a record that names none (a creation).
+     */
+    private function manyKeyOf(ManyRecordsData $requestData, int $index): int|string|null
+    {
+        $record = $requestData->records[$index];
+        $key = $requestData->primaryKey;
+
+        if (! is_array($key)) {
+            $value = $record[$key] ?? null;
+
+            return is_int($value) || is_string($value) ? $value : null;
+        }
+
+        $values = array_filter(array_map(static fn (string $column): mixed => $record[$column] ?? null, $key), is_scalar(...));
+
+        return $values === [] ? null : implode(',', $values);
     }
 
     /**
