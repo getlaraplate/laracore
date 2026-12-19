@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\Column;
-use Modules\Core\Casts\ColumnType;
-use Modules\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Casts\Column;
+use Laraplate\Core\Casts\ColumnType;
+use Laraplate\Core\Services\Crud\QueryBuilder;
 
 it('splits column name on last dot', function (): void {
     $builder = new QueryBuilder();

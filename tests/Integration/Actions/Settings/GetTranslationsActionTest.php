@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Filesystem\Filesystem;
-use Modules\Core\Actions\Settings\GetTranslationsAction;
-use Modules\Core\Services\Translation\TranslationCatalogService;
+use Laraplate\Core\Actions\Settings\GetTranslationsAction;
+use Laraplate\Core\Services\Translation\TranslationCatalogService;
 
 beforeEach(function (): void {
     config()->set('app.locale', 'en');

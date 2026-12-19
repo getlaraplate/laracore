@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use const SIGINT;
 use const SIGTERM;
@@ -12,16 +12,16 @@ use function Laravel\Prompts\select;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
-use Modules\Core\Import\Contracts\BulkImporterResolverInterface;
-use Modules\Core\Import\Contracts\ConnectionAwareBulkImporterInterface;
-use Modules\Core\Import\Contracts\ImportPluginDiscoveryInterface;
-use Modules\Core\Import\Exceptions\ImportRunStoppedException;
-use Modules\Core\Import\Support\BulkImportRunner;
-use Modules\Core\Import\Support\ImportFailureReport;
-use Modules\Core\Import\Support\ImportInterruptHandler;
-use Modules\Core\Import\ValueObjects\ImportFailure;
-use Modules\Core\Search\DeferredSearchIndexing;
-use Modules\Core\Search\Exceptions\DeferredRunInterruptedException;
+use Laraplate\Core\Import\Contracts\BulkImporterResolverInterface;
+use Laraplate\Core\Import\Contracts\ConnectionAwareBulkImporterInterface;
+use Laraplate\Core\Import\Contracts\ImportPluginDiscoveryInterface;
+use Laraplate\Core\Import\Exceptions\ImportRunStoppedException;
+use Laraplate\Core\Import\Support\BulkImportRunner;
+use Laraplate\Core\Import\Support\ImportFailureReport;
+use Laraplate\Core\Import\Support\ImportInterruptHandler;
+use Laraplate\Core\Import\ValueObjects\ImportFailure;
+use Laraplate\Core\Search\DeferredSearchIndexing;
+use Laraplate\Core\Search\Exceptions\DeferredRunInterruptedException;
 use Override;
 use RuntimeException;
 use Symfony\Component\Console\Input\InputOption;

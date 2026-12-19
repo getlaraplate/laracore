@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 use Filament\Actions\CreateAction;
 use Filament\Facades\Filament;
+use Laraplate\Core\Filament\Resources\Media\MediaResource;
+use Laraplate\Core\Filament\Resources\Media\Pages\ListMedia;
+use Laraplate\Core\Filament\Resources\Media\Pages\ViewMedia;
+use Laraplate\Core\Models\Media;
+use Laraplate\Core\Models\MediaDraft;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 use Livewire\Livewire;
-use Modules\Core\Filament\Resources\Media\MediaResource;
-use Modules\Core\Filament\Resources\Media\Pages\ListMedia;
-use Modules\Core\Filament\Resources\Media\Pages\ViewMedia;
-use Modules\Core\Models\Media;
-use Modules\Core\Models\MediaDraft;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Support\FakeVectorProfile;
 
 function mediaPanelUser(): User
 {

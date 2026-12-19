@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Console\Command;
 use Illuminate\Console\OutputStyle;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Stubs\Console\HasCommandModelResolutionOptionOnlyTestCommand;
-use Modules\Core\Tests\Stubs\Console\HasCommandModelResolutionTestCommand;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Stubs\Console\HasCommandModelResolutionOptionOnlyTestCommand;
+use Laraplate\Core\Tests\Stubs\Console\HasCommandModelResolutionTestCommand;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\NullOutput;
 
@@ -56,7 +56,7 @@ it('prepends namespace when provided and class exists', function (): void {
     $command->setLaravel($this->app);
     bind_command_input($command, ['model' => 'User']);
 
-    expect($command->resolveModel('model', 'Modules\\Core\\Models', true))->toBe(User::class);
+    expect($command->resolveModel('model', 'Laraplate\\Core\\Models', true))->toBe(User::class);
 });
 
 it('returns false when evince finds no models', function (): void {

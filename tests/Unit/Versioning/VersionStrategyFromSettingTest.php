@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Versioning\VersioningSettingConfirmation;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Versioning\VersioningSettingConfirmation;
 
 /*
  * A `versioning.strategy.{table}` value: `false` and an empty value mean versioning is off, a strategy name its

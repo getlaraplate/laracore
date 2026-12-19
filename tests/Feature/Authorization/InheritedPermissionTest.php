@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Http\Request;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
 
 uses()->group('db2');
 

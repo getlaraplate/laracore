@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Events\AiTextGenerationRequested;
+use Laraplate\Core\Events\AiTextGenerationRequested;
 
 test('a fresh request is unfulfilled and carries its prompt, purpose and context', function (): void {
     $event = new AiTextGenerationRequested('rewrite this', 'sao.ownership_suggestion', ['ticket' => 7]);

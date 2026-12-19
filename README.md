@@ -72,7 +72,7 @@ php artisan module:install Core
 
 The `sqlsrv` connection (`config/database.php`, `pdo_sqlsrv` and the ODBC Driver 18) runs every migration: `php artisan migrate:fresh` builds the whole schema. The application itself does not run on it yet, for example `insertOrIgnore` has no SQL Server grammar, so `ModuleDatabaseActivator` fails once the tables exist.
 
-SQL Server refuses two things the other engines accept, and the Core schema grammar (`Modules\Core\Database\SqlServer\SqlServerSchemaGrammar`, registered for the `sqlsrv` driver) rewrites them to `no action`:
+SQL Server refuses two things the other engines accept, and the Core schema grammar (`Laraplate\Core\Database\SqlServer\SqlServerSchemaGrammar`, registered for the `sqlsrv` driver) rewrites them to `no action`:
 
 -   `restrict`, which it does not have;
 -   a cascading action (`cascade`, `set null`) on a key that would reach a table by two paths or close a cycle: a key to its own table, the two columns of a closure table, a table reached both directly and through another one. The first key keeps its action, the next ones become `no action`. Deleting a parent that still has children is then refused, so the code has to detach or delete the children first (the history compactor already clears `reverted_from_set_id` before it deletes a set).
@@ -211,8 +211,8 @@ GRAYLOG_URL=									#graylog url
 GRAYLOG_PORT=12201								#graylog port
 
 #permission
-PERMISSION_MODEL=Modules\Core\Models\Permission	#permission model
-ROLE_MODEL=Modules\Core\Models\Role				#role model
+PERMISSION_MODEL=Laraplate\Core\Models\Permission	#permission model
+ROLE_MODEL=Laraplate\Core\Models\Role				#role model
 SUPERADMIN_ROLE=superadmin						#superadmin role name
 ADMIN_ROLE=admin								#admin role name
 GUEST_ROLE=guest								#guest role name
@@ -429,7 +429,7 @@ The command prints, per table, the row count on the source and on the target, an
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\Concerns\HasVersions;
 
 class ... extends Model
 {
@@ -465,7 +465,7 @@ Orchestrated search also reads the query before it reaches the engines. A date i
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Search\Traits\Searchable;
+use Laraplate\Core\Search\Traits\Searchable;
 
 class ... extends Model
 {
@@ -496,7 +496,7 @@ class ... extends Model
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\Concerns\HasValidations;
+use Laraplate\Core\Models\Concerns\HasValidations;
 
 class ... extends Model
 {
@@ -519,7 +519,7 @@ class ... extends Model
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\Concerns\HasValidity;
+use Laraplate\Core\Models\Concerns\HasValidity;
 
 class ... extends Model
 {
@@ -604,7 +604,7 @@ If you need to override the Core Module or dependencies configs you can publish 
 
 ### Vector search owned by the AI module
 
--   **Core has no `search.vector.*` settings.** Core defines `Modules\Core\Search\DTOs\VectorProfile` (`modelKey`, `dimensions`, `similarity` and the optional `minSimilarity` floor) and `Modules\Core\Search\Contracts\IVectorProfileProvider::current(): ?VectorProfile`. The default binding, `NullVectorProfileProvider`, returns `null`: no vector field is indexed and search is keyword-only. Vector search is available only when a module binds a provider that returns a profile; the AI module does (`ActiveEmbeddingProfileProvider`, from `features.embeddings.enabled` and `features.embeddings.serving_model`). The search engines, `FallbackSearchPlanner`, `AdvancedSearchService`, `VectorSearchAvailability` and the `Searchable` trait read the profile through `VectorProfileContext::get()`. Dimensions, similarity and the floor belong to the embedding profile (`ai.features.embeddings.models.*`), not to settings. The floor is on the scale of the similarity function, not the engine score; on MySQL and SQLite a `cosine` profile with a floor replaces the built-in 0.7 cut of the database engine.
+-   **Core has no `search.vector.*` settings.** Core defines `Laraplate\Core\Search\DTOs\VectorProfile` (`modelKey`, `dimensions`, `similarity` and the optional `minSimilarity` floor) and `Laraplate\Core\Search\Contracts\IVectorProfileProvider::current(): ?VectorProfile`. The default binding, `NullVectorProfileProvider`, returns `null`: no vector field is indexed and search is keyword-only. Vector search is available only when a module binds a provider that returns a profile; the AI module does (`ActiveEmbeddingProfileProvider`, from `features.embeddings.enabled` and `features.embeddings.serving_model`). The search engines, `FallbackSearchPlanner`, `AdvancedSearchService`, `VectorSearchAvailability` and the `Searchable` trait read the profile through `VectorProfileContext::get()`. Dimensions, similarity and the floor belong to the embedding profile (`ai.features.embeddings.models.*`), not to settings. The floor is on the scale of the similarity function, not the engine score; on MySQL and SQLite a `cosine` profile with a floor replaces the built-in 0.7 cut of the database engine.
 -   **No migration.** On an existing database delete the five obsolete rows, seed the AI module so `features.embeddings.serving_model` exists, and flush the settings cache. A fresh install or `php artisan migrate:fresh --seed` needs nothing.
 
     ```sql
@@ -612,7 +612,7 @@ If you need to override the Core Module or dependencies configs you can publish 
     ```
 
     ```bash
-    php artisan db:seed --class="Modules\AI\Database\Seeders\AIDatabaseSeeder"
+    php artisan db:seed --class="Laraplate\AI\Database\Seeders\AIDatabaseSeeder"
     ```
 
     Without the `serving_model` row, `ai:embeddings:switch` fails in its `activate` phase: seed and resume.
@@ -639,7 +639,7 @@ public function getAttribute($key): mixed
 ## Seeding and reconciliation
 
 Production seeders run on **every release**, against a database that already has real operator
-data in it. `Modules\Core\Seeding` (`Modules/Core/app/Seeding/`) is the mechanism that makes that
+data in it. `Laraplate\Core\Seeding` (`Modules/Core/app/Seeding/`) is the mechanism that makes that
 safe: it orders seeders by declared dependency instead of a flat priority number, reconciles rows
 without clobbering values an operator changed after seeding, and removes settings whose owning
 module is gone — never anything else.
@@ -650,15 +650,15 @@ A seeder opts into explicit ordering by implementing `DeclaresSeedDependencies`:
 
 ```php
 <?php
-namespace Modules\ERP\Database\Seeders;
+namespace Laraplate\ERP\Database\Seeders;
 
-use Modules\Core\Seeding\Contracts\DeclaresSeedDependencies;
+use Laraplate\Core\Seeding\Contracts\DeclaresSeedDependencies;
 
 final class ErpDatabaseSeeder extends Seeder implements DeclaresSeedDependencies
 {
     public static function dependsOn(): array
     {
-        return [\Modules\Core\Database\Seeders\CoreDatabaseSeeder::class];
+        return [\Laraplate\Core\Database\Seeders\CoreDatabaseSeeder::class];
     }
 }
 ```
@@ -746,7 +746,7 @@ opens the step (`Creating default <table>` or `Updating default <table>`); `logO
 $realigned, $unchanged)` closes it with `nothing to update` when no row changed, otherwise with the
 three counts. `logReconciliation($outcome)` does the same for a `ReconciliationOutcome`, counting
 restored rows as realigned. Both come from `HasSeedersUtils`, so a module seeder extending
-`Modules\Core\Overrides\Seeder` reports in the same shape as Core. Row names are not printed. The
+`Laraplate\Core\Overrides\Seeder` reports in the same shape as Core. Row names are not printed. The
 only detail beyond the counts is the superadmin password, shown once, when that user is created.
 Warnings about a missing prerequisite (a role or permission a step needs) are still printed.
 
@@ -784,7 +784,7 @@ rather than an array lookup — see [Gotchas](#gotchas-for-seeder-and-test-autho
 `SeedOrchestrator::run()` executes every node in graph order inside its own transaction, stops at
 the **first** failure (a release must not apply half a configuration), and records progress per
 node in the `core_seed_runs` ledger (`SeedLedger`, table `CoreTables::SeedRuns`). `db:seed --resume`
-(declared by `Modules\Core\Console\SeedCommand`) re-runs the last failed `run_id` and skips any node
+(declared by `Laraplate\Core\Console\SeedCommand`) re-runs the last failed `run_id` and skips any node
 already marked `succeeded` under it, so a fix-and-retry does not repeat completed work.
 
 `--skip-unchanged` is deliberately **not implemented**. The ledger already records a `content_hash`
@@ -796,10 +796,10 @@ hashes the node's actual definitions.
 
 ### Dev data and volume scaling
 
-`db:seed --dev` (declared by `Modules\Core\Console\SeedCommand`) runs the `Dev*` seeders instead of
+`db:seed --dev` (declared by `Laraplate\Core\Console\SeedCommand`) runs the `Dev*` seeders instead of
 the production graph: it dispatches `DevDatabaseSeeder`, which discovers every enabled module's
 `database/seeders/Dev*.php` class and fills the database with fake bulk data. These seeders extend
-`Modules\Core\Helpers\BatchSeeder` and pass a hardcoded target count (their "max" size) to
+`Laraplate\Core\Helpers\BatchSeeder` and pass a hardcoded target count (their "max" size) to
 `createInBatches()` / `createInParallelBatches()`.
 
 Four mutually-exclusive flags scale that fake volume without editing the seeders:
@@ -829,9 +829,9 @@ Four mutually-exclusive flags scale that fake volume without editing the seeders
   container key is never published.
 
 The same flags work per module: `module:seed <Module> --dev [--pico|--micro|--min|--mid|--max]`
-(`Modules\Core\Console\ModuleSeedCommand`, an override of nwidart's `module:seed`) runs that module's
+(`Laraplate\Core\Console\ModuleSeedCommand`, an override of nwidart's `module:seed`) runs that module's
 `Dev{Module}DatabaseSeeder` alone, publishing the scale the same way. Both commands share
-`Modules\Core\Console\Concerns\ResolvesDevSeedScale` so the flag set, precedence, and container
+`Laraplate\Core\Console\Concerns\ResolvesDevSeedScale` so the flag set, precedence, and container
 publishing live in one place.
 
 ### Per-node atomicity — what "rolled back" does and does not mean
@@ -906,8 +906,8 @@ The Core Module utilizes several packages to enhance its functionality. Below is
 -   **Media:**
 
     -   [spatie/laravel-medialibrary](https://github.com/spatie/laravel-medialibrary): Media handling for models.
-    -   Core owns the media foundation: the shared `vend_media` table (guarded migration), the app-wide `media_model` (`Modules\Core\Models\Media`, soft-delete + version aware with a computed `expires_at`), the `file_namer` (`Modules\Core\Helpers\MediaFileNamer`), and the generic soft-delete-aware lifecycle trait `Modules\Core\Helpers\HasMedia`. Any module that needs attachments uses `HasMedia`; rows live in `vend_media`. The full `config/media-library.php` is Core-owned.
-    -   Core also exposes a generic media HTTP API (`core.crud.media.*`) with a token-keyed pending bucket (`Modules\Core\Models\MediaDraft`, table `core_media_drafts`) for CREATE forms; stale drafts are pruned daily by `core:prune-media-drafts`.
+    -   Core owns the media foundation: the shared `vend_media` table (guarded migration), the app-wide `media_model` (`Laraplate\Core\Models\Media`, soft-delete + version aware with a computed `expires_at`), the `file_namer` (`Laraplate\Core\Helpers\MediaFileNamer`), and the generic soft-delete-aware lifecycle trait `Laraplate\Core\Helpers\HasMedia`. Any module that needs attachments uses `HasMedia`; rows live in `vend_media`. The full `config/media-library.php` is Core-owned.
+    -   Core also exposes a generic media HTTP API (`core.crud.media.*`) with a token-keyed pending bucket (`Laraplate\Core\Models\MediaDraft`, table `core_media_drafts`) for CREATE forms; stale drafts are pruned daily by `core:prune-media-drafts`.
     -   Env: `MEDIA_DISK` (default `media-library`), `MAX_FILE_SIZE` (bytes, default 10MB), `MEDIA_QUEUE` (default `media-library`), `QUEUE_CONVERSIONS_BY_DEFAULT`, `QUEUE_CONVERSIONS_AFTER_DB_COMMIT`, `IMAGE_DRIVER` (default `imagick`), `FFMPEG_PATH`, `FFPROBE_PATH`, `MEDIA_DOWNLOADER_SSL`, `MEDIA_PREFIX`.
     -   Setting `media.draft_ttl_hours` (group `media`, default 24): hours a pending-media draft is kept before `core:prune-media-drafts` removes it; `0` (or a negative value) disables pruning.
 

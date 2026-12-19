@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Enums\VersionCaptureQuality;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Locking\Exceptions\StaleModelLockingException;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocument;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
+use Laraplate\Core\Enums\VersionCaptureQuality;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Locking\Exceptions\StaleModelLockingException;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocument;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
 
 /**
  * A translation has no history of its own: its changes are rows of the owner's history, one per locale, with the

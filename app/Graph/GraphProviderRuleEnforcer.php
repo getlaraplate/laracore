@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Graph;
+namespace Laraplate\Core\Graph;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Graph\Contracts\GraphProviderRegistryInterface;
-use Modules\Core\Graph\Contracts\GraphProviderRulesInterface;
+use Laraplate\Core\Graph\Contracts\GraphProviderRegistryInterface;
+use Laraplate\Core\Graph\Contracts\GraphProviderRulesInterface;
 
 final class GraphProviderRuleEnforcer
 {

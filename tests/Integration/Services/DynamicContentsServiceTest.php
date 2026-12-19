@@ -5,11 +5,11 @@ declare(strict_types=1);
 use App\Casts\EntityType;
 use App\Models\Pivot\Presettable as AppPresettable;
 use App\Models\Preset as AppPreset;
-use Modules\Core\Models\Pivot\Presettable;
-use Modules\Core\Models\Preset;
-use Modules\Core\Services\DynamicContentsService;
-use Modules\Core\Tests\Stubs\Database\Db2PretendConnection;
-use Modules\Core\Tests\Support\AppDynamicEntities;
+use Laraplate\Core\Models\Pivot\Presettable;
+use Laraplate\Core\Models\Preset;
+use Laraplate\Core\Services\DynamicContentsService;
+use Laraplate\Core\Tests\Stubs\Database\Db2PretendConnection;
+use Laraplate\Core\Tests\Support\AppDynamicEntities;
 
 beforeEach(function (): void {
     DynamicContentsService::reset();
@@ -31,7 +31,7 @@ it('fetches the presets of an App type as App presets', function (): void {
 
 it('fetches the presettables of an App type as App presettables', function (): void {
     $preset = AppDynamicEntities::preset(EntityType::Pages);
-    (new AppPresettable())->getConnection()->table(Modules\Core\Enums\CoreTables::Presettables->value)->insertOrIgnore([
+    (new AppPresettable())->getConnection()->table(Laraplate\Core\Enums\CoreTables::Presettables->value)->insertOrIgnore([
         'preset_id' => $preset->id,
         'entity_id' => $preset->entity_id,
         'version' => 1,

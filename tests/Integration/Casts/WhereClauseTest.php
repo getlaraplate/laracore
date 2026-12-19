@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\WhereClause;
+use Laraplate\Core\Casts\WhereClause;
 
 it('reads the group operator of whatever a request sent', function (mixed $sent, ?WhereClause $expected): void {
     expect(WhereClause::fromInput($sent))->toBe($expected);

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use Database\Seeders\DevDatabaseSeeder;
 use Illuminate\Database\ConnectionResolverInterface as Resolver;
 use Illuminate\Database\Console\Seeds\SeedCommand as BaseSeedCommand;
-use Modules\Core\Console\Concerns\BenchmarksSeedingRun;
-use Modules\Core\Console\Concerns\ResolvesDevSeedScale;
+use Laraplate\Core\Console\Concerns\BenchmarksSeedingRun;
+use Laraplate\Core\Console\Concerns\ResolvesDevSeedScale;
 use Override;
 use Symfony\Component\Console\Input\InputOption;
 
@@ -18,7 +18,7 @@ final class SeedCommand extends BaseSeedCommand
     use ResolvesDevSeedScale;
 
     #[Override]
-    protected $description = 'Seed the database with records. <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Seed the database with records. <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function __construct(Resolver $resolver)
     {

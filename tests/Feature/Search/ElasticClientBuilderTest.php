@@ -8,7 +8,7 @@ use GuzzleHttp\Client as GuzzleClient;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
-use Modules\Core\Search\Support\ElasticClientBuilder;
+use Laraplate\Core\Search\Support\ElasticClientBuilder;
 use Psr\Http\Message\RequestInterface;
 
 /*

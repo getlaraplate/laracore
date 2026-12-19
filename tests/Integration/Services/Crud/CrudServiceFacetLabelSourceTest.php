@@ -5,14 +5,14 @@ declare(strict_types=1);
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Models\License;
-use Modules\Core\Models\Role;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Services\Crud\DTOs\FacetPage;
-use Modules\Core\Services\Crud\DTOs\FacetQuery;
-use Modules\Core\Services\Crud\DTOs\FacetSort;
-use Modules\Core\Tests\Fixtures\FacetLabelSourceOwner;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Services\Crud\DTOs\FacetPage;
+use Laraplate\Core\Services\Crud\DTOs\FacetQuery;
+use Laraplate\Core\Services\Crud\DTOs\FacetSort;
+use Laraplate\Core\Tests\Fixtures\FacetLabelSourceOwner;
 
 function facet_label_request(): Request
 {
@@ -25,9 +25,9 @@ function facet_label_request(): Request
     };
 }
 
-function facet_label_list_data(Model $model, Request $request, ?FiltersGroup $filters = null): Modules\Core\Casts\ListRequestData
+function facet_label_list_data(Model $model, Request $request, ?FiltersGroup $filters = null): Laraplate\Core\Casts\ListRequestData
 {
-    $data = new ReflectionClass(Modules\Core\Casts\ListRequestData::class)->newInstanceWithoutConstructor();
+    $data = new ReflectionClass(Laraplate\Core\Casts\ListRequestData::class)->newInstanceWithoutConstructor();
 
     $set = static function (object $obj, string $prop, mixed $value): void {
         new ReflectionProperty($obj, $prop)->setValue($obj, $value);

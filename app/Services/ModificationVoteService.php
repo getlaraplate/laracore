@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Approvals\PendingDeletionStrategy;
+use Laraplate\Core\Events\ModificationApproved;
+use Laraplate\Core\Events\ModificationRejected;
+use Laraplate\Core\Events\ModificationWithdrawn;
+use Laraplate\Core\Models\Approval;
+use Laraplate\Core\Models\Disapproval;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\User;
 use LogicException;
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Approvals\PendingDeletionStrategy;
-use Modules\Core\Events\ModificationApproved;
-use Modules\Core\Events\ModificationRejected;
-use Modules\Core\Events\ModificationWithdrawn;
-use Modules\Core\Models\Approval;
-use Modules\Core\Models\Disapproval;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\User;
 
 /**
  * Casts an approval or disapproval vote on a pending modification and applies it once the quorum is reached.

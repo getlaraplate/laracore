@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Sleep;
+use Laraplate\Core\Concurrency\BatchOutcome;
+use Laraplate\Core\Concurrency\BatchSummary;
+use Laraplate\Core\Concurrency\Reporters\ProgressBarReporter;
 use Laravel\Prompts\Prompt;
-use Modules\Core\Concurrency\BatchOutcome;
-use Modules\Core\Concurrency\BatchSummary;
-use Modules\Core\Concurrency\Reporters\ProgressBarReporter;
 
 it('keeps the original label at the start of the finish message', function (): void {
     Sleep::fake();

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Database\Seeders\DevDatabaseSeeder;
 use Illuminate\Database\DatabaseManager;
-use Modules\Core\Console\SeedCommand;
-use Modules\Core\Helpers\BatchSeeder;
-use Modules\Core\Overrides\Seeder;
+use Laraplate\Core\Console\SeedCommand;
+use Laraplate\Core\Helpers\BatchSeeder;
+use Laraplate\Core\Overrides\Seeder;
 use Symfony\Component\Console\Input\ArrayInput;
 
 /**

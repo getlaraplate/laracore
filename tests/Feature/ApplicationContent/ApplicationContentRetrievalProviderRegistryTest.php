@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-use Modules\Core\ApplicationContent\ApplicationContentRetrievalProviderRegistry;
-use Modules\Core\ApplicationContent\Contracts\ApplicationContentRetrievalProviderInterface;
-use Modules\Core\ApplicationContent\Contracts\ApplicationContentRetrievalProviderRegistryInterface;
-use Modules\Core\ApplicationContent\Data\ApplicationContentAuthorization;
-use Modules\Core\ApplicationContent\Data\ApplicationContentHit;
-use Modules\Core\ApplicationContent\Data\ApplicationContentQuery;
-use Modules\Core\ApplicationContent\Data\ApplicationContentResult;
-use Modules\Core\ApplicationContent\Data\ApplicationContentSourceDescriptor;
-use Modules\Core\ApplicationContent\Exceptions\DuplicateApplicationContentSourceException;
-use Modules\Core\Tests\Stubs\ApplicationContent\RegistryFakeApplicationContentProvider;
+use Laraplate\Core\ApplicationContent\ApplicationContentRetrievalProviderRegistry;
+use Laraplate\Core\ApplicationContent\Contracts\ApplicationContentRetrievalProviderInterface;
+use Laraplate\Core\ApplicationContent\Contracts\ApplicationContentRetrievalProviderRegistryInterface;
+use Laraplate\Core\ApplicationContent\Data\ApplicationContentAuthorization;
+use Laraplate\Core\ApplicationContent\Data\ApplicationContentHit;
+use Laraplate\Core\ApplicationContent\Data\ApplicationContentQuery;
+use Laraplate\Core\ApplicationContent\Data\ApplicationContentResult;
+use Laraplate\Core\ApplicationContent\Data\ApplicationContentSourceDescriptor;
+use Laraplate\Core\ApplicationContent\Exceptions\DuplicateApplicationContentSourceException;
+use Laraplate\Core\Tests\Stubs\ApplicationContent\RegistryFakeApplicationContentProvider;
 
 function applicationContentDescriptor(string $source = 'cms.contents'): ApplicationContentSourceDescriptor
 {

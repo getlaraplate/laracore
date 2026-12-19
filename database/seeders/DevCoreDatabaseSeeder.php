@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Database\Seeders;
+namespace Laraplate\Core\Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Artisan;
-use Modules\Core\Helpers\BatchSeeder;
-use Modules\Core\Models\License;
+use Laraplate\Core\Helpers\BatchSeeder;
+use Laraplate\Core\Models\License;
 
 final class DevCoreDatabaseSeeder extends BatchSeeder
 {

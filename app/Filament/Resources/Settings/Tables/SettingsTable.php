@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Settings\Tables;
+namespace Laraplate\Core\Filament\Resources\Settings\Tables;
 
 use function Filament\Support\generate_icon_html;
 
@@ -21,14 +21,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Exceptions\InvalidSettingActionException;
-use Modules\Core\Filament\Resources\Settings\SettingResource;
-use Modules\Core\Filament\Utils\HasTable;
-use Modules\Core\Models\Setting;
-use Modules\Core\Services\SettingActionResult;
-use Modules\Core\Services\SettingActionRunner;
-use Modules\Core\Support\PermissionName;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Exceptions\InvalidSettingActionException;
+use Laraplate\Core\Filament\Resources\Settings\SettingResource;
+use Laraplate\Core\Filament\Utils\HasTable;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Services\SettingActionResult;
+use Laraplate\Core\Services\SettingActionRunner;
+use Laraplate\Core\Support\PermissionName;
 use Throwable;
 
 final class SettingsTable

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Concerns;
+namespace Laraplate\Core\Models\Concerns;
 
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -11,8 +11,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Date;
 use InvalidArgumentException;
 use InvalidFormatException;
-use Modules\Core\Attributes\FilterScope;
-use Modules\Core\Contracts\IValidatableModel;
+use Laraplate\Core\Attributes\FilterScope;
+use Laraplate\Core\Contracts\IValidatableModel;
 
 /**
  * @phpstan-require-extends \Illuminate\Database\Eloquent\Model

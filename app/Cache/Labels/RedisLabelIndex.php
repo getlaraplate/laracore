@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Cache\Labels;
+namespace Laraplate\Core\Cache\Labels;
 
 use Illuminate\Cache\RedisStore;
 use Illuminate\Redis\Connections\Connection;
 use Illuminate\Redis\Connections\PhpRedisConnection;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Contracts\IReportsCacheEvictionPolicy;
-use Modules\Core\Contracts\IResolvesCacheLabelKeys;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Contracts\IReportsCacheEvictionPolicy;
+use Laraplate\Core\Contracts\IResolvesCacheLabelKeys;
 use Override;
 use Redis;
 use Throwable;

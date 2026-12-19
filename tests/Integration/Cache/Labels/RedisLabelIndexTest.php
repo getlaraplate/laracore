@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Cache\Labels\CacheDependencies;
-use Modules\Core\Cache\Labels\RedisLabelIndex;
-use Modules\Core\Tests\Stubs\Cache\RedisLabelIndexFactory;
+use Laraplate\Core\Cache\Labels\CacheDependencies;
+use Laraplate\Core\Cache\Labels\RedisLabelIndex;
+use Laraplate\Core\Tests\Stubs\Cache\RedisLabelIndexFactory;
 
 afterEach(fn () => RedisLabelIndexFactory::cleanup());
 
@@ -162,7 +162,7 @@ it('throws when Redis answers the announcement of the store window with an error
     $store->shouldReceive('getPrefix')->andReturn('');
 
     new RedisLabelIndex($store)->lookup('k', new CacheDependencies(['table:core_users']));
-})->throws(Modules\Core\Cache\Labels\LabelIndexUnavailableException::class);
+})->throws(Laraplate\Core\Cache\Labels\LabelIndexUnavailableException::class);
 
 it('flushes several labels holding more members than one script deletes', function (): void {
     $store = RedisLabelIndexFactory::store();
@@ -202,7 +202,7 @@ it('throws when Redis answers the flush script with an error reply instead of dr
     $store->shouldReceive('getPrefix')->andReturn('');
 
     new RedisLabelIndex($store)->flush('table:core_users');
-})->throws(Modules\Core\Cache\Labels\LabelIndexUnavailableException::class);
+})->throws(Laraplate\Core\Cache\Labels\LabelIndexUnavailableException::class);
 
 it('degrades the failover index when the flush script answers with an error reply', function (): void {
     $connection = Mockery::mock(Illuminate\Redis\Connections\PhpRedisConnection::class);
@@ -211,9 +211,9 @@ it('degrades the failover index when the flush script answers with an error repl
     $store = Mockery::mock(Illuminate\Cache\RedisStore::class);
     $store->shouldReceive('connection')->andReturn($connection);
     $store->shouldReceive('getPrefix')->andReturn('');
-    $index = new Modules\Core\Cache\Labels\FailoverLabelIndex(
+    $index = new Laraplate\Core\Cache\Labels\FailoverLabelIndex(
         new RedisLabelIndex($store),
-        new Modules\Core\Cache\Repository(new Illuminate\Cache\ArrayStore()),
+        new Laraplate\Core\Cache\Repository(new Illuminate\Cache\ArrayStore()),
     );
 
     $index->flush('table:core_users');

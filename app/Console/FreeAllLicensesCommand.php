@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use Illuminate\Support\Facades\Log;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Overrides\Command;
 use Override;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 use Throwable;
@@ -16,7 +16,7 @@ final class FreeAllLicensesCommand extends Command
     protected $signature = 'auth:free-all-licenses';
 
     #[Override]
-    protected $description = 'Free all the assigned licenses. <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Free all the assigned licenses. <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * Execute the console command.

@@ -5,19 +5,19 @@ declare(strict_types=1);
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Enums\VersionSetKind;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Models\RecordOrigin;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationRoot;
-use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocument;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
-use Modules\Core\Versioning\Contracts\VersionSetManagerInterface;
-use Modules\Core\Versioning\Data\VersionSetOptions;
-use Modules\Core\Versioning\Data\VersionSetRoot;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Enums\VersionSetKind;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Models\RecordOrigin;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\VersionedRelationRoot;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocument;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
+use Laraplate\Core\Versioning\Contracts\VersionSetManagerInterface;
+use Laraplate\Core\Versioning\Data\VersionSetOptions;
+use Laraplate\Core\Versioning\Data\VersionSetRoot;
 
 /**
  * A hard delete of a versioned root leaves one snapshot set of the aggregate as it was, and removes the root's edit

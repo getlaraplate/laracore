@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Support;
+namespace Laraplate\Core\Search\Support;
 
 use DateTimeImmutable;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\WhereClause;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\WhereClause;
 
 /**
  * The date filter a search applies because its query names a date: the declared date field of the model and

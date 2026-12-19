@@ -5,11 +5,11 @@ declare(strict_types=1);
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Exceptions;
-use Modules\Core\Cache\Labels\ArrayLabelIndex;
-use Modules\Core\Cache\Labels\CacheDependencies;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Cache\Labels\FailoverLabelIndex;
-use Modules\Core\Tests\Stubs\Cache\ThrowingLabelIndex;
+use Laraplate\Core\Cache\Labels\ArrayLabelIndex;
+use Laraplate\Core\Cache\Labels\CacheDependencies;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\FailoverLabelIndex;
+use Laraplate\Core\Tests\Stubs\Cache\ThrowingLabelIndex;
 
 function failoverMarkerStore(): Repository
 {

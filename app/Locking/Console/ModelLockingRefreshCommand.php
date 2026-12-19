@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Locking\Console;
+namespace Laraplate\Core\Locking\Console;
 
 use function Laravel\Prompts\confirm;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Locking\Traits\HasLocks;
-use Modules\Core\Locking\Traits\HasOptimisticLocking;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Locking\Traits\HasLocks;
+use Laraplate\Core\Locking\Traits\HasOptimisticLocking;
+use Laraplate\Core\Overrides\Command;
 use Override;
 use ReflectionClass;
 
@@ -25,7 +25,7 @@ final class ModelLockingRefreshCommand extends Command
      * The console command description.
      */
     #[Override]
-    protected $description = 'Dynamically generate missing migrations for locking functionalities. <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Dynamically generate missing migrations for locking functionalities. <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     private bool $quiet_mode = false;
 

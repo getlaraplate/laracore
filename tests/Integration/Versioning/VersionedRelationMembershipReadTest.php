@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Models\Version;
-use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationRoot;
-use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\VersionedRelationRoot;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
 
 beforeEach(function (): void {
     config()->set('versionable.version_model', Version::class);

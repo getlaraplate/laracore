@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Media;
+namespace Laraplate\Core\Filament\Resources\Media;
 
 use BackedEnum;
 use Coolsam\Modules\Resource;
@@ -11,13 +11,13 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Modules\Core\Filament\Resources\Media\Pages\ListMedia;
-use Modules\Core\Filament\Resources\Media\Pages\ViewMedia;
-use Modules\Core\Filament\Resources\Media\Schemas\MediaInfolist;
-use Modules\Core\Filament\Resources\Media\Tables\MediaTable;
-use Modules\Core\Filament\Utils\HasTranslatedResourceLabels;
-use Modules\Core\Models\Media;
-use Modules\Core\Models\MediaDraft;
+use Laraplate\Core\Filament\Resources\Media\Pages\ListMedia;
+use Laraplate\Core\Filament\Resources\Media\Pages\ViewMedia;
+use Laraplate\Core\Filament\Resources\Media\Schemas\MediaInfolist;
+use Laraplate\Core\Filament\Resources\Media\Tables\MediaTable;
+use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Models\Media;
+use Laraplate\Core\Models\MediaDraft;
 use Override;
 use UnitEnum;
 
@@ -25,7 +25,7 @@ use UnitEnum;
  * Read-only media gallery (M22): browse and inspect every claimed media across
  * owners, filter by type/collection/owner, and view its Core metadata plus any
  * analysis panel a module contributes through the
- * {@see \Modules\Core\Filament\ResourceSchemaContributorRegistry}. Media are born
+ * {@see \Laraplate\Core\Filament\ResourceSchemaContributorRegistry}. Media are born
  * from an owner's upload, so the resource offers no create and no edit — display
  * fields are curated on the owning record. Draft-staged media are excluded, so the
  * gallery mirrors the claimed set that participates in search (M14). Realizes the

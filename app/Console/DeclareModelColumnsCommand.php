@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Contracts\ITranslatableModel;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Contracts\ITranslatableModel;
+use Laraplate\Core\Overrides\Command;
 use Override;
 use ReflectionClass;
 use ReflectionMethod;
@@ -41,7 +41,7 @@ final class DeclareModelColumnsCommand extends Command
      * @var string
      */
     #[Override]
-    protected $description = 'Declare every model column as an @property tag in the model docblock <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Declare every model column as an @property tag in the model docblock <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(): int
     {

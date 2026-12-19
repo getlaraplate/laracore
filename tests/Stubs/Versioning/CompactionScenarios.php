@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Versioning;
+namespace Laraplate\Core\Tests\Stubs\Versioning;
 
 use Closure;
-use Modules\Core\Enums\VersionCaptureQuality;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Tests\Stubs\Versioning\Relations\CoveredRelationRoot;
-use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
+use Laraplate\Core\Enums\VersionCaptureQuality;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\CoveredRelationRoot;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
 
 /**
  * Histories a compaction is tried on: a record whose links or translations are part of a baseline set, then changed in

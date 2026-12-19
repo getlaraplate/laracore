@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\AdaptiveBatchController;
+use Laraplate\Core\Search\AdaptiveBatchController;
 
 /**
  * Records the chunk sizes a run produced, so the AIMD trajectory is asserted

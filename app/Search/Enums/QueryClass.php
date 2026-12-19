@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Enums;
+namespace Laraplate\Core\Search\Enums;
 
-use Modules\Core\Search\DTOs\AnalyzedSearchToken;
-use Modules\Core\Search\DTOs\SearchQueryAnalysis;
+use Laraplate\Core\Search\DTOs\AnalyzedSearchToken;
+use Laraplate\Core\Search\DTOs\SearchQueryAnalysis;
 
 /**
  * Coarse query shape used to select a retrieval tuning parameter set.
  *
- * Derived only from what {@see \Modules\Core\Search\Services\SearchQueryAnalyzer} already
+ * Derived only from what {@see \Laraplate\Core\Search\Services\SearchQueryAnalyzer} already
  * produced, in this precedence:
  *
  * 1. `identifier`: at least one significant code-like token (numeric, UUID, email, structured

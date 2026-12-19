@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Carbon;
-use Modules\Core\Services\CronParameters;
+use Laraplate\Core\Services\CronParameters;
 
 it('keeps a flag as it is', function (): void {
     expect(CronParameters::toScheduleParameters(['--all', '-q']))->toBe(['--all', '-q']);
@@ -54,7 +54,7 @@ it('accepts the three kinds of element', function (string $token): void {
     'a flag' => '--dry-run',
     'a short flag' => '-q',
     'an option with a value' => '--limit=10',
-    'an option with a path' => '--model=Modules\\AI\\Models\\ContextualSuggestion',
+    'an option with a path' => '--model=Laraplate\\AI\\Models\\ContextualSuggestion',
     'an argument' => 'Taylor Otwell',
 ]);
 

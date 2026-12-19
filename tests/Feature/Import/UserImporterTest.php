@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Storage;
-use Modules\Core\Import\Enums\ImportSourceFormat;
-use Modules\Core\Import\Support\ImportRunner;
-use Modules\Core\Models\ImportSession;
-use Modules\Core\Models\RecordOrigin;
-use Modules\Core\Models\User;
+use Laraplate\Core\Import\Enums\ImportSourceFormat;
+use Laraplate\Core\Import\Support\ImportRunner;
+use Laraplate\Core\Models\ImportSession;
+use Laraplate\Core\Models\RecordOrigin;
+use Laraplate\Core\Models\User;
 
 beforeEach(function (): void {
     Storage::fake('local');

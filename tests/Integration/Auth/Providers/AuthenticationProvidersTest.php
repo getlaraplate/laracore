@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 use App\Models\User as AppUser;
 use Illuminate\Support\Facades\Hash;
+use Laraplate\Core\Auth\Providers\FortifyCredentialsProvider;
+use Laraplate\Core\Auth\Providers\SocialiteProvider;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\Pivot\ModelHasRole;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
-use Modules\Core\Auth\Providers\FortifyCredentialsProvider;
-use Modules\Core\Auth\Providers\SocialiteProvider;
-use Modules\Core\Models\License;
-use Modules\Core\Models\Pivot\ModelHasRole;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
 
 it('handles fortify canHandle/isEnabled/provider name branches', function (): void {
     $provider = new FortifyCredentialsProvider();

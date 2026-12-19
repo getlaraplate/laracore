@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs;
+namespace Laraplate\Core\Tests\Stubs;
 
 /**
  * {@see SoftDeletesStubModel} with soft deletes switched off in its own code.

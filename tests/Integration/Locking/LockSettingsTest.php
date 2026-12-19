@@ -6,14 +6,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Locking\Locked;
-use Modules\Core\Locking\Traits\HasLocks;
-use Modules\Core\Models\User;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Tests\Stubs\Locking\LockableTestModel;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Locking\Locked;
+use Laraplate\Core\Locking\Traits\HasLocks;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Tests\Stubs\Locking\LockableTestModel;
 
 /**
  * Record locking answers to a per-table switch, the way soft deletes and

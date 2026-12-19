@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\ScopeFilter;
-use Modules\Core\Models\Field;
-use Modules\Core\Models\License;
-use Modules\Core\Models\Taxonomy;
-use Modules\Core\Models\User;
-use Modules\Core\Support\ScopeGuard;
-use Modules\Core\Tests\Stubs\ActivationStubModel;
-use Modules\Core\Tests\Stubs\ValidityStubModel;
+use Laraplate\Core\Casts\ScopeFilter;
+use Laraplate\Core\Models\Field;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\Taxonomy;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\ScopeGuard;
+use Laraplate\Core\Tests\Stubs\ActivationStubModel;
+use Laraplate\Core\Tests\Stubs\ValidityStubModel;
 
 it('declares the validity scopes with the client flag of the spec', function (): void {
     $declarations = ScopeGuard::declarations(ValidityStubModel::class);

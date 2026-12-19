@@ -7,7 +7,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Tests\Stubs\Models\DatedRecordStub;
+use Laraplate\Core\Tests\Stubs\Models\DatedRecordStub;
 
 /*
  * A date cast stores the calendar date alone, on every driver: a DATE column on Db2 for LUW refuses a bound value that

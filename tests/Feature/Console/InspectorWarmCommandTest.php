@@ -7,7 +7,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\Schema\Builder as SchemaBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Console\InspectorWarmCommand;
+use Laraplate\Core\Console\InspectorWarmCommand;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 
 /**

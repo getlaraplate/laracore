@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Requests;
+namespace Laraplate\Core\Http\Requests;
 
 use Closure;
 use Illuminate\Validation\Rule;
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Rules\ClientScopeFilters;
-use Modules\Core\Rules\QueryBuilder;
-use Modules\Core\Support\BooleanInput;
-use Modules\Core\Support\CrudReadCaps;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Rules\ClientScopeFilters;
+use Laraplate\Core\Rules\QueryBuilder;
+use Laraplate\Core\Support\BooleanInput;
+use Laraplate\Core\Support\CrudReadCaps;
 use Override;
 
 /**

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Graphs;
+namespace Laraplate\Core\Tests\Stubs\Graphs;
 
-use Modules\Core\Graph\Contracts\GraphProviderInterface;
+use Laraplate\Core\Graph\Contracts\GraphProviderInterface;
 
 final class RegistryTestProvider implements GraphProviderInterface
 {

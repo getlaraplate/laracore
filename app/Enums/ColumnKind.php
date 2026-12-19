@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Enums;
+namespace Laraplate\Core\Enums;
 
 /**
  * What an aggregate may do with a column: `Numeric` is summed, averaged, minimised and maximised, `Temporal`

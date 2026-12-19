@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Utils;
+namespace Laraplate\Core\Filament\Utils;
 
 use Closure;
 use Filament\Actions\BulkAction;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Services\Crud\BulkRefusal;
-use Modules\Core\Services\Crud\DTOs\BulkOutcome;
-use Modules\Core\Services\Crud\DTOs\BulkOutcomeStatus;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Services\Crud\BulkRefusal;
+use Laraplate\Core\Services\Crud\DTOs\BulkOutcome;
+use Laraplate\Core\Services\Crud\DTOs\BulkOutcomeStatus;
 use Throwable;
 
 /**

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Database\Factories;
+namespace Laraplate\Core\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Modules\Core\Casts\ActionEnum;
-use Modules\Core\Database\Factories\Concerns\HasUniqueFactoryValues;
-use Modules\Core\Models\Permission;
+use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Database\Factories\Concerns\HasUniqueFactoryValues;
+use Laraplate\Core\Models\Permission;
 use Override;
 
 /**

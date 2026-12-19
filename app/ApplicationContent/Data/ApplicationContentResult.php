@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\ApplicationContent\Data;
+namespace Laraplate\Core\ApplicationContent\Data;
 
 use InvalidArgumentException;
 

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Seeding;
+namespace Laraplate\Core\Tests\Stubs\Seeding;
 
 use Illuminate\Database\Seeder;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Models\Setting;
 use RuntimeException;
 
 /**

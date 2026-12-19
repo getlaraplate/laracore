@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Database\DatabaseManager;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Performance\EndpointBenchmarkReport;
-use Modules\Core\Performance\EndpointProfiler;
-use Modules\Core\Support\CrudApiExposure;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Performance\EndpointBenchmarkReport;
+use Laraplate\Core\Performance\EndpointProfiler;
+use Laraplate\Core\Support\CrudApiExposure;
 use Override;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -38,7 +38,7 @@ final class PerfCrudCommand extends Command
         {--user= : Profile as an existing user id instead of a transient superadmin}';
 
     #[Override]
-    protected $description = 'Benchmark the CRUD list engine across entities as a (transient) superadmin <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Benchmark the CRUD list engine across entities as a (transient) superadmin <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(EndpointProfiler $profiler, AuthFactory $auth, DatabaseManager $db): int
     {

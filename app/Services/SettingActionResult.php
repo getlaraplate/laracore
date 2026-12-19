@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
 /**
  * Outcome of one setting action: the command line that ran, and its exit code and output

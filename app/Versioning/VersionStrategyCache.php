@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning;
+namespace Laraplate\Core\Versioning;
 
 use Closure;
-use Modules\Core\Enums\VersionStrategy;
+use Laraplate\Core\Enums\VersionStrategy;
 
 /**
  * The version strategy each model class resolved from its per-table setting, kept for the life of the process so

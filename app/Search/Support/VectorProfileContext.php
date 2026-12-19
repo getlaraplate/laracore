@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Support;
+namespace Laraplate\Core\Search\Support;
 
 use Closure;
-use Modules\Core\Search\Contracts\IVectorProfileProvider;
-use Modules\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\Contracts\IVectorProfileProvider;
+use Laraplate\Core\Search\DTOs\VectorProfile;
 
 /**
  * Names the vector profile an index document must be built for.

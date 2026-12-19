@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Cache;
+namespace Laraplate\Core\Tests\Stubs\Cache;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Modules\Core\Cache\HasCache;
+use Laraplate\Core\Cache\HasCache;
 
 /**
  * A cacheable record that points at any other record through a `morphTo`: the response cache labels what it displays

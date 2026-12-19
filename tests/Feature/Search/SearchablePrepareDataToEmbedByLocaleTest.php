@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Tests\Stubs\Search\TranslatedSearchableStubModel;
-use Modules\Core\Tests\Stubs\Search\TranslatedSearchableStubModelTranslation;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Tests\Stubs\Search\TranslatedSearchableStubModel;
+use Laraplate\Core\Tests\Stubs\Search\TranslatedSearchableStubModelTranslation;
 
 /**
  * Regression for the Task 11 review finding: prepareDataToEmbedByLocale()

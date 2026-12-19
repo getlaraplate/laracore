@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Cache\Labels\ArrayLabelIndex;
-use Modules\Core\Cache\Labels\CacheDependencies;
-use Modules\Core\Cache\Labels\MeasuredLabelIndex;
-use Modules\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Cache\Labels\ArrayLabelIndex;
+use Laraplate\Core\Cache\Labels\CacheDependencies;
+use Laraplate\Core\Cache\Labels\MeasuredLabelIndex;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
 
 it('prints the pruned count', function (): void {
     $index = new ArrayLabelIndex();
@@ -81,12 +81,12 @@ it('never fails the read or write it measures when the stats store throws', func
 });
 
 it('counts nothing while the guarded index is degraded', function (): void {
-    $primary = new Modules\Core\Tests\Stubs\Cache\ThrowingLabelIndex();
+    $primary = new Laraplate\Core\Tests\Stubs\Cache\ThrowingLabelIndex();
     $primary->failing = true;
-    $marker = new Modules\Core\Cache\Repository(new Illuminate\Cache\ArrayStore());
+    $marker = new Laraplate\Core\Cache\Repository(new Illuminate\Cache\ArrayStore());
     $stats = Mockery::mock(Illuminate\Contracts\Cache\Repository::class);
     $stats->shouldNotReceive('add');
-    $index = new MeasuredLabelIndex(new Modules\Core\Cache\Labels\FailoverLabelIndex($primary, $marker), $stats);
+    $index = new MeasuredLabelIndex(new Laraplate\Core\Cache\Labels\FailoverLabelIndex($primary, $marker), $stats);
 
     $index->lookup('k', new CacheDependencies(['table:core_users']));
     $index->flush('table:core_users');
@@ -127,11 +127,11 @@ function cacheLabelCommandsRedisIndex(mixed $info, mixed $config): MeasuredLabel
     $store = Mockery::mock(Illuminate\Cache\RedisStore::class);
     $store->shouldReceive('connection')->andReturn($connection);
     $store->shouldReceive('getPrefix')->andReturn('');
-    $marker = new Modules\Core\Cache\Repository(new Illuminate\Cache\ArrayStore());
+    $marker = new Laraplate\Core\Cache\Repository(new Illuminate\Cache\ArrayStore());
     $stats = Cache::store('array');
     $stats->flush();
 
-    return new MeasuredLabelIndex(new Modules\Core\Cache\Labels\FailoverLabelIndex(new Modules\Core\Cache\Labels\RedisLabelIndex($store), $marker), $stats);
+    return new MeasuredLabelIndex(new Laraplate\Core\Cache\Labels\FailoverLabelIndex(new Laraplate\Core\Cache\Labels\RedisLabelIndex($store), $marker), $stats);
 }
 
 it('warns when the Redis of the label index may evict its keys', function (mixed $info, mixed $config, string $policy): void {
@@ -169,9 +169,9 @@ it('does not degrade the failover index when Redis refuses INFO and CONFIG', fun
     $store = Mockery::mock(Illuminate\Cache\RedisStore::class);
     $store->shouldReceive('connection')->andReturn($connection);
     $store->shouldReceive('getPrefix')->andReturn('');
-    $index = new Modules\Core\Cache\Labels\FailoverLabelIndex(
-        new Modules\Core\Cache\Labels\RedisLabelIndex($store),
-        new Modules\Core\Cache\Repository(new Illuminate\Cache\ArrayStore()),
+    $index = new Laraplate\Core\Cache\Labels\FailoverLabelIndex(
+        new Laraplate\Core\Cache\Labels\RedisLabelIndex($store),
+        new Laraplate\Core\Cache\Repository(new Illuminate\Cache\ArrayStore()),
     );
 
     expect($index->evictionPolicy())->toBeNull()
@@ -179,7 +179,7 @@ it('does not degrade the failover index when Redis refuses INFO and CONFIG', fun
 });
 
 it('logs the eviction warning when it prunes, the scheduled run reporting it once an hour', function (): void {
-    $this->app->instance(ICacheLabelIndex::class, new Modules\Core\Tests\Stubs\Cache\EvictionPolicyLabelIndex('allkeys-lru'));
+    $this->app->instance(ICacheLabelIndex::class, new Laraplate\Core\Tests\Stubs\Cache\EvictionPolicyLabelIndex('allkeys-lru'));
     Illuminate\Support\Facades\Log::spy();
 
     $this->artisan('cache:prune-labels')->expectsOutputToContain('allkeys-lru')->assertSuccessful();
@@ -188,7 +188,7 @@ it('logs the eviction warning when it prunes, the scheduled run reporting it onc
 });
 
 it('logs nothing when it prunes a store that evicts nothing or cannot tell', function (?string $policy): void {
-    $this->app->instance(ICacheLabelIndex::class, new Modules\Core\Tests\Stubs\Cache\EvictionPolicyLabelIndex($policy));
+    $this->app->instance(ICacheLabelIndex::class, new Laraplate\Core\Tests\Stubs\Cache\EvictionPolicyLabelIndex($policy));
     Illuminate\Support\Facades\Log::spy();
 
     $this->artisan('cache:prune-labels')->assertSuccessful();

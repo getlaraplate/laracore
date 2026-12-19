@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Providers;
+namespace Laraplate\Core\Providers;
 
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Support\Facades\Auth;
@@ -10,13 +10,13 @@ use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Request;
 use Illuminate\Support\ServiceProvider;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Helpers\HelpersCache;
-use Modules\Core\Inspector\ModelMetadataRegistry;
-use Modules\Core\Inspector\SchemaInspector;
-use Modules\Core\Search\Support\OracleTextIndexes;
-use Modules\Core\Versioning\VersionEpochs;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Helpers\HelpersCache;
+use Laraplate\Core\Inspector\ModelMetadataRegistry;
+use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Search\Support\OracleTextIndexes;
+use Laraplate\Core\Versioning\VersionEpochs;
 use Override;
 
 final class CommandListenerProvider extends ServiceProvider

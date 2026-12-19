@@ -6,10 +6,10 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Crud\CrudService;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Crud\CrudService;
 use Symfony\Component\HttpFoundation\Response;
 
 /**

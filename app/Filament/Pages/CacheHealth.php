@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Pages;
+namespace Laraplate\Core\Filament\Pages;
 
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
-use Modules\Core\Filament\Widgets\CacheStoreHealthWidget;
-use Modules\Core\Filament\Widgets\SearchEngineHealthTableWidget;
+use Laraplate\Core\Filament\Widgets\CacheStoreHealthWidget;
+use Laraplate\Core\Filament\Widgets\SearchEngineHealthTableWidget;
 use Override;
 use UnitEnum;
 

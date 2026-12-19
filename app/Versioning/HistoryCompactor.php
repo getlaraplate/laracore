@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning;
+namespace Laraplate\Core\Versioning;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use Modules\Core\Cache\Labels\CacheLabelInvalidator;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Enums\VersionSetKind;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Versioning\Data\CompactionPlan;
-use Modules\Core\Versioning\Data\CompactionReport;
-use Modules\Core\Versioning\Exceptions\CompactionRefusedException;
+use Laraplate\Core\Cache\Labels\CacheLabelInvalidator;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Enums\VersionSetKind;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Versioning\Data\CompactionPlan;
+use Laraplate\Core\Versioning\Data\CompactionReport;
+use Laraplate\Core\Versioning\Exceptions\CompactionRefusedException;
 
 /**
  * Shortens the history of one record at a cut-off revision R (D18, D64). The record's complete anchor at or before R

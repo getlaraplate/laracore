@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Casts\ObjectCast;
+use Laraplate\Core\Casts\ObjectCast;
 
 afterEach(fn () => Mockery::close());
 

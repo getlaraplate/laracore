@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console\Concerns;
+namespace Laraplate\Core\Console\Concerns;
 
 use function Laravel\Prompts\password;
 

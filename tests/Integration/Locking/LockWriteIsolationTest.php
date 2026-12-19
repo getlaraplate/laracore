@@ -5,8 +5,8 @@ declare(strict_types=1);
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Stubs\Locking\VersionedLockableTestModel;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Stubs\Locking\VersionedLockableTestModel;
 
 beforeEach(function (): void {
     Schema::dropIfExists('versioned_lockable_test_models');

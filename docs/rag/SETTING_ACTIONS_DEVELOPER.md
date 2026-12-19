@@ -33,7 +33,7 @@ removed is realigned to none.
 
 ## Running an action
 
-`Modules\Core\Services\SettingActionRunner`:
+`Laraplate\Core\Services\SettingActionRunner`:
 
 1. Reads `action_command`; a setting without one is refused.
 2. Replaces every `{attribute}` with that attribute of the setting. Scalars become strings, booleans
@@ -95,7 +95,7 @@ target, is a normal dropdown setting and not managed.
 ## Change confirmations and locks
 
 A module can ask for a confirmation before a setting's new value is saved, or lock the field, by
-implementing `Modules\Core\Contracts\ISettingChangeConfirmation` and registering it at boot:
+implementing `Laraplate\Core\Contracts\ISettingChangeConfirmation` and registering it at boot:
 `app(SettingChangeConfirmations::class)->register($confirmation)` (a singleton; `for($name)` returns the
 first implementation whose `supports($name)` is true).
 
@@ -106,7 +106,7 @@ first implementation whose `supports($name)` is true).
 | `confirmed(Setting $setting, mixed $newValue): void` | once, after the confirmed value was saved | not called when the save went to approval, when the value did not change, or when `warn()` on the saved value now returns null |
 | `lockedReason(Setting $setting): ?string` | when the form is built | non-null disables the value field and shows the reason as helper text |
 
-`SettingChangeWarning` (`Modules\Core\Data`) is readonly: `string $title`, `list<string> $lines`.
+`SettingChangeWarning` (`Laraplate\Core\Data`) is readonly: `string $title`, `list<string> $lines`.
 `EditSetting::beforeSave()` holds the save back when the value changed and `warn()` returns a warning,
 and opens a modal with the title and lines; confirming runs the normal save, cancelling saves nothing.
 

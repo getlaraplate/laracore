@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Logging;
+namespace Laraplate\Core\Logging;
 
-use Modules\Core\Logging\Fingerprint\Fingerprinter;
-use Modules\Core\Logging\Fingerprint\FingerprintNormalizer;
+use Laraplate\Core\Logging\Fingerprint\Fingerprinter;
+use Laraplate\Core\Logging\Fingerprint\FingerprintNormalizer;
 use Monolog\LogRecord;
 use Throwable;
 

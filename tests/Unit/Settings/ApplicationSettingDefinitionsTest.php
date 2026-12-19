@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
 
 it('defines core runtime settings with current defaults and choices', function (): void {
     $definitions = collect(CoreDatabaseSeeder::runtimeSettingDefinitions())->keyBy('name');

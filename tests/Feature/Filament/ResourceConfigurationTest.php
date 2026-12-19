@@ -5,19 +5,19 @@ declare(strict_types=1);
 use Filament\Schemas\Schema;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
-use Modules\Core\Filament\Resources\ACLS\ACLResource;
-use Modules\Core\Filament\Resources\CronJobs\CronJobResource;
-use Modules\Core\Filament\Resources\Fields\FieldResource;
-use Modules\Core\Filament\Resources\Licenses\LicenseResource;
-use Modules\Core\Filament\Resources\Modifications\ModificationResource;
-use Modules\Core\Filament\Resources\Modules\ModuleResource;
-use Modules\Core\Filament\Resources\Permissions\PermissionResource;
-use Modules\Core\Filament\Resources\Roles\RoleResource;
-use Modules\Core\Filament\Resources\Settings\SettingResource;
-use Modules\Core\Filament\Resources\Users\RelationManagers\ApiTokensRelationManager;
-use Modules\Core\Filament\Resources\Users\UserResource;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
+use Laraplate\Core\Filament\Resources\ACLS\ACLResource;
+use Laraplate\Core\Filament\Resources\CronJobs\CronJobResource;
+use Laraplate\Core\Filament\Resources\Fields\FieldResource;
+use Laraplate\Core\Filament\Resources\Licenses\LicenseResource;
+use Laraplate\Core\Filament\Resources\Modifications\ModificationResource;
+use Laraplate\Core\Filament\Resources\Modules\ModuleResource;
+use Laraplate\Core\Filament\Resources\Permissions\PermissionResource;
+use Laraplate\Core\Filament\Resources\Roles\RoleResource;
+use Laraplate\Core\Filament\Resources\Settings\SettingResource;
+use Laraplate\Core\Filament\Resources\Users\RelationManagers\ApiTokensRelationManager;
+use Laraplate\Core\Filament\Resources\Users\UserResource;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
 
 beforeEach(function (): void {
     if (! class_exists(App\Models\User::class)) {

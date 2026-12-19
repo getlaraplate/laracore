@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\IDynamicEntityTypable;
-use Modules\Core\Models\Concerns\HasDynamicContents;
+use Laraplate\Core\Contracts\IDynamicEntityTypable;
+use Laraplate\Core\Models\Concerns\HasDynamicContents;
 
 it('stores and reads dynamic fields from components for models using HasDynamicContents', function (): void {
     $presettable = new class

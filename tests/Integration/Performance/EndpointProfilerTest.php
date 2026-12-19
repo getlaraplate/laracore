@@ -6,8 +6,8 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use Modules\Core\Performance\EndpointBenchmarkReport;
-use Modules\Core\Performance\EndpointProfiler;
+use Laraplate\Core\Performance\EndpointBenchmarkReport;
+use Laraplate\Core\Performance\EndpointProfiler;
 
 it('profiles an http endpoint through the real kernel', function (): void {
     Route::get('/perf-probe', function () {

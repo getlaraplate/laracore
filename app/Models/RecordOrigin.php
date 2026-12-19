@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -12,9 +12,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\Validator;
-use Modules\Core\Database\Factories\RecordOriginFactory;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Concerns\HasValidations;
+use Laraplate\Core\Database\Factories\RecordOriginFactory;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Concerns\HasValidations;
 use Override;
 
 /**

@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Concurrency\Reporters;
+namespace Laraplate\Core\Concurrency\Reporters;
 
 use function Laravel\Prompts\progress;
 
 use Carbon\CarbonInterval;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
+use Laraplate\Core\Concurrency\BatchOutcome;
+use Laraplate\Core\Concurrency\BatchSummary;
+use Laraplate\Core\Concurrency\Contracts\BatchReporter;
+use Laraplate\Core\Concurrency\Stats\SlidingWindowStats;
 use Laravel\Prompts\Progress;
-use Modules\Core\Concurrency\BatchOutcome;
-use Modules\Core\Concurrency\BatchSummary;
-use Modules\Core\Concurrency\Contracts\BatchReporter;
-use Modules\Core\Concurrency\Stats\SlidingWindowStats;
 
 /**
  * Renders run progress on the CLI using laravel/prompts.

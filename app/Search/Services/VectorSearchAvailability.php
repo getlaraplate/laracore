@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Services;
+namespace Laraplate\Core\Search\Services;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Search\Contracts\IReportsVectorDimensions;
-use Modules\Core\Search\Contracts\IVectorSearchAvailability;
-use Modules\Core\Search\DTOs\VectorAvailability;
-use Modules\Core\Search\DTOs\VectorProfile;
-use Modules\Core\Search\Support\VectorProfileContext;
+use Laraplate\Core\Search\Contracts\IReportsVectorDimensions;
+use Laraplate\Core\Search\Contracts\IVectorSearchAvailability;
+use Laraplate\Core\Search\DTOs\VectorAvailability;
+use Laraplate\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\Support\VectorProfileContext;
 
 /**
  * Default guard: vector search is available unless there is no vector profile, or the engine's index holds

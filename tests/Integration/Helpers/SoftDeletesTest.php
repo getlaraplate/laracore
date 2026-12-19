@@ -7,8 +7,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Tests\Stubs\HardDeletesStubModel;
-use Modules\Core\Tests\Stubs\SoftDeletesStubModel;
+use Laraplate\Core\Tests\Stubs\HardDeletesStubModel;
+use Laraplate\Core\Tests\Stubs\SoftDeletesStubModel;
 
 beforeEach(function (): void {
     Schema::create('soft_deletes_stub', function (Blueprint $table): void {

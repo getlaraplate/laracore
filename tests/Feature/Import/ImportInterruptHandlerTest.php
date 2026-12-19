@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event;
-use Modules\Core\Events\ModelRequiresIndexing;
-use Modules\Core\Events\ModelsRequireIndexing;
-use Modules\Core\Import\Support\ImportInterruptHandler;
-use Modules\Core\Search\DeferredSearchIndexing;
-use Modules\Core\Search\Exceptions\DeferredRunInterruptedException;
-use Modules\Core\Tests\Stubs\Search\DeferredSearchableStubModel;
-use Modules\Core\Tests\Stubs\Search\RecordingSearchEngineStub;
+use Laraplate\Core\Events\ModelRequiresIndexing;
+use Laraplate\Core\Events\ModelsRequireIndexing;
+use Laraplate\Core\Import\Support\ImportInterruptHandler;
+use Laraplate\Core\Search\DeferredSearchIndexing;
+use Laraplate\Core\Search\Exceptions\DeferredRunInterruptedException;
+use Laraplate\Core\Tests\Stubs\Search\DeferredSearchableStubModel;
+use Laraplate\Core\Tests\Stubs\Search\RecordingSearchEngineStub;
 use Symfony\Component\Console\Output\BufferedOutput;
 
 beforeEach(function (): void {

@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Versioning\AggregateAnchors;
-use Modules\Core\Versioning\CompactionPlanner;
-use Modules\Core\Versioning\Exceptions\CompactionRefusedException;
-use Modules\Core\Versioning\HistoryCompactor;
-use Modules\Core\Versioning\HistoryRoots;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Versioning\AggregateAnchors;
+use Laraplate\Core\Versioning\CompactionPlanner;
+use Laraplate\Core\Versioning\Exceptions\CompactionRefusedException;
+use Laraplate\Core\Versioning\HistoryCompactor;
+use Laraplate\Core\Versioning\HistoryRoots;
 use Override;
 
 /**
@@ -33,7 +33,7 @@ final class CompactVersions extends Command
         {--dry-run : Report what would be compacted and write nothing}';
 
     #[Override]
-    protected $description = 'Compact the version history of live records at a cut-off revision <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Compact the version history of live records at a cut-off revision <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * @var array{compacted: int, refused: int, unchanged: int}

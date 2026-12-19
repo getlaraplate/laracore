@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\ApplicationContent\Contracts;
+namespace Laraplate\Core\ApplicationContent\Contracts;
 
-use Modules\Core\ApplicationContent\Data\ApplicationContentSourceDescriptor;
+use Laraplate\Core\ApplicationContent\Data\ApplicationContentSourceDescriptor;
 
 interface ApplicationContentRetrievalProviderRegistryInterface
 {

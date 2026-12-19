@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Export {
+namespace Laraplate\Core\Services\Export {
     function fopen(string $filename, string $mode, bool $use_include_path = false, mixed $context = null): mixed
     {
         if (($GLOBALS['tabular_csv_exporter_fopen_failure'] ?? false) === true) {
@@ -31,7 +31,7 @@ namespace Modules\Core\Services\Export {
 }
 
 namespace {
-    use Modules\Core\Services\Export\TabularCsvExporter;
+    use Laraplate\Core\Services\Export\TabularCsvExporter;
 
     beforeEach(function (): void {
         $GLOBALS['tabular_csv_exporter_fopen_failure'] = false;

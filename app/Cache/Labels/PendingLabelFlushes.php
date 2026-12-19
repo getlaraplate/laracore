@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Cache\Labels;
+namespace Laraplate\Core\Cache\Labels;
 
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseTransactionRecord;
 use Illuminate\Database\DatabaseTransactionsManager;
-use Modules\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
 use WeakMap;
 
 /**

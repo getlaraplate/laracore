@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\multiselect;
@@ -11,8 +11,8 @@ use function Laravel\Prompts\select;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Models\Concerns\HasTranslations;
 use Override;
 use ReflectionClass;
 use Throwable;
@@ -45,7 +45,7 @@ class MakeModelTranslatableCommand extends Command
     protected $signature = 'make:model-translatable';
 
     #[Override]
-    protected $description = 'Make an existing model translatable with HasTranslations trait, translation table and data migration <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Make an existing model translatable with HasTranslations trait, translation table and data migration <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(): int
     {
@@ -331,7 +331,7 @@ class MakeModelTranslatableCommand extends Command
 
         $stub = str_replace(
             "use {$model_full_name};",
-            "use {$model_full_name};\nuse Modules\\Core\\Services\\Translation\\Definitions\\ITranslated;",
+            "use {$model_full_name};\nuse Laraplate\\Core\\Services\\Translation\\Definitions\\ITranslated;",
             $stub,
         );
 
@@ -498,7 +498,7 @@ class MakeModelTranslatableCommand extends Command
             return;
         }
 
-        $import_line = 'use Modules\\Core\\Models\\Concerns\\HasTranslations;';
+        $import_line = 'use Laraplate\\Core\\Models\\Concerns\\HasTranslations;';
 
         if (! str_contains($content, $import_line)) {
             preg_match_all('/^use [^;]+;$/m', $content, $matches, PREG_OFFSET_CAPTURE);

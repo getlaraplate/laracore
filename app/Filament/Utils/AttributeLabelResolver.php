@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Utils;
+namespace Laraplate\Core\Filament\Utils;
 
 use Filament\Forms\Components\Field;
 use Filament\Infolists\Components\Entry;
@@ -10,7 +10,7 @@ use Filament\Tables\Columns\Column;
 use Filament\Tables\Filters\BaseFilter;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 
 /**
  * Labels Filament components after the attribute they show, from the lang file of the module that owns

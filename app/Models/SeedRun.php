@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Enums\CoreTables;
+use Laraplate\Core\Enums\CoreTables;
 use Override;
 
 /**
  * One node execution within a seeder orchestration run.
  *
  * Deliberately extends the base Eloquent {@see Model}, not
- * {@see \Modules\Core\Overrides\Model}: that base class bakes in
+ * {@see \Laraplate\Core\Overrides\Model}: that base class bakes in
  * {@see Concerns\HasVersions} and soft deletes, and the
  * ledger must stay writable even while a seeder is repairing the very
  * settings that govern those capabilities. Adding either trait here would

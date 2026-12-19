@@ -6,16 +6,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Models\ACL;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Services\AclResolverService;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Support\PermissionName;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Services\AclResolverService;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Support\PermissionName;
 
 /**
  * The guest of `/app` holds nothing and the guest of `/api` holds the public list. Core owns the roles and the
@@ -126,7 +126,7 @@ it('validates the update of a role name against the roles of its own guard only'
 });
 
 it('resolves the anonymous account as the configured user class, so it holds the guest roles it was seeded with', function (): void {
-    resolve(Modules\Core\Cache\Labels\CacheLabelInvalidator::class)->flushTable((new (user_class())())->getTable());
+    resolve(Laraplate\Core\Cache\Labels\CacheLabelInvalidator::class)->flushTable((new (user_class())())->getTable());
     Auth::shouldUse('api');
 
     $anonymous = app(AuthorizationService::class)->resolveAnonymousUser(Request::create('/api/v1/select/core/settings'));
@@ -138,7 +138,7 @@ it('resolves the anonymous account as the configured user class, so it holds the
 });
 
 it('resolves the ACL of the api guest for the anonymous user although the guest may not read ACL rows', function (): void {
-    resolve(Modules\Core\Cache\Labels\CacheLabelInvalidator::class)->flushTable((new (user_class())())->getTable());
+    resolve(Laraplate\Core\Cache\Labels\CacheLabelInvalidator::class)->flushTable((new (user_class())())->getTable());
     Auth::shouldUse('api');
 
     $anonymous = app(AuthorizationService::class)->resolveAnonymousUser(Request::create('/api/v1/select/core/settings'));

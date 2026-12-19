@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\Setting;
-use Modules\Core\Seeding\ModuleState;
-use Modules\Core\Seeding\ModuleStateResolver;
-use Modules\Core\Seeding\SettingsCleaner;
-use Modules\Core\Support\CrudApiExposure;
-use Modules\Core\Tests\Stubs\Cache\RecordingLabelIndex;
-use Modules\Core\Tests\Stubs\Seeding\FixedModuleStateResolver;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Seeding\ModuleState;
+use Laraplate\Core\Seeding\ModuleStateResolver;
+use Laraplate\Core\Seeding\SettingsCleaner;
+use Laraplate\Core\Support\CrudApiExposure;
+use Laraplate\Core\Tests\Stubs\Cache\RecordingLabelIndex;
+use Laraplate\Core\Tests\Stubs\Seeding\FixedModuleStateResolver;
 
 // Core's own writes that fire no model event flush the whole table they wrote, after the commit.
 
@@ -52,28 +52,28 @@ function massWriteRunCommand(string $command): void
 
     test()->artisan($command, [
         'model' => 'MassWriteStubModel',
-        '--namespace' => 'Modules\\Core\\Tests\\Stubs\\Console',
+        '--namespace' => 'Laraplate\\Core\\Tests\\Stubs\\Console',
     ])->assertSuccessful();
 }
 
 it('flushes the settings table after a settings command removes its setting', function (string $command, string $prefix): void {
-    massWriteSetting(Modules\Core\Services\PerModelSettingResolver::nameFor($prefix, 'mass_write_stub'));
+    massWriteSetting(Laraplate\Core\Services\PerModelSettingResolver::nameFor($prefix, 'mass_write_stub'));
     $this->index->flushes = [];
 
     massWriteRunCommand($command);
 
     expect($this->index->flushedLabels())->toContain(...massWriteWholeTable((new Setting)->getTable()))
-        ->and(Setting::query()->where('name', Modules\Core\Services\PerModelSettingResolver::nameFor($prefix, 'mass_write_stub'))->exists())->toBeFalse();
+        ->and(Setting::query()->where('name', Laraplate\Core\Services\PerModelSettingResolver::nameFor($prefix, 'mass_write_stub'))->exists())->toBeFalse();
 })->with([
-    'locked remove' => ['model:locked-remove', Modules\Core\Database\Seeders\CoreDatabaseSeeder::LOCK_NAME_PREFIX],
-    'optimistic lock remove' => ['model:optimistic-lock-remove', Modules\Core\Database\Seeders\CoreDatabaseSeeder::OPTIMISTIC_LOCK_NAME_PREFIX],
-    'soft deletes remove' => ['model:soft-deletes-remove', Modules\Core\Database\Seeders\CoreDatabaseSeeder::SOFT_DELETES_NAME_PREFIX],
+    'locked remove' => ['model:locked-remove', Laraplate\Core\Database\Seeders\CoreDatabaseSeeder::LOCK_NAME_PREFIX],
+    'optimistic lock remove' => ['model:optimistic-lock-remove', Laraplate\Core\Database\Seeders\CoreDatabaseSeeder::OPTIMISTIC_LOCK_NAME_PREFIX],
+    'soft deletes remove' => ['model:soft-deletes-remove', Laraplate\Core\Database\Seeders\CoreDatabaseSeeder::SOFT_DELETES_NAME_PREFIX],
 ]);
 
 it('flushes the settings table when the optimistic lock command creates its setting', function (): void {
     massWriteRunCommand('model:optimistic-lock-add');
 
-    $setting = Setting::query()->where('name', Modules\Core\Services\PerModelSettingResolver::nameFor(Modules\Core\Database\Seeders\CoreDatabaseSeeder::OPTIMISTIC_LOCK_NAME_PREFIX, 'mass_write_stub'))->first();
+    $setting = Setting::query()->where('name', Laraplate\Core\Services\PerModelSettingResolver::nameFor(Laraplate\Core\Database\Seeders\CoreDatabaseSeeder::OPTIMISTIC_LOCK_NAME_PREFIX, 'mass_write_stub'))->first();
 
     expect($setting)->not->toBeNull()
         ->and($this->index->flushedLabels())->toContain(CacheLabel::table($setting->getTable()));

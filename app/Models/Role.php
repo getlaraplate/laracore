@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use BackedEnum;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -13,20 +13,20 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Cache\HasCache;
-use Modules\Core\Contracts\ILockableModel;
-use Modules\Core\Contracts\ISoftDeletableModel;
-use Modules\Core\Contracts\IVersionedModel;
-use Modules\Core\Database\Factories\RoleFactory;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Locking\Traits\HasLocks;
-use Modules\Core\Models\Concerns\HasClosureTable;
-use Modules\Core\Models\Concerns\HasValidations;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Models\Concerns\ReturnsVersionedRelations;
-use Modules\Core\Models\Pivot\ModelHasRole;
-use Modules\Core\Observers\RoleObserver;
-use Modules\Core\SoftDeletes\SoftDeletes;
+use Laraplate\Core\Cache\HasCache;
+use Laraplate\Core\Contracts\ILockableModel;
+use Laraplate\Core\Contracts\ISoftDeletableModel;
+use Laraplate\Core\Contracts\IVersionedModel;
+use Laraplate\Core\Database\Factories\RoleFactory;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Locking\Traits\HasLocks;
+use Laraplate\Core\Models\Concerns\HasClosureTable;
+use Laraplate\Core\Models\Concerns\HasValidations;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\Concerns\ReturnsVersionedRelations;
+use Laraplate\Core\Models\Pivot\ModelHasRole;
+use Laraplate\Core\Observers\RoleObserver;
+use Laraplate\Core\SoftDeletes\SoftDeletes;
 use Override;
 use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 use Spatie\Permission\Models\Role as BaseRole;

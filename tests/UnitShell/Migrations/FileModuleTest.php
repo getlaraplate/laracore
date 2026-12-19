@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-uses(Modules\Core\Tests\ApplicationTestCase::class);
+uses(Laraplate\Core\Tests\ApplicationTestCase::class);
 
 it('resolves module from unix migration path via file_module', function (): void {
     $path = module_path('AI', 'database/migrations/2026_01_24_174744_create_ai_messages_table.php');

@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud\Aggregate;
+namespace Laraplate\Core\Services\Crud\Aggregate;
 
 use Illuminate\Contracts\Database\Query\Expression as ExpressionContract;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as BaseQueryBuilder;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Query\Grammars\Grammar;
-use Modules\Core\Enums\AggregateErrorCode;
-use Modules\Core\Enums\ColumnKind;
-use Modules\Core\Enums\TimeBucket;
-use Modules\Core\Support\ColumnKinds;
-use Modules\Core\Support\CurrencyColumns;
+use Laraplate\Core\Enums\AggregateErrorCode;
+use Laraplate\Core\Enums\ColumnKind;
+use Laraplate\Core\Enums\TimeBucket;
+use Laraplate\Core\Support\ColumnKinds;
+use Laraplate\Core\Support\CurrencyColumns;
 
 /**
  * The currency of the figures of one aggregate run (spec 4.6): it adds the currency partials to the queries, turns

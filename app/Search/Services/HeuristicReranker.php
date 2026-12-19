@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Services;
+namespace Laraplate\Core\Search\Services;
 
-use Modules\Core\Search\Contracts\IReranker;
+use Laraplate\Core\Search\Contracts\IReranker;
 
 /**
  * Non-AI reranker that uses text heuristics to score query-document relevance.

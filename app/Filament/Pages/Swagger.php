@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Pages;
+namespace Laraplate\Core\Filament\Pages;
 
 use BackedEnum;
 use Filament\Pages\Page;

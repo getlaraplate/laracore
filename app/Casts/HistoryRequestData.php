@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Casts;
+namespace Laraplate\Core\Casts;
 
-use Modules\Core\Http\Requests\HistoryRequest;
+use Laraplate\Core\Http\Requests\HistoryRequest;
 
 final class HistoryRequestData extends DetailRequestData
 {

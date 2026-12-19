@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Console\OutputStyle;
-use Modules\Core\Console\FreeExpiredLicensesCommand;
-use Modules\Core\Models\License;
-use Modules\Core\Models\User;
+use Laraplate\Core\Console\FreeExpiredLicensesCommand;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\User;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;

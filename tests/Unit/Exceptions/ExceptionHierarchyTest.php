@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Exceptions\AmbiguousModelException;
-use Modules\Core\Exceptions\ConfigurationException;
-use Modules\Core\Locking\Exceptions\CannotUnlockException;
-use Modules\Core\Locking\Exceptions\LockedModelException;
-use Modules\Core\Search\Exceptions\ElasticsearchException;
-use Modules\Core\Search\Exceptions\EmbeddingsException;
-use Modules\Core\Search\Exceptions\MissingSearchSchemaException;
-use Modules\Core\Search\Exceptions\ReindexException;
-use Modules\Core\Search\Exceptions\SearchCollectionResolutionException;
-use Modules\Core\Search\Exceptions\SearchException;
-use Modules\Core\Search\Exceptions\UnsupportedSearchEngineException;
+use Laraplate\Core\Exceptions\AmbiguousModelException;
+use Laraplate\Core\Exceptions\ConfigurationException;
+use Laraplate\Core\Locking\Exceptions\CannotUnlockException;
+use Laraplate\Core\Locking\Exceptions\LockedModelException;
+use Laraplate\Core\Search\Exceptions\ElasticsearchException;
+use Laraplate\Core\Search\Exceptions\EmbeddingsException;
+use Laraplate\Core\Search\Exceptions\MissingSearchSchemaException;
+use Laraplate\Core\Search\Exceptions\ReindexException;
+use Laraplate\Core\Search\Exceptions\SearchCollectionResolutionException;
+use Laraplate\Core\Search\Exceptions\SearchException;
+use Laraplate\Core\Search\Exceptions\UnsupportedSearchEngineException;
 
 test('core search exceptions extend SearchException', function (): void {
     expect(MissingSearchSchemaException::class)

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Helpers\MediaFileNamer;
+use Laraplate\Core\Helpers\MediaFileNamer;
 use Spatie\MediaLibrary\Conversions\Conversion;
 
 it('builds short thumb conversion names when conversion name contains thumb-', function (): void {

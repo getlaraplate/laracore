@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Http\Request;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Http\Middleware\ApplyDatabaseSettingsOverlay;
-use Modules\Core\Models\Setting;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Support\CrudApiExposure;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Http\Middleware\ApplyDatabaseSettingsOverlay;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Support\CrudApiExposure;
 use Symfony\Component\HttpFoundation\Response;
 
 beforeEach(function (): void {

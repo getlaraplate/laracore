@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support;
+namespace Laraplate\Core\Support;
 
 use function config;
 use function models;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\Permission;
+use Laraplate\Core\Models\Permission;
 use ReflectionClass;
 
 /**

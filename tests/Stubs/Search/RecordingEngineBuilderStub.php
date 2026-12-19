@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Search;
+namespace Laraplate\Core\Tests\Stubs\Search;
 
 /**
  * A Scout-like builder that records the constraints the engine would receive.

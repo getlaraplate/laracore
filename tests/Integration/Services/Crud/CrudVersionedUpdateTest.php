@@ -5,17 +5,17 @@ declare(strict_types=1);
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Casts\ModifyRequestData;
-use Modules\Core\Enums\VersionCaptureQuality;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Services\Crud\QueryBuilder;
-use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationRoot;
-use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
+use Laraplate\Core\Casts\ModifyRequestData;
+use Laraplate\Core\Enums\VersionCaptureQuality;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\VersionedRelationRoot;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
 
 /**
  * A CRUD update that changes a record and its relations is one revision of the record (D42).

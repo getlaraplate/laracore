@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Requests;
+namespace Laraplate\Core\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Modules\Core\Import\Enums\ImportSourceFormat;
-use Modules\Core\Import\Support\EntityImporterRegistry;
+use Laraplate\Core\Import\Enums\ImportSourceFormat;
+use Laraplate\Core\Import\Support\EntityImporterRegistry;
 
 /**
  * Starts a bulk import: an uploaded file and the target entity to import it into.

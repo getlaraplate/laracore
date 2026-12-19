@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Concurrency\Exceptions;
+namespace Laraplate\Core\Concurrency\Exceptions;
 
-use Modules\Core\Concurrency\BatchOutcome;
+use Laraplate\Core\Concurrency\BatchOutcome;
 use RuntimeException;
 
 /**

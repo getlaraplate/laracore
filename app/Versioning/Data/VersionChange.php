@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning\Data;
+namespace Laraplate\Core\Versioning\Data;
 
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Enums\VersionStrategy;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Enums\VersionStrategy;
 
 final readonly class VersionChange
 {

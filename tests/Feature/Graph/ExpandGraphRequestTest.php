@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
-use Modules\Core\Http\Requests\ExpandGraphRequest;
+use Laraplate\Core\Http\Requests\ExpandGraphRequest;
 
 beforeEach(function (): void {
     Route::get('/test/graph/{module}/{entity}/{id}', static function (ExpandGraphRequest $request): array {

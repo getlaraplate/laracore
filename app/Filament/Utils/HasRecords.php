@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Utils;
+namespace Laraplate\Core\Filament\Utils;
 
 use Filament\Actions\CreateAction;
 use Filament\Support\Icons\Heroicon;
@@ -13,8 +13,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\View;
-use Modules\Core\Casts\ActionEnum;
-use Modules\Core\Support\PermissionName;
+use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Support\PermissionName;
 use Override;
 use ReflectionClass;
 

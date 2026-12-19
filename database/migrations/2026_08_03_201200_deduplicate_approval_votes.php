@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Migrations\Migration;
-use Modules\Core\Enums\CoreTables;
+use Laraplate\Core\Enums\CoreTables;
 
 return new class() extends Migration
 {

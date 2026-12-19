@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support\Env;
+namespace Laraplate\Core\Support\Env;
 
 use Illuminate\Support\Facades\Artisan;
-use Modules\Core\Contracts\RefreshesConfigCache;
+use Laraplate\Core\Contracts\RefreshesConfigCache;
 use Override;
 use RuntimeException;
 

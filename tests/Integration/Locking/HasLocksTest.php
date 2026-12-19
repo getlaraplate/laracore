@@ -5,9 +5,9 @@ declare(strict_types=1);
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Locking\Exceptions\CannotUnlockException;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Stubs\Locking\LockableTestModel;
+use Laraplate\Core\Locking\Exceptions\CannotUnlockException;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Stubs\Locking\LockableTestModel;
 
 beforeEach(function (): void {
     Schema::dropIfExists('lockable_test_models');

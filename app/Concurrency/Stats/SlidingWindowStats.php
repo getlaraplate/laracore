@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Concurrency\Stats;
+namespace Laraplate\Core\Concurrency\Stats;
 
 /**
  * Moving-average statistics over a time window.

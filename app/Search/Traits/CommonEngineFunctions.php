@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Traits;
+namespace Laraplate\Core\Search\Traits;
 
 use Exception;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
@@ -12,15 +12,15 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Laraplate\Core\Overrides\CustomSoftDeletingScope;
+use Laraplate\Core\Search\Exceptions\SearchCollectionResolutionException;
+use Laraplate\Core\Search\Schema\FieldDefinition;
+use Laraplate\Core\Search\Schema\FieldType;
+use Laraplate\Core\Search\Schema\IndexType;
+use Laraplate\Core\Search\Schema\SchemaDefinition;
+use Laraplate\Core\Search\Support\ScoutWheres;
+use Laraplate\Core\SoftDeletes\SoftDeletes as CoreSoftDeletes;
 use Laravel\Scout\Builder;
-use Modules\Core\Search\Support\ScoutWheres;
-use Modules\Core\Overrides\CustomSoftDeletingScope;
-use Modules\Core\Search\Exceptions\SearchCollectionResolutionException;
-use Modules\Core\Search\Schema\FieldDefinition;
-use Modules\Core\Search\Schema\FieldType;
-use Modules\Core\Search\Schema\IndexType;
-use Modules\Core\Search\Schema\SchemaDefinition;
-use Modules\Core\SoftDeletes\SoftDeletes as CoreSoftDeletes;
 use Override;
 use ReflectionMethod;
 

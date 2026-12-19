@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Rules;
+namespace Laraplate\Core\Rules;
 
 use Closure;
 use Illuminate\Contracts\Validation\DataAwareRule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Models\Setting;
 use Override;
 
 /**

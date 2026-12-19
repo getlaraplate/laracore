@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Filament;
+namespace Laraplate\Core\Tests\Stubs\Filament;
 
 use Filament\Tables\Table;
 use Illuminate\Contracts\Pagination\CursorPaginator;

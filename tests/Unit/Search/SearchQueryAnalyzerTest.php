@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\Services\SearchQueryAnalyzer;
+use Laraplate\Core\Search\Services\SearchQueryAnalyzer;
 
 beforeEach(function (): void {
     config()->set('core.search.request_words', [

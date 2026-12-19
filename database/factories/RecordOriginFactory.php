@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Database\Factories;
+namespace Laraplate\Core\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Modules\Core\Models\RecordOrigin;
+use Laraplate\Core\Models\RecordOrigin;
 use Override;
 
 /**

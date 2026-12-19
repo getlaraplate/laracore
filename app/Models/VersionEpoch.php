@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\NotServedByCrud;
-use Modules\Core\Database\Factories\VersionEpochFactory;
-use Modules\Core\Enums\CoreTables;
+use Laraplate\Core\Contracts\NotServedByCrud;
+use Laraplate\Core\Database\Factories\VersionEpochFactory;
+use Laraplate\Core\Enums\CoreTables;
 use Override;
 
 /**

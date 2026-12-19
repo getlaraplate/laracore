@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Versioning;
+namespace Laraplate\Core\Tests\Stubs\Versioning;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Modules\Core\Contracts\IsPartOfParent;
-use Modules\Core\Models\Concerns\RecordsChangesOnOwner;
-use Modules\Core\Services\Translation\Definitions\ITranslated;
+use Laraplate\Core\Contracts\IsPartOfParent;
+use Laraplate\Core\Models\Concerns\RecordsChangesOnOwner;
+use Laraplate\Core\Services\Translation\Definitions\ITranslated;
 
 /**
  * The translation of {@see TranslatedDocument}: its changes are rows of the document's history.

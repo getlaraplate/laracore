@@ -5,11 +5,11 @@ declare(strict_types=1);
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
-use Modules\Core\Import\Enums\ImportSessionStatus;
-use Modules\Core\Jobs\ProcessImportSessionJob;
-use Modules\Core\Models\ImportRowError;
-use Modules\Core\Models\ImportSession;
-use Modules\Core\Models\User;
+use Laraplate\Core\Import\Enums\ImportSessionStatus;
+use Laraplate\Core\Jobs\ProcessImportSessionJob;
+use Laraplate\Core\Models\ImportRowError;
+use Laraplate\Core\Models\ImportSession;
+use Laraplate\Core\Models\User;
 
 beforeEach(function (): void {
     Storage::fake('local');

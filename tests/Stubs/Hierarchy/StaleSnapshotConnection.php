@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Hierarchy;
+namespace Laraplate\Core\Tests\Stubs\Hierarchy;
 
 use Closure;
 use Generator;
@@ -10,7 +10,7 @@ use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
-use Modules\Core\Enums\CoreTables;
+use Laraplate\Core\Enums\CoreTables;
 use UnitEnum;
 
 /**

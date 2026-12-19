@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\ACLS\Tables;
+namespace Laraplate\Core\Filament\Resources\ACLS\Tables;
 
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\RelationFilter;
-use Modules\Core\Casts\ScopeFilter;
-use Modules\Core\Filament\Utils\HasTable;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\RelationFilter;
+use Laraplate\Core\Casts\ScopeFilter;
+use Laraplate\Core\Filament\Utils\HasTable;
 
 final class ACLsTable
 {

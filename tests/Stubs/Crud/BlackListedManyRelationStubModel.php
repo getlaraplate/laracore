@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Crud;
+namespace Laraplate\Core\Tests\Stubs\Crud;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;

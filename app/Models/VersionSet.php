@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use InvalidArgumentException;
-use Modules\Core\Contracts\NotServedByCrud;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Enums\VersionCaptureQuality;
-use Modules\Core\Enums\VersionSetKind;
+use Laraplate\Core\Contracts\NotServedByCrud;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Enums\VersionCaptureQuality;
+use Laraplate\Core\Enums\VersionSetKind;
 use Override;
 
 /**

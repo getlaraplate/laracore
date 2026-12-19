@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Crud;
+namespace Laraplate\Core\Tests\Stubs\Crud;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\IDynamicEntityTypable;
-use Modules\Core\Models\Concerns\HasDynamicContents;
-use Modules\Core\Models\Entity;
-use Modules\Core\Tests\Stubs\DynamicEntities\StubEntityType;
+use Laraplate\Core\Contracts\IDynamicEntityTypable;
+use Laraplate\Core\Models\Concerns\HasDynamicContents;
+use Laraplate\Core\Models\Entity;
+use Laraplate\Core\Tests\Stubs\DynamicEntities\StubEntityType;
 
 /**
  * A model with dynamic contents and no translations: its dynamic fields live in the single `components`

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Listeners;
+namespace Laraplate\Core\Listeners;
 
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Events\ModificationPreProcessingCompleted;
-use Modules\Core\Events\ModificationRequiresModeration;
+use Laraplate\Core\Events\ModificationPreProcessingCompleted;
+use Laraplate\Core\Events\ModificationRequiresModeration;
 
 final class FinalizeModificationModerationListener
 {

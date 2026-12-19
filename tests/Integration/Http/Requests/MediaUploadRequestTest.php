@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Http\Requests\MediaUploadRequest;
+use Laraplate\Core\Http\Requests\MediaUploadRequest;
 
 it('exposes upload rules without a resolved owner model for swagger generation', function (): void {
     $request = new MediaUploadRequest();

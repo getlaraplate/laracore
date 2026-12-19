@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
-use Modules\Core\Cache\Labels\EvictionPolicy;
-use Modules\Core\Cache\Labels\MeasuredLabelIndex;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Cache\Labels\EvictionPolicy;
+use Laraplate\Core\Cache\Labels\MeasuredLabelIndex;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Overrides\Command;
 use Override;
 
 /**
@@ -19,7 +19,7 @@ final class CacheLabelStatsCommand extends Command
     protected $signature = 'cache:label-stats';
 
     #[Override]
-    protected $description = 'Show cache label hit, miss and flush counters <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Show cache label hit, miss and flush counters <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(ICacheLabelIndex $index): int
     {

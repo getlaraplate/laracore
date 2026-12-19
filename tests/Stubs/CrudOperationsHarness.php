@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs;
+namespace Laraplate\Core\Tests\Stubs;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Crud\Concerns\HasCrudOperations;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Crud\Concerns\HasCrudOperations;
 use ReflectionMethod;
 
 final class CrudOperationsHarness

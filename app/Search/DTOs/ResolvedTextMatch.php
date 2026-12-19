@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\DTOs;
+namespace Laraplate\Core\Search\DTOs;
 
-use Modules\Core\Search\Enums\TextMatchPreference;
+use Laraplate\Core\Search\Enums\TextMatchPreference;
 
 final readonly class ResolvedTextMatch
 {

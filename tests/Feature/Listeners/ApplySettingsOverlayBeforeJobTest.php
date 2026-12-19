@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Contracts\Queue\Job;
 use Illuminate\Queue\Events\JobProcessing;
-use Modules\Core\Models\Setting;
-use Modules\Core\Services\SettingsCacheCoordinator;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Services\SettingsCacheCoordinator;
 
 it('applies a setting changed by another process before the next job runs', function (): void {
     $setting = Setting::factory()->persistedWithoutApprovalCapture()->create([

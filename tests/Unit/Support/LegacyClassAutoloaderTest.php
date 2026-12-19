@@ -8,10 +8,10 @@ use Laraplate\Core\LegacyNamespaceProbe\Probe;
 use Laraplate\Core\LegacyNamespaceProbe\ProbeBehaviour;
 use Laraplate\Core\LegacyNamespaceProbe\ProbeContract;
 use Laraplate\Core\LegacyNamespaceProbe\ProbeKind;
+use Laraplate\Core\Support\LegacyClassAutoloader;
+use Laraplate\Core\Support\LegacyModuleNamespace;
+use Laraplate\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 use Laraplate\Shop\LegacyNamespaceProbe\Probe as ShopProbe;
-use Modules\Core\Support\LegacyClassAutoloader;
-use Modules\Core\Support\LegacyModuleNamespace;
-use Modules\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 
 /**
  * Core is Laraplate's and under its new root; Shop is an application module of the same name under the old root.

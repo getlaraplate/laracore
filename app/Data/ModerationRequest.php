@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Data;
+namespace Laraplate\Core\Data;
 
 /**
  * Full LLM moderation call: neutral input plus domain-owned prompts.

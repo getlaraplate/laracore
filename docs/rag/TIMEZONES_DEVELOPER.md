@@ -21,18 +21,18 @@ it, a fresh installation is not affected.
 
 - `users.timezone`: nullable IANA identifier, in the user migration. Set from the profile page, from
   `PATCH /app/auth/user/preferences` (see `USER_PREFERENCES_DEVELOPER.md`) or by the browser script below.
-- `Modules\Core\Support\DisplayTimezone`: `current()` for the signed in user, `forUser()`, `isValid()` and
+- `Laraplate\Core\Support\DisplayTimezone`: `current()` for the signed in user, `forUser()`, `isValid()` and
   `options()`. An unset or non-IANA value gives `UTC`.
 - Filament: `CoreServiceProvider::configureFilamentDefaults()` calls
   `FilamentTimezone::set(fn () => DisplayTimezone::current())`. Every date-time column, entry and picker
   that sets no timezone of its own uses it. Date-only fields keep `app.timezone`, so a birthday does not move.
-- `Modules\Core\Filament\Pages\EditProfile`: the profile page, with language and timezone. Registered with
+- `Laraplate\Core\Filament\Pages\EditProfile`: the profile page, with language and timezone. Registered with
   `->profile(EditProfile::class)` in `AdminPanelProvider`.
-- `Modules\Core\Filament\Plugins\BrowserTimezonePlugin`: renders a script for a signed in user with no
+- `Laraplate\Core\Filament\Plugins\BrowserTimezonePlugin`: renders a script for a signed in user with no
   timezone. It sends the browser timezone once per session to the preferences endpoint. The browser reports
   some zones by an old alias that PHP does not list: the endpoint then answers 422 and the user picks one in
   the profile.
-- `Modules\Core\Support\DateFormatter`: the one way a date leaves the application outside Filament.
+- `Laraplate\Core\Support\DateFormatter`: the one way a date leaves the application outside Filament.
   `wire()` for machines, `display()` and `displayWithZone()` for people, `html()` for a `<time>` element.
 
 ## Writing dates
@@ -41,7 +41,7 @@ it, a fresh installation is not affected.
 - A date sent to the API is an instant in ISO 8601. A value with an offset is converted, a value without
   one is read as UTC. A date-only value such as a birthday is not an instant and is never converted.
 - A date assigned to a model attribute is converted to UTC before it is stored, whatever zone the instance
-  carries: `Modules\Core\Models\Concerns\StoresDatesInApplicationTimezone` overrides Eloquent's
+  carries: `Laraplate\Core\Models\Concerns\StoresDatesInApplicationTimezone` overrides Eloquent's
   `fromDateTime()`, which would otherwise keep the wall-clock time and lose the offset. Core's base `Model`,
   `Pivot` and `User` use it; a model that extends Eloquent's `Model` directly does not, and should add the
   trait when it is assigned dates built in another zone.

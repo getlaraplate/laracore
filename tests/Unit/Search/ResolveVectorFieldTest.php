@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Search\Contracts\ISearchable;
-use Modules\Core\Search\Schema\FieldDefinition;
-use Modules\Core\Search\Schema\FieldType;
-use Modules\Core\Search\Schema\IndexType;
-use Modules\Core\Search\Schema\SchemaDefinition;
-use Modules\Core\Search\Traits\CommonEngineFunctions;
-use Modules\Core\Tests\Stubs\Search\NestedVectorStubModel;
+use Laraplate\Core\Search\Contracts\ISearchable;
+use Laraplate\Core\Search\Schema\FieldDefinition;
+use Laraplate\Core\Search\Schema\FieldType;
+use Laraplate\Core\Search\Schema\IndexType;
+use Laraplate\Core\Search\Schema\SchemaDefinition;
+use Laraplate\Core\Search\Traits\CommonEngineFunctions;
+use Laraplate\Core\Tests\Stubs\Search\NestedVectorStubModel;
 
 it('resolves the nested embeddings.vector path for a schema Array field carrying a vector option', function (): void {
     $engine = new class implements ISearchable

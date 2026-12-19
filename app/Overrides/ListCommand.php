@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Overrides;
+namespace Laraplate\Core\Overrides;
 
 use Closure;
 use Illuminate\Foundation\Console\ClosureCommand;
@@ -28,7 +28,7 @@ final class ListCommand extends BaseListCommand
 
         $this
             ->addOption('internals', null, InputOption::VALUE_NONE, 'Only show commands defined outside vendor')
-            ->setDescription('List commands <fg=green>(⚡ Modules\Core)</fg=green>');
+            ->setDescription('List commands <fg=green>(⚡ Laraplate\Core)</fg=green>');
     }
 
     #[Override]

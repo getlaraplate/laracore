@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support;
+namespace Laraplate\Core\Support;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
-use Modules\Core\Enums\ColumnKind;
-use Modules\Core\Inspector\Entities\Column;
-use Modules\Core\Inspector\Entities\ForeignKey;
-use Modules\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Enums\ColumnKind;
+use Laraplate\Core\Inspector\Entities\Column;
+use Laraplate\Core\Inspector\Entities\ForeignKey;
+use Laraplate\Core\Inspector\SchemaInspector;
 
 /**
  * Whether a column of a model is numeric, temporal or neither, and whether it is a key: what the aggregate

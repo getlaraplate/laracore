@@ -10,7 +10,7 @@ declare(strict_types=1);
  */
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
-use Modules\Core\Http\Middleware\EnsureIsLocal;
+use Laraplate\Core\Http\Middleware\EnsureIsLocal;
 
 test('middleware passes when app is local', function (): void {
     App::partialMock()->shouldReceive('isLocal')->andReturn(true);
@@ -37,7 +37,7 @@ test('middleware aborts with 401 when app is not local', function (): void {
 test('middleware has correct class structure', function (): void {
     $reflection = new ReflectionClass(EnsureIsLocal::class);
 
-    expect($reflection->getName())->toBe('Modules\Core\Http\Middleware\EnsureIsLocal');
+    expect($reflection->getName())->toBe('Laraplate\Core\Http\Middleware\EnsureIsLocal');
     expect($reflection->hasMethod('handle'))->toBeTrue();
 });
 

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 use Illuminate\Container\Container;
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Concurrency\BatchOutcome;
-use Modules\Core\Concurrency\BatchSummary;
-use Modules\Core\Concurrency\BatchTask;
-use Modules\Core\Concurrency\Contracts\BatchReporter;
-use Modules\Core\Concurrency\ErrorPolicy;
-use Modules\Core\Concurrency\Exceptions\BatchExecutionFailedException;
-use Modules\Core\Concurrency\ParallelTaskRunner;
+use Laraplate\Core\Concurrency\BatchOutcome;
+use Laraplate\Core\Concurrency\BatchSummary;
+use Laraplate\Core\Concurrency\BatchTask;
+use Laraplate\Core\Concurrency\Contracts\BatchReporter;
+use Laraplate\Core\Concurrency\ErrorPolicy;
+use Laraplate\Core\Concurrency\Exceptions\BatchExecutionFailedException;
+use Laraplate\Core\Concurrency\ParallelTaskRunner;
 
 beforeEach(function (): void {
     if (! function_exists('pcntl_fork')) {

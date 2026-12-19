@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\DTOs\VectorProfile;
-use Modules\Core\Search\Services\NullVectorProfileProvider;
-use Modules\Core\Search\Support\VectorProfileContext;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\Services\NullVectorProfileProvider;
+use Laraplate\Core\Search\Support\VectorProfileContext;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 it('returns null when the provider has no profile', function (): void {
     FakeVectorProfile::none();

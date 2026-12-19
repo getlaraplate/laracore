@@ -281,7 +281,7 @@ first touched.
 
 Some models must never be written through the generic verbs: posted accounting vouchers,
 stock movements and other rows derived by a service that enforces invariants CRUD cannot.
-Such a model implements `Modules\Core\Contracts\RestrictsCrudWrites` and lists the
+Such a model implements `Laraplate\Core\Contracts\RestrictsCrudWrites` and lists the
 operations it denies in `deniedCrudWrites()`, a subset of `insert`, `update`, `delete`,
 `forceDelete`, `restore`, `approve`, `disapprove`, `lock` and `unlock`. The
 `DeniesGenericCrudWrites` trait denies all of them.
@@ -948,8 +948,8 @@ The CRUD system uses `DynamicEntity` to resolve model classes from entity names:
 ```php
 // Entity name → Model class
 "users"     → App\Models\User
-"articles"  → Modules\CMS\Models\Article
-"orders"    → Modules\Shop\Models\Order
+"articles"  → Laraplate\CMS\Models\Article
+"orders"    → Laraplate\Shop\Models\Order
 ```
 
 Resolution is based on:

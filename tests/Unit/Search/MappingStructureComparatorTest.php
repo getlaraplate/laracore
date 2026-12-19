@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\Schema\FieldDefinition;
-use Modules\Core\Search\Schema\FieldType;
-use Modules\Core\Search\Schema\IndexType;
-use Modules\Core\Search\Schema\MappingStructureComparator;
-use Modules\Core\Search\Schema\SchemaDefinition;
-use Modules\Core\Search\Translators\ElasticsearchTranslator;
+use Laraplate\Core\Search\Schema\FieldDefinition;
+use Laraplate\Core\Search\Schema\FieldType;
+use Laraplate\Core\Search\Schema\IndexType;
+use Laraplate\Core\Search\Schema\MappingStructureComparator;
+use Laraplate\Core\Search\Schema\SchemaDefinition;
+use Laraplate\Core\Search\Translators\ElasticsearchTranslator;
 
 it('matches when every declared field type equals the live mapping', function (): void {
     $expected = [

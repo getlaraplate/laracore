@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Cache\Labels;
+namespace Laraplate\Core\Cache\Labels;
 
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Database\LostConnectionDetector as LostConnectionDetectorContract;
 use Illuminate\Database\LostConnectionDetector;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Contracts\IReportsCacheEvictionPolicy;
-use Modules\Core\Contracts\IResolvesCacheLabelKeys;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Contracts\IReportsCacheEvictionPolicy;
+use Laraplate\Core\Contracts\IResolvesCacheLabelKeys;
 use Override;
 use PDOException;
 use Predis\PredisException;

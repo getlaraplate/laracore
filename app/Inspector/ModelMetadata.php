@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Inspector;
+namespace Laraplate\Core\Inspector;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes as BaseSoftDeletes;
-use Modules\Core\Cache\HasCache;
-use Modules\Core\Contracts\IActivatableModel;
-use Modules\Core\Contracts\ILockableModel;
-use Modules\Core\Contracts\ISoftDeletableModel;
-use Modules\Core\Contracts\IValidatableModel;
-use Modules\Core\Models\Concerns\HasTranslations;
-use Modules\Core\Models\Concerns\SortableTrait;
-use Modules\Core\Search\Traits\Searchable;
+use Laraplate\Core\Cache\HasCache;
+use Laraplate\Core\Contracts\IActivatableModel;
+use Laraplate\Core\Contracts\ILockableModel;
+use Laraplate\Core\Contracts\ISoftDeletableModel;
+use Laraplate\Core\Contracts\IValidatableModel;
+use Laraplate\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Models\Concerns\SortableTrait;
+use Laraplate\Core\Search\Traits\Searchable;
 use ReflectionClass;
 use Spatie\EloquentSortable\SortableTrait as BaseSortableTrait;
 

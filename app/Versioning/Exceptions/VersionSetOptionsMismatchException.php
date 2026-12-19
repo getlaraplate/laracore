@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning\Exceptions;
+namespace Laraplate\Core\Versioning\Exceptions;
 
 use LogicException;
 

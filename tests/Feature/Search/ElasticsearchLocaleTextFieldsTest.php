@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\Engines\ElasticsearchLocaleTextFields;
-use Modules\Core\Tests\Stubs\Search\EngineBoundStubModel;
-use Modules\Core\Tests\Stubs\Search\FullMappingStubModel;
+use Laraplate\Core\Search\Engines\ElasticsearchLocaleTextFields;
+use Laraplate\Core\Tests\Stubs\Search\EngineBoundStubModel;
+use Laraplate\Core\Tests\Stubs\Search\FullMappingStubModel;
 
 /**
  * Which fields a text query searches when the results are requested in a language. The vectors carry no

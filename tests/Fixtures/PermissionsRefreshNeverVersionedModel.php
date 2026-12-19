@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Fixtures;
+namespace Laraplate\Core\Tests\Fixtures;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\INeverVersionedModel;
-use Modules\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Contracts\INeverVersionedModel;
+use Laraplate\Core\Models\Concerns\HasVersions;
 
 /**
  * A model that carries the versioning trait but is never versioned, like comments and ratings: it keeps no history to

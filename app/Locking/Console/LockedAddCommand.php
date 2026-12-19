@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Locking\Console;
+namespace Laraplate\Core\Locking\Console;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Str;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Models\Setting;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Services\PerModelSettingResolver;
 use Override;
 use ReflectionClass;
 use Symfony\Component\Console\Command\Command as BaseCommand;
@@ -27,7 +27,7 @@ class LockedAddCommand extends Command
     public $signature = 'model:locked-add {model} {--namespace=}';
 
     #[Override]
-    public $description = 'Add a migration to add locked columns to a model <fg=green>(⚡ Modules\Core)</fg=green>';
+    public $description = 'Add a migration to add locked columns to a model <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     protected string $operation = 'add';
 

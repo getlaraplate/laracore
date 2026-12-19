@@ -6,14 +6,14 @@ use Illuminate\Cache\ArrayStore;
 use Illuminate\Contracts\Cache\Store;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Cache\HasCache;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Cache\Repository;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Stubs\Cache\RecordingLabelIndex;
-use Modules\Core\Tests\Stubs\Cache\TaggedCacheStubModel;
+use Laraplate\Core\Cache\HasCache;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Repository;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Stubs\Cache\RecordingLabelIndex;
+use Laraplate\Core\Tests\Stubs\Cache\TaggedCacheStubModel;
 
 it('clearByEntity flushes its whole table only', function (): void {
     $index = new RecordingLabelIndex();

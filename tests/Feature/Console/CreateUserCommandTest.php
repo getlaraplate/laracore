@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Console\Concerns\PromptsForPassword;
-use Modules\Core\Console\CreateUserCommand;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Console\Concerns\PromptsForPassword;
+use Laraplate\Core\Console\CreateUserCommand;
+use Laraplate\Core\Overrides\Command;
 
 it('command exists and has correct signature', function (): void {
     // Test that the command class exists and has correct signature
@@ -18,7 +18,7 @@ it('command exists and has correct signature', function (): void {
 it('command class has correct properties', function (): void {
     $reflection = new ReflectionClass(CreateUserCommand::class);
 
-    expect($reflection->getName())->toBe('Modules\Core\Console\CreateUserCommand');
+    expect($reflection->getName())->toBe('Laraplate\Core\Console\CreateUserCommand');
     expect($reflection->isSubclassOf(Command::class))->toBeTrue();
 });
 
@@ -41,13 +41,13 @@ it('command uses HasCommandUtils trait', function (): void {
     $reflection = new ReflectionClass(CreateUserCommand::class);
     $traits = $reflection->getTraitNames();
 
-    expect($traits)->toContain('Modules\Core\Console\Concerns\HasCommandUtils');
+    expect($traits)->toContain('Laraplate\Core\Console\Concerns\HasCommandUtils');
 });
 
 it('command has correct namespace', function (): void {
     $reflection = new ReflectionClass(CreateUserCommand::class);
 
-    expect($reflection->getNamespaceName())->toBe('Modules\Core\Console');
+    expect($reflection->getNamespaceName())->toBe('Laraplate\Core\Console');
     expect($reflection->getShortName())->toBe('CreateUserCommand');
 });
 

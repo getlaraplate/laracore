@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Fixtures;
+namespace Laraplate\Core\Tests\Fixtures;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Modules\Core\Contracts\ProvidesSyncableRelations;
+use Laraplate\Core\Contracts\ProvidesSyncableRelations;
 
 final class CrudSyncRelParent extends Model implements ProvidesSyncableRelations
 {

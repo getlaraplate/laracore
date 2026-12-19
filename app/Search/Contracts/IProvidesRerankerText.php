@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Contracts;
+namespace Laraplate\Core\Search\Contracts;
 
 /**
  * A searchable model that knows the text a reranker should read for it.

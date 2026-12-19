@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\DTOs;
+namespace Laraplate\Core\Search\DTOs;
 
 /**
  * The scores of a rerank and, when the reranker says so, the model that produced them.

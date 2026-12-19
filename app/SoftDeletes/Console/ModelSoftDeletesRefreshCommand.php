@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\SoftDeletes\Console;
+namespace Laraplate\Core\SoftDeletes\Console;
 
 use function class_uses_trait;
 use function Laravel\Prompts\confirm;
 use function models;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Models\Setting;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\SoftDeletes\SoftDeletes;
-use Modules\Core\SoftDeletes\SoftDeletesSettingConfirmation;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\SoftDeletes\SoftDeletes;
+use Laraplate\Core\SoftDeletes\SoftDeletesSettingConfirmation;
 use Override;
 use ReflectionClass;
 
@@ -24,7 +24,7 @@ final class ModelSoftDeletesRefreshCommand extends Command
     protected $signature = 'model:soft-deletes-refresh';
 
     #[Override]
-    protected $description = 'Check and reconcile SoftDeletes consistency (trait, schema and runtime setting) across models. <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Check and reconcile SoftDeletes consistency (trait, schema and runtime setting) across models. <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     private bool $quiet_mode = false;
 

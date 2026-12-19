@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Database\Factories;
+namespace Laraplate\Core\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Modules\Core\Import\Enums\ImportSessionStatus;
-use Modules\Core\Import\Enums\ImportSourceFormat;
-use Modules\Core\Models\ImportSession;
+use Laraplate\Core\Import\Enums\ImportSessionStatus;
+use Laraplate\Core\Import\Enums\ImportSourceFormat;
+use Laraplate\Core\Models\ImportSession;
 use Override;
 
 /**

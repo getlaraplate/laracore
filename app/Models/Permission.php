@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
-use Modules\Core\Cache\HasCache;
-use Modules\Core\Casts\ActionEnum;
-use Modules\Core\Contracts\IVersionedModel;
-use Modules\Core\Database\Factories\PermissionFactory;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Concerns\HasValidations;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Models\Concerns\ReturnsVersionedRelations;
+use Laraplate\Core\Cache\HasCache;
+use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Contracts\IVersionedModel;
+use Laraplate\Core\Database\Factories\PermissionFactory;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Concerns\HasValidations;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\Concerns\ReturnsVersionedRelations;
 use Override;
 use Spatie\Permission\Models\Permission as ModelsPermission;
 

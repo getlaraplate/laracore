@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Concurrency\Stats\SlidingWindowStats;
+use Laraplate\Core\Concurrency\Stats\SlidingWindowStats;
 
 it('returns zero throughput when empty', function (): void {
     $stats = new SlidingWindowStats(30);

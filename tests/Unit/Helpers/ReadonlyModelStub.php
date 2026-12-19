@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Unit\Helpers;
+namespace Laraplate\Core\Tests\Unit\Helpers;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Modules\Core\Models\Concerns\ReadonlyModel;
+use Laraplate\Core\Models\Concerns\ReadonlyModel;
 
 final class ReadonlyModelStub extends Model
 {

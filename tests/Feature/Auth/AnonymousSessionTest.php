@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\User;
 
 /*
  * An unauthenticated `/app` call is checked as the anonymous user, who is never signed in to the web session: the

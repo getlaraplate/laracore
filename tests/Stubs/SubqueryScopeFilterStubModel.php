@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs;
+namespace Laraplate\Core\Tests\Stubs;
 
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Modules\Core\Attributes\FilterScope;
+use Laraplate\Core\Attributes\FilterScope;
 
 /**
  * A model whose client scopes read other rows through a subquery or raw SQL: only where conditions, so an ACL may use

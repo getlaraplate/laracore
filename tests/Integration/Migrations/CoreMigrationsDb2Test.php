@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
+use Laraplate\Core\Models\Place;
+use Laraplate\Core\Tests\Stubs\Database\Db2PretendConnection;
+use Laraplate\Core\Tests\Stubs\Place\PlaceAffinityModel;
 use MatanYadaev\EloquentSpatial\Objects\Point;
-use Modules\Core\Models\Place;
-use Modules\Core\Tests\Stubs\Database\Db2PretendConnection;
-use Modules\Core\Tests\Stubs\Place\PlaceAffinityModel;
 
 /**
  * @return list<string>

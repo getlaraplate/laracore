@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
 
 /**
  * @param  array<string, mixed>  $attributes

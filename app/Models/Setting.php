@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
 use InvalidArgumentException;
-use Modules\Core\Cache\HasCache;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Database\Factories\SettingFactory;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Concerns\HasApprovals;
-use Modules\Core\Observers\SettingObserver;
-use Modules\Core\Overrides\Model;
-use Modules\Core\Rules\SettingValue;
+use Laraplate\Core\Cache\HasCache;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Database\Factories\SettingFactory;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Concerns\HasApprovals;
+use Laraplate\Core\Observers\SettingObserver;
+use Laraplate\Core\Overrides\Model;
+use Laraplate\Core\Rules\SettingValue;
 use Override;
 
 /**

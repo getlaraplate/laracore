@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Modules\Core\Services\Crud\BulkRefusal;
-use Modules\Core\Services\Crud\DTOs\BulkOutcome;
-use Modules\Core\Services\Crud\DTOs\BulkOutcomeStatus;
+use Laraplate\Core\Services\Crud\BulkRefusal;
+use Laraplate\Core\Services\Crud\DTOs\BulkOutcome;
+use Laraplate\Core\Services\Crud\DTOs\BulkOutcomeStatus;
 
 it('serializes an outcome without an error key when there is none', function (): void {
     expect((new BulkOutcome(7, BulkOutcomeStatus::Applied))->toArray())->toBe(['id' => 7, 'status' => 'applied'])

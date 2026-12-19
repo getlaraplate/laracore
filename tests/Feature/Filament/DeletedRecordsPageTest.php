@@ -6,17 +6,17 @@ use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Filament\Pages\DeletedRecords;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Tests\Stubs\Versioning\EncryptedTitleDocument;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocument;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
+use Laraplate\Core\Versioning\Exceptions\RecoveryRefusedException;
 use Livewire\Livewire;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Filament\Pages\DeletedRecords;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Tests\Stubs\Versioning\EncryptedTitleDocument;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocument;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
-use Modules\Core\Versioning\Exceptions\RecoveryRefusedException;
 
 /*
  * The deleted records page lists the snapshots of records deleted for good and recovers one, for superadmins only

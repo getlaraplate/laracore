@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Import;
+namespace Laraplate\Core\Tests\Stubs\Import;
 
-use Modules\Core\Import\Contracts\ImportPluginDiscoveryInterface;
+use Laraplate\Core\Import\Contracts\ImportPluginDiscoveryInterface;
 
 final readonly class FakeImportPluginDiscovery implements ImportPluginDiscoveryInterface
 {

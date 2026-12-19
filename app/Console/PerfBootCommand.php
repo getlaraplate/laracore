@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
-use Modules\Core\Contracts\BootSampler;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Performance\BenchmarkStats;
-use Modules\Core\Performance\BootTime;
+use Laraplate\Core\Contracts\BootSampler;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Performance\BenchmarkStats;
+use Laraplate\Core\Performance\BootTime;
 use Override;
 
 /**
@@ -25,7 +25,7 @@ final class PerfBootCommand extends Command
         {--child : Internal: print this process boot time and exit}';
 
     #[Override]
-    protected $description = 'Measure framework boot time across fresh processes (percentiles) <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Measure framework boot time across fresh processes (percentiles) <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(BootSampler $sampler): int
     {

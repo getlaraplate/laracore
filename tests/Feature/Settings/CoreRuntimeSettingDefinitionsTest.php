@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
 
 it('defines the tunables that were env variables, with the defaults they had', function (string $name, int $value, string $group): void {
     $definition = collect(CoreDatabaseSeeder::runtimeSettingDefinitions())->keyBy('name')->get($name);

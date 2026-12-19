@@ -7,16 +7,16 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Contracts\IVersionedModel;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Models\Version;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Services\SettingsCacheCoordinator;
-use Modules\Core\Tests\Stubs\Versioning\VersionedArticle;
-use Modules\Core\Tests\Unit\Helpers\VersionableStub;
+use Laraplate\Core\Contracts\IVersionedModel;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Services\SettingsCacheCoordinator;
+use Laraplate\Core\Tests\Stubs\Versioning\VersionedArticle;
+use Laraplate\Core\Tests\Unit\Helpers\VersionableStub;
 
 it('exposes the versioning entrypoint', function (): void {
     $model = new VersionableStub();
@@ -194,7 +194,7 @@ it('resets L1 cache so next call re-resolves from persistent cache', function ()
 
 it('uses prefixed grouped settings cache key when resolving version strategy', function (): void {
     HasVersions::resetVersionStrategyCache();
-    Modules\Core\Cache\CacheManager::resetAppNameCache();
+    Laraplate\Core\Cache\CacheManager::resetAppNameCache();
 
     config(['app.name' => 'laraplate']);
     Illuminate\Support\Facades\Cache::flush();
@@ -226,7 +226,7 @@ it('uses prefixed grouped settings cache key when resolving version strategy', f
     $expected_key = PerModelSettingResolver::groupCacheKey('versioning');
 
     expect($expected_key)->toStartWith('laraplate:')
-        ->and(Modules\Core\Tests\Stubs\Cache\SettingsCacheProbe::has($expected_key))->toBeTrue();
+        ->and(Laraplate\Core\Tests\Stubs\Cache\SettingsCacheProbe::has($expected_key))->toBeTrue();
 });
 
 /**
@@ -239,13 +239,13 @@ it('uses prefixed grouped settings cache key when resolving version strategy', f
  */
 it('invalidates the versioning group settings cache when a versioning Setting is saved', function (): void {
     HasVersions::resetVersionStrategyCache();
-    Modules\Core\Cache\CacheManager::resetAppNameCache();
+    Laraplate\Core\Cache\CacheManager::resetAppNameCache();
 
     $cache_key = PerModelSettingResolver::groupCacheKey('versioning');
 
-    Modules\Core\Tests\Stubs\Cache\SettingsCacheProbe::put($cache_key, collect());
+    Laraplate\Core\Tests\Stubs\Cache\SettingsCacheProbe::put($cache_key, collect());
 
-    expect(Modules\Core\Tests\Stubs\Cache\SettingsCacheProbe::has($cache_key))->toBeTrue();
+    expect(Laraplate\Core\Tests\Stubs\Cache\SettingsCacheProbe::has($cache_key))->toBeTrue();
 
     $setting = Setting::factory()
         ->persistedWithoutApprovalCapture()
@@ -255,12 +255,12 @@ it('invalidates the versioning group settings cache when a versioning Setting is
     $setting->setForcedApprovalUpdate(true);
     $setting->save();
 
-    expect(Modules\Core\Tests\Stubs\Cache\SettingsCacheProbe::has($cache_key))->toBeFalse();
+    expect(Laraplate\Core\Tests\Stubs\Cache\SettingsCacheProbe::has($cache_key))->toBeFalse();
 });
 
 it('invalidates the versioning group settings cache when a versioning Setting is deleted', function (): void {
     HasVersions::resetVersionStrategyCache();
-    Modules\Core\Cache\CacheManager::resetAppNameCache();
+    Laraplate\Core\Cache\CacheManager::resetAppNameCache();
 
     $cache_key = PerModelSettingResolver::groupCacheKey('versioning');
 
@@ -272,24 +272,24 @@ it('invalidates the versioning group settings cache when a versioning Setting is
     $setting->setForcedApprovalUpdate(true);
     $setting->save();
 
-    Modules\Core\Tests\Stubs\Cache\SettingsCacheProbe::put($cache_key, collect());
+    Laraplate\Core\Tests\Stubs\Cache\SettingsCacheProbe::put($cache_key, collect());
 
-    expect(Modules\Core\Tests\Stubs\Cache\SettingsCacheProbe::has($cache_key))->toBeTrue();
+    expect(Laraplate\Core\Tests\Stubs\Cache\SettingsCacheProbe::has($cache_key))->toBeTrue();
 
     $setting->forceDelete();
 
-    expect(Modules\Core\Tests\Stubs\Cache\SettingsCacheProbe::has($cache_key))->toBeFalse();
+    expect(Laraplate\Core\Tests\Stubs\Cache\SettingsCacheProbe::has($cache_key))->toBeFalse();
 });
 
 it('invalidates the affected group settings cache when any Setting is saved', function (): void {
     HasVersions::resetVersionStrategyCache();
-    Modules\Core\Cache\CacheManager::resetAppNameCache();
+    Laraplate\Core\Cache\CacheManager::resetAppNameCache();
 
     $cache_key = PerModelSettingResolver::groupCacheKey('base');
 
-    Modules\Core\Tests\Stubs\Cache\SettingsCacheProbe::put($cache_key, collect());
+    Laraplate\Core\Tests\Stubs\Cache\SettingsCacheProbe::put($cache_key, collect());
 
-    expect(Modules\Core\Tests\Stubs\Cache\SettingsCacheProbe::has($cache_key))->toBeTrue();
+    expect(Laraplate\Core\Tests\Stubs\Cache\SettingsCacheProbe::has($cache_key))->toBeTrue();
 
     $setting = Setting::factory()
         ->persistedWithoutApprovalCapture()
@@ -299,7 +299,7 @@ it('invalidates the affected group settings cache when any Setting is saved', fu
     $setting->setForcedApprovalUpdate(true);
     $setting->save();
 
-    expect(Modules\Core\Tests\Stubs\Cache\SettingsCacheProbe::has($cache_key))->toBeFalse();
+    expect(Laraplate\Core\Tests\Stubs\Cache\SettingsCacheProbe::has($cache_key))->toBeFalse();
 });
 
 /**

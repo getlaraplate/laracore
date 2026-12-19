@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support\Env;
+namespace Laraplate\Core\Support\Env;
 
 use Dotenv\Dotenv;
 use Dotenv\Exception\InvalidFileException;

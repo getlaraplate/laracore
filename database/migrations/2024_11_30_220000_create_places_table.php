@@ -5,9 +5,9 @@ declare(strict_types=1);
 use Illuminate\Database\Connection;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Helpers\MigrateUtils;
-use Modules\Core\Support\Db2Drivers;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Helpers\MigrateUtils;
+use Laraplate\Core\Support\Db2Drivers;
 
 return new class extends Migration
 {
@@ -89,7 +89,7 @@ return new class extends Migration
      * `SELECT *` on the table, and Oracle refuses to make such a column INVISIBLE (ORA-54041). The point
      * is therefore built from `longitude`/`latitude` by a deterministic function, and the spatial index is
      * on that function: `SDO_WITHIN_DISTANCE(core_places_point(longitude, latitude), ...)` uses it. The
-     * application reads and writes the decimals only; {@see Modules\Core\Models\Concerns\HasPlace} rebuilds the point.
+     * application reads and writes the decimals only; {@see Laraplate\Core\Models\Concerns\HasPlace} rebuilds the point.
      */
     private function addOracleSpatialIndex(Connection $connection, string $placesTable): void
     {

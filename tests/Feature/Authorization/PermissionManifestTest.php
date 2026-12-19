@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Authorization\Contracts\DeclaresPermissions;
-use Modules\Core\Authorization\CorePermissions;
-use Modules\Core\Authorization\PermissionManifest;
-use Modules\Core\Models\Approval;
-use Modules\Core\Support\PermissionName;
+use Laraplate\Core\Authorization\Contracts\DeclaresPermissions;
+use Laraplate\Core\Authorization\CorePermissions;
+use Laraplate\Core\Authorization\PermissionManifest;
+use Laraplate\Core\Models\Approval;
+use Laraplate\Core\Support\PermissionName;
 
 /**
  * The permission declarations of the enabled modules, found by the same convention the

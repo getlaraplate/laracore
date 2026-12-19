@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Database\Copy;
+namespace Laraplate\Core\Database\Copy;
 
 /**
  * The outcome of a copy: row counts on both sides for every table that was attempted.

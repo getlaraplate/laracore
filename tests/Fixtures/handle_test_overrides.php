@@ -10,9 +10,9 @@ declare(strict_types=1);
  * application logic.
  */
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
-use Modules\Core\Tests\Fixtures\HandleTestContext;
+use Laraplate\Core\Tests\Fixtures\HandleTestContext;
 
 function models(bool $onlyActive = true): array
 {
@@ -35,7 +35,7 @@ function class_uses_trait(string|object $class, string $uses, bool $recursive = 
 function app_path(string $path = ''): string
 {
     // Stay inert unless a test configures a sandbox base — otherwise every
-    // Modules\Core\Console command would resolve broken paths like `/Filament/...`
+    // Laraplate\Core\Console command would resolve broken paths like `/Filament/...`
     // for the rest of the process after this fixture is loaded at file scope.
     if (HandleTestContext::$app_base === '') {
         return \app_path($path);
@@ -55,7 +55,7 @@ function database_path(string $path = ''): string
 
 /**
  * By default this delegates to the real config() helper: the fixture is required
- * at file scope and shadows config() for the whole Modules\Core\Console namespace
+ * at file scope and shadows config() for the whole Laraplate\Core\Console namespace
  * for the rest of the process, so any unrelated command reached afterwards (e.g.
  * perf:crud) must keep reading the real config. Only when a handle test flips
  * {@see HandleTestContext::$config_from_global_helpers} off does it read from the

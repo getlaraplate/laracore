@@ -6,7 +6,7 @@ use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Modules\Core\Logging\SlowQueryLogger;
+use Laraplate\Core\Logging\SlowQueryLogger;
 use Psr\Log\LoggerInterface;
 
 beforeEach(function (): void {

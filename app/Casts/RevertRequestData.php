@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Casts;
+namespace Laraplate\Core\Casts;
 
-use Modules\Core\Enums\RevertMode;
-use Modules\Core\Http\Requests\RevertRequest;
+use Laraplate\Core\Enums\RevertMode;
+use Laraplate\Core\Http\Requests\RevertRequest;
 
 final class RevertRequestData extends DetailRequestData
 {

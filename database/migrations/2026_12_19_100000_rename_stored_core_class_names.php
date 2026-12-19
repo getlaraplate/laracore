@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Migrations\Migration;
-use Modules\Core\Database\StoredClassNameRewriter;
-use Modules\Core\Enums\CoreTables;
+use Laraplate\Core\Database\StoredClassNameRewriter;
+use Laraplate\Core\Enums\CoreTables;
 
 /**
  * Rewrites the Laraplate class names stored in the Core tables and in the host tables Laravel owns, once the modules

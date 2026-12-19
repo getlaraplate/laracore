@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Support;
+namespace Laraplate\Core\Search\Support;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Contracts\IExtendableModel;
-use Modules\Core\Contracts\ProvidesDefaultSearchFilters;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Contracts\IExtendableModel;
+use Laraplate\Core\Contracts\ProvidesDefaultSearchFilters;
 
 /**
  * The default search filters of a model ({@see ProvidesDefaultSearchFilters}) joined to the filters of a search.
  *
  * The basic search path calls `where()` on the Scout builder for each default filter, then applies the request
- * filters through {@see \Modules\Core\Search\Services\ScoutSearchConstraintApplier}. The merged tree puts the
+ * filters through {@see \Laraplate\Core\Search\Services\ScoutSearchConstraintApplier}. The merged tree puts the
  * defaults first and the caller's filters after them, in one AND group, so the same applier gives the builder the
  * same calls in the same order: an engine that keeps one equality per field (Elasticsearch, Typesense) lets an
  * explicit equality of the request on the same field replace the default, one that applies every `where()`

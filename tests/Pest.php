@@ -12,9 +12,9 @@ declare(strict_types=1);
 | ParaTest (`--parallel`) can crash workers with coverage; use `test:unit:parallel` only when stable.
 |--------------------------------------------------------------------------
 */
-uses(Modules\Core\Tests\TestCase::class)->in(__DIR__ . '/Unit');
+uses(Laraplate\Core\Tests\TestCase::class)->in(__DIR__ . '/Unit');
 
-uses(Modules\Core\Tests\LaravelTestCase::class)->in(
+uses(Laraplate\Core\Tests\LaravelTestCase::class)->in(
     __DIR__ . '/Integration',
     __DIR__ . '/Feature',
 );
@@ -28,10 +28,10 @@ uses(Modules\Core\Tests\LaravelTestCase::class)->in(
 /**
  * Create a test user with admin role.
  */
-function createAdminUser(): Modules\Core\Models\User
+function createAdminUser(): Laraplate\Core\Models\User
 {
-    $user = Modules\Core\Models\User::factory()->create();
-    $adminRole = Modules\Core\Models\Role::factory()->create(['name' => 'admin']);
+    $user = Laraplate\Core\Models\User::factory()->create();
+    $adminRole = Laraplate\Core\Models\Role::factory()->create(['name' => 'admin']);
     $user->roles()->attach($adminRole);
 
     return $user;
@@ -40,10 +40,10 @@ function createAdminUser(): Modules\Core\Models\User
 /**
  * Create a test user with specific role.
  */
-function createUserWithRole(string $roleName): Modules\Core\Models\User
+function createUserWithRole(string $roleName): Laraplate\Core\Models\User
 {
-    $user = Modules\Core\Models\User::factory()->create();
-    $role = Modules\Core\Models\Role::factory()->create(['name' => $roleName]);
+    $user = Laraplate\Core\Models\User::factory()->create();
+    $role = Laraplate\Core\Models\Role::factory()->create(['name' => $roleName]);
     $user->roles()->attach($role);
 
     return $user;

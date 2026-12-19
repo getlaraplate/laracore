@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Database\DatabaseManager;
-use Modules\Core\Console\ModuleSeedCommand;
-use Modules\Core\Database\Seeders\DevCoreDatabaseSeeder;
-use Modules\Core\Helpers\BatchSeeder;
-use Modules\Core\Overrides\Seeder;
+use Laraplate\Core\Console\ModuleSeedCommand;
+use Laraplate\Core\Database\Seeders\DevCoreDatabaseSeeder;
+use Laraplate\Core\Helpers\BatchSeeder;
+use Laraplate\Core\Overrides\Seeder;
 
 it('derives the module development seeder class from the module name', function (): void {
     $command = app(ModuleSeedCommand::class);

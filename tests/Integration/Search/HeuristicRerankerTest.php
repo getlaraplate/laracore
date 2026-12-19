@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\Contracts\IReranker;
-use Modules\Core\Search\Services\HeuristicReranker;
+use Laraplate\Core\Search\Contracts\IReranker;
+use Laraplate\Core\Search\Services\HeuristicReranker;
 
 it('implements IReranker contract', function (): void {
     expect(new HeuristicReranker)->toBeInstanceOf(IReranker::class);

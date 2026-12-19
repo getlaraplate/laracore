@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
 use Symfony\Component\HttpFoundation\Response;
 
 beforeEach(function (): void {

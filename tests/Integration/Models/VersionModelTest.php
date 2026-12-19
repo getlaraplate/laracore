@@ -5,14 +5,14 @@ declare(strict_types=1);
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Enums\VersionSetKind;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Models\User;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Services\DynamicEntityService;
-use Modules\Core\Tests\Stubs\FakeVersionedModel;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Enums\VersionSetKind;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Services\DynamicEntityService;
+use Laraplate\Core\Tests\Stubs\FakeVersionedModel;
 
 function persistVersionModelFixture(Version $version): void
 {
@@ -337,7 +337,7 @@ it('toArray masks in the contents every attribute the versioned model hides, wha
 });
 
 it('toArray masks in the contents the attributes the versioned model hides from the anonymous user, for the anonymous user only', function (): void {
-    $stub = new Modules\Core\Tests\Stubs\Models\HidesAttributesStub();
+    $stub = new Laraplate\Core\Tests\Stubs\Models\HidesAttributesStub();
     $version = new Version();
     $version->setRawAttributes([
         'id' => 1,
@@ -358,7 +358,7 @@ it('toArray masks in the contents the attributes the versioned model hides from 
 });
 
 it('toArray keeps in the contents the storage columns of dynamic contents, which the model hides only to flatten them', function (): void {
-    $stub = new Modules\Core\Tests\Stubs\DynamicEntities\DynamicContentStubModel();
+    $stub = new Laraplate\Core\Tests\Stubs\DynamicEntities\DynamicContentStubModel();
     $version = new Version();
     $version->setRawAttributes([
         'id' => 1,

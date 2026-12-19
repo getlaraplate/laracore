@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Observers;
+namespace Laraplate\Core\Observers;
 
-use Modules\Core\Cache\Labels\CacheLabelInvalidator;
-use Modules\Core\Models\Role;
-use Modules\Core\Services\AclResolverService;
+use Laraplate\Core\Cache\Labels\CacheLabelInvalidator;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Services\AclResolverService;
 use WeakMap;
 
 /**

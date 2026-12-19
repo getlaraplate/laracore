@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
 use Closure;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
 /**
  * A model that is indexed in the search engine.
  *
- * Supplied by {@see \Modules\Core\Search\Traits\Searchable}, which wraps Scout and
+ * Supplied by {@see \Laraplate\Core\Search\Traits\Searchable}, which wraps Scout and
  * adds the index lifecycle this application needs. Generic code — the reindex
  * action on a Filament table, the index-check command, the ensemble search — took
  * an Eloquent Model and called these on faith.

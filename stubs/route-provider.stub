@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace $NAMESPACE$;
 
-use Modules\Core\Overrides\RouteServiceProvider as ServiceProvider;
+use Laraplate\Core\Overrides\RouteServiceProvider as ServiceProvider;
 use Override;
 
 final class $CLASS$ extends ServiceProvider

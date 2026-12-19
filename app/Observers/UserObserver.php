@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Observers;
+namespace Laraplate\Core\Observers;
 
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Str;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\User;
 
 final class UserObserver
 {

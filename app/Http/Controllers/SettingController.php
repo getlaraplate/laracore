@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Controllers;
+namespace Laraplate\Core\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Request as RequestFacade;
-use Modules\Core\Actions\Settings\GetSiteConfigsAction;
-use Modules\Core\Actions\Settings\GetTranslationsAction;
-use Modules\Core\Actions\Settings\GetVersionInfoAction;
-use Modules\Core\Cache\CacheManager;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Cache\Labels\LabelledCache;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Helpers\ResponseBuilder;
-use Modules\Core\Http\Requests\TranslationsRequest;
+use Laraplate\Core\Actions\Settings\GetSiteConfigsAction;
+use Laraplate\Core\Actions\Settings\GetTranslationsAction;
+use Laraplate\Core\Actions\Settings\GetVersionInfoAction;
+use Laraplate\Core\Cache\CacheManager;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\LabelledCache;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Helpers\ResponseBuilder;
+use Laraplate\Core\Http\Requests\TranslationsRequest;
 
 final class SettingController extends Controller
 {

@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\SearchMode;
-use Modules\Core\Search\Extensions\ExtensionDocumentCheck;
-use Modules\Core\Search\Extensions\ExtensionFieldConflict;
-use Modules\Core\Search\Schema\FieldType;
-use Modules\Core\Tests\Stubs\Extensions\ExtensionHostStub;
-use Modules\Core\Tests\Stubs\Extensions\FirstExtenderStub;
-use Modules\Core\Tests\Stubs\Extensions\SecondExtenderStub;
-use Modules\Core\Tests\Support\DefaultFilteredSearchFixture;
-use Modules\Core\Tests\Support\ExtensionFixture;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Casts\SearchMode;
+use Laraplate\Core\Search\Extensions\ExtensionDocumentCheck;
+use Laraplate\Core\Search\Extensions\ExtensionFieldConflict;
+use Laraplate\Core\Search\Schema\FieldType;
+use Laraplate\Core\Tests\Stubs\Extensions\ExtensionHostStub;
+use Laraplate\Core\Tests\Stubs\Extensions\FirstExtenderStub;
+use Laraplate\Core\Tests\Stubs\Extensions\SecondExtenderStub;
+use Laraplate\Core\Tests\Support\DefaultFilteredSearchFixture;
+use Laraplate\Core\Tests\Support\ExtensionFixture;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 /*
  * The generic host side of the extension seam (spec 2026-11-17-extended-entity-search-design.md, XS11, XS13, XS16):

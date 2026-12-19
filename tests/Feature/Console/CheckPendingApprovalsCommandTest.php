@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 use Illuminate\Console\OutputStyle;
 use Illuminate\Support\Facades\Notification;
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Console\CheckPendingApprovalsCommand;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Services\ApprovalNotificationService;
-use Modules\Core\Tests\Fixtures\HandleTestContext;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Console\CheckPendingApprovalsCommand;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\ApprovalNotificationService;
+use Laraplate\Core\Tests\Fixtures\HandleTestContext;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 

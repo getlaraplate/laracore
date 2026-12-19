@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Crud;
+namespace Laraplate\Core\Tests\Stubs\Crud;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Modules\Core\Contracts\IMountsRelatedAttributes;
+use Laraplate\Core\Contracts\IMountsRelatedAttributes;
 
 /**
  * A model that mounts the attributes of its `target` relation: a plain property it does not own is read

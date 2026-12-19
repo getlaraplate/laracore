@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Import\Support\ImportFingerprint;
+use Laraplate\Core\Import\Support\ImportFingerprint;
 
 it('produces a lowercase sha256 hash', function (): void {
     $fingerprint = ImportFingerprint::of(['external_id' => 12, 'name' => 'Esteri']);

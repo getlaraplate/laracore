@@ -6,10 +6,10 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Gate;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Crud\DomainActionDispatcher;
-use Modules\Core\Services\Crud\DomainActionRegistry;
-use Modules\Core\Tests\Stubs\DomainActions\PlainActionModel;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Crud\DomainActionDispatcher;
+use Laraplate\Core\Services\Crud\DomainActionRegistry;
+use Laraplate\Core\Tests\Stubs\DomainActions\PlainActionModel;
 
 it('invokes the handler with record, payload and user when authorized', function (): void {
     Gate::define('archive', fn (): bool => true);

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Graph\DTOs;
+namespace Laraplate\Core\Graph\DTOs;
 
 readonly class GraphEdge
 {

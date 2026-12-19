@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Actions\Settings;
+namespace Laraplate\Core\Actions\Settings;
 
 use Closure;
 use Illuminate\Support\Collection;
-use Modules\Core\Models\Setting;
-use Modules\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Services\PerModelSettingResolver;
 
 final readonly class GetSiteConfigsAction
 {

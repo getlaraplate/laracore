@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Seeding\Exceptions;
+namespace Laraplate\Core\Seeding\Exceptions;
 
 use RuntimeException;
 

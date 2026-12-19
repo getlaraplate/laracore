@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\CronJobs\Tables;
+namespace Laraplate\Core\Filament\Resources\CronJobs\Tables;
 
 use Filament\Actions\Action;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
-use Modules\Core\Filament\Utils\HasTable;
-use Modules\Core\Models\CronJob;
+use Laraplate\Core\Filament\Utils\HasTable;
+use Laraplate\Core\Models\CronJob;
 
 final class CronJobsTable
 {

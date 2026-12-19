@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function Laravel\Prompts\password;
 use function Laravel\Prompts\text;
 
 use Illuminate\Support\Str;
-use Modules\Core\Models\Role;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Overrides\Command;
 use Override;
 
 class InitializeUsers extends Command
@@ -18,11 +18,11 @@ class InitializeUsers extends Command
     protected $signature = 'auth:initialize-users';
 
     #[Override]
-    protected $description = 'Initialize users. <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Initialize users. <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(): void
     {
-        /** @var class-string<\Modules\Core\Models\User> $user_class */
+        /** @var class-string<\Laraplate\Core\Models\User> $user_class */
         $user_class = user_class();
 
         $root = 'root';
@@ -39,7 +39,7 @@ class InitializeUsers extends Command
                 $email = $credentials['email'];
                 $password = $credentials['password'];
 
-                /** @var \Modules\Core\Models\User $root_user */
+                /** @var \Laraplate\Core\Models\User $root_user */
                 $root_user = $user_class::query()->make([
                     'name' => $root,
                     'username' => $root,
@@ -65,7 +65,7 @@ class InitializeUsers extends Command
                     $email = $admin_credentials['email'];
                     $password = $admin_credentials['password'];
 
-                    /** @var \Modules\Core\Models\User $admin_user */
+                    /** @var \Laraplate\Core\Models\User $admin_user */
                     $admin_user = $user_class::query()->make([
                         'name' => $admin,
                         'username' => $admin,
@@ -85,7 +85,7 @@ class InitializeUsers extends Command
             }
 
             if (! $user_class::query()->where('name', $anonymous)->exists()) {
-                /** @var \Modules\Core\Models\User $anonymous_user */
+                /** @var \Laraplate\Core\Models\User $anonymous_user */
                 $anonymous_user = $user_class::query()->make([
                     'name' => $anonymous,
                     'username' => $anonymous,

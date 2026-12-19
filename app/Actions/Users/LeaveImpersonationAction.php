@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Actions\Users;
+namespace Laraplate\Core\Actions\Users;
 
 use Illuminate\Foundation\Auth\User;
-use Modules\Core\Events\UserLeftImpersonation;
-use Modules\Core\Http\Resources\UserInfoResponse;
+use Laraplate\Core\Events\UserLeftImpersonation;
+use Laraplate\Core\Http\Resources\UserInfoResponse;
 
 final class LeaveImpersonationAction
 {

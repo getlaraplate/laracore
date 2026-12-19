@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Crud\DomainActionRegistry;
-use Modules\Core\Tests\Stubs\DomainActions\ApprovableActionModel;
-use Modules\Core\Tests\Stubs\DomainActions\OverridingActionModel;
-use Modules\Core\Tests\Stubs\DomainActions\PlainActionModel;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Crud\DomainActionRegistry;
+use Laraplate\Core\Tests\Stubs\DomainActions\ApprovableActionModel;
+use Laraplate\Core\Tests\Stubs\DomainActions\OverridingActionModel;
+use Laraplate\Core\Tests\Stubs\DomainActions\PlainActionModel;
 
 it('resolves a registered handler for a model and action', function (): void {
     $registry = new DomainActionRegistry();

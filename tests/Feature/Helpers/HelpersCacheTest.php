@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Helpers\HelpersCache;
-use Modules\Core\Models\User;
+use Laraplate\Core\Helpers\HelpersCache;
+use Laraplate\Core\Models\User;
 
 /**
  * Seeds the persistent model discovery layer in the label index, under the label it is stored with.
@@ -12,14 +12,14 @@ use Modules\Core\Models\User;
  */
 function seedPersistentModels(string $key, array $models): void
 {
-    $index = resolve(Modules\Core\Contracts\ICacheLabelIndex::class);
-    $index->store($index->lookup(HelpersCache::modelsCacheKey($key), new Modules\Core\Cache\Labels\CacheDependencies([Modules\Core\Cache\Labels\CacheLabel::models()])), $models, 3600);
+    $index = resolve(Laraplate\Core\Contracts\ICacheLabelIndex::class);
+    $index->store($index->lookup(HelpersCache::modelsCacheKey($key), new Laraplate\Core\Cache\Labels\CacheDependencies([Laraplate\Core\Cache\Labels\CacheLabel::models()])), $models, 3600);
 }
 
 function persistentModelsCached(string $key): bool
 {
-    return resolve(Modules\Core\Contracts\ICacheLabelIndex::class)
-        ->lookup(HelpersCache::modelsCacheKey($key), new Modules\Core\Cache\Labels\CacheDependencies([Modules\Core\Cache\Labels\CacheLabel::models()]))
+    return resolve(Laraplate\Core\Contracts\ICacheLabelIndex::class)
+        ->lookup(HelpersCache::modelsCacheKey($key), new Laraplate\Core\Cache\Labels\CacheDependencies([Laraplate\Core\Cache\Labels\CacheLabel::models()]))
         ->hit;
 }
 
@@ -62,7 +62,7 @@ it('models() filters by module when $onlyModule is provided', function (): void 
     expect($core_only)->not->toBeEmpty();
 
     foreach ($core_only as $class) {
-        expect($class)->toStartWith('Modules\\Core\\');
+        expect($class)->toStartWith('Laraplate\\Core\\');
     }
 
     expect(count($core_only))->toBeLessThanOrEqual(count($all));
@@ -180,23 +180,23 @@ it('HelpersCache::clearConnections only clears connection cache', function (): v
 });
 
 it('caches model discovery through the label index under the models label, for the long duration', function (): void {
-    $index = new Modules\Core\Tests\Stubs\Cache\SpyLabelIndex();
-    app()->instance(Modules\Core\Contracts\ICacheLabelIndex::class, $index);
+    $index = new Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex();
+    app()->instance(Laraplate\Core\Contracts\ICacheLabelIndex::class, $index);
     HelpersCache::clearModels();
 
     models(true);
 
     expect($index->stores)->toHaveCount(1)
         ->and($index->stores[0]['lookup']->key)->toBe(HelpersCache::modelsCacheKey('active'))
-        ->and($index->stores[0]['lookup']->dependencies->labels)->toBe([Modules\Core\Cache\Labels\CacheLabel::models()])
+        ->and($index->stores[0]['lookup']->dependencies->labels)->toBe([Laraplate\Core\Cache\Labels\CacheLabel::models()])
         ->and($index->stores[0]['ttl'])->toBe((int) config('cache.duration.long'));
 });
 
 it('forgetPersistentModels flushes the models label', function (): void {
-    $index = new Modules\Core\Tests\Stubs\Cache\SpyLabelIndex();
-    app()->instance(Modules\Core\Contracts\ICacheLabelIndex::class, $index);
+    $index = new Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex();
+    app()->instance(Laraplate\Core\Contracts\ICacheLabelIndex::class, $index);
 
     HelpersCache::forgetPersistentModels();
 
-    expect($index->flushes)->toBe([[Modules\Core\Cache\Labels\CacheLabel::models()]]);
+    expect($index->flushes)->toBe([[Laraplate\Core\Cache\Labels\CacheLabel::models()]]);
 });

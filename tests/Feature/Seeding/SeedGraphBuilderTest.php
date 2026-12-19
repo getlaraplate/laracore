@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Database\Seeders\PermissionRefreshSeeder;
-use Modules\Core\Seeding\SeedGraphBuilder;
-use Modules\Core\Seeding\SeedNode;
-use Modules\Core\Tests\Stubs\FakeModuleNamespaceResolver;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Database\Seeders\PermissionRefreshSeeder;
+use Laraplate\Core\Seeding\SeedGraphBuilder;
+use Laraplate\Core\Seeding\SeedNode;
+use Laraplate\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 use Nwidart\Modules\Facades\Module;
 
 /**

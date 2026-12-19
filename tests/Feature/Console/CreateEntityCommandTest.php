@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
-use Modules\Core\Console\CreateEntityCommand;
-use Modules\Core\Exceptions\ConfigurationException;
+use Laraplate\Core\Console\CreateEntityCommand;
+use Laraplate\Core\Exceptions\ConfigurationException;
 
 /**
  * Module-free coverage of `model:create-entity`. Creating entities needs a module that

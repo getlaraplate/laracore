@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Route;
-use Modules\Core\Actions\Docs\MergeSwaggerDocsAction;
-use Modules\Core\Actions\Settings\GetSiteConfigsAction;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Http\Controllers\DocsController;
-use Modules\Core\Http\Controllers\SettingController;
-use Modules\Core\Models\Setting;
-use Modules\Core\Tests\Stubs\Cache\SpyLabelIndex;
+use Laraplate\Core\Actions\Docs\MergeSwaggerDocsAction;
+use Laraplate\Core\Actions\Settings\GetSiteConfigsAction;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Http\Controllers\DocsController;
+use Laraplate\Core\Http\Controllers\SettingController;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex;
 
 beforeEach(function (): void {
     $this->index = new SpyLabelIndex();

@@ -27,7 +27,7 @@ it('resolves a url to the route that actually handles it', function (): void {
     expect($exit_code)->toBe(BaseCommand::SUCCESS)
         ->and($output)->toContain('core.crud.list')
         ->and($output)->toContain('/app/crud/select/{module}/{entity}')
-        ->and($output)->toContain('Modules\Core\Http\Controllers\CrudController@list')
+        ->and($output)->toContain('Laraplate\Core\Http\Controllers\CrudController@list')
         ->and($output)->toContain('module=cms, entity=contents');
 });
 
@@ -67,7 +67,7 @@ it('outputs json when asked', function (): void {
         'request' => 'GET /api/v1/select/cms/contents',
         'name' => 'core.api.list',
         'uri' => '/api/v1/select/{module}/{entity}',
-        'action' => 'Modules\Core\Http\Controllers\CrudController@list',
+        'action' => 'Laraplate\Core\Http\Controllers\CrudController@list',
         'parameters' => ['module' => 'cms', 'entity' => 'contents'],
     ])
         ->and($payload['methods'])->toContain('GET')

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Auth\Contracts;
+namespace Laraplate\Core\Auth\Contracts;
 
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\Request;
-use Modules\Core\Models\License;
+use Laraplate\Core\Models\License;
 
 interface IAuthenticationProvider
 {

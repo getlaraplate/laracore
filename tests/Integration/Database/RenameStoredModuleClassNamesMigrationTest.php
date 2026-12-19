@@ -6,7 +6,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Tests\Stubs\Database\StoredClassNamesFixture;
+use Laraplate\Core\Tests\Stubs\Database\StoredClassNamesFixture;
 
 /*
  * Core's data migration rewrites the Laraplate class names stored in the Core tables and in the host tables Laravel
@@ -15,7 +15,7 @@ use Modules\Core\Tests\Stubs\Database\StoredClassNamesFixture;
  * puts the old names back.
  */
 
-const CORE_STORED_CLASS_NAMES_MIGRATION = 'Modules/Core/database/migrations/2026_12_19_000000_rename_stored_core_class_names.php';
+const CORE_STORED_CLASS_NAMES_MIGRATION = 'Modules/Core/database/migrations/2026_12_19_100000_rename_stored_core_class_names.php';
 
 /**
  * @return array<string, list<string>>

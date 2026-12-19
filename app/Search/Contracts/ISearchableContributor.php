@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Contracts;
+namespace Laraplate\Core\Search\Contracts;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Search\Schema\FieldDefinition;
+use Laraplate\Core\Search\Schema\FieldDefinition;
 
 /**
  * A module's contribution to another module's searchable document (M4a).

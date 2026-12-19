@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Observers;
+namespace Laraplate\Core\Observers;
 
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Field;
-use Modules\Core\Search\Extensions\ExtenderColumnGuard;
-use Modules\Core\Services\DynamicContentsService;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Field;
+use Laraplate\Core\Search\Extensions\ExtenderColumnGuard;
+use Laraplate\Core\Services\DynamicContentsService;
 
 final class FieldObserver
 {

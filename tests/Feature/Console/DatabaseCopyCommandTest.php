@@ -6,10 +6,10 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Database\Copy\CopyOptions;
-use Modules\Core\Database\Copy\CopyReport;
-use Modules\Core\Database\Copy\DatabaseCopier;
-use Modules\Core\Database\Copy\TableOrder;
+use Laraplate\Core\Database\Copy\CopyOptions;
+use Laraplate\Core\Database\Copy\CopyReport;
+use Laraplate\Core\Database\Copy\DatabaseCopier;
+use Laraplate\Core\Database\Copy\TableOrder;
 
 beforeEach(function (): void {
     $this->target_file = tempnam(sys_get_temp_dir(), 'db-copy-');

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Search;
+namespace Laraplate\Core\Tests\Stubs\Search;
 
 use Illuminate\Database\Eloquent\Model;
+use Laraplate\Core\Contracts\ISearchableModel;
+use Laraplate\Core\Search\Traits\Searchable;
 use LogicException;
-use Modules\Core\Contracts\ISearchableModel;
-use Modules\Core\Search\Traits\Searchable;
 
 /**
  * Searchable model for `scout:rebuild` tests. Each concrete subclass is bound to its own

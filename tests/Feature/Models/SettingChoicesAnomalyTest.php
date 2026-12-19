@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Models\Setting;
 
 it('flags only a scalar value missing from a non-empty choice list', function (mixed $value, ?array $choices, bool $expected): void {
     $setting = new Setting;

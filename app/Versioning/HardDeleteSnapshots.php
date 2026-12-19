@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning;
+namespace Laraplate\Core\Versioning;
 
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
 
 /**
  * The snapshot sets of the records deleted for good (D17, D55): the set holding the root's `deleted` row, the one with

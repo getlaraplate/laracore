@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use Illuminate\Support\Str;
-use Modules\Core\Console\Concerns\BenchmarksSeedingRun;
-use Modules\Core\Console\Concerns\ResolvesDevSeedScale;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Console\Concerns\BenchmarksSeedingRun;
+use Laraplate\Core\Console\Concerns\ResolvesDevSeedScale;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Nwidart\Modules\Commands\Database\SeedCommand as BaseModuleSeedCommand;
 use Nwidart\Modules\Module;
 use Nwidart\Modules\Support\Config\GenerateConfigReader;

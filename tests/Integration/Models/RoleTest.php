@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\Role;
+use Laraplate\Core\Models\Role;
 
 it('role model has correct structure', function (): void {
     $reflection = new ReflectionClass(Role::class);
@@ -20,10 +20,10 @@ it('role model uses correct traits', function (): void {
     $traits = $reflection->getTraitNames();
 
     expect($traits)->toContain('Illuminate\\Database\\Eloquent\\Factories\\HasFactory')
-        ->and($traits)->toContain('Modules\\Core\\Locking\\Traits\\HasLocks')
-        ->and($traits)->toContain('Modules\\Core\\Models\\Concerns\\HasValidations')
-        ->and($traits)->toContain('Modules\\Core\\Models\\Concerns\\HasVersions')
-        ->and($traits)->toContain('Modules\\Core\\SoftDeletes\\SoftDeletes');
+        ->and($traits)->toContain('Laraplate\\Core\\Locking\\Traits\\HasLocks')
+        ->and($traits)->toContain('Laraplate\\Core\\Models\\Concerns\\HasValidations')
+        ->and($traits)->toContain('Laraplate\\Core\\Models\\Concerns\\HasVersions')
+        ->and($traits)->toContain('Laraplate\\Core\\SoftDeletes\\SoftDeletes');
 });
 
 it('role model has required methods', function (): void {

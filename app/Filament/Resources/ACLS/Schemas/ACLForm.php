@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\ACLS\Schemas;
+namespace Laraplate\Core\Filament\Resources\ACLS\Schemas;
 
 use Closure;
 use Filament\Forms\Components\CodeEditor;
@@ -13,11 +13,11 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\SortDirection;
-use Modules\Core\Filament\Utils\HasForm;
-use Modules\Core\Rules\AclScopeFilters;
-use Modules\Core\Rules\QueryBuilder;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\SortDirection;
+use Laraplate\Core\Filament\Utils\HasForm;
+use Laraplate\Core\Rules\AclScopeFilters;
+use Laraplate\Core\Rules\QueryBuilder;
 
 final class ACLForm
 {

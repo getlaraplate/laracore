@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Support;
+namespace Laraplate\Core\Import\Support;
 
 use const SIGINT;
 
 use Closure;
-use Modules\Core\Search\DeferredSearchIndexing;
+use Laraplate\Core\Search\DeferredSearchIndexing;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**

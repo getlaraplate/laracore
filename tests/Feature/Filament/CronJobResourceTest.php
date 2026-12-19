@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use Filament\Schemas\Schema;
+use Laraplate\Core\Filament\Resources\CronJobs\CronJobResource;
+use Laraplate\Core\Filament\Resources\CronJobs\Pages\CreateCronJob;
+use Laraplate\Core\Models\CronJob;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Support\HttpContext;
 use Livewire\Livewire;
-use Modules\Core\Filament\Resources\CronJobs\CronJobResource;
-use Modules\Core\Filament\Resources\CronJobs\Pages\CreateCronJob;
-use Modules\Core\Models\CronJob;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Support\HttpContext;
 
 beforeEach(function (): void {
     $this->admin = User::factory()->create([
@@ -67,7 +67,7 @@ it('creates a cron job from the panel with its parameters as a list and the flag
         ->fillForm([
             'name' => 'prune-probe',
             'command' => 'model:prune',
-            'parameters' => ['--model=Modules\\AI\\Models\\ContextualSuggestion', '--force'],
+            'parameters' => ['--model=Laraplate\\AI\\Models\\ContextualSuggestion', '--force'],
             'schedule' => '0 3 * * *',
             'on_one_server' => false,
             'without_overlapping' => true,
@@ -77,7 +77,7 @@ it('creates a cron job from the panel with its parameters as a list and the flag
 
     $cron = CronJob::query()->where('name', 'prune-probe')->firstOrFail();
 
-    expect($cron->parameters)->toBe(['--model=Modules\\AI\\Models\\ContextualSuggestion', '--force'])
+    expect($cron->parameters)->toBe(['--model=Laraplate\\AI\\Models\\ContextualSuggestion', '--force'])
         ->and($cron->on_one_server)->toBeFalse()
         ->and($cron->without_overlapping)->toBeTrue();
 });

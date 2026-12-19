@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Roles;
+namespace Laraplate\Core\Filament\Resources\Roles;
 
 use BackedEnum;
 use Coolsam\Modules\Resource;
@@ -11,13 +11,13 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Modules\Core\Filament\Resources\Roles\Pages\CreateRole;
-use Modules\Core\Filament\Resources\Roles\Pages\EditRole;
-use Modules\Core\Filament\Resources\Roles\Pages\ListRoles;
-use Modules\Core\Filament\Resources\Roles\Schemas\RoleForm;
-use Modules\Core\Filament\Resources\Roles\Tables\RolesTable;
-use Modules\Core\Filament\Utils\HasTranslatedResourceLabels;
-use Modules\Core\Models\Role;
+use Laraplate\Core\Filament\Resources\Roles\Pages\CreateRole;
+use Laraplate\Core\Filament\Resources\Roles\Pages\EditRole;
+use Laraplate\Core\Filament\Resources\Roles\Pages\ListRoles;
+use Laraplate\Core\Filament\Resources\Roles\Schemas\RoleForm;
+use Laraplate\Core\Filament\Resources\Roles\Tables\RolesTable;
+use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Models\Role;
 use Override;
 use UnitEnum;
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Logging\Fingerprint;
+namespace Laraplate\Core\Logging\Fingerprint;
 
 /**
  * Runs an ordered chain of {@see Rule}s over an error message. Order matters:

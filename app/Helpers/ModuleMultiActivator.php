@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Helpers;
+namespace Laraplate\Core\Helpers;
 
 use Illuminate\Container\Container;
 use Nwidart\Modules\Activators\FileActivator;

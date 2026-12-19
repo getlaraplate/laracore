@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Container\Container;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Helpers\HelpersCache;
-use Modules\Core\Tests\Stubs\FakeModuleTree;
+use Laraplate\Core\Helpers\HelpersCache;
+use Laraplate\Core\Tests\Stubs\FakeModuleTree;
 
 beforeEach(function (): void {
     $this->previousModulesConfig = config('modules');

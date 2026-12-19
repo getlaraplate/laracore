@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Graph;
+namespace Laraplate\Core\Graph;
 
 use Closure;
 use Illuminate\Http\Request;
-use Modules\Core\Casts\ExpandGraphRequestData;
-use Modules\Core\Casts\SearchGraphRequestData;
-use Modules\Core\Graph\Contracts\GraphToolGatewayInterface;
-use Modules\Core\Graph\Data\GraphExpandToolInput;
-use Modules\Core\Graph\Data\GraphSearchToolInput;
-use Modules\Core\Graph\Data\GraphStatsToolInput;
-use Modules\Core\Http\Requests\ExpandGraphRequest;
-use Modules\Core\Http\Requests\SearchGraphRequest;
-use Modules\Core\Models\DynamicEntity;
-use Modules\Core\Services\Crud\DTOs\CrudResult;
+use Laraplate\Core\Casts\ExpandGraphRequestData;
+use Laraplate\Core\Casts\SearchGraphRequestData;
+use Laraplate\Core\Graph\Contracts\GraphToolGatewayInterface;
+use Laraplate\Core\Graph\Data\GraphExpandToolInput;
+use Laraplate\Core\Graph\Data\GraphSearchToolInput;
+use Laraplate\Core\Graph\Data\GraphStatsToolInput;
+use Laraplate\Core\Http\Requests\ExpandGraphRequest;
+use Laraplate\Core\Http\Requests\SearchGraphRequest;
+use Laraplate\Core\Models\DynamicEntity;
+use Laraplate\Core\Services\Crud\DTOs\CrudResult;
 use Throwable;
 
 final class GraphToolGateway implements GraphToolGatewayInterface

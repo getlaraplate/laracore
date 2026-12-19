@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Search;
+namespace Laraplate\Core\Tests\Stubs\Search;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\ISearchableModel;
-use Modules\Core\Models\Concerns\HasTranslations;
-use Modules\Core\Search\Traits\Searchable;
+use Laraplate\Core\Contracts\ISearchableModel;
+use Laraplate\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Search\Traits\Searchable;
 
 /**
  * Searchable, translatable model carrying the real `LocaleScope`, so a row with no
@@ -38,7 +38,7 @@ class LocaleHiddenSearchStubModel extends Model implements ISearchableModel
     }
 
     /**
-     * @return class-string<Model&\Modules\Core\Services\Translation\Definitions\ITranslated>
+     * @return class-string<Model&\Laraplate\Core\Services\Translation\Definitions\ITranslated>
      */
     protected static function getTranslationModelClass(): string
     {

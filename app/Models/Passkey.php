@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
+use Laraplate\Core\Enums\CoreTables;
 use Laravel\Passkeys\Passkey as BasePasskey;
-use Modules\Core\Enums\CoreTables;
 use Override;
 
 /**

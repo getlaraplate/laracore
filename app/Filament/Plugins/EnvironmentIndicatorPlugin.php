@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Plugins;
+namespace Laraplate\Core\Filament\Plugins;
 
 use Filament\Contracts\Plugin;
 use Filament\Facades\Filament;
@@ -10,8 +10,8 @@ use Filament\Panel;
 use Filament\Support\Colors\Color;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\Auth\Authenticatable;
-use Modules\Core\Filament\Services\ModuleVersionCatalog;
-use Modules\Core\Models\User;
+use Laraplate\Core\Filament\Services\ModuleVersionCatalog;
+use Laraplate\Core\Models\User;
 
 final class EnvironmentIndicatorPlugin implements Plugin
 {

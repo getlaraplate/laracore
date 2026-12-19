@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Artisan;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Models\CronJob;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Models\CronJob;
+use Laraplate\Core\Models\Setting;
 use Spatie\Permission\Models\Role as BaseRole;
 
 /**

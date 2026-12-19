@@ -2,4 +2,4 @@
 
 declare(strict_types=1);
 
-uses(Modules\Core\Tests\ApplicationTestCase::class)->in(__DIR__);
+uses(Laraplate\Core\Tests\ApplicationTestCase::class)->in(__DIR__);

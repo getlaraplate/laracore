@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Jobs;
+namespace Laraplate\Core\Search\Jobs;
 
 use Elastic\Elasticsearch\Client;
 use Exception;
@@ -15,8 +15,8 @@ use Illuminate\Queue\Middleware\ThrottlesExceptions;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Modules\Core\Search\Exceptions\ReindexException;
-use Modules\Core\Search\Support\IndexExistenceMemo;
+use Laraplate\Core\Search\Exceptions\ReindexException;
+use Laraplate\Core\Search\Support\IndexExistenceMemo;
 use Throwable;
 
 final class FinalizeReindexJob implements ShouldQueue

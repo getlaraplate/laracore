@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Overrides;
+namespace Laraplate\Core\Tests\Stubs\Overrides;
 
-use Modules\Core\Overrides\ModuleServiceProvider;
+use Laraplate\Core\Overrides\ModuleServiceProvider;
 use Override;
 
 /**

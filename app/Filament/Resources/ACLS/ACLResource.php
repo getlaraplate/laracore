@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\ACLS;
+namespace Laraplate\Core\Filament\Resources\ACLS;
 
 use BackedEnum;
 use Coolsam\Modules\Resource;
@@ -11,13 +11,13 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Modules\Core\Filament\Resources\ACLS\Pages\CreateACL;
-use Modules\Core\Filament\Resources\ACLS\Pages\EditACL;
-use Modules\Core\Filament\Resources\ACLS\Pages\ListACLs;
-use Modules\Core\Filament\Resources\ACLS\Schemas\ACLForm;
-use Modules\Core\Filament\Resources\ACLS\Tables\ACLsTable;
-use Modules\Core\Filament\Utils\HasTranslatedResourceLabels;
-use Modules\Core\Models\ACL;
+use Laraplate\Core\Filament\Resources\ACLS\Pages\CreateACL;
+use Laraplate\Core\Filament\Resources\ACLS\Pages\EditACL;
+use Laraplate\Core\Filament\Resources\ACLS\Pages\ListACLs;
+use Laraplate\Core\Filament\Resources\ACLS\Schemas\ACLForm;
+use Laraplate\Core\Filament\Resources\ACLS\Tables\ACLsTable;
+use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Models\ACL;
 use Override;
 use UnitEnum;
 

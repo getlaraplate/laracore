@@ -9,11 +9,11 @@ use App\Models\Pivot\Presettable;
 use App\Models\Preset;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Casts\FieldType;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Field;
-use Modules\Core\Services\DynamicContentsService;
-use Modules\Core\Services\PresetVersioningService;
+use Laraplate\Core\Casts\FieldType;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Field;
+use Laraplate\Core\Services\DynamicContentsService;
+use Laraplate\Core\Services\PresetVersioningService;
 
 beforeEach(function (): void {
     Page::createTable();

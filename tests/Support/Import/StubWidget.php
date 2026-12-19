@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Support\Import;
+namespace Laraplate\Core\Tests\Support\Import;
 
 use Illuminate\Database\Eloquent\Model;
 

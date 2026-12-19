@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Pages;
+namespace Laraplate\Core\Filament\Pages;
 
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
-use Modules\Core\Services\Docs\ModuleInfoService;
+use Laraplate\Core\Services\Docs\ModuleInfoService;
 use Override;
 use UnitEnum;
 

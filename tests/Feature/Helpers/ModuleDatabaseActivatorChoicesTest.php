@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Helpers\ModuleDatabaseActivator;
-use Modules\Core\Models\Module;
+use Laraplate\Core\Helpers\ModuleDatabaseActivator;
+use Laraplate\Core\Models\Module;
 
 uses()->group('db2');
 

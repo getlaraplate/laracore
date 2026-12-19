@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Database;
+namespace Laraplate\Core\Tests\Stubs\Database;
 
 use Closure;
 use Easi\DB2\Database\DB2Connection;

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Container\Container;
-use Modules\Core\Performance\BootTime;
+use Laraplate\Core\Performance\BootTime;
 
 it('measures up to the instant the framework finished booting, not to now', function (): void {
     $container = new Container;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\select;
@@ -13,9 +13,9 @@ use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
-use Modules\Core\Models\License;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Services\PerModelSettingResolver;
 use Override;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 use Throwable;
@@ -26,7 +26,7 @@ final class HandleLicensesCommand extends Command
     protected $signature = 'auth:licenses';
 
     #[Override]
-    protected $description = 'Renew, add or delete user licenses. <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Renew, add or delete user licenses. <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * The status of a group of licenses sharing an expiry: perpetual without one, expired once it has passed,

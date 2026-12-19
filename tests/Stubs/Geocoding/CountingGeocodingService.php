@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Geocoding;
+namespace Laraplate\Core\Tests\Stubs\Geocoding;
 
-use Modules\Core\Contracts\Geocoding\GeocodingResult;
-use Modules\Core\Services\Geocoding\AbstractGeocodingService;
+use Laraplate\Core\Contracts\Geocoding\GeocodingResult;
+use Laraplate\Core\Services\Geocoding\AbstractGeocodingService;
 use Override;
 
 /**

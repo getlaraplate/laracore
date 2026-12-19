@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Jobs;
+namespace Laraplate\Core\Jobs;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -10,9 +10,9 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Log;
-use Modules\Core\Locking\LockedRowsReleaser;
-use Modules\Core\Locking\LockingSettingConfirmation;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Locking\LockedRowsReleaser;
+use Laraplate\Core\Locking\LockingSettingConfirmation;
+use Laraplate\Core\Models\Setting;
 
 /**
  * Releases every lock of a table whose record locking was switched off, dispatched after the commit of the save that

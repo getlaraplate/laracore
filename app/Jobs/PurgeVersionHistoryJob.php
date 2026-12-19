@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Jobs;
+namespace Laraplate\Core\Jobs;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Log;
-use Modules\Core\Models\Setting;
-use Modules\Core\Versioning\VersioningSettingConfirmation;
-use Modules\Core\Versioning\VersionHistoryPurger;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Versioning\VersionHistoryPurger;
+use Laraplate\Core\Versioning\VersioningSettingConfirmation;
 
 /**
  * Removes the edit history of a table whose versioning was switched off (decision D22), dispatched after the commit of

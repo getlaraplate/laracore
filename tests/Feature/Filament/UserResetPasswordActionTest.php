@@ -5,10 +5,10 @@ declare(strict_types=1);
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Laraplate\Core\Filament\Resources\Users\Pages\ListUsers;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Support\HttpContext;
 use Livewire\Livewire;
-use Modules\Core\Filament\Resources\Users\Pages\ListUsers;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Support\HttpContext;
 
 beforeEach(function (): void {
     HttpContext::panelActorWithoutApproval(new User, ['select', 'update']);

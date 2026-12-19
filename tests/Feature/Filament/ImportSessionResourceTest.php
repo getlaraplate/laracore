@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Filament\Resources\ImportSessions\ImportSessionResource;
-use Modules\Core\Models\ImportSession;
+use Laraplate\Core\Filament\Resources\ImportSessions\ImportSessionResource;
+use Laraplate\Core\Models\ImportSession;
 
 test('the import session resource is bound to its model under the Core group', function (): void {
     expect(ImportSessionResource::getModel())->toBe(ImportSession::class)

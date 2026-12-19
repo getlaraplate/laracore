@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Seeding;
+namespace Laraplate\Core\Seeding;
 
 use Nwidart\Modules\Facades\Module;
 
 /**
- * Non-final by design: {@see \Modules\Core\Tests\Stubs\Seeding\FixedModuleStateResolver}
+ * Non-final by design: {@see \Laraplate\Core\Tests\Stubs\Seeding\FixedModuleStateResolver}
  * extends this to return a fixed state in tests. Do not seal this class.
  */
 class ModuleStateResolver

@@ -8,16 +8,16 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
+use Laraplate\Core\Filament\Resources\Roles\Pages\ListRoles;
+use Laraplate\Core\Locking\Exceptions\LockedModelException;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Crud\DTOs\BulkOutcome;
+use Laraplate\Core\Services\Crud\DTOs\BulkOutcomeStatus;
+use Laraplate\Core\Tests\Stubs\Approvals\SoftDeletableApprovalModel;
+use Laraplate\Core\Tests\Stubs\Filament\BulkOutcomeHost;
+use Laraplate\Core\Tests\Support\HttpContext;
 use Livewire\Livewire;
-use Modules\Core\Filament\Resources\Roles\Pages\ListRoles;
-use Modules\Core\Locking\Exceptions\LockedModelException;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Crud\DTOs\BulkOutcome;
-use Modules\Core\Services\Crud\DTOs\BulkOutcomeStatus;
-use Modules\Core\Tests\Stubs\Approvals\SoftDeletableApprovalModel;
-use Modules\Core\Tests\Stubs\Filament\BulkOutcomeHost;
-use Modules\Core\Tests\Support\HttpContext;
 
 beforeEach(function (): void {
     Filament::setCurrentPanel('admin');

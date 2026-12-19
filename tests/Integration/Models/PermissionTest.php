@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\Permission;
+use Laraplate\Core\Models\Permission;
 
 it('permission model has correct structure', function (): void {
     $reflection = new ReflectionClass(Permission::class);
@@ -23,8 +23,8 @@ it('permission model uses correct traits', function (): void {
     $traits = $reflection->getTraitNames();
 
     expect($traits)->toContain('Illuminate\\Database\\Eloquent\\Factories\\HasFactory');
-    expect($traits)->toContain('Modules\\Core\\Cache\\HasCache');
-    expect($traits)->toContain('Modules\\Core\\Models\\Concerns\\HasValidations');
+    expect($traits)->toContain('Laraplate\\Core\\Cache\\HasCache');
+    expect($traits)->toContain('Laraplate\\Core\\Models\\Concerns\\HasValidations');
 });
 
 it('permission model has required methods', function (): void {

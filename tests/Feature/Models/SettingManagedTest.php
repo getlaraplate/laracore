@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Modules\Core\Models\Setting;
-use Modules\Core\Tests\Support\HttpContext;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Tests\Support\HttpContext;
 
 uses(RefreshDatabase::class);
 

@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Search\Contracts\IReranker;
+use Laraplate\Core\Search\Contracts\IRerankerWithModel;
+use Laraplate\Core\Search\Contracts\ISearchable;
+use Laraplate\Core\Search\DTOs\RerankResult;
+use Laraplate\Core\Search\Services\EnsembleSearchService;
+use Laraplate\Core\Search\Services\HeuristicReranker;
+use Laraplate\Core\Search\Services\SearchQueryAnalyzer;
+use Laraplate\Core\Search\Services\TextMatchOptionsResolver;
+use Laraplate\Core\Search\Traits\CommonEngineFunctions;
+use Laraplate\Core\Tests\Integration\Search\EnsembleSearchPaginatorTestModel;
+use Laraplate\Core\Tests\Stubs\Search\ContextualRerankerFailure;
+use Laraplate\Core\Tests\Stubs\Search\FusionFixtureSearchModel;
+use Laraplate\Core\Tests\Stubs\Search\FusionFixtureTranslatedSearchModel;
 use Laravel\Scout\Builder as ScoutBuilder;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Search\Contracts\IReranker;
-use Modules\Core\Search\Contracts\IRerankerWithModel;
-use Modules\Core\Search\Contracts\ISearchable;
-use Modules\Core\Search\DTOs\RerankResult;
-use Modules\Core\Search\Services\EnsembleSearchService;
-use Modules\Core\Search\Services\HeuristicReranker;
-use Modules\Core\Search\Services\SearchQueryAnalyzer;
-use Modules\Core\Search\Services\TextMatchOptionsResolver;
-use Modules\Core\Search\Traits\CommonEngineFunctions;
-use Modules\Core\Tests\Integration\Search\EnsembleSearchPaginatorTestModel;
-use Modules\Core\Tests\Stubs\Search\ContextualRerankerFailure;
-use Modules\Core\Tests\Stubs\Search\FusionFixtureSearchModel;
-use Modules\Core\Tests\Stubs\Search\FusionFixtureTranslatedSearchModel;
 
 beforeEach(function (): void {
     $this->reranker = new HeuristicReranker();
@@ -115,7 +115,7 @@ it('uses scout pagination total for strategy totals while fetching the fusion wi
 
 it('degrades to fused results when the reranker throws', function (): void {
     EnsembleSearchPaginatorTestModel::$lastBuilder = null;
-    $degradations = app(Modules\Core\Search\Support\SearchDegradations::class);
+    $degradations = app(Laraplate\Core\Search\Support\SearchDegradations::class);
     $degradations->reset();
 
     $throwing = Mockery::mock(IReranker::class);

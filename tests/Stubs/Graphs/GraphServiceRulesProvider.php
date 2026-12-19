@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Graphs;
+namespace Laraplate\Core\Tests\Stubs\Graphs;
 
-use Modules\Core\Graph\Contracts\GraphProviderInterface;
-use Modules\Core\Graph\Contracts\GraphProviderRulesInterface;
+use Laraplate\Core\Graph\Contracts\GraphProviderInterface;
+use Laraplate\Core\Graph\Contracts\GraphProviderRulesInterface;
 
 final class GraphServiceRulesProvider implements GraphProviderInterface, GraphProviderRulesInterface
 {

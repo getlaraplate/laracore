@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\ApplicationContent\Contracts;
+namespace Laraplate\Core\ApplicationContent\Contracts;
 
-use Modules\Core\ApplicationContent\Data\ApplicationContentAuthorization;
-use Modules\Core\ApplicationContent\Data\ApplicationContentQuery;
-use Modules\Core\ApplicationContent\Data\ApplicationContentResult;
-use Modules\Core\Search\DTOs\QueryVariant;
-use Modules\Core\Search\DTOs\VariantFusionOptions;
+use Laraplate\Core\ApplicationContent\Data\ApplicationContentAuthorization;
+use Laraplate\Core\ApplicationContent\Data\ApplicationContentQuery;
+use Laraplate\Core\ApplicationContent\Data\ApplicationContentResult;
+use Laraplate\Core\Search\DTOs\QueryVariant;
+use Laraplate\Core\Search\DTOs\VariantFusionOptions;
 
 /**
  * Opt-in companion to {@see ApplicationContentRetrievalProviderInterface}: a provider that can run the original

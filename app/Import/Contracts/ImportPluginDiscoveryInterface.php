@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Contracts;
+namespace Laraplate\Core\Import\Contracts;
 
 interface ImportPluginDiscoveryInterface
 {

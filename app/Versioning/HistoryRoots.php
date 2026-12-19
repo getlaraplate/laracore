@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning;
+namespace Laraplate\Core\Versioning;
 
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Models\VersionSet;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\VersionSet;
 
 /**
  * The records the history speaks of, read from the roots of its sets. Only the records that still exist are given: a

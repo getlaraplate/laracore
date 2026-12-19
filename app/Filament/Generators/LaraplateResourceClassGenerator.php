@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Generators;
+namespace Laraplate\Core\Filament\Generators;
 
 use Coolsam\Modules\Resource as CoolsamResource;
 use Filament\Commands\FileGenerators\Resources\ResourceClassGenerator;
 use Filament\Resources\Resource as FilamentResource;
-use Modules\Core\Filament\FilamentTraitResolver;
+use Laraplate\Core\Filament\FilamentTraitResolver;
 use Nette\PhpGenerator\ClassType;
 use Override;
 

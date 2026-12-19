@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laraplate\Core\Filament\Resources\Settings\Pages\EditSetting;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
 use Livewire\Livewire;
-use Modules\Core\Filament\Resources\Settings\Pages\EditSetting;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
 
 uses(RefreshDatabase::class);
 

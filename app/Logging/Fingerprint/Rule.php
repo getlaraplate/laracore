@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Logging\Fingerprint;
+namespace Laraplate\Core\Logging\Fingerprint;
 
 /**
  * One normalization step in the fingerprint chain. Each rule is dependency-free

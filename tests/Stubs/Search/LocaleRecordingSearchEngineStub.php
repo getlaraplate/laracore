@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Search;
+namespace Laraplate\Core\Tests\Stubs\Search;
 
 use Illuminate\Database\Eloquent\Model;
+use Laraplate\Core\Search\Contracts\ILocaleFilterableEngine;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
 use Laravel\Scout\Builder;
 use Laravel\Scout\Engines\NullEngine;
-use Modules\Core\Search\Contracts\ILocaleFilterableEngine;
-use Modules\Core\Search\Contracts\ISearchEngine;
 use Override;
 
 /**

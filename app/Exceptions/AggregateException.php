@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Exceptions;
+namespace Laraplate\Core\Exceptions;
 
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Modules\Core\Enums\AggregateErrorCode;
+use Laraplate\Core\Enums\AggregateErrorCode;
 use Override;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;

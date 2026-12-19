@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\SqlServerConnection;
-use Modules\Core\Database\SqlServer\SqlServerSchemaGrammar;
+use Laraplate\Core\Database\SqlServer\SqlServerSchemaGrammar;
 
 /**
  * @param  list<array{string, string}>  $existing  `[child, parent]` of the cascading keys already in the database.

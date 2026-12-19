@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\ValueObjects;
+namespace Laraplate\Core\Import\ValueObjects;
 
-use Modules\Core\Import\Enums\OnMissingRelation;
+use Laraplate\Core\Import\Enums\OnMissingRelation;
 
 /**
  * The relation metadata a mapping field carries to the UI: whether one cell may

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Database\SqlServer;
+namespace Laraplate\Core\Database\SqlServer;
 
 use Illuminate\Database\Schema\Grammars\SqlServerGrammar;
 use Illuminate\Database\SqlServerConnection as BaseSqlServerConnection;

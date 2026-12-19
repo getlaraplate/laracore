@@ -10,10 +10,10 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Lang;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Filament\Utils\AttributeLabelResolver;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Stubs\FakeModuleNamespaceResolver;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Filament\Utils\AttributeLabelResolver;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 
 /**
  * Filament labels an attribute from the owning module's `fields` keys, then from the shared `app.fields`,
@@ -124,7 +124,7 @@ it('uses app for components without a model', function (): void {
 it('maps a model class to its module lang group', function (?string $model, string $group): void {
     expect(app(AttributeLabelResolver::class)->groupFor($model))->toBe($group);
 })->with([
-    'module model' => ['Modules\\MES\\Models\\ProductionOrder', 'mes'],
+    'module model' => ['Laraplate\\MES\\Models\\ProductionOrder', 'mes'],
     'core model' => [User::class, 'app'],
     'application model' => ['App\\Models\\User', 'app'],
     'no model' => [null, 'app'],

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud\Cache;
+namespace Laraplate\Core\Services\Crud\Cache;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,18 +10,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOneOrManyThrough;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
-use Modules\Core\Cache\Labels\CacheDependencies;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Cache\Labels\CacheScope;
-use Modules\Core\Casts\HistoryRequestData;
-use Modules\Core\Casts\SelectRequestData;
-use Modules\Core\Casts\TreeRequestData;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Contracts\IDeclaresCacheDependencies;
-use Modules\Core\Models\Concerns\HasTranslations;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Crud\QueryBuilder;
-use Modules\Core\Support\RelationGuard;
+use Laraplate\Core\Cache\Labels\CacheDependencies;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\CacheScope;
+use Laraplate\Core\Casts\HistoryRequestData;
+use Laraplate\Core\Casts\SelectRequestData;
+use Laraplate\Core\Casts\TreeRequestData;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Contracts\IDeclaresCacheDependencies;
+use Laraplate\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Support\RelationGuard;
 use SplObjectStorage;
 use WeakMap;
 

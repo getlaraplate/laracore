@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use Illuminate\Support\Str;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Overrides\Command;
 use Override;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 
@@ -27,7 +27,7 @@ final class TranslationsCheckCommand extends Command
      * @var string
      */
     #[Override]
-    protected $description = 'Verify languages, labels coherence and sort all translations keys <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Verify languages, labels coherence and sort all translations keys <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * Execute the console command.

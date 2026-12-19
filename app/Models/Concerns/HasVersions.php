@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Concerns;
+namespace Laraplate\Core\Models\Concerns;
 
 use function property_exists;
 
@@ -16,27 +16,27 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Arr;
-use Modules\Core\Contracts\ILockableModel;
-use Modules\Core\Contracts\IOptimisticLockableModel;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Enums\RevertMode;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Models\RecordOrigin;
-use Modules\Core\Models\Version;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Versioning\Contracts\VersionSetManagerInterface;
-use Modules\Core\Versioning\Contracts\VersionWriterInterface;
-use Modules\Core\Versioning\Data\RevertReport;
-use Modules\Core\Versioning\Data\VersionChange;
-use Modules\Core\Versioning\Data\VersionSetOptions;
-use Modules\Core\Versioning\Data\VersionSetRoot;
-use Modules\Core\Versioning\Exceptions\RevertRefusedException;
-use Modules\Core\Versioning\HardDeleteCoordinator;
-use Modules\Core\Versioning\NeverVersionedModels;
-use Modules\Core\Versioning\RevisionReverter;
-use Modules\Core\Versioning\VersionActorResolver;
-use Modules\Core\Versioning\VersionStrategyCache;
+use Laraplate\Core\Contracts\ILockableModel;
+use Laraplate\Core\Contracts\IOptimisticLockableModel;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Enums\RevertMode;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Models\RecordOrigin;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Versioning\Contracts\VersionSetManagerInterface;
+use Laraplate\Core\Versioning\Contracts\VersionWriterInterface;
+use Laraplate\Core\Versioning\Data\RevertReport;
+use Laraplate\Core\Versioning\Data\VersionChange;
+use Laraplate\Core\Versioning\Data\VersionSetOptions;
+use Laraplate\Core\Versioning\Data\VersionSetRoot;
+use Laraplate\Core\Versioning\Exceptions\RevertRefusedException;
+use Laraplate\Core\Versioning\HardDeleteCoordinator;
+use Laraplate\Core\Versioning\NeverVersionedModels;
+use Laraplate\Core\Versioning\RevisionReverter;
+use Laraplate\Core\Versioning\VersionActorResolver;
+use Laraplate\Core\Versioning\VersionStrategyCache;
 
 // use Illuminate\Database\Eloquent\Relations\Pivot;
 // use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -50,7 +50,7 @@ use Modules\Core\Versioning\VersionStrategyCache;
  *
  * @phpstan-require-extends \Illuminate\Database\Eloquent\Model
  *
- * @phpstan-require-implements \Modules\Core\Contracts\IVersionedModel
+ * @phpstan-require-implements \Laraplate\Core\Contracts\IVersionedModel
  *
  * @phpstan-type HasVersionsType HasVersions
  */

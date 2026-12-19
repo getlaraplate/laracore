@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Overrides\Relations;
+namespace Laraplate\Core\Overrides\Relations;
 
 use Closure;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\IVersionedModel;
-use Modules\Core\Versioning\Contracts\VersionSetManagerInterface;
-use Modules\Core\Versioning\Data\VersionSetOptions;
-use Modules\Core\Versioning\Data\VersionSetRoot;
+use Laraplate\Core\Contracts\IVersionedModel;
+use Laraplate\Core\Versioning\Contracts\VersionSetManagerInterface;
+use Laraplate\Core\Versioning\Data\VersionSetOptions;
+use Laraplate\Core\Versioning\Data\VersionSetRoot;
 
 /**
  * The mutators of a many-to-many relation open a revision scope before their SQL when the relation is versioned on

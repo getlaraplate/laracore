@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\ApplicationContent\Data;
+namespace Laraplate\Core\ApplicationContent\Data;
 
 use InvalidArgumentException;
-use Modules\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\FiltersGroup;
 
 final readonly class ApplicationContentAuthorization
 {

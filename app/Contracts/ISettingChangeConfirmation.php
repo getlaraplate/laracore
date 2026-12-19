@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
-use Modules\Core\Data\SettingChangeWarning;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Data\SettingChangeWarning;
+use Laraplate\Core\Models\Setting;
 
 /**
  * Lets a module ask for a confirmation, or lock a setting, when its value is edited from the

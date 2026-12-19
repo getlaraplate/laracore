@@ -7,34 +7,34 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\SearchMode;
-use Modules\Core\Casts\SearchRequestData;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Models\ACL;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User as CoreUser;
-use Modules\Core\Search\Contracts\ISearchEngine;
-use Modules\Core\Search\DTOs\AdvancedSearchResult;
-use Modules\Core\Search\Services\AdvancedSearchService;
-use Modules\Core\Search\Services\EnsembleSearchService;
-use Modules\Core\Search\Services\FallbackSearchPlanner;
-use Modules\Core\Search\Services\SimpleQueryIntentParser;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Services\Crud\QueryBuilder;
-use Modules\Core\Services\Crud\RelationAuthorizer;
-use Modules\Core\Support\CrudApiExposure;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Tests\Stubs\Crud\RelationElsewhereStub;
-use Modules\Core\Tests\Stubs\Crud\RelationMisdeclaredPartStub;
-use Modules\Core\Tests\Stubs\Crud\RelationOwnerStub;
-use Modules\Core\Tests\Stubs\Crud\RelationPartStub;
-use Modules\Core\Tests\Stubs\Search\AclRehydrationUserStub;
-use Modules\Core\Tests\Stubs\Search\FixedSearchStrategyResolver;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\SearchMode;
+use Laraplate\Core\Casts\SearchRequestData;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User as CoreUser;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
+use Laraplate\Core\Search\DTOs\AdvancedSearchResult;
+use Laraplate\Core\Search\Services\AdvancedSearchService;
+use Laraplate\Core\Search\Services\EnsembleSearchService;
+use Laraplate\Core\Search\Services\FallbackSearchPlanner;
+use Laraplate\Core\Search\Services\SimpleQueryIntentParser;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Services\Crud\RelationAuthorizer;
+use Laraplate\Core\Support\CrudApiExposure;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Stubs\Crud\RelationElsewhereStub;
+use Laraplate\Core\Tests\Stubs\Crud\RelationMisdeclaredPartStub;
+use Laraplate\Core\Tests\Stubs\Crud\RelationOwnerStub;
+use Laraplate\Core\Tests\Stubs\Crud\RelationPartStub;
+use Laraplate\Core\Tests\Stubs\Search\AclRehydrationUserStub;
+use Laraplate\Core\Tests\Stubs\Search\FixedSearchStrategyResolver;
 
 /*
  * Related records obey their own permission and ACL (spec 8.1): a relation the caller asks for is loaded only
@@ -320,7 +320,7 @@ function relauth_search_data(User $user, array $relations): SearchRequestData
  * @param  list<int|string>  $hit_ids
  * @param  list<string>  $relations
  */
-function relauth_search(array $hit_ids, User $user, array $relations): Modules\Core\Services\Crud\DTOs\CrudResult
+function relauth_search(array $hit_ids, User $user, array $relations): Laraplate\Core\Services\Crud\DTOs\CrudResult
 {
     config()->set('scout.driver', 'elasticsearch');
 
@@ -454,10 +454,10 @@ describe('entities outside the permission scheme', function (): void {
 
         expect(app(RelationAuthorizer::class)->isReadable($request, new CoreUser, $related))->toBeFalse();
     })->with([
-        'model embeddings (vectors, model keys, content hashes)' => fn (): Model => new Modules\Core\Models\ModelEmbedding,
-        'versions' => fn (): Model => new Modules\Core\Models\Version,
-        'licenses' => fn (): Model => new Modules\Core\Models\License,
-        'dynamic entities' => fn (): Model => new Modules\Core\Models\DynamicEntity,
+        'model embeddings (vectors, model keys, content hashes)' => fn (): Model => new Laraplate\Core\Models\ModelEmbedding,
+        'versions' => fn (): Model => new Laraplate\Core\Models\Version,
+        'licenses' => fn (): Model => new Laraplate\Core\Models\License,
+        'dynamic entities' => fn (): Model => new Laraplate\Core\Models\DynamicEntity,
     ]);
 
     it('reads them as a relation for a superadmin only, never the embeddings', function (): void {
@@ -467,9 +467,9 @@ describe('entities outside the permission scheme', function (): void {
         $request->setUserResolver(static fn (): CoreUser => $superadmin);
         $authorizer = app(RelationAuthorizer::class);
 
-        expect($authorizer->isReadable($request, new CoreUser, new Modules\Core\Models\License))->toBeTrue()
-            ->and($authorizer->isReadable($request, new CoreUser, new Modules\Core\Models\Version))->toBeTrue()
-            ->and($authorizer->isReadable($request, new CoreUser, new Modules\Core\Models\ModelEmbedding))->toBeFalse();
+        expect($authorizer->isReadable($request, new CoreUser, new Laraplate\Core\Models\License))->toBeTrue()
+            ->and($authorizer->isReadable($request, new CoreUser, new Laraplate\Core\Models\Version))->toBeTrue()
+            ->and($authorizer->isReadable($request, new CoreUser, new Laraplate\Core\Models\ModelEmbedding))->toBeFalse();
     });
 
     it('drops the embeddings relation from what a read loads', function (): void {
@@ -477,7 +477,7 @@ describe('entities outside the permission scheme', function (): void {
     });
 
     it('still loads a pivot record reached through a plain relation, which is a part of its parent', function (): void {
-        expect(app(RelationAuthorizer::class)->isReadable(Request::create('/'), new CoreUser, new Modules\Core\Models\Pivot\Fieldable))->toBeTrue();
+        expect(app(RelationAuthorizer::class)->isReadable(Request::create('/'), new CoreUser, new Laraplate\Core\Models\Pivot\Fieldable))->toBeTrue();
     });
 
     it('refuses a related entity with no select permission that is not deliberately left out of the scheme', function (): void {
@@ -587,9 +587,9 @@ describe('pending changes', function (): void {
     });
 
     it('show in a preview only to a caller who may update or approve the record', function (array $operations, string $expected): void {
-        $model = Modules\Core\Tests\Stubs\HasApprovalsStubModel::query()->create(['name' => 'stored']);
-        Modules\Core\Models\Modification::query()->create([
-            'modifiable_type' => Modules\Core\Tests\Stubs\HasApprovalsStubModel::class,
+        $model = Laraplate\Core\Tests\Stubs\HasApprovalsStubModel::query()->create(['name' => 'stored']);
+        Laraplate\Core\Models\Modification::query()->create([
+            'modifiable_type' => Laraplate\Core\Tests\Stubs\HasApprovalsStubModel::class,
             'modifiable_id' => $model->id,
             'md5' => md5('relauth'),
             'modifications' => ['name' => ['modified' => 'proposed']],
@@ -598,7 +598,7 @@ describe('pending changes', function (): void {
         $role = Role::factory()->create(['name' => 'relauth_preview_' . uniqid(), 'guard_name' => 'api']);
 
         foreach (['select', ...$operations] as $operation) {
-            $name = PermissionName::forClass(Modules\Core\Tests\Stubs\HasApprovalsStubModel::class, $operation);
+            $name = PermissionName::forClass(Laraplate\Core\Tests\Stubs\HasApprovalsStubModel::class, $operation);
             Permission::query()->firstOrCreate(['name' => $name, 'guard_name' => 'web']);
             $role->givePermissionTo(Permission::query()->firstOrCreate(['name' => $name, 'guard_name' => 'api']));
         }
@@ -622,16 +622,16 @@ it('groups on a plain column named like a black-listed relation', function (): v
         $table->id();
         $table->string('children');
     });
-    Modules\Core\Tests\Stubs\Crud\GroupByColumnStub::query()->insert([['children' => 'a'], ['children' => 'a'], ['children' => 'b']]);
+    Laraplate\Core\Tests\Stubs\Crud\GroupByColumnStub::query()->insert([['children' => 'a'], ['children' => 'a'], ['children' => 'b']]);
 
     $superadmin = User::query()->findOrFail(CoreUser::factory()->create()->getKey());
     $superadmin->assignRole(Role::factory()->create(['name' => config('permission.roles.superadmin'), 'guard_name' => 'web']));
     auth()->login($superadmin);
 
-    $model = new Modules\Core\Tests\Stubs\Crud\GroupByColumnStub;
+    $model = new Laraplate\Core\Tests\Stubs\Crud\GroupByColumnStub;
     $request = Request::create('/api/v1/select/core/relauth_group_stub');
     $request->setUserResolver(static fn (): User => $superadmin);
-    $data = (new ReflectionClass(Modules\Core\Casts\ListRequestData::class))->newInstanceWithoutConstructor();
+    $data = (new ReflectionClass(Laraplate\Core\Casts\ListRequestData::class))->newInstanceWithoutConstructor();
 
     foreach ([
         'request' => $request, 'mainEntity' => 'relauth_group_stub', 'primaryKey' => 'id', 'model' => $model,

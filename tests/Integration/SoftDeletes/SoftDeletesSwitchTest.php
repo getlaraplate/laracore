@@ -7,11 +7,11 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Helpers\HelpersCache;
-use Modules\Core\Jobs\PurgeTrashedRowsJob;
-use Modules\Core\Models\Setting;
-use Modules\Core\SoftDeletes\SoftDeletesSettingConfirmation;
-use Modules\Core\Tests\Stubs\SoftDeletesStubModel;
+use Laraplate\Core\Helpers\HelpersCache;
+use Laraplate\Core\Jobs\PurgeTrashedRowsJob;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\SoftDeletes\SoftDeletesSettingConfirmation;
+use Laraplate\Core\Tests\Stubs\SoftDeletesStubModel;
 
 uses()->group('db2');
 
@@ -127,7 +127,7 @@ it('keeps the records in the bin when soft deletes are back on by the time the j
 
 it('warns and changes nothing when the refresh command is refused the alignment of the setting to a model without the trait', function (string $answer, bool $switched): void {
     Bus::fake();
-    HelpersCache::setModels('active', [Modules\Core\Tests\Stubs\Console\MassWriteStubModel::class]);
+    HelpersCache::setModels('active', [Laraplate\Core\Tests\Stubs\Console\MassWriteStubModel::class]);
     $setting = softDeletesSwitchSetting(true, 'soft_deletes.enabled.mass_write_stub');
 
     $this->artisan('model:soft-deletes-refresh')

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support;
+namespace Laraplate\Core\Support;
 
-use Modules\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 
 /**
  * Maps the class names Laraplate's modules had under their old root to the names they have under the new one.

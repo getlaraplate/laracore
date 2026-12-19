@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Log;
-use Modules\Core\Search\Jobs\IndexDeferredSearchChunkJob;
-use Modules\Core\Search\Jobs\Middleware\FailWhenSearchEngineUnreachable;
-use Modules\Core\Support\SearchEngineAvailability;
-use Modules\Core\Tests\Stubs\Search\DegradingSearchableStubModel;
-use Modules\Core\Tests\Stubs\Search\DegradingSearchEngineStub;
-use Modules\Core\Tests\Stubs\Search\UnreachableNetworkException;
+use Laraplate\Core\Search\Jobs\IndexDeferredSearchChunkJob;
+use Laraplate\Core\Search\Jobs\Middleware\FailWhenSearchEngineUnreachable;
+use Laraplate\Core\Support\SearchEngineAvailability;
+use Laraplate\Core\Tests\Stubs\Search\DegradingSearchableStubModel;
+use Laraplate\Core\Tests\Stubs\Search\DegradingSearchEngineStub;
+use Laraplate\Core\Tests\Stubs\Search\UnreachableNetworkException;
 
 function degrading_stub_model(Throwable $failure): DegradingSearchableStubModel
 {

@@ -2,31 +2,31 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning;
+namespace Laraplate\Core\Versioning;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Approvals\PendingDeletionLock;
-use Modules\Core\Approvals\PendingDeletionStrategy;
-use Modules\Core\Enums\RelationCoverage;
-use Modules\Core\Enums\RevertMode;
-use Modules\Core\Enums\VersionCaptureQuality;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Enums\VersionSetKind;
-use Modules\Core\Helpers\ModelKey;
-use Modules\Core\Locking\Exceptions\LockedModelException;
-use Modules\Core\Models\Concerns\HasApprovals;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Versioning\Contracts\VersionSetManagerInterface;
-use Modules\Core\Versioning\Data\RevertReport;
-use Modules\Core\Versioning\Data\VersionSetOptions;
-use Modules\Core\Versioning\Data\VersionSetRoot;
-use Modules\Core\Versioning\Exceptions\MissingRevertSubjectException;
-use Modules\Core\Versioning\Exceptions\RevertRefusedException;
-use Modules\Core\Versioning\Exceptions\RevisionConflictException;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Approvals\PendingDeletionLock;
+use Laraplate\Core\Approvals\PendingDeletionStrategy;
+use Laraplate\Core\Enums\RelationCoverage;
+use Laraplate\Core\Enums\RevertMode;
+use Laraplate\Core\Enums\VersionCaptureQuality;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Enums\VersionSetKind;
+use Laraplate\Core\Helpers\ModelKey;
+use Laraplate\Core\Locking\Exceptions\LockedModelException;
+use Laraplate\Core\Models\Concerns\HasApprovals;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Versioning\Contracts\VersionSetManagerInterface;
+use Laraplate\Core\Versioning\Data\RevertReport;
+use Laraplate\Core\Versioning\Data\VersionSetOptions;
+use Laraplate\Core\Versioning\Data\VersionSetRoot;
+use Laraplate\Core\Versioning\Exceptions\MissingRevertSubjectException;
+use Laraplate\Core\Versioning\Exceptions\RevertRefusedException;
+use Laraplate\Core\Versioning\Exceptions\RevisionConflictException;
 
 /**
  * The one implementation of a revert (D56): `HasVersions::revertToRevision()` and the shorthand `revertToVersion()`

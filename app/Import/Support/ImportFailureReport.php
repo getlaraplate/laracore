@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Support;
+namespace Laraplate\Core\Import\Support;
 
 use JsonException;
-use Modules\Core\Import\Enums\ImportFailureKind;
-use Modules\Core\Import\Exceptions\ImportRunStoppedException;
-use Modules\Core\Import\ValueObjects\ImportFailure;
+use Laraplate\Core\Import\Enums\ImportFailureKind;
+use Laraplate\Core\Import\Exceptions\ImportRunStoppedException;
+use Laraplate\Core\Import\ValueObjects\ImportFailure;
 use RuntimeException;
 use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;

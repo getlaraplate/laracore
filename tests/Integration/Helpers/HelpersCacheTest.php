@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Helpers\HelpersCache;
-use Modules\Core\Models\User;
+use Laraplate\Core\Helpers\HelpersCache;
+use Laraplate\Core\Models\User;
 
 it('stores and retrieves model class lists', function (): void {
     HelpersCache::clearAll();

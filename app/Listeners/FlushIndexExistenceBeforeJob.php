@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Listeners;
+namespace Laraplate\Core\Listeners;
 
 use Illuminate\Queue\Events\JobProcessing;
-use Modules\Core\Search\Support\IndexExistenceMemo;
+use Laraplate\Core\Search\Support\IndexExistenceMemo;
 
 /**
  * Drops the remembered index existence before every queued job, so a worker never trusts an

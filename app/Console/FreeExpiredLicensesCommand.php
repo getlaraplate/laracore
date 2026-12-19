@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use InvalidArgumentException;
-use Modules\Core\Models\License;
-use Modules\Core\Models\User;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Overrides\Command;
 use Override;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 
@@ -17,7 +17,7 @@ final class FreeExpiredLicensesCommand extends Command
     protected $signature = 'auth:free-expired-licenses';
 
     #[Override]
-    protected $description = 'Free expired licenses. <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Free expired licenses. <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(): int
     {

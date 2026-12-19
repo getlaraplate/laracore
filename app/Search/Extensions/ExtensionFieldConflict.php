@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Extensions;
+namespace Laraplate\Core\Search\Extensions;
 
+use Laraplate\Core\Search\Schema\FieldType;
 use LogicException;
-use Modules\Core\Search\Schema\FieldType;
 
 /**
  * Two extenders of one host declare the same `extension` field with different definitions.

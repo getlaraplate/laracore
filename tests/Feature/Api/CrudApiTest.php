@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 use Illuminate\Validation\Rules\Password;
-use Modules\Core\Inspector\Entities\Table;
-use Modules\Core\Inspector\SchemaInspector;
-use Modules\Core\Models\DynamicEntity;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Support\CrudApiExposure;
+use Laraplate\Core\Inspector\Entities\Table;
+use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Models\DynamicEntity;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\CrudApiExposure;
 
 /**
  * @return array{module: string, entity: string}

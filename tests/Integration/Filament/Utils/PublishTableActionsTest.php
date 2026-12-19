@@ -6,9 +6,9 @@ use App\Models\User;
 use Filament\Actions\ActionGroup;
 use Filament\Tables\Contracts\HasTable as HasTableContract;
 use Filament\Tables\Table;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Tests\Unit\Filament\Utils\CoreHasTableTraitHarness;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Tests\Unit\Filament\Utils\CoreHasTableTraitHarness;
 
 /**
  * Publishing and unpublishing change when a record is live: the table offers them to the holder of the `publish`

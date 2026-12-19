@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Overrides;
+namespace Laraplate\Core\Overrides;
 
 use function is_laraplate_owned_module;
 
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Seeder as BaseSeeder;
-use Modules\Core\Console\Concerns\BenchmarksSeedingRun;
-use Modules\Core\Console\Concerns\HasBenchmark;
-use Modules\Core\Database\Seeders\Concerns\HasSeedersUtils;
-use Modules\Core\Helpers\BatchSeeder;
-use Modules\Core\Models\Setting;
-use Modules\Core\Seeding\SeedDefinition;
+use Laraplate\Core\Console\Concerns\BenchmarksSeedingRun;
+use Laraplate\Core\Console\Concerns\HasBenchmark;
+use Laraplate\Core\Database\Seeders\Concerns\HasSeedersUtils;
+use Laraplate\Core\Helpers\BatchSeeder;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Seeding\SeedDefinition;
 
 class Seeder extends BaseSeeder
 {

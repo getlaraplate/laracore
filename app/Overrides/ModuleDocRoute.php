@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Overrides;
+namespace Laraplate\Core\Overrides;
 
 use Illuminate\Routing\Route as LaravelRoute;
 use Mtrajano\LaravelSwagger\DataObjects\Route;

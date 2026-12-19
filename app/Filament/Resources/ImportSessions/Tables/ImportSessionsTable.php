@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\ImportSessions\Tables;
+namespace Laraplate\Core\Filament\Resources\ImportSessions\Tables;
 
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -10,9 +10,9 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
-use Modules\Core\Filament\Utils\HasTable;
-use Modules\Core\Import\Support\ImportLauncher;
-use Modules\Core\Models\ImportSession;
+use Laraplate\Core\Filament\Utils\HasTable;
+use Laraplate\Core\Import\Support\ImportLauncher;
+use Laraplate\Core\Models\ImportSession;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ImportSessionsTable

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Observers;
+namespace Laraplate\Core\Observers;
 
-use Modules\Core\Models\Media;
-use Modules\Core\Models\ModelEmbedding;
+use Laraplate\Core\Models\Media;
+use Laraplate\Core\Models\ModelEmbedding;
 
 /**
  * Keeps a media's owner and vectors in step with the media's life after claim (M19). The

@@ -3,19 +3,19 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\Sort;
-use Modules\Core\Casts\SortDirection;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Search\Exceptions\UnsupportedSearchEngineException;
-use Modules\Core\Search\Schema\FieldDefinition;
-use Modules\Core\Search\Schema\FieldType;
-use Modules\Core\Search\Schema\IndexType;
-use Modules\Core\Search\Schema\SchemaDefinition;
-use Modules\Core\Search\Services\ScoutSearchConstraintApplier;
-use Modules\Core\Search\Translators\ElasticsearchTranslator;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\Sort;
+use Laraplate\Core\Casts\SortDirection;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Search\Exceptions\UnsupportedSearchEngineException;
+use Laraplate\Core\Search\Schema\FieldDefinition;
+use Laraplate\Core\Search\Schema\FieldType;
+use Laraplate\Core\Search\Schema\IndexType;
+use Laraplate\Core\Search\Schema\SchemaDefinition;
+use Laraplate\Core\Search\Services\ScoutSearchConstraintApplier;
+use Laraplate\Core\Search\Translators\ElasticsearchTranslator;
 
 function scout_constraint_fake_builder(): object
 {

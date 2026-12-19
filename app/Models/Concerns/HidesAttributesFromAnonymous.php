@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Concerns;
+namespace Laraplate\Core\Models\Concerns;
 
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Contracts\IHidesAttributesFromAnonymous;
-use Modules\Core\Models\User;
+use Laraplate\Core\Contracts\IHidesAttributesFromAnonymous;
+use Laraplate\Core\Models\User;
 use Override;
 
 /**

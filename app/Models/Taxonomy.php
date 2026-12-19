@@ -2,29 +2,29 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Modules\Core\Contracts\IActivatableModel;
-use Modules\Core\Contracts\IDynamicEntityTypable;
-use Modules\Core\Contracts\ILockableModel;
-use Modules\Core\Contracts\ITranslatableModel;
-use Modules\Core\Contracts\IValidatableModel;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Locking\Traits\HasLocks;
-use Modules\Core\Models\Concerns\HasActivation;
-use Modules\Core\Models\Concerns\HasApprovals;
-use Modules\Core\Models\Concerns\HasClosureTable;
-use Modules\Core\Models\Concerns\HasTranslatedDynamicContents;
-use Modules\Core\Models\Concerns\HasValidity;
-use Modules\Core\Models\Concerns\SortableTrait;
-use Modules\Core\Models\Translations\TaxonomyTranslation;
-use Modules\Core\Overrides\Model;
+use Laraplate\Core\Contracts\IActivatableModel;
+use Laraplate\Core\Contracts\IDynamicEntityTypable;
+use Laraplate\Core\Contracts\ILockableModel;
+use Laraplate\Core\Contracts\ITranslatableModel;
+use Laraplate\Core\Contracts\IValidatableModel;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Locking\Traits\HasLocks;
+use Laraplate\Core\Models\Concerns\HasActivation;
+use Laraplate\Core\Models\Concerns\HasApprovals;
+use Laraplate\Core\Models\Concerns\HasClosureTable;
+use Laraplate\Core\Models\Concerns\HasTranslatedDynamicContents;
+use Laraplate\Core\Models\Concerns\HasValidity;
+use Laraplate\Core\Models\Concerns\SortableTrait;
+use Laraplate\Core\Models\Translations\TaxonomyTranslation;
+use Laraplate\Core\Overrides\Model;
 use Override;
 use Spatie\EloquentSortable\Sortable;
 

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\DTOs\QueryVariant;
-use Modules\Core\Search\DTOs\VariantFusionOptions;
-use Modules\Core\Search\Services\VariantFusion;
+use Laraplate\Core\Search\DTOs\QueryVariant;
+use Laraplate\Core\Search\DTOs\VariantFusionOptions;
+use Laraplate\Core\Search\Services\VariantFusion;
 
 /**
  * @param  list<string>  $ids

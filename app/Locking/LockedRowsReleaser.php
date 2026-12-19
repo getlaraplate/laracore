@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Locking;
+namespace Laraplate\Core\Locking;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
-use Modules\Core\Cache\Labels\CacheLabelInvalidator;
-use Modules\Core\Locking\Traits\HasLocks;
-use Modules\Core\Support\PlainTableModel;
-use Modules\Core\Support\TableModels;
+use Laraplate\Core\Cache\Labels\CacheLabelInvalidator;
+use Laraplate\Core\Locking\Traits\HasLocks;
+use Laraplate\Core\Support\PlainTableModel;
+use Laraplate\Core\Support\TableModels;
 
 /**
  * Releases every lock of a table: what follows switching record locking off (the setting,
- * {@see \Modules\Core\Jobs\ReleaseLocksJob}) or removing it (`model:locked-remove`). Nothing is deleted: the lock
+ * {@see \Laraplate\Core\Jobs\ReleaseLocksJob}) or removing it (`model:locked-remove`). Nothing is deleted: the lock
  * columns `HasLocks` writes ({@see Locked::lockedAtColumn()}, {@see Locked::lockedByColumn()},
  * {@see Locked::lockedUntilColumn()}) are cleared on every row that carries a lock, lapsed ones included, in one
  * statement, and the whole table is flushed from the cache after it, as for any write that fires no model event.

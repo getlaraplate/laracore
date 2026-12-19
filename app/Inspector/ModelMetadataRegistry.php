@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Inspector;
+namespace Laraplate\Core\Inspector;
 
 use Illuminate\Database\Eloquent\Model;
 

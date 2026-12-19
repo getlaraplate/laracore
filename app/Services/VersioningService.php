@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Models\Version;
-use Modules\Core\Versioning\Contracts\VersionWriterInterface;
-use Modules\Core\Versioning\Data\VersionChange;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Versioning\Contracts\VersionWriterInterface;
+use Laraplate\Core\Versioning\Data\VersionChange;
 
 final class VersioningService
 {

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Http\Requests\ListRequest;
-use Modules\Core\Models\ACL;
-use Modules\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Http\Requests\ListRequest;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Services\Crud\QueryBuilder;
 
 /**
  * @param  array<string,mixed>  $validated

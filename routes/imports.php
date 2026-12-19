@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
-use Modules\Core\Http\Controllers\ImportSessionController;
+use Laraplate\Core\Http\Controllers\ImportSessionController;
 
 /*
 |--------------------------------------------------------------------------

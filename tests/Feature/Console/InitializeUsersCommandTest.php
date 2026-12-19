@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Console\OutputStyle;
-use Modules\Core\Console\InitializeUsers;
-use Modules\Core\Models\Role;
-use Modules\Core\Tests\Stubs\InitializeUsersWithAdminPrompts;
-use Modules\Core\Tests\Stubs\InitializeUsersWithoutPrompts;
+use Laraplate\Core\Console\InitializeUsers;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Tests\Stubs\InitializeUsersWithAdminPrompts;
+use Laraplate\Core\Tests\Stubs\InitializeUsersWithoutPrompts;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;

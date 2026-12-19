@@ -7,16 +7,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Cache\Labels\ArrayLabelIndex;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Cache\Labels\CacheLabelIndexFactory;
-use Modules\Core\Cache\Repository;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Stubs\Cache\SpyLabelIndex;
+use Laraplate\Core\Cache\Labels\ArrayLabelIndex;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\CacheLabelIndexFactory;
+use Laraplate\Core\Cache\Repository;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex;
 
 /*
  * A write invalidates the cached responses that depend on what it changed, on a membership index (array) and on a
@@ -65,7 +65,7 @@ function crudInvalidationRead(SpyLabelIndex $spy, Model $model, string $url): ar
     $recording = true;
     $connection = $model->getConnection()->getName();
     $table = $model->getConnection()->getTablePrefix() . $model->getTable();
-    $crud_lookups = static fn (): array => array_values(array_filter($spy->lookups, static fn (Modules\Core\Cache\Labels\CacheLookup $lookup): bool => str_starts_with($lookup->key, 'crud:')));
+    $crud_lookups = static fn (): array => array_values(array_filter($spy->lookups, static fn (Laraplate\Core\Cache\Labels\CacheLookup $lookup): bool => str_starts_with($lookup->key, 'crud:')));
     $lookups = count($crud_lookups());
 
     DB::listen(static function (QueryExecuted $query) use (&$count, &$recording, $connection, $table): void {
@@ -175,7 +175,7 @@ it('misses the detail of a row once a mass write flushes its whole table', funct
 
     // A detail carries the row label of its record, not the table label: the whole-table flush must still reach it.
     $setting->newQuery()->whereKey($setting->getKey())->update(['description' => 'mass ' . uniqid()]);
-    app(Modules\Core\Cache\Labels\CacheLabelInvalidator::class)->flushTable($setting->getTable(), $setting);
+    app(Laraplate\Core\Cache\Labels\CacheLabelInvalidator::class)->flushTable($setting->getTable(), $setting);
 
     crudInvalidationAssertMiss(crudInvalidationRead($spy, new Setting(), $detail));
 })->with(['array', 'file']);
@@ -308,7 +308,7 @@ it('flushes the whole table after a custom action, whose writes are unknown', fu
     $spy = crudInvalidationBind('array');
     $this->actingAs(crudInvalidationSuperadmin());
     $target = crudInvalidationNewSetting();
-    app(Modules\Core\Services\Crud\DomainActionRegistry::class)->register(
+    app(Laraplate\Core\Services\Crud\DomainActionRegistry::class)->register(
         Setting::class,
         'noop',
         static fn (Setting $record, array $payload): array => ['id' => $record->getKey()],
@@ -326,9 +326,9 @@ it('flushes the whole table after a custom action, whose writes are unknown', fu
 /**
  * A pending request on the record, as a capture writes it.
  */
-function crudInvalidationPendingRequest(Model $record, Modules\Core\Approvals\Operation $operation, array $modifications = []): Modules\Core\Models\Modification
+function crudInvalidationPendingRequest(Model $record, Laraplate\Core\Approvals\Operation $operation, array $modifications = []): Laraplate\Core\Models\Modification
 {
-    return Modules\Core\Models\Modification::query()->create([
+    return Laraplate\Core\Models\Modification::query()->create([
         'modifiable_type' => $record::class,
         'modifiable_id' => $record->getKey(),
         'modifier_id' => User::factory()->create()->getKey(),
@@ -354,7 +354,7 @@ it('misses a cached preview detail once a request is captured, decided or withdr
     crudInvalidationAssertHit(crudInvalidationRead($spy, new Setting(), $detail_of($setting)));
     crudInvalidationAssertHit(crudInvalidationRead($spy, new Setting(), $detail_of($other)));
 
-    $request = crudInvalidationPendingRequest($setting, Modules\Core\Approvals\Operation::Update, ['description' => ['original' => 'a', 'modified' => 'b']]);
+    $request = crudInvalidationPendingRequest($setting, Laraplate\Core\Approvals\Operation::Update, ['description' => ['original' => 'a', 'modified' => 'b']]);
 
     crudInvalidationAssertMiss(crudInvalidationRead($spy, new Setting(), $detail_of($setting)));
     crudInvalidationAssertHit(crudInvalidationRead($spy, new Setting(), $detail_of($other)));
@@ -365,11 +365,11 @@ it('misses a cached preview detail once a request is captured, decided or withdr
     crudInvalidationAssertMiss(crudInvalidationRead($spy, new Setting(), $detail_of($setting)));
     crudInvalidationAssertHit(crudInvalidationRead($spy, new Setting(), $detail_of($other)));
 })->with([
-    'disapproved' => [static function (Modules\Core\Models\Modification $request): void {
+    'disapproved' => [static function (Laraplate\Core\Models\Modification $request): void {
         $request->active = false;
         $request->save();
     }],
-    'withdrawn' => [static function (Modules\Core\Models\Modification $request): void {
+    'withdrawn' => [static function (Laraplate\Core\Models\Modification $request): void {
         $request->delete();
     }],
 ]);
@@ -385,12 +385,12 @@ it('flushes the record of a model that hides its pending deletion when the reque
     });
 
     try {
-        $record = Modules\Core\Tests\Stubs\Approvals\HiddenWhilePendingDeletionModel::query()->create(['name' => 'kept']);
+        $record = Laraplate\Core\Tests\Stubs\Approvals\HiddenWhilePendingDeletionModel::query()->create(['name' => 'kept']);
         $table = $record->getTable();
         $expected = [CacheLabel::table($table), CacheLabel::row($table, $record->getKey())];
         $spy->flushes = [];
 
-        $request = crudInvalidationPendingRequest($record, Modules\Core\Approvals\Operation::Delete);
+        $request = crudInvalidationPendingRequest($record, Laraplate\Core\Approvals\Operation::Delete);
 
         expect(array_merge(...$spy->flushes))->toContain(...$expected);
 
@@ -402,24 +402,24 @@ it('flushes the record of a model that hides its pending deletion when the reque
         Illuminate\Support\Facades\Schema::dropIfExists('approvals_soft_stub');
     }
 })->with([
-    'disapproved' => [static function (Modules\Core\Models\Modification $request): void {
+    'disapproved' => [static function (Laraplate\Core\Models\Modification $request): void {
         $request->active = false;
         $request->save();
     }],
-    'withdrawn' => [static function (Modules\Core\Models\Modification $request): void {
+    'withdrawn' => [static function (Laraplate\Core\Models\Modification $request): void {
         $request->delete();
     }],
 ]);
 
 it('misses a cached preview detail once a non-approver captures a change through a real PATCH', function (): void {
     // Capture is skipped in the console: the PATCH must run as an HTTP request would.
-    Modules\Core\Tests\Support\HttpContext::pretendHttpRequest();
+    Laraplate\Core\Tests\Support\HttpContext::pretendHttpRequest();
     $spy = crudInvalidationBind('array');
     $setting = Setting::factory()->persistedWithoutApprovalCapture()->create(['type' => 'string', 'value' => 'x', 'choices' => null]);
     $writer = User::factory()->create();
 
     foreach (['select', 'update'] as $action) {
-        $permission = Modules\Core\Support\PermissionName::forModel(new Setting(), $action);
+        $permission = Laraplate\Core\Support\PermissionName::forModel(new Setting(), $action);
         Permission::findOrCreate($permission, 'web');
         $writer->givePermissionTo($permission);
     }

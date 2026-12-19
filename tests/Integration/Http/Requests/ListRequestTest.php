@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Routing\Route;
-use Modules\Core\Http\Requests\ListRequest;
+use Laraplate\Core\Http\Requests\ListRequest;
 
 it('prepareForValidation parses sort filters and group_by json strings', function (): void {
     $request = ListRequest::create('/core/api/list/settings', 'GET', [

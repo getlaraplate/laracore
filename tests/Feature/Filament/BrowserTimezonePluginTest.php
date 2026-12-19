@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Js;
-use Modules\Core\Filament\Plugins\BrowserTimezonePlugin;
-use Modules\Core\Models\User;
+use Laraplate\Core\Filament\Plugins\BrowserTimezonePlugin;
+use Laraplate\Core\Models\User;
 
 it('renders the script for a user without a timezone', function (): void {
     $this->actingAs(User::factory()->create(['timezone' => null]));

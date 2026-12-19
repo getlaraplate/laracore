@@ -32,7 +32,7 @@ Turning the API on exposes nothing that a role of the `api` guard has not been g
 
 ## The `/api` request lifecycle
 
-`Modules\Core\Http\Middleware\AuthenticateApiRequest` (alias `api_access`) runs in the `api` group of Core and of
+`Laraplate\Core\Http\Middleware\AuthenticateApiRequest` (alias `api_access`) runs in the `api` group of Core and of
 every module, right after `ApplyDatabaseSettingsOverlay` (which supplies the switch it reads) and before route model
 binding, so a refused request never learns whether a record exists. In order:
 
@@ -137,7 +137,7 @@ keys and aggregates.
   translates. Versions, licenses and dynamic entities are read as a relation by a superadmin only; model embeddings
   (vectors, model keys, content hashes) and personal access tokens never, whoever asks; modifications follow the
   pending-changes rule below.
-- **Parts of a parent** implement `Modules\Core\Contracts\IsPartOfParent::parentRelation()`: records that only exist
+- **Parts of a parent** implement `Laraplate\Core\Contracts\IsPartOfParent::parentRelation()`: records that only exist
   inside their parent (translations, document lines, BOM lines, quality plan characteristics, approvals, CMS references
   and ratings). Loaded from their own parent they inherit its visibility and are not checked separately, although a
   permission exists for their table: an installation's own ACL on a part applies only when the part is read directly
@@ -337,7 +337,7 @@ categories use it for `cover` (the first media of the `cover` collection).
 
 ## Tokens
 
-`Modules\Core\Models\User` holds Sanctum tokens (`HasApiTokens`). `personal_access_tokens` has `allowed_cidrs` (json,
+`Laraplate\Core\Models\User` holds Sanctum tokens (`HasApiTokens`). `personal_access_tokens` has `allowed_cidrs` (json,
 nullable).
 
 - **Abilities** are `api` permission names (`default.cms_contents.select`). The wildcard `*` is refused. A request passes

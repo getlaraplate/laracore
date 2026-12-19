@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Models\ACL;
-use Modules\Core\Models\Permission;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Models\Permission;
 
 beforeEach(function (): void {
     // Permissions are generated automatically, so we create one manually for testing
@@ -55,7 +55,7 @@ it('has many acls relationship', function (): void {
 it('has action attribute from name', function (): void {
     $permission = Permission::create(['name' => 'default.users.insert']);
 
-    expect($permission->action)->toBeInstanceOf(Modules\Core\Casts\ActionEnum::class);
+    expect($permission->action)->toBeInstanceOf(Laraplate\Core\Casts\ActionEnum::class);
     expect($permission->action->value)->toBe('insert');
 });
 
@@ -68,7 +68,7 @@ it('has null action when name is null', function (): void {
 it('extracts action from permission name', function (): void {
     $permission = Permission::create(['name' => 'default.posts.update']);
 
-    expect($permission->action)->toBeInstanceOf(Modules\Core\Casts\ActionEnum::class);
+    expect($permission->action)->toBeInstanceOf(Laraplate\Core\Casts\ActionEnum::class);
     expect($permission->action->value)->toBe('update');
 });
 
@@ -168,7 +168,7 @@ it('has proper action extraction for different formats', function (): void {
 
     foreach ($permissions as $name => $expectedAction) {
         $permission = Permission::create(['name' => $name]);
-        expect($permission->action)->toBeInstanceOf(Modules\Core\Casts\ActionEnum::class);
+        expect($permission->action)->toBeInstanceOf(Laraplate\Core\Casts\ActionEnum::class);
         expect($permission->action->value)->toBe($expectedAction);
     }
 });

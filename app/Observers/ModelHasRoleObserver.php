@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Observers;
+namespace Laraplate\Core\Observers;
 
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Models\Pivot\ModelHasRole;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\Pivot\ModelHasRole;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
 
 final class ModelHasRoleObserver
 {

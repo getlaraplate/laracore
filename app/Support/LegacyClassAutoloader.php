@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support;
+namespace Laraplate\Core\Support;
 
 /**
  * Loads a class by the name it had under the old root of a Laraplate module, as an alias of its new name.

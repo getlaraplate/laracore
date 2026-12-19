@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Concerns;
+namespace Laraplate\Core\Models\Concerns;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Overrides\Relations\BelongsToMany;
-use Modules\Core\Overrides\Relations\MorphToMany;
+use Laraplate\Core\Overrides\Relations\BelongsToMany;
+use Laraplate\Core\Overrides\Relations\MorphToMany;
 
 /**
  * Makes the model's many-to-many relations Core's, whose mutators open the revision scope of a versioned relation

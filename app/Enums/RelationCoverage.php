@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Enums;
+namespace Laraplate\Core\Enums;
 
 /**
  * Whether the mutation and revert paths of a versioned relation are covered by tests (D57). A root offers a complete

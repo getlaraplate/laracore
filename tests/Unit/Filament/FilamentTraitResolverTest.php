@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 use Illuminate\Container\Container;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Filament\FilamentTraitResolver;
-use Modules\Core\Filament\Utils\HasForm as CoreHasForm;
-use Modules\Core\Filament\Utils\HasRecords as CoreHasRecords;
-use Modules\Core\Filament\Utils\HasTable as CoreHasTable;
-use Modules\Core\Models\Setting;
-use Modules\Core\Tests\Stubs\DynamicEntities\DynamicContentStubModel;
-use Modules\Core\Tests\Stubs\FakeModuleNamespaceResolver;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Filament\FilamentTraitResolver;
+use Laraplate\Core\Filament\Utils\HasForm as CoreHasForm;
+use Laraplate\Core\Filament\Utils\HasRecords as CoreHasRecords;
+use Laraplate\Core\Filament\Utils\HasTable as CoreHasTable;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Tests\Stubs\DynamicEntities\DynamicContentStubModel;
+use Laraplate\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 
 beforeEach(function (): void {
     Container::getInstance()->instance(IModuleNamespaceResolver::class, new FakeModuleNamespaceResolver(['WithoutTraits' => 'Modules\\WithoutTraits']));

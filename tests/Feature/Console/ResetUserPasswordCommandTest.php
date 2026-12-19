@@ -5,8 +5,8 @@ declare(strict_types=1);
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
-use Modules\Core\Console\ResetUserPasswordCommand;
-use Modules\Core\Models\User;
+use Laraplate\Core\Console\ResetUserPasswordCommand;
+use Laraplate\Core\Models\User;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 
 beforeEach(function (): void {

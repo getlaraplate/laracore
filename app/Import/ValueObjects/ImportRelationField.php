@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\ValueObjects;
+namespace Laraplate\Core\Import\ValueObjects;
 
-use Modules\Core\Import\Enums\OnMissingRelation;
+use Laraplate\Core\Import\Enums\OnMissingRelation;
 
 /**
  * A mappable source column that resolves to one or more related records by their
@@ -12,7 +12,7 @@ use Modules\Core\Import\Enums\OnMissingRelation;
  *
  * It carries both the UI-facing mapping metadata (so the column gets a dropdown and
  * auto-match like any {@see ImportField}) and the resolution policy an importer
- * hands to {@see \Modules\Core\Import\Support\RelationValueResolver}: whether the
+ * hands to {@see \Laraplate\Core\Import\Support\RelationValueResolver}: whether the
  * cell holds several values, how they are separated, and what to do with a token
  * that matches nothing.
  */

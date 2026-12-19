@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Support\ModuleNamespaceResolver;
-use Modules\Core\Tests\Stubs\ModuleNamespaceFixture;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Support\ModuleNamespaceResolver;
+use Laraplate\Core\Tests\Stubs\ModuleNamespaceFixture;
 
 beforeEach(function (): void {
     $this->fixture = new ModuleNamespaceFixture();

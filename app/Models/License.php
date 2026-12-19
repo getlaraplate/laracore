@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -10,13 +10,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Validation\Rule;
-use Modules\Core\Contracts\IValidatableModel;
-use Modules\Core\Contracts\IVersionedModel;
-use Modules\Core\Database\Factories\LicenseFactory;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Concerns\HasValidations;
-use Modules\Core\Models\Concerns\HasValidity;
-use Modules\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Contracts\IValidatableModel;
+use Laraplate\Core\Contracts\IVersionedModel;
+use Laraplate\Core\Database\Factories\LicenseFactory;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Concerns\HasValidations;
+use Laraplate\Core\Models\Concerns\HasValidity;
+use Laraplate\Core\Models\Concerns\HasVersions;
 use Override;
 
 /**

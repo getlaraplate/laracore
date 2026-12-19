@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\ImportSessions\Pages;
+namespace Laraplate\Core\Filament\Resources\ImportSessions\Pages;
 
 use Filament\Resources\Pages\ListRecords;
-use Modules\Core\Filament\Resources\ImportSessions\ImportSessionResource;
-use Modules\Core\Filament\Utils\HasRecords;
+use Laraplate\Core\Filament\Resources\ImportSessions\ImportSessionResource;
+use Laraplate\Core\Filament\Utils\HasRecords;
 use Override;
 
 final class ListImportSessions extends ListRecords

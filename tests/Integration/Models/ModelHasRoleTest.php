@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\Pivot\ModelHasRole;
+use Laraplate\Core\Models\Pivot\ModelHasRole;
 
 it('defaults team id when teams permission mode is enabled', function (): void {
     config(['permission.teams' => true]);

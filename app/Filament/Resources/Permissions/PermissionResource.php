@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Permissions;
+namespace Laraplate\Core\Filament\Resources\Permissions;
 
 use BackedEnum;
 use Coolsam\Modules\Resource;
@@ -10,13 +10,13 @@ use Filament\Panel;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use Modules\Core\Filament\Resources\Permissions\Pages\CreatePermission;
-use Modules\Core\Filament\Resources\Permissions\Pages\EditPermission;
-use Modules\Core\Filament\Resources\Permissions\Pages\ListPermissions;
-use Modules\Core\Filament\Resources\Permissions\Schemas\PermissionForm;
-use Modules\Core\Filament\Resources\Permissions\Tables\PermissionsTable;
-use Modules\Core\Filament\Utils\HasTranslatedResourceLabels;
-use Modules\Core\Models\Permission;
+use Laraplate\Core\Filament\Resources\Permissions\Pages\CreatePermission;
+use Laraplate\Core\Filament\Resources\Permissions\Pages\EditPermission;
+use Laraplate\Core\Filament\Resources\Permissions\Pages\ListPermissions;
+use Laraplate\Core\Filament\Resources\Permissions\Schemas\PermissionForm;
+use Laraplate\Core\Filament\Resources\Permissions\Tables\PermissionsTable;
+use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Models\Permission;
 use Override;
 use UnitEnum;
 

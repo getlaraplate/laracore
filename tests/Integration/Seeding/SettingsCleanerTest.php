@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Models\Setting;
-use Modules\Core\Seeding\ModuleState;
-use Modules\Core\Seeding\ModuleStateResolver;
-use Modules\Core\Seeding\SettingsCleaner;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Services\SettingsCacheCoordinator;
-use Modules\Core\Tests\Stubs\Seeding\FixedModuleStateResolver;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Seeding\ModuleState;
+use Laraplate\Core\Seeding\ModuleStateResolver;
+use Laraplate\Core\Seeding\SettingsCleaner;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Services\SettingsCacheCoordinator;
+use Laraplate\Core\Tests\Stubs\Seeding\FixedModuleStateResolver;
 
 /**
  * forceCreate() silently no-ops on Setting: requiresApprovalWhen() shadows the
@@ -98,7 +98,7 @@ it('never touches a setting missing its module stamp', function (): void {
 });
 
 it('soft deletes unconditionally even when soft_deletes_core_settings is disabled', function (): void {
-    // Setting::delete() routes through Modules\Core\SoftDeletes\SoftDeletes::
+    // Setting::delete() routes through Laraplate\Core\SoftDeletes\SoftDeletes::
     // performDeleteOnModel(), which downgrades to a forceDelete() whenever
     // soft_deletes_core_settings is false — a row in the very table being
     // cleaned. Prove the cleaner's soft-delete branch does not depend on it.

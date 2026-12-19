@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Performance\CachegrindParser;
-use Modules\Core\Performance\CachegrindSummary;
-use Modules\Core\Performance\EndpointProfiler;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Performance\CachegrindParser;
+use Laraplate\Core\Performance\CachegrindSummary;
+use Laraplate\Core\Performance\EndpointProfiler;
 use Override;
 use Symfony\Component\Process\Process;
 
@@ -35,7 +35,7 @@ final class PerfProfileCommand extends Command
         {--child : Internal: run the scenario inside the profiled child process}';
 
     #[Override]
-    protected $description = 'Xdebug-profile an endpoint and rank the hottest functions by self time <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Xdebug-profile an endpoint and rank the hottest functions by self time <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(EndpointProfiler $profiler, AuthFactory $auth, CachegrindParser $parser): int
     {

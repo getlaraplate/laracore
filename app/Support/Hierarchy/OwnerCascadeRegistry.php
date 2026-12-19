@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support\Hierarchy;
+namespace Laraplate\Core\Support\Hierarchy;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
-use Modules\Core\SoftDeletes\RowRemoval;
+use Laraplate\Core\SoftDeletes\RowRemoval;
 use WeakMap;
 
 /**
@@ -15,7 +15,7 @@ use WeakMap;
  *
  * The rows the cascade removes fire no event, so their closure rows go with the closure's own foreign keys while
  * the surviving children of those rows keep links to the ancestors above them. The owners' observer,
- * {@see \Modules\Core\Observers\HierarchyOwnerObserver}, calls {@see self::ownerDeleting()} and
+ * {@see \Laraplate\Core\Observers\HierarchyOwnerObserver}, calls {@see self::ownerDeleting()} and
  * {@see self::ownerDeleted()}: the first only reads, when the row really
  * goes, the children each cascade leaves without a parent; the second, once the row is gone, moves those children to
  * the roots. A delete that a later listener cancels, or that fails, therefore writes nothing to any closure.

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Utils;
+namespace Laraplate\Core\Filament\Utils;
 
 use Filament\Actions\Action;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Contracts\ILockableModel;
-use Modules\Core\Locking\Locked;
-use Modules\Core\Models\User;
+use Laraplate\Core\Contracts\ILockableModel;
+use Laraplate\Core\Locking\Locked;
+use Laraplate\Core\Models\User;
 
 /**
  * Takes an editorial lease when an edit page is opened, and says so when somebody else holds one.

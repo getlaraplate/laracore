@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Models\Version;
-use Modules\Core\Tests\Stubs\Versioning\VersionedDocument;
-use Modules\Core\Versioning\Exceptions\MissingVersionAnchorException;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Tests\Stubs\Versioning\VersionedDocument;
+use Laraplate\Core\Versioning\Exceptions\MissingVersionAnchorException;
 
 /**
  * The state of a record as of a revision is rebuilt from the nearest snapshot at or before it, the later rows

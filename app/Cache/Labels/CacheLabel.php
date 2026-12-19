@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Cache\Labels;
+namespace Laraplate\Core\Cache\Labels;
 
 /**
  * The only place label strings are built.
@@ -84,7 +84,7 @@ final class CacheLabel
     }
 
     /**
-     * Model class discovery ({@see \Modules\Core\Helpers\HelpersCache}), flushed when migrations end.
+     * Model class discovery ({@see \Laraplate\Core\Helpers\HelpersCache}), flushed when migrations end.
      */
     public static function models(): string
     {
@@ -92,7 +92,7 @@ final class CacheLabel
     }
 
     /**
-     * The entity, preset and presettable lists of {@see \Modules\Core\Services\DynamicContentsService}, flushed when
+     * The entity, preset and presettable lists of {@see \Laraplate\Core\Services\DynamicContentsService}, flushed when
      * their metadata generation moves.
      */
     public static function dynamicContents(): string

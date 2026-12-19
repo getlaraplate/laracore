@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Extensions;
+namespace Laraplate\Core\Tests\Stubs\Extensions;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Modules\Core\Contracts\IExtendsModel;
-use Modules\Core\Search\Extensions\HidesExtendedRows;
-use Modules\Core\Search\Schema\FieldType;
+use Laraplate\Core\Contracts\IExtendsModel;
+use Laraplate\Core\Search\Extensions\HidesExtendedRows;
+use Laraplate\Core\Search\Schema\FieldType;
 use Override;
 
 /**

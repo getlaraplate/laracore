@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Media;
+namespace Laraplate\Core\Media;
 
 use Illuminate\Support\Facades\Storage;
-use Modules\Core\Models\Media;
+use Laraplate\Core\Models\Media;
 use Throwable;
 
 /**

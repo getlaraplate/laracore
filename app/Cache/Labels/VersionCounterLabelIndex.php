@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Cache\Labels;
+namespace Laraplate\Core\Cache\Labels;
 
 use Illuminate\Cache\MemcachedStore;
 use Illuminate\Cache\Repository as BaseRepository;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Contracts\IResolvesCacheLabelKeys;
 use Memcached;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Contracts\IResolvesCacheLabelKeys;
 use Override;
 
 /**

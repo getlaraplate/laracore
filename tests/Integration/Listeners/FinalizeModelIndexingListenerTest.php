@@ -5,11 +5,11 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
-use Modules\Core\Events\ModelPreProcessingCompleted;
-use Modules\Core\Events\ModelRequiresIndexing;
-use Modules\Core\Listeners\FinalizeModelIndexingListener;
-use Modules\Core\Models\Setting;
-use Modules\Core\Search\Jobs\IndexInSearchJob;
+use Laraplate\Core\Events\ModelPreProcessingCompleted;
+use Laraplate\Core\Events\ModelRequiresIndexing;
+use Laraplate\Core\Listeners\FinalizeModelIndexingListener;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Search\Jobs\IndexInSearchJob;
 
 it('does not dispatch a fallback for a non-searchable model on cache miss', function (): void {
     Queue::fake();

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Casts;
+namespace Laraplate\Core\Casts;
 
 use Illuminate\Support\Str;
-use Modules\Core\Http\Requests\SelectRequest;
+use Laraplate\Core\Http\Requests\SelectRequest;
 
 class SelectRequestData extends CrudRequestData
 {

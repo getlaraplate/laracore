@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Search;
+namespace Laraplate\Core\Tests\Stubs\Search;
 
-use Modules\Core\Search\Contracts\IQueryIntentParser;
-use Modules\Core\Search\Contracts\IReranker;
-use Modules\Core\Search\Contracts\ISearchPlanner;
-use Modules\Core\Search\Contracts\ISearchStrategyResolver;
-use Modules\Core\Search\Contracts\ITextEmbedder;
-use Modules\Core\Search\DTOs\SearchStrategy;
-use Modules\Core\Search\Enums\SearchMode;
-use Modules\Core\Search\Services\FallbackSearchPlanner;
-use Modules\Core\Search\Services\HeuristicReranker;
-use Modules\Core\Search\Services\SimpleQueryIntentParser;
+use Laraplate\Core\Search\Contracts\IQueryIntentParser;
+use Laraplate\Core\Search\Contracts\IReranker;
+use Laraplate\Core\Search\Contracts\ISearchPlanner;
+use Laraplate\Core\Search\Contracts\ISearchStrategyResolver;
+use Laraplate\Core\Search\Contracts\ITextEmbedder;
+use Laraplate\Core\Search\DTOs\SearchStrategy;
+use Laraplate\Core\Search\Enums\SearchMode;
+use Laraplate\Core\Search\Services\FallbackSearchPlanner;
+use Laraplate\Core\Search\Services\HeuristicReranker;
+use Laraplate\Core\Search\Services\SimpleQueryIntentParser;
 use Override;
 
 /**

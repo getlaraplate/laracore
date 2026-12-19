@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Seeders;
+namespace Laraplate\Core\Tests\Stubs\Seeders;
 
 use Illuminate\Database\Eloquent\Model;
 

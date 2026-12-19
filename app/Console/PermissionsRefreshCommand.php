@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function class_uses_trait;
 use function config;
@@ -13,23 +13,23 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
-use Modules\Core\Authorization\PermissionManifest;
-use Modules\Core\Casts\ActionEnum;
-use Modules\Core\Helpers\HelpersCache;
-use Modules\Core\Locking\Traits\HasLocks;
-use Modules\Core\Models\Concerns\HasApprovals;
-use Modules\Core\Models\Concerns\HasValidity;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Models\DynamicEntity;
-use Modules\Core\Models\License;
-use Modules\Core\Models\ModelEmbedding;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Version;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Services\Translation\Definitions\ITranslated;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Versioning\NeverVersionedModels;
+use Laraplate\Core\Authorization\PermissionManifest;
+use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Helpers\HelpersCache;
+use Laraplate\Core\Locking\Traits\HasLocks;
+use Laraplate\Core\Models\Concerns\HasApprovals;
+use Laraplate\Core\Models\Concerns\HasValidity;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\DynamicEntity;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\ModelEmbedding;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Services\Translation\Definitions\ITranslated;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Versioning\NeverVersionedModels;
 use Override;
 use ReflectionClass;
 use Throwable;
@@ -58,7 +58,7 @@ final class PermissionsRefreshCommand extends Command
      * @var string
      */
     #[Override]
-    protected $description = 'Refresh the Permission table with inspected rules <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Refresh the Permission table with inspected rules <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * Models the enabled modules keep out of generation, read once from the manifest.
@@ -447,7 +447,7 @@ final class PermissionsRefreshCommand extends Command
      * not consulted here: it is a runtime switch, and dropping the permission when it
      * is off would take every grant and every ACL written on that name down with it,
      * leaving the roles to be rebuilt by hand the day somebody switches locking back
-     * on. {@see \Modules\Core\Locking\Locked::usesHasLocks()} reads the setting at
+     * on. {@see \Laraplate\Core\Locking\Locked::usesHasLocks()} reads the setting at
      * the point of use, which is where a runtime switch belongs.
      *
      * @param  class-string<Model>  $model

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Users\Pages;
+namespace Laraplate\Core\Filament\Resources\Users\Pages;
 
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\Str;
-use Modules\Core\Filament\Resources\Users\UserResource;
-use Modules\Core\Filament\Utils\HasCloseOrCancelFormAction;
+use Laraplate\Core\Filament\Resources\Users\UserResource;
+use Laraplate\Core\Filament\Utils\HasCloseOrCancelFormAction;
 use Override;
 
 final class CreateUser extends CreateRecord

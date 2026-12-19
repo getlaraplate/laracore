@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Docs;
+namespace Laraplate\Core\Services\Docs;
 
 class VersionService
 {

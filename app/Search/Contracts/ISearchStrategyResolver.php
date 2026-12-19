@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Contracts;
+namespace Laraplate\Core\Search\Contracts;
 
-use Modules\Core\Search\DTOs\SearchStrategy;
-use Modules\Core\Search\Enums\SearchMode;
+use Laraplate\Core\Search\DTOs\SearchStrategy;
+use Laraplate\Core\Search\Enums\SearchMode;
 
 /**
  * Decides, per request, which components a search runs with.

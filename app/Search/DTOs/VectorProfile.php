@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\DTOs;
+namespace Laraplate\Core\Search\DTOs;
 
 /**
  * The embedding setup vector retrieval runs against: the `provider:model` key stamped in

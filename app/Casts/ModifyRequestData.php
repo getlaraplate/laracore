@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Casts;
+namespace Laraplate\Core\Casts;
 
 use Illuminate\Support\Str;
-use Modules\Core\Http\Requests\ModifyRequest;
+use Laraplate\Core\Http\Requests\ModifyRequest;
 
 final class ModifyRequestData extends CrudRequestData
 {

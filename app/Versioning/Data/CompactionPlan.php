@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning\Data;
+namespace Laraplate\Core\Versioning\Data;
 
 /**
  * What a compaction of one record at a cut-off touches (D18): the anchor it keeps whole, the sets before the anchor it

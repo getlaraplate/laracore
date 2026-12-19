@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\Setting;
-use Modules\Core\Seeding\SeedDefinition;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Seeding\SeedDefinition;
 
 it('builds a definition fluently', function (): void {
     $definition = SeedDefinition::for(Setting::class)

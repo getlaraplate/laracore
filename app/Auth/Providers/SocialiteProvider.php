@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Auth\Providers;
+namespace Laraplate\Core\Auth\Providers;
 
 use App\Models\User;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Laraplate\Core\Auth\Concerns\ReadsSocialiteTokens;
+use Laraplate\Core\Auth\Concerns\ValidatesUserAccount;
+use Laraplate\Core\Auth\Contracts\IAuthenticationProvider;
 use Laravel\Socialite\Facades\Socialite;
-use Modules\Core\Auth\Concerns\ReadsSocialiteTokens;
-use Modules\Core\Auth\Concerns\ValidatesUserAccount;
-use Modules\Core\Auth\Contracts\IAuthenticationProvider;
 use Override;
 
 final class SocialiteProvider implements IAuthenticationProvider

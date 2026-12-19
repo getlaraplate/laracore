@@ -10,17 +10,17 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Enums\AggregateErrorCode;
-use Modules\Core\Exceptions\AggregateException;
-use Modules\Core\Http\Controllers\CrudController;
-use Modules\Core\Http\Requests\AggregateRequest;
-use Modules\Core\Models\License;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Support\DayTruncation;
-use Modules\Core\Tests\Stubs\FakeAuthUser;
+use Laraplate\Core\Enums\AggregateErrorCode;
+use Laraplate\Core\Exceptions\AggregateException;
+use Laraplate\Core\Http\Controllers\CrudController;
+use Laraplate\Core\Http\Requests\AggregateRequest;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Support\DayTruncation;
+use Laraplate\Core\Tests\Stubs\FakeAuthUser;
 use Symfony\Component\HttpFoundation\Response;
 
 /**

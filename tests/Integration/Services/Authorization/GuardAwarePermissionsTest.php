@@ -5,12 +5,12 @@ declare(strict_types=1);
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Overrides\ContextualValidationException;
-use Modules\Core\Services\AclResolverService;
-use Modules\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Overrides\ContextualValidationException;
+use Laraplate\Core\Services\AclResolverService;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
 
 beforeEach(function (): void {
     Cache::flush();

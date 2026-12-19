@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Console;
+namespace Laraplate\Core\Search\Console;
 
 use function in_array;
 
 use Exception;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Facades\Log;
+use Laraplate\Core\Console\Concerns\HasBenchmark;
+use Laraplate\Core\Search\Traits\SearchableCommandUtils;
 use Laravel\Scout\Console\ImportCommand as BaseImportCommand;
-use Modules\Core\Console\Concerns\HasBenchmark;
-use Modules\Core\Search\Traits\SearchableCommandUtils;
 use Override;
 use Symfony\Component\Console\Command\Command;
 
@@ -27,7 +27,7 @@ final class ImportCommand extends BaseImportCommand
             {--c|chunk= : The number of records to import at a time (Defaults to configuration value: `scout.chunk.searchable`)}';
 
     #[Override]
-    protected $description = 'Import the given model into the search index <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Import the given model into the search index <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     #[Override]
     public function handle(Dispatcher $events): int

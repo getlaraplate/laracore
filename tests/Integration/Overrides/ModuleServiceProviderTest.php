@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Blade;
-use Modules\Core\Console\AbstractImportCommand;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Overrides\ModuleServiceProvider;
+use Laraplate\Core\Console\AbstractImportCommand;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Overrides\ModuleServiceProvider;
 
 it('registerDefaultTranslationPath registers translator paths after resolution', function (): void {
     $lang_path = resource_path('lang/modules/core');
@@ -248,8 +248,8 @@ it('register for core registers event and route service providers', function ():
 
     $provider->register();
 
-    expect(app()->getProvider(Modules\Core\Providers\EventServiceProvider::class))->not->toBeNull()
-        ->and(app()->getProvider(Modules\Core\Providers\RouteServiceProvider::class))->not->toBeNull();
+    expect(app()->getProvider(Laraplate\Core\Providers\EventServiceProvider::class))->not->toBeNull()
+        ->and(app()->getProvider(Laraplate\Core\Providers\RouteServiceProvider::class))->not->toBeNull();
 });
 
 it('registerTranslations loads from resource path when directory exists', function (): void {

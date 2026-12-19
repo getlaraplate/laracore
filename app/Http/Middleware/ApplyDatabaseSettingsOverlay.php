@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Middleware;
+namespace Laraplate\Core\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Modules\Core\Services\DatabaseConfigOverlay;
-use Modules\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Services\DatabaseConfigOverlay;
+use Laraplate\Core\Services\PerModelSettingResolver;
 use Symfony\Component\HttpFoundation\Response;
 
 /**

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Models\Concerns\HasTranslations;
-use Modules\Core\Overrides\LocaleScope;
-use Modules\Core\Tests\Fixtures\FakeTranslatableModel;
-use Modules\Core\Tests\Fixtures\FakeTranslatableModelTranslation;
-use Modules\Core\Tests\Stubs\Database\Db2PretendConnection;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Overrides\LocaleScope;
+use Laraplate\Core\Tests\Fixtures\FakeTranslatableModel;
+use Laraplate\Core\Tests\Fixtures\FakeTranslatableModelTranslation;
+use Laraplate\Core\Tests\Stubs\Database\Db2PretendConnection;
 
 beforeEach(function (): void {
     HasTranslations::resetLocaleCache();

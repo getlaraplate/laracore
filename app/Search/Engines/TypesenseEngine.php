@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Engines;
+namespace Laraplate\Core\Search\Engines;
 
 use DateTimeInterface;
 use Exception;
@@ -12,19 +12,19 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Log;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
+use Laraplate\Core\Search\DTOs\TextMatchOptions;
+use Laraplate\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\Exceptions\MissingSearchSchemaException;
+use Laraplate\Core\Search\Exceptions\SearchCollectionResolutionException;
+use Laraplate\Core\Search\Jobs\ReindexSearchJob;
+use Laraplate\Core\Search\Services\TextMatchOptionsResolver;
+use Laraplate\Core\Search\Support\IndexExistenceMemo;
+use Laraplate\Core\Search\Support\VectorProfileContext;
+use Laraplate\Core\Search\Traits\CommonEngineFunctions;
+use Laraplate\Core\Search\Traits\Searchable;
 use Laravel\Scout\Builder;
 use Laravel\Scout\Engines\TypesenseEngine as BaseTypesenseEngine;
-use Modules\Core\Search\Contracts\ISearchEngine;
-use Modules\Core\Search\DTOs\TextMatchOptions;
-use Modules\Core\Search\DTOs\VectorProfile;
-use Modules\Core\Search\Exceptions\MissingSearchSchemaException;
-use Modules\Core\Search\Exceptions\SearchCollectionResolutionException;
-use Modules\Core\Search\Jobs\ReindexSearchJob;
-use Modules\Core\Search\Services\TextMatchOptionsResolver;
-use Modules\Core\Search\Support\IndexExistenceMemo;
-use Modules\Core\Search\Support\VectorProfileContext;
-use Modules\Core\Search\Traits\CommonEngineFunctions;
-use Modules\Core\Search\Traits\Searchable;
 use Override;
 use Throwable;
 use Typesense\Collection as TypesenseCollection;
@@ -49,7 +49,7 @@ final class TypesenseEngine extends BaseTypesenseEngine implements ISearchEngine
     /**
      * The value a null top-level date is indexed with, and the value an equality on a null date filters on. Typesense
      * filters ranges on numbers only, so a top-level date is an `int64` of seconds since the epoch
-     * ({@see \Modules\Core\Search\Translators\TypesenseTranslator}) and cannot hold the string placeholder. A range
+     * ({@see \Laraplate\Core\Search\Translators\TypesenseTranslator}) and cannot hold the string placeholder. A range
      * on a date never matches it ({@see self::comparison()}), as a missing date matches no range on the other engines.
      */
     public const int NULL_TIMESTAMP = -4611686018427387904;
@@ -742,7 +742,7 @@ final class TypesenseEngine extends BaseTypesenseEngine implements ISearchEngine
 
     /**
      * The top-level fields the model's mapping types as `int64`: the dates
-     * ({@see \Modules\Core\Search\Translators\TypesenseTranslator}), read once per class.
+     * ({@see \Laraplate\Core\Search\Translators\TypesenseTranslator}), read once per class.
      *
      * @return list<string>
      */

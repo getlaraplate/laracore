@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support\Hierarchy;
+namespace Laraplate\Core\Support\Hierarchy;
 
 use Closure;
 use Illuminate\Database\Eloquent\Model;

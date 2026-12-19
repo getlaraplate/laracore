@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Enums;
+namespace Laraplate\Core\Import\Enums;
 
 /**
  * What an entity importer did with one mapped row. A per-row failure is not an
- * outcome — it is raised as a {@see \Modules\Core\Import\Exceptions\RowImportException}
+ * outcome — it is raised as a {@see \Laraplate\Core\Import\Exceptions\RowImportException}
  * and recorded separately, so the counters here only ever describe successes.
  */
 enum ImportRowOutcome: string

@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Controllers;
+namespace Laraplate\Core\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\ItemNotFoundException;
-use Modules\Core\Actions\Docs\MergeSwaggerDocsAction;
-use Modules\Core\Cache\CacheManager;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Cache\Labels\LabelledCache;
-use Modules\Core\Overrides\MergedSwaggerFile;
+use Laraplate\Core\Actions\Docs\MergeSwaggerDocsAction;
+use Laraplate\Core\Cache\CacheManager;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\LabelledCache;
+use Laraplate\Core\Overrides\MergedSwaggerFile;
 use Wotz\SwaggerUi\Http\Controllers\OpenApiJsonController;
 
 final class DocsController extends OpenApiJsonController

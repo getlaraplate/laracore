@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs;
+namespace Laraplate\Core\Tests\Stubs;
 
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Attributes\FilterScope;
+use Laraplate\Core\Attributes\FilterScope;
 
 /**
  * A model whose declared scope adds its condition only for a non-null parameter (the ordinary `when()` idiom), so the

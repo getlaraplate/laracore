@@ -8,7 +8,7 @@ declare(strict_types=1);
  * Do not assert ReflectionClass::isFinal(): tests/Pest.php enables DG\BypassFinals,
  * which reports final classes as non-final so Mockery can replace methods.
  */
-use Modules\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Services\Crud\QueryBuilder;
 
 it('has proper class structure', function (): void {
     $reflection = new ReflectionClass(QueryBuilder::class);
@@ -37,7 +37,7 @@ it('has applyFilters method', function (): void {
 it('has proper namespace', function (): void {
     $reflection = new ReflectionClass(QueryBuilder::class);
 
-    expect($reflection->getName())->toBe('Modules\Core\Services\Crud\QueryBuilder');
+    expect($reflection->getName())->toBe('Laraplate\Core\Services\Crud\QueryBuilder');
 });
 
 it('has proper class structure for query building', function (): void {

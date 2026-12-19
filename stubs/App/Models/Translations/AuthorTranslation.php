@@ -6,8 +6,8 @@ namespace App\Models\Translations;
 
 use App\Models\Author;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Modules\Core\Overrides\Model;
-use Modules\Core\Services\Translation\Definitions\ITranslated;
+use Laraplate\Core\Overrides\Model;
+use Laraplate\Core\Services\Translation\Definitions\ITranslated;
 use Override;
 
 /**

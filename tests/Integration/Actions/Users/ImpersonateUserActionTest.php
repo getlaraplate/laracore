@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\Event;
-use Modules\Core\Actions\Users\ImpersonateUserAction;
-use Modules\Core\Events\UserImpersonated;
-use Modules\Core\Http\Resources\UserInfoResponse;
+use Laraplate\Core\Actions\Users\ImpersonateUserAction;
+use Laraplate\Core\Events\UserImpersonated;
+use Laraplate\Core\Http\Resources\UserInfoResponse;
 
 it('impersonates and dispatches event', function (): void {
     Event::fake();

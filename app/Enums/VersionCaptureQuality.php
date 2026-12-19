@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Enums;
+namespace Laraplate\Core\Enums;
 
 /**
  * Whether the business write and its history committed together (D47, D52).

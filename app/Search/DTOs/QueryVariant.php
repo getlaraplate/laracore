@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\DTOs;
+namespace Laraplate\Core\Search\DTOs;
 
 /**
  * A rewording of the user's query that a search runs beside the original, and who proposed it.

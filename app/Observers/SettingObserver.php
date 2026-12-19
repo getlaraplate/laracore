@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Observers;
+namespace Laraplate\Core\Observers;
 
-use Modules\Core\Jobs\PurgeTrashedRowsJob;
-use Modules\Core\Jobs\PurgeVersionHistoryJob;
-use Modules\Core\Jobs\ReleaseLocksJob;
-use Modules\Core\Locking\LockingSettingConfirmation;
-use Modules\Core\Models\Setting;
-use Modules\Core\Services\SettingsCacheCoordinator;
-use Modules\Core\SoftDeletes\SoftDeletesSettingConfirmation;
-use Modules\Core\Versioning\VersioningSettingConfirmation;
+use Laraplate\Core\Jobs\PurgeTrashedRowsJob;
+use Laraplate\Core\Jobs\PurgeVersionHistoryJob;
+use Laraplate\Core\Jobs\ReleaseLocksJob;
+use Laraplate\Core\Locking\LockingSettingConfirmation;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Services\SettingsCacheCoordinator;
+use Laraplate\Core\SoftDeletes\SoftDeletesSettingConfirmation;
+use Laraplate\Core\Versioning\VersioningSettingConfirmation;
 
 final class SettingObserver
 {

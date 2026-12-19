@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Requests;
+namespace Laraplate\Core\Http\Requests;
 
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
-use Modules\Core\Casts\IParsableRequest;
-use Modules\Core\Casts\ManyRecordsData;
-use Modules\Core\Casts\ModifyRequestData;
-use Modules\Core\Models\Concerns\HasValidations;
-use Modules\Core\Support\BooleanInput;
-use Modules\Core\Support\CrudReadCaps;
+use Laraplate\Core\Casts\IParsableRequest;
+use Laraplate\Core\Casts\ManyRecordsData;
+use Laraplate\Core\Casts\ModifyRequestData;
+use Laraplate\Core\Models\Concerns\HasValidations;
+use Laraplate\Core\Support\BooleanInput;
+use Laraplate\Core\Support\CrudReadCaps;
 use Override;
 
 // use Illuminate\Foundation\Http\FormRequest;

@@ -5,11 +5,11 @@ declare(strict_types=1);
 use Filament\Panel;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Services\ApiTokenService;
-use Modules\Core\Support\CrudApiExposure;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\ApiTokenService;
+use Laraplate\Core\Support\CrudApiExposure;
 
 const SERVICE_ACCOUNT_TEST_PERMISSION = 'default.users.select';
 
@@ -60,7 +60,7 @@ describe('a service account cannot sign in', function (): void {
     it('is refused by the authentication service whatever the provider', function (): void {
         $service = serviceAccountTestAccount();
 
-        $result = app(Modules\Core\Auth\Services\AuthenticationService::class)->authenticate(
+        $result = app(Laraplate\Core\Auth\Services\AuthenticationService::class)->authenticate(
             Illuminate\Http\Request::create('/login', 'POST', ['email' => $service->email, 'password' => 'Password1!']),
         );
 
@@ -71,7 +71,7 @@ describe('a service account cannot sign in', function (): void {
     it('is refused as a passkey login', function (): void {
         $service = serviceAccountTestAccount();
 
-        expect(app(Modules\Core\Auth\PasskeyLoginAuthorizer::class)->error($service))->not->toBeNull();
+        expect(app(Laraplate\Core\Auth\PasskeyLoginAuthorizer::class)->error($service))->not->toBeNull();
     });
 
     it('cannot open a Filament panel, superadmin or not', function (): void {
@@ -113,7 +113,7 @@ describe('the guest account stays the guest', function (): void {
         $impostor = App\Models\User::query()->findOrFail(User::factory()->serviceAccount()->create(['name' => 'visitor', 'username' => 'svc-visitor'])->getKey());
         $real = App\Models\User::query()->findOrFail(User::factory()->create(['name' => 'visitor', 'username' => 'visitor'])->getKey());
 
-        $resolved = app(Modules\Core\Services\Authorization\AuthorizationService::class)->resolveAnonymousUser(Illuminate\Http\Request::create('/'));
+        $resolved = app(Laraplate\Core\Services\Authorization\AuthorizationService::class)->resolveAnonymousUser(Illuminate\Http\Request::create('/'));
 
         expect($resolved?->getKey())->toBe($real->getKey())->not->toBe($impostor->getKey());
     });
@@ -124,7 +124,7 @@ describe('the guest account stays the guest', function (): void {
         App\Models\User::query()->findOrFail(User::factory()->serviceAccount()->create(['name' => 'visitor', 'username' => 'svc-visitor'])->getKey());
         $real = App\Models\User::query()->findOrFail(User::factory()->create(['name' => 'visitor', 'username' => 'the-visitor'])->getKey());
 
-        $resolved = app(Modules\Core\Services\Authorization\AuthorizationService::class)->resolveAnonymousUser(Illuminate\Http\Request::create('/'));
+        $resolved = app(Laraplate\Core\Services\Authorization\AuthorizationService::class)->resolveAnonymousUser(Illuminate\Http\Request::create('/'));
 
         expect($resolved?->getKey())->toBe($real->getKey());
     });

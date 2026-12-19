@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Actions\Users;
+namespace Laraplate\Core\Actions\Users;
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Auth\User;
-use Modules\Core\Http\Resources\UserInfoResponse;
-use Modules\Core\Listeners\AfterLoginListener;
+use Laraplate\Core\Http\Resources\UserInfoResponse;
+use Laraplate\Core\Listeners\AfterLoginListener;
 
 final class GetUserInfoAction
 {

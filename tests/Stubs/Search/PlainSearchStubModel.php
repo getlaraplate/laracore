@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Search;
+namespace Laraplate\Core\Tests\Stubs\Search;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\ISearchableModel;
-use Modules\Core\Search\Contracts\ISearchEngine;
-use Modules\Core\Search\Traits\Searchable;
+use Laraplate\Core\Contracts\ISearchableModel;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
+use Laraplate\Core\Search\Traits\Searchable;
 
 /**
  * A searchable model that cannot be soft-deleted: Core's Searchable without SoftDeletes, on a plain Eloquent model.

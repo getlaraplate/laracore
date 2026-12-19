@@ -2,6 +2,6 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Translation\Definitions;
+namespace Laraplate\Core\Services\Translation\Definitions;
 
 interface ITranslated {}

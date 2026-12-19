@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use InvalidArgumentException;
-use Modules\Core\Database\Copy\CopyOptions;
-use Modules\Core\Database\Copy\DatabaseCopier;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Database\Copy\CopyOptions;
+use Laraplate\Core\Database\Copy\DatabaseCopier;
+use Laraplate\Core\Overrides\Command;
 use Override;
 use RuntimeException;
 
@@ -28,7 +28,7 @@ final class DatabaseCopyCommand extends Command
         {--force : Allow a target whose host is not local}';
 
     #[Override]
-    protected $description = 'Rebuild a connection with the migrations and copy the default connection into it <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Rebuild a connection with the migrations and copy the default connection into it <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(DatabaseCopier $copier): int
     {

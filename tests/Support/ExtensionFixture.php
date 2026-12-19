@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Support;
+namespace Laraplate\Core\Tests\Support;
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Search\Extensions\ExtensionRegistry;
-use Modules\Core\Search\Schema\FieldType;
-use Modules\Core\Tests\Stubs\Extensions\ExtensionHostStub;
-use Modules\Core\Tests\Stubs\Extensions\FirstExtenderStub;
-use Modules\Core\Tests\Stubs\Extensions\SecondExtenderStub;
+use Laraplate\Core\Search\Extensions\ExtensionRegistry;
+use Laraplate\Core\Search\Schema\FieldType;
+use Laraplate\Core\Tests\Stubs\Extensions\ExtensionHostStub;
+use Laraplate\Core\Tests\Stubs\Extensions\FirstExtenderStub;
+use Laraplate\Core\Tests\Stubs\Extensions\SecondExtenderStub;
 
 /**
  * The tables of {@see ExtensionHostStub} and its two extenders, a fresh registry holding both, and rows.

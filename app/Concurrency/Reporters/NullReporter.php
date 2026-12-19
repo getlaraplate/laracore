@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Concurrency\Reporters;
+namespace Laraplate\Core\Concurrency\Reporters;
 
-use Modules\Core\Concurrency\BatchOutcome;
-use Modules\Core\Concurrency\BatchSummary;
-use Modules\Core\Concurrency\Contracts\BatchReporter;
+use Laraplate\Core\Concurrency\BatchOutcome;
+use Laraplate\Core\Concurrency\BatchSummary;
+use Laraplate\Core\Concurrency\Contracts\BatchReporter;
 
 /**
  * Reporter that swallows every event. Default for the runner.

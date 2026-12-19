@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Providers;
+namespace Laraplate\Core\Providers;
 
 use Illuminate\Support\ServiceProvider;
-use Modules\Core\Services\ElasticsearchService;
+use Laraplate\Core\Services\ElasticsearchService;
 
 final class ElasticsearchServiceProvider extends ServiceProvider
 {

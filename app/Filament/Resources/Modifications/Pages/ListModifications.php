@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Modifications\Pages;
+namespace Laraplate\Core\Filament\Resources\Modifications\Pages;
 
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -11,9 +11,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
-use Modules\Core\Filament\Resources\Modifications\ModificationResource;
-use Modules\Core\Filament\Utils\HasRecords;
-use Modules\Core\Models\Concerns\HasApprovals;
+use Laraplate\Core\Filament\Resources\Modifications\ModificationResource;
+use Laraplate\Core\Filament\Utils\HasRecords;
+use Laraplate\Core\Models\Concerns\HasApprovals;
 use Override;
 
 final class ListModifications extends ListRecords

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
-use Modules\Core\Cache\Labels\CacheDependencies;
+use Laraplate\Core\Cache\Labels\CacheDependencies;
 
 /**
  * A label index that can tell the key an entry is stored under without reading the entry, so a value can be forgotten

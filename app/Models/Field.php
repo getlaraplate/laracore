@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Validation\Rule;
+use Laraplate\Core\Casts\FieldType;
+use Laraplate\Core\Casts\ObjectCast;
+use Laraplate\Core\Contracts\IActivatableModel;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Concerns\HasActivation;
+use Laraplate\Core\Models\Concerns\HasApprovals;
+use Laraplate\Core\Models\Pivot\Fieldable;
+use Laraplate\Core\Observers\FieldObserver;
+use Laraplate\Core\Overrides\Model;
 use LogicException;
-use Modules\Core\Casts\FieldType;
-use Modules\Core\Casts\ObjectCast;
-use Modules\Core\Contracts\IActivatableModel;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Concerns\HasActivation;
-use Modules\Core\Models\Concerns\HasApprovals;
-use Modules\Core\Models\Pivot\Fieldable;
-use Modules\Core\Observers\FieldObserver;
-use Modules\Core\Overrides\Model;
 use Override;
 
 /**

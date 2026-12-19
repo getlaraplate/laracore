@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Locking;
+namespace Laraplate\Core\Tests\Stubs\Locking;
 
 use Illuminate\Database\Eloquent\Model;
 

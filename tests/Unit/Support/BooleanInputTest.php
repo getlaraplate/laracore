@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Support\BooleanInput;
-use Modules\Core\Tests\Fixtures\FakeArticle;
+use Laraplate\Core\Support\BooleanInput;
+use Laraplate\Core\Tests\Fixtures\FakeArticle;
 
 it('coerces the recognised boolean forms', function (mixed $input, bool $expected): void {
     expect(BooleanInput::coerce($input))->toBe($expected);

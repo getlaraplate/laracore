@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Authorization;
+namespace Laraplate\Core\Authorization;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
-use Modules\Core\Contracts\IsPartOfParent;
-use Modules\Core\Support\RelationGuard;
+use Laraplate\Core\Contracts\IsPartOfParent;
+use Laraplate\Core\Support\RelationGuard;
 
 /**
  * Resolves the chain of a part of its parent ({@see IsPartOfParent}): every model up its parent relations, the
  * intermediate parts first and the first owner that is not itself a part last, as
- * {@see \Modules\Core\Services\Crud\RelationAuthorizer} walks it to decide the visibility of a part loaded from any
+ * {@see \Laraplate\Core\Services\Crud\RelationAuthorizer} walks it to decide the visibility of a part loaded from any
  * step of that chain.
  *
  * The answer depends on the part's class alone (its declared parent relation and the related class), never on

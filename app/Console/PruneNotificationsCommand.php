@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function config;
 
 use Illuminate\Notifications\DatabaseNotification;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Overrides\Command;
 use Override;
 
 /**
@@ -28,7 +28,7 @@ final class PruneNotificationsCommand extends Command
      * The console command description.
      */
     #[Override]
-    protected $description = 'Prune read notifications older than the retention window <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Prune read notifications older than the retention window <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * Execute the console command.

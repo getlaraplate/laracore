@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Artisan;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\User;
 
 it('profiles the crud list engine as a transient superadmin and rolls back', function (): void {
     $users_before = User::query()->count();

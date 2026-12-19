@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Validator;
-use Modules\Core\Models\User;
-use Modules\Core\Rules\PreferencesBag;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Rules\PreferencesBag;
 
 beforeEach(function (): void {
     $this->user = User::factory()->create();

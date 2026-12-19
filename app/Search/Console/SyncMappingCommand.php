@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Console;
+namespace Laraplate\Core\Search\Console;
 
 use Exception;
 use Illuminate\Support\Facades\Log;
-use Modules\Core\Contracts\ISearchableModel;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Search\Traits\SearchableCommandUtils;
+use Laraplate\Core\Contracts\ISearchableModel;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Search\Traits\SearchableCommandUtils;
 use Override;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 
@@ -20,7 +20,7 @@ final class SyncMappingCommand extends Command
     protected $signature = 'scout:sync-mapping {model? : The model whose index mapping to sync}';
 
     #[Override]
-    protected $description = 'Add new (e.g. per-locale) fields to an existing search index mapping without recreating it <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Add new (e.g. per-locale) fields to an existing search index mapping without recreating it <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(): int
     {

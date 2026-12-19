@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\SoftDeletes;
+namespace Laraplate\Core\SoftDeletes;
 
 use Illuminate\Database\Eloquent\Model;
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\ListRequestData;
+use Laraplate\Core\Casts\ListRequestData;
 
 /**
  * Invoke the protected pagination resolver on a constructor-less instance and read

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Casts;
+namespace Laraplate\Core\Casts;
 
 use Illuminate\Routing\Redirector;
-use Modules\Core\Http\Requests\ModifyRequest;
+use Laraplate\Core\Http\Requests\ModifyRequest;
 
 /**
  * The records a write request names (spec 2026-12-17-crud-write-routes-take-many-records-design.md): the verb of the

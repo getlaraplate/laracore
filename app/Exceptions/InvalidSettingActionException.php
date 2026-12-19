@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Exceptions;
+namespace Laraplate\Core\Exceptions;
 
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Models\Setting;
 use RuntimeException;
 
 /**

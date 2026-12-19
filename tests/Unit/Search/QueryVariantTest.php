@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\DTOs\QueryVariant;
-use Modules\Core\Search\DTOs\VariantFusionOptions;
+use Laraplate\Core\Search\DTOs\QueryVariant;
+use Laraplate\Core\Search\DTOs\VariantFusionOptions;
 
 it('keeps the distinct non-empty variants and drops the original and duplicates', function (): void {
     $variants = QueryVariant::listFrom([

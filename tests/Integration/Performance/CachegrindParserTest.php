@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Performance\CachegrindParser;
+use Laraplate\Core\Performance\CachegrindParser;
 
 function write_cachegrind(string $body): string
 {

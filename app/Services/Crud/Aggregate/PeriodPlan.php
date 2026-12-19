@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud\Aggregate;
+namespace Laraplate\Core\Services\Crud\Aggregate;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as BaseQueryBuilder;
-use Modules\Core\Enums\AggregateErrorCode;
-use Modules\Core\Enums\TimeBucket;
-use Modules\Core\Exceptions\AggregateException;
-use Modules\Core\Support\ColumnKinds;
-use Modules\Core\Support\DayTruncation;
+use Laraplate\Core\Enums\AggregateErrorCode;
+use Laraplate\Core\Enums\TimeBucket;
+use Laraplate\Core\Exceptions\AggregateException;
+use Laraplate\Core\Support\ColumnKinds;
+use Laraplate\Core\Support\DayTruncation;
 
 /**
  * The period of an aggregate request resolved and checked before any query (spec 4.2, 4.4): the period asked

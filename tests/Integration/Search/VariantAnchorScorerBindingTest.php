@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Providers\SearchServiceProvider;
-use Modules\Core\Search\Contracts\IVariantAnchorScorer;
-use Modules\Core\Search\Services\NullVariantAnchorScorer;
+use Laraplate\Core\Providers\SearchServiceProvider;
+use Laraplate\Core\Search\Contracts\IVariantAnchorScorer;
+use Laraplate\Core\Search\Services\NullVariantAnchorScorer;
 
 /**
  * Another module (AI) may overlay the binding in the test application, so the binding is dropped and the

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Widgets;
+namespace Laraplate\Core\Filament\Widgets;
 
 use Filament\Pages\Dashboard;
 use Filament\Widgets\Widget;
-use Modules\Core\Filament\Pages\Welcome;
+use Laraplate\Core\Filament\Pages\Welcome;
 use Override;
 
 final class WelcomeLinkWidget extends Widget

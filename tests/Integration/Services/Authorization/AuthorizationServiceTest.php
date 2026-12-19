@@ -8,16 +8,16 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Models\ACL;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Services\AclResolverService;
-use Modules\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Services\AclResolverService;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
 
 beforeEach(function (): void {
     Cache::flush();
@@ -474,7 +474,7 @@ it('checkPermission returns false when the request user is not a Core User model
 });
 
 it('checkPermission returns false when there is no request user and anonymous user does not exist', function (): void {
-    resolve(Modules\Core\Cache\Labels\CacheLabelInvalidator::class)->flushTable((new (user_class())())->getTable());
+    resolve(Laraplate\Core\Cache\Labels\CacheLabelInvalidator::class)->flushTable((new (user_class())())->getTable());
 
     $entity = 'authz_no_anon_' . uniqid();
     $permission_name = 'default.' . $entity . '.select';
@@ -604,8 +604,8 @@ it('applyAclFiltersToQuery uses orWhereNull when OR group contains an equals-nul
 it('caches the anonymous user through the label index under the users table, for the long duration', function (): void {
     config(['permission.users.guest' => 'anon_label_ttl_test']);
     User::factory()->create(['username' => 'anon_label_ttl_test']);
-    $index = new Modules\Core\Tests\Stubs\Cache\SpyLabelIndex();
-    app()->instance(Modules\Core\Contracts\ICacheLabelIndex::class, $index);
+    $index = new Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex();
+    app()->instance(Laraplate\Core\Contracts\ICacheLabelIndex::class, $index);
 
     new AuthorizationService(new AclResolverService())->resolveAnonymousUser(Request::create('/'));
 

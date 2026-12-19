@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Enums\Concerns;
+namespace Laraplate\Core\Enums\Concerns;
 
 use Exception;
 use Illuminate\Support\Str;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 
 trait HasModuleTablesUtils
 {

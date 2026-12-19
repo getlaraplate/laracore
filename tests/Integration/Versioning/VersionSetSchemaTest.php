@@ -8,14 +8,14 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Enums\VersionCaptureQuality;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Enums\VersionSetKind;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionEpoch;
-use Modules\Core\Models\VersionSet;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Enums\VersionCaptureQuality;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Enums\VersionSetKind;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionEpoch;
+use Laraplate\Core\Models\VersionSet;
 
 it('creates version sets before versions with the expected columns', function (): void {
     $version_sets_table = CoreTables::VersionSets->value;

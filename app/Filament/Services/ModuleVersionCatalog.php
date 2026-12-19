@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Services;
+namespace Laraplate\Core\Filament\Services;
 
 use Illuminate\Support\Str;
-use Modules\Core\Filament\Data\ModuleVersionEntry;
+use Laraplate\Core\Filament\Data\ModuleVersionEntry;
 use Nwidart\Modules\Facades\Module;
 
 final readonly class ModuleVersionCatalog

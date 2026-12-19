@@ -27,14 +27,14 @@ use Doctrine\DBAL\Types\TimeImmutableType;
 use Doctrine\DBAL\Types\TimeType;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Inspector\Entities\Column;
+use Laraplate\Core\Inspector\Entities\ForeignKey;
+use Laraplate\Core\Inspector\Entities\Index;
+use Laraplate\Core\Inspector\Inspect;
+use Laraplate\Core\Inspector\Types\DoctrineTypeEnum;
+use Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex;
 use MatanYadaev\EloquentSpatial\Doctrine\GeometryType;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Inspector\Entities\Column;
-use Modules\Core\Inspector\Entities\ForeignKey;
-use Modules\Core\Inspector\Entities\Index;
-use Modules\Core\Inspector\Inspect;
-use Modules\Core\Inspector\Types\DoctrineTypeEnum;
-use Modules\Core\Tests\Stubs\Cache\SpyLabelIndex;
 
 it('column entity computes unsigned and length metadata', function (): void {
     $unsigned = new Column('qty', collect([]), null, 'int unsigned');

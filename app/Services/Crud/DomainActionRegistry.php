@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud;
+namespace Laraplate\Core\Services\Crud;
 
 use Illuminate\Database\Eloquent\Model;
+use Laraplate\Core\Contracts\OverridesGenericCrudActions;
+use Laraplate\Core\Locking\Traits\HasLocks;
+use Laraplate\Core\Models\Concerns\HasApprovals;
+use Laraplate\Core\SoftDeletes\SoftDeletes;
 use LogicException;
-use Modules\Core\Contracts\OverridesGenericCrudActions;
-use Modules\Core\Locking\Traits\HasLocks;
-use Modules\Core\Models\Concerns\HasApprovals;
-use Modules\Core\SoftDeletes\SoftDeletes;
 
 /**
  * Maps {model, action} to a handler.

@@ -10,9 +10,9 @@ declare(strict_types=1);
  */
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Http\Middleware\EnsureIsSuperAdmin;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
+use Laraplate\Core\Http\Middleware\EnsureIsSuperAdmin;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
 
 test('middleware passes when user is authenticated and is not super admin', function (): void {
     $user = User::factory()->create();
@@ -43,7 +43,7 @@ test('middleware aborts when user is not authenticated', function (): void {
 test('middleware has correct class structure', function (): void {
     $reflection = new ReflectionClass(EnsureIsSuperAdmin::class);
 
-    expect($reflection->getName())->toBe('Modules\Core\Http\Middleware\EnsureIsSuperAdmin');
+    expect($reflection->getName())->toBe('Laraplate\Core\Http\Middleware\EnsureIsSuperAdmin');
     expect($reflection->hasMethod('handle'))->toBeTrue();
 });
 

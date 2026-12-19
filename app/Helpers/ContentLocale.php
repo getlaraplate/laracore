@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Helpers;
+namespace Laraplate\Core\Helpers;
 
 /**
  * The content locale a reader picked for the current request, read through {@see LocaleContext}. Bound as a

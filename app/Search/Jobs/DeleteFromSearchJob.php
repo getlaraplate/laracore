@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Jobs;
+namespace Laraplate\Core\Search\Jobs;
 
 use Exception;
 use Illuminate\Support\Facades\Log;
-use Modules\Core\Services\ElasticsearchService;
+use Laraplate\Core\Services\ElasticsearchService;
 
 /**
  * Job for deleting a document from a search index

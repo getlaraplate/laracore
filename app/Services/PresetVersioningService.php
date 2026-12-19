@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
 use Illuminate\Support\Str;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Models\Field;
-use Modules\Core\Models\Pivot\Presettable;
-use Modules\Core\Models\Preset;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Models\Field;
+use Laraplate\Core\Models\Pivot\Presettable;
+use Laraplate\Core\Models\Preset;
 
 /**
- * @phpstan-import-type FieldSnapshot from \Modules\Core\Models\Pivot\Presettable
+ * @phpstan-import-type FieldSnapshot from \Laraplate\Core\Models\Pivot\Presettable
  */
 final class PresetVersioningService
 {

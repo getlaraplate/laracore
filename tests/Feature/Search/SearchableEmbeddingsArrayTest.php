@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Search\Contracts\ISearchEngine;
-use Modules\Core\Search\DTOs\VectorProfile;
-use Modules\Core\Search\Engines\ElasticsearchEngine;
-use Modules\Core\Tests\Stubs\Search\VectorEmbeddingFieldStubModel;
-use Modules\Core\Tests\Stubs\Search\VectorEmbeddingsArrayStubModel;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
+use Laraplate\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\Engines\ElasticsearchEngine;
+use Laraplate\Core\Tests\Stubs\Search\VectorEmbeddingFieldStubModel;
+use Laraplate\Core\Tests\Stubs\Search\VectorEmbeddingsArrayStubModel;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 /**
  * Base Searchable::toSearchableArray() must emit an agnostic `embeddings`

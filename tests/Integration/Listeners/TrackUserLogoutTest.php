@@ -9,14 +9,14 @@ declare(strict_types=1);
  * which reports final classes as non-final so Mockery can replace methods.
  */
 use Illuminate\Auth\Events\Logout;
-use Modules\Core\Listeners\TrackUserLogout;
-use Modules\Core\Models\License;
-use Modules\Core\Models\User;
+use Laraplate\Core\Listeners\TrackUserLogout;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\User;
 
 it('listener has correct class structure', function (): void {
     $reflection = new ReflectionClass(TrackUserLogout::class);
 
-    expect($reflection->getName())->toBe('Modules\Core\Listeners\TrackUserLogout');
+    expect($reflection->getName())->toBe('Laraplate\Core\Listeners\TrackUserLogout');
     expect($reflection->hasMethod('handle'))->toBeTrue();
 });
 

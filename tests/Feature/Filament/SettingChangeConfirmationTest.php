@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laraplate\Core\Data\SettingChangeWarning;
+use Laraplate\Core\Filament\Resources\Settings\Pages\EditSetting;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\SettingChangeConfirmations;
+use Laraplate\Core\Tests\Stubs\SettingChangeConfirmationStub;
+use Laraplate\Core\Tests\Support\HttpContext;
 use Livewire\Livewire;
-use Modules\Core\Data\SettingChangeWarning;
-use Modules\Core\Filament\Resources\Settings\Pages\EditSetting;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Services\SettingChangeConfirmations;
-use Modules\Core\Tests\Stubs\SettingChangeConfirmationStub;
-use Modules\Core\Tests\Support\HttpContext;
 
 uses(RefreshDatabase::class);
 

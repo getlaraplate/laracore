@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Database;
+namespace Laraplate\Core\Database;
 
 use Closure;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
-use Modules\Core\Support\LegacyModuleNamespace;
+use Laraplate\Core\Support\LegacyModuleNamespace;
 
 /**
  * Rewrites the Laraplate class names stored in a column between the old and the new module root.

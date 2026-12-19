@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Tests\Stubs\SortableStubModel;
+use Laraplate\Core\Tests\Stubs\SortableStubModel;
 
 beforeEach(function (): void {
     Schema::dropIfExists('sortable_stub');

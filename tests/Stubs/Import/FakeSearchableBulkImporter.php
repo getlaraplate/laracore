@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Import;
+namespace Laraplate\Core\Tests\Stubs\Import;
 
-use Modules\Core\Import\Contracts\BulkImporterInterface;
-use Modules\Core\Search\DeferredSearchIndexing;
-use Modules\Core\Tests\Stubs\Search\DeferredSearchableStubModel;
+use Laraplate\Core\Import\Contracts\BulkImporterInterface;
+use Laraplate\Core\Search\DeferredSearchIndexing;
+use Laraplate\Core\Tests\Stubs\Search\DeferredSearchableStubModel;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**

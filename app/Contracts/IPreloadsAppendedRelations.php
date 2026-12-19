@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
 /**
  * Marks a model whose appended attributes read a relation (the `cover` of a content reads its cover media).

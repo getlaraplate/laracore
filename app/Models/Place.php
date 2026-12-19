@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Illuminate\Support\Facades\DB;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Overrides\Model;
 use MatanYadaev\EloquentSpatial\Objects\Point;
 use MatanYadaev\EloquentSpatial\Traits\HasSpatial;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Overrides\Model;
 use Override;
 
 /**

@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Extensions;
+namespace Laraplate\Core\Tests\Stubs\Extensions;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Laraplate\Core\Contracts\IExtendableModel;
+use Laraplate\Core\Models\Concerns\HasExtensions;
+use Laraplate\Core\Search\Engines\DatabaseEngine;
+use Laraplate\Core\Search\Extensions\HidesExtendedRows;
+use Laraplate\Core\Search\Schema\FieldDefinition;
+use Laraplate\Core\Search\Schema\FieldType;
+use Laraplate\Core\Search\Schema\IndexType;
+use Laraplate\Core\Search\Schema\SchemaDefinition;
+use Laraplate\Core\Search\Traits\Searchable as CoreSearchable;
 use Laravel\Scout\Builder as ScoutBuilder;
-use Modules\Core\Contracts\IExtendableModel;
-use Modules\Core\Models\Concerns\HasExtensions;
-use Modules\Core\Search\Engines\DatabaseEngine;
-use Modules\Core\Search\Extensions\HidesExtendedRows;
-use Modules\Core\Search\Schema\FieldDefinition;
-use Modules\Core\Search\Schema\FieldType;
-use Modules\Core\Search\Schema\IndexType;
-use Modules\Core\Search\Schema\SchemaDefinition;
-use Modules\Core\Search\Traits\Searchable as CoreSearchable;
 use Override;
 
 /**

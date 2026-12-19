@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Concurrency\Sizing\ResourceSizer;
+use Laraplate\Core\Concurrency\Sizing\ResourceSizer;
 
 it('keeps requested parallelism when CPU permits and no DB is queried', function (): void {
     $sizer = ResourceSizer::compute(requestedParallel: 1, batchSize: 100);

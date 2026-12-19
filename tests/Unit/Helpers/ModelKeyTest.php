@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Relations\Pivot;
-use Modules\Core\Helpers\ModelKey;
-use Modules\Core\Models\User;
+use Laraplate\Core\Helpers\ModelKey;
+use Laraplate\Core\Models\User;
 
 it('reads an integer or a string key as stored', function (): void {
     expect(ModelKey::of(new User()->forceFill(['id' => 7])))->toBe(7)

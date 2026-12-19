@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Routing\Route;
-use Modules\Core\Casts\SearchMode;
-use Modules\Core\Http\Requests\LoginRequest;
-use Modules\Core\Http\Requests\SearchRequest;
-use Modules\Core\Http\Requests\TranslationsRequest;
-use Modules\Core\Search\Enums\TextMatchPreference;
+use Laraplate\Core\Casts\SearchMode;
+use Laraplate\Core\Http\Requests\LoginRequest;
+use Laraplate\Core\Http\Requests\SearchRequest;
+use Laraplate\Core\Http\Requests\TranslationsRequest;
+use Laraplate\Core\Search\Enums\TextMatchPreference;
 
 it('login request defines expected validation rules', function (): void {
     $rules = (new LoginRequest())->rules();

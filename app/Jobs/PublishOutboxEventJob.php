@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Jobs;
+namespace Laraplate\Core\Jobs;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -10,8 +10,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Modules\Core\Contracts\OutboxPublisher;
-use Modules\Core\Models\OutboxEvent;
+use Laraplate\Core\Contracts\OutboxPublisher;
+use Laraplate\Core\Models\OutboxEvent;
 use Throwable;
 
 final class PublishOutboxEventJob implements ShouldBeUnique, ShouldQueue

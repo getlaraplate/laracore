@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\multiselect;
@@ -11,15 +11,15 @@ use function Laravel\Prompts\text;
 
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Str;
-use Modules\Core\Casts\FieldType;
-use Modules\Core\Console\Concerns\HasCommandUtils;
-use Modules\Core\Contracts\IDynamicEntityTypable;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Exceptions\ConfigurationException;
-use Modules\Core\Models\Entity;
-use Modules\Core\Models\Field;
-use Modules\Core\Models\Preset;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Casts\FieldType;
+use Laraplate\Core\Console\Concerns\HasCommandUtils;
+use Laraplate\Core\Contracts\IDynamicEntityTypable;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Exceptions\ConfigurationException;
+use Laraplate\Core\Models\Entity;
+use Laraplate\Core\Models\Field;
+use Laraplate\Core\Models\Preset;
+use Laraplate\Core\Overrides\Command;
 use Override;
 use ReflectionClass;
 use Symfony\Component\Console\Input\InputArgument;
@@ -50,7 +50,7 @@ final class CreateEntityCommand extends Command
      * The console command description.
      */
     #[Override]
-    protected $description = 'Create a new entity and its default preset in a module that defines entities <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Create a new entity and its default preset in a module that defines entities <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * Execute the console command.

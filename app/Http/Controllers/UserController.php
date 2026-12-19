@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Controllers;
+namespace Laraplate\Core\Http\Controllers;
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
@@ -11,16 +11,16 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Actions\Users\GetUserInfoAction;
-use Modules\Core\Actions\Users\HandleSocialLoginAction;
-use Modules\Core\Actions\Users\ImpersonateUserAction;
-use Modules\Core\Actions\Users\LeaveImpersonationAction;
-use Modules\Core\Helpers\ResponseBuilder;
-use Modules\Core\Http\Requests\ImpersonationRequest;
-use Modules\Core\Http\Requests\UpdatePreferencesRequest;
-use Modules\Core\Http\Resources\UserInfoResponse;
-use Modules\Core\Models\User;
-use Modules\Core\Rules\PreferencesBag;
+use Laraplate\Core\Actions\Users\GetUserInfoAction;
+use Laraplate\Core\Actions\Users\HandleSocialLoginAction;
+use Laraplate\Core\Actions\Users\ImpersonateUserAction;
+use Laraplate\Core\Actions\Users\LeaveImpersonationAction;
+use Laraplate\Core\Helpers\ResponseBuilder;
+use Laraplate\Core\Http\Requests\ImpersonationRequest;
+use Laraplate\Core\Http\Requests\UpdatePreferencesRequest;
+use Laraplate\Core\Http\Resources\UserInfoResponse;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Rules\PreferencesBag;
 
 final class UserController extends Controller
 {

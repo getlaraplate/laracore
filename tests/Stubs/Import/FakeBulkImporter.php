@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Import;
+namespace Laraplate\Core\Tests\Stubs\Import;
 
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Import\Contracts\BulkImporterInterface;
+use Laraplate\Core\Import\Contracts\BulkImporterInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 final class FakeBulkImporter implements BulkImporterInterface

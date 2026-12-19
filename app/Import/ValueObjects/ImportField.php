@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\ValueObjects;
+namespace Laraplate\Core\Import\ValueObjects;
 
 /**
  * One target field an entity importer can receive from a mapped source column.

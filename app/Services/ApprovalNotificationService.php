@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Models\Concerns\HasApprovals;
-use Modules\Core\Models\Modification;
-use Modules\Core\Notifications\PendingApprovalsNotification;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Models\Concerns\HasApprovals;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Notifications\PendingApprovalsNotification;
 use ReflectionClass;
 use Throwable;
 
@@ -192,7 +192,7 @@ final class ApprovalNotificationService
     /**
      * Get users who should receive approval notifications.
      *
-     * @return Collection<int, \Modules\Core\Models\User>
+     * @return Collection<int, \Laraplate\Core\Models\User>
      */
     private function getNotificationRecipients(): Collection
     {

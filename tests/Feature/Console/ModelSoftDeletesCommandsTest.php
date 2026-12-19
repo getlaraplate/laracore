@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\PendingCommand;
-use Modules\Core\SoftDeletes\Console\ModelSoftDeletesRefreshCommand;
-use Modules\Core\Tests\Stubs\Console\ConstructorConfiguredSoftDeleteModel;
+use Laraplate\Core\SoftDeletes\Console\ModelSoftDeletesRefreshCommand;
+use Laraplate\Core\Tests\Stubs\Console\ConstructorConfiguredSoftDeleteModel;
 use Symfony\Component\Console\Application as SymfonyConsoleApplication;
 
 /**
@@ -24,7 +24,7 @@ function softDeletesRemove(string $model): PendingCommand
 
     return test()->artisan('model:soft-deletes-remove', [
         'model' => $model,
-        '--namespace' => 'Modules\\Core\\Tests\\Stubs\\Console',
+        '--namespace' => 'Laraplate\\Core\\Tests\\Stubs\\Console',
     ]);
 }
 
@@ -74,38 +74,38 @@ it('leaves the trait, the migrations, the setting and the records in the bin unt
         $table->boolean('is_deleted')->default(false);
     });
     DB::table('soft_deletes_stub')->insert([['name' => 'trashed', 'deleted_at' => now(), 'is_deleted' => true]]);
-    $name = Modules\Core\Services\PerModelSettingResolver::nameFor(Modules\Core\Database\Seeders\CoreDatabaseSeeder::SOFT_DELETES_NAME_PREFIX, 'soft_deletes_stub');
-    Modules\Core\Models\Setting::factory()->persistedWithoutApprovalCapture()->create(['name' => $name, 'value' => true, 'type' => 'boolean', 'group_name' => 'soft_deletes']);
-    $model_file = (string) new ReflectionClass(Modules\Core\Tests\Stubs\SoftDeletesStubModel::class)->getFileName();
+    $name = Laraplate\Core\Services\PerModelSettingResolver::nameFor(Laraplate\Core\Database\Seeders\CoreDatabaseSeeder::SOFT_DELETES_NAME_PREFIX, 'soft_deletes_stub');
+    Laraplate\Core\Models\Setting::factory()->persistedWithoutApprovalCapture()->create(['name' => $name, 'value' => true, 'type' => 'boolean', 'group_name' => 'soft_deletes']);
+    $model_file = (string) new ReflectionClass(Laraplate\Core\Tests\Stubs\SoftDeletesStubModel::class)->getFileName();
     $source = file_get_contents($model_file);
     $files = Mockery::mock(Filesystem::class)->makePartial();
     $files->shouldNotReceive('put');
     app()->instance(Filesystem::class, $files);
 
     try {
-        $this->artisan('model:soft-deletes-remove', ['model' => 'SoftDeletesStubModel', '--namespace' => 'Modules\\Core\\Tests\\Stubs'])
+        $this->artisan('model:soft-deletes-remove', ['model' => 'SoftDeletesStubModel', '--namespace' => 'Laraplate\\Core\\Tests\\Stubs'])
             ->expectsConfirmation('Purge those records with hard delete before removing soft delete columns?', 'no')
             ->assertFailed()
             ->run();
 
         expect(file_get_contents($model_file))->toBe($source)
             ->and(DB::table('soft_deletes_stub')->count())->toBe(1)
-            ->and(Modules\Core\Models\Setting::query()->where('name', $name)->exists())->toBeTrue();
+            ->and(Laraplate\Core\Models\Setting::query()->where('name', $name)->exists())->toBeTrue();
     } finally {
         Schema::dropIfExists('soft_deletes_stub');
     }
 });
 
 it('deletes the setting of the table and names it', function (): void {
-    $name = Modules\Core\Services\PerModelSettingResolver::nameFor(Modules\Core\Database\Seeders\CoreDatabaseSeeder::SOFT_DELETES_NAME_PREFIX, 'mass_write_stub');
-    Modules\Core\Models\Setting::factory()->persistedWithoutApprovalCapture()->create(['name' => $name, 'value' => true, 'type' => 'boolean', 'group_name' => 'soft_deletes']);
+    $name = Laraplate\Core\Services\PerModelSettingResolver::nameFor(Laraplate\Core\Database\Seeders\CoreDatabaseSeeder::SOFT_DELETES_NAME_PREFIX, 'mass_write_stub');
+    Laraplate\Core\Models\Setting::factory()->persistedWithoutApprovalCapture()->create(['name' => $name, 'value' => true, 'type' => 'boolean', 'group_name' => 'soft_deletes']);
 
     softDeletesRemove('MassWriteStubModel')
         ->expectsOutputToContain('Runtime setting ' . $name . ' deleted.')
         ->assertSuccessful()
         ->run();
 
-    expect(Modules\Core\Models\Setting::query()->where('name', $name)->exists())->toBeFalse();
+    expect(Laraplate\Core\Models\Setting::query()->where('name', $name)->exists())->toBeFalse();
 });
 
 it('purges the records in the bin before it removes soft deletes', function (): void {

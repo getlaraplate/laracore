@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Approvals;
+namespace Laraplate\Core\Approvals;
 
 use RuntimeException;
 

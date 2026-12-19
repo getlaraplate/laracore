@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\Sort;
-use Modules\Core\Casts\SortDirection;
+use Laraplate\Core\Casts\Sort;
+use Laraplate\Core\Casts\SortDirection;
 
 it('creates sort with property and direction enum', function (): void {
     $sort = new Sort('name', SortDirection::Desc);

@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Config\Repository;
-use Modules\Core\Search\Enums\QueryClass;
-use Modules\Core\Search\Services\FallbackSearchPlanner;
-use Modules\Core\Search\Services\RetrievalTuningProfile;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Search\Enums\QueryClass;
+use Laraplate\Core\Search\Services\FallbackSearchPlanner;
+use Laraplate\Core\Search\Services\RetrievalTuningProfile;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 use Psr\Log\LoggerInterface;
 
 /**

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Locking;
+namespace Laraplate\Core\Locking;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Locking\Exceptions\LockedModelException;
+use Laraplate\Core\Locking\Exceptions\LockedModelException;
 
 /**
  * Derived from sfolador/laravel-locked (MIT), see NOTICES/laravel-locked.md.

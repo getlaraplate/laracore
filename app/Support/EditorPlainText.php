@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support;
+namespace Laraplate\Core\Support;
 
 /**
- * The plain text of an Editor field ({@see \Modules\Core\Casts\FieldType::Editor}): an Editor.js document whose
+ * The plain text of an Editor field ({@see \Laraplate\Core\Casts\FieldType::Editor}): an Editor.js document whose
  * `blocks` hold text in different shapes (the same `data` key is a string in one block type and an object in
  * another). Every reader that needs the words of such a field (the search index, the reranker, the reading
  * statistics) reads them here, so they agree on which parts of a block are text.

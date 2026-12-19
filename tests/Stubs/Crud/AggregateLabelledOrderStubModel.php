@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Crud;
+namespace Laraplate\Core\Tests\Stubs\Crud;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\ProvidesFacetLabelSources;
-use Modules\Core\Services\Crud\DTOs\FacetLabelSource;
+use Laraplate\Core\Contracts\ProvidesFacetLabelSources;
+use Laraplate\Core\Services\Crud\DTOs\FacetLabelSource;
 use Override;
 
 /**

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\CrudExecutor;
+use Laraplate\Core\Casts\CrudExecutor;
 
 it('returns all crud executor values', function (): void {
     $values = CrudExecutor::values();

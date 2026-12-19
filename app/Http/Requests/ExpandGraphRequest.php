@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Requests;
+namespace Laraplate\Core\Http\Requests;
 
 use Illuminate\Validation\Validator;
-use Modules\Core\Casts\ExpandGraphRequestData;
+use Laraplate\Core\Casts\ExpandGraphRequestData;
 use Override;
 
 final class ExpandGraphRequest extends DetailRequest

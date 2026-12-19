@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Support;
+namespace Laraplate\Core\Import\Support;
 
+use Laraplate\Core\Import\Enums\OnMissingRelation;
+use Laraplate\Core\Import\Exceptions\RowImportException;
+use Laraplate\Core\Import\ValueObjects\ImportRelationField;
 use LogicException;
-use Modules\Core\Import\Enums\OnMissingRelation;
-use Modules\Core\Import\Exceptions\RowImportException;
-use Modules\Core\Import\ValueObjects\ImportRelationField;
 
 /**
  * Resolves a mapped source cell into a list of related-record ids by natural key.

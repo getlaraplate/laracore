@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function app_path;
 use function class_uses_trait;
@@ -16,9 +16,9 @@ use Illuminate\Database\Eloquent\Relations\MorphPivot;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Database\Eloquent\SoftDeletes as EloquentSoftDeletes;
 use Illuminate\Support\Str;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Overrides\Command;
-use Modules\Core\SoftDeletes\SoftDeletes as CoreSoftDeletes;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\SoftDeletes\SoftDeletes as CoreSoftDeletes;
 use Nwidart\Modules\Facades\Module;
 use Override;
 use Throwable;
@@ -29,7 +29,7 @@ final class MakeFilamentResourcesCommand extends Command
     protected $signature = 'filament:make-resources {module? : Target module name, or App (default)}';
 
     #[Override]
-    protected $description = 'Scaffold Filament resources for Eloquent models in App or a custom module <fg=green>(⚡ Modules\\Core)</fg=green>';
+    protected $description = 'Scaffold Filament resources for Eloquent models in App or a custom module <fg=green>(⚡ Laraplate\\Core)</fg=green>';
 
     public function handle(): int
     {
@@ -192,7 +192,7 @@ final class MakeFilamentResourcesCommand extends Command
         $relative = "Filament/Resources/{$folder}/{$basename}Resource.php";
 
         if ($module === 'App') {
-            // Leading `\` avoids Modules\Core\Console\app_path() test overrides.
+            // Leading `\` avoids Laraplate\Core\Console\app_path() test overrides.
             return app_path($relative);
         }
 

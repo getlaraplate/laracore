@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Modifications\Schemas;
+namespace Laraplate\Core\Filament\Resources\Modifications\Schemas;
 
 use Closure;
 use Filament\Forms\Components\CodeEditor;
@@ -11,8 +11,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Schema;
-use Modules\Core\Filament\Utils\HasForm;
-use Modules\Core\Models\Modification;
+use Laraplate\Core\Filament\Utils\HasForm;
+use Laraplate\Core\Models\Modification;
 
 /**
  * Read-only view of a pending change: the panel votes on modifications, it never edits them.

@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Permissions\Tables;
+namespace Laraplate\Core\Filament\Resources\Permissions\Tables;
 
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Authorization\PermissionEnforcement;
-use Modules\Core\Filament\Utils\HasTable;
-use Modules\Core\Models\Permission;
+use Laraplate\Core\Authorization\PermissionEnforcement;
+use Laraplate\Core\Filament\Utils\HasTable;
+use Laraplate\Core\Models\Permission;
 
 final class PermissionsTable
 {

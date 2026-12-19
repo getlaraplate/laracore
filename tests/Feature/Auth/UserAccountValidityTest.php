@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Illuminate\Http\Request;
-use Modules\Core\Auth\Providers\FortifyCredentialsProvider;
-use Modules\Core\Models\Role;
+use Laraplate\Core\Auth\Providers\FortifyCredentialsProvider;
+use Laraplate\Core\Models\Role;
 
 /**
  * @return array{success: bool, user: User|null, error: string|null, license: mixed}

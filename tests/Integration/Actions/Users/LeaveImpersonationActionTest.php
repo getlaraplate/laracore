@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\Event;
-use Modules\Core\Actions\Users\LeaveImpersonationAction;
-use Modules\Core\Events\UserLeftImpersonation;
-use Modules\Core\Http\Resources\UserInfoResponse;
+use Laraplate\Core\Actions\Users\LeaveImpersonationAction;
+use Laraplate\Core\Events\UserLeftImpersonation;
+use Laraplate\Core\Http\Resources\UserInfoResponse;
 
 it('leaves impersonation and dispatches event', function (): void {
     Event::fake();

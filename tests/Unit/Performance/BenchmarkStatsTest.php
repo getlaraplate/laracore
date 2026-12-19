@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Performance\BenchmarkStats;
+use Laraplate\Core\Performance\BenchmarkStats;
 
 it('computes count, min, max and mean from samples', function (): void {
     $stats = BenchmarkStats::fromSamples([10.0, 20.0, 30.0, 40.0]);

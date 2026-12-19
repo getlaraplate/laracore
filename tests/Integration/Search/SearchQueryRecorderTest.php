@@ -3,17 +3,17 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Bus;
-use Modules\Core\Casts\SearchRequestData;
-use Modules\Core\Models\License;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Search\Jobs\RecordSearchQueryJob;
-use Modules\Core\Search\Services\SearchQueryRecorder;
-use Modules\Core\Services\Crud\DTOs\CrudMeta;
-use Modules\Core\Services\Crud\DTOs\CrudResult;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Tests\Stubs\Search\ValidatedSearchRequestStub;
+use Laraplate\Core\Casts\SearchRequestData;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Search\Jobs\RecordSearchQueryJob;
+use Laraplate\Core\Search\Services\SearchQueryRecorder;
+use Laraplate\Core\Services\Crud\DTOs\CrudMeta;
+use Laraplate\Core\Services\Crud\DTOs\CrudResult;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Stubs\Search\ValidatedSearchRequestStub;
 
 beforeEach(function (): void {
     config()->set('core.search.registry.enabled', true);

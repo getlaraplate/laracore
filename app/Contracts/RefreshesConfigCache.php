@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
 /**
  * Rebuilds the application's configuration cache. A contract so that a test never runs the real

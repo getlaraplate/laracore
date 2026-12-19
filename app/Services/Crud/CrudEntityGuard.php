@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud;
+namespace Laraplate\Core\Services\Crud;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\NotServedByCrud;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionEpoch;
-use Modules\Core\Models\VersionSet;
+use Laraplate\Core\Contracts\NotServedByCrud;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionEpoch;
+use Laraplate\Core\Models\VersionSet;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**

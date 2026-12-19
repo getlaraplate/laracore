@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Locking;
+namespace Laraplate\Core\Locking;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Locking\Traits\HasLocks;
+use Laraplate\Core\Locking\Traits\HasLocks;
 use Throwable;
 
 /**

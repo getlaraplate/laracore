@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Providers;
+namespace Laraplate\Core\Providers;
 
 use Illuminate\Auth\Events\Attempting;
 use Illuminate\Auth\Events\Login;
@@ -13,21 +13,21 @@ use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvi
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
-use Modules\Core\Authorization\PermissionDecisionMemo;
-use Modules\Core\Authorization\PermissionExistenceMemo;
-use Modules\Core\Events\ModificationPreProcessingCompleted;
-use Modules\Core\Events\ModificationRequiresModeration;
-use Modules\Core\Listeners\FlushCacheLabelsOnModelWrite;
-use Modules\Core\Listeners\RemoveOriginOfDeletedRecord;
-use Modules\Core\Locking\LockedModelSubscriber;
-use Modules\Core\Models\CronJob;
-use Modules\Core\Models\Entity;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\Pivot\Fieldable;
-use Modules\Core\Models\Pivot\ModelHasRole;
-use Modules\Core\Models\Preset;
-use Modules\Core\Services\DynamicContentsService;
-use Modules\Core\Support\OwnerTimestamp;
+use Laraplate\Core\Authorization\PermissionDecisionMemo;
+use Laraplate\Core\Authorization\PermissionExistenceMemo;
+use Laraplate\Core\Events\ModificationPreProcessingCompleted;
+use Laraplate\Core\Events\ModificationRequiresModeration;
+use Laraplate\Core\Listeners\FlushCacheLabelsOnModelWrite;
+use Laraplate\Core\Listeners\RemoveOriginOfDeletedRecord;
+use Laraplate\Core\Locking\LockedModelSubscriber;
+use Laraplate\Core\Models\CronJob;
+use Laraplate\Core\Models\Entity;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\Pivot\Fieldable;
+use Laraplate\Core\Models\Pivot\ModelHasRole;
+use Laraplate\Core\Models\Preset;
+use Laraplate\Core\Services\DynamicContentsService;
+use Laraplate\Core\Support\OwnerTimestamp;
 use Override;
 use Spatie\Permission\Events\PermissionAttachedEvent;
 use Spatie\Permission\Events\PermissionDetachedEvent;
@@ -43,34 +43,34 @@ final class EventServiceProvider extends ServiceProvider
      */
     #[Override]
     protected $listen = [
-        \Modules\Core\Events\ModelRequiresIndexing::class => [
-            \Modules\Core\Listeners\IndexModelFallbackListener::class, // Executes after AI listeners
+        \Laraplate\Core\Events\ModelRequiresIndexing::class => [
+            \Laraplate\Core\Listeners\IndexModelFallbackListener::class, // Executes after AI listeners
         ],
-        \Modules\Core\Events\ModelPreProcessingCompleted::class => [
-            \Modules\Core\Listeners\FinalizeModelIndexingListener::class, // Handles finalization
+        \Laraplate\Core\Events\ModelPreProcessingCompleted::class => [
+            \Laraplate\Core\Listeners\FinalizeModelIndexingListener::class, // Handles finalization
         ],
         ModificationRequiresModeration::class => [
-            \Modules\Core\Listeners\ModificationModerationFallbackListener::class,
+            \Laraplate\Core\Listeners\ModificationModerationFallbackListener::class,
         ],
         ModificationPreProcessingCompleted::class => [
-            \Modules\Core\Listeners\FinalizeModificationModerationListener::class,
+            \Laraplate\Core\Listeners\FinalizeModificationModerationListener::class,
         ],
         // Listed by hand: event discovery only scans the application's own app/Listeners, never a
         // module's, so these never ran while they relied on it.
         Attempting::class => [
-            \Modules\Core\Listeners\LogoutOtherDevicesListener::class . '@handleAttempting',
+            \Laraplate\Core\Listeners\LogoutOtherDevicesListener::class . '@handleAttempting',
         ],
         JobProcessing::class => [
-            \Modules\Core\Listeners\ApplySettingsOverlayBeforeJob::class,
-            \Modules\Core\Listeners\FlushIndexExistenceBeforeJob::class,
-            \Modules\Core\Listeners\FlushAuthorizationMemosBeforeJob::class,
+            \Laraplate\Core\Listeners\ApplySettingsOverlayBeforeJob::class,
+            \Laraplate\Core\Listeners\FlushIndexExistenceBeforeJob::class,
+            \Laraplate\Core\Listeners\FlushAuthorizationMemosBeforeJob::class,
         ],
         \Spatie\MediaLibrary\MediaCollections\Events\MediaHasBeenAddedEvent::class => [
-            \Modules\Core\Listeners\WriteMediaMetadataWhenAdded::class,
+            \Laraplate\Core\Listeners\WriteMediaMetadataWhenAdded::class,
         ],
         Login::class => [
-            \Modules\Core\Listeners\AfterLoginListener::class,
-            \Modules\Core\Listeners\LogoutOtherDevicesListener::class . '@handleLogin',
+            \Laraplate\Core\Listeners\AfterLoginListener::class,
+            \Laraplate\Core\Listeners\LogoutOtherDevicesListener::class . '@handleLogin',
         ],
     ];
 

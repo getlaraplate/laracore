@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Widgets;
+namespace Laraplate\Core\Filament\Widgets;
 
 use Filament\Widgets\Widget;
 use Illuminate\Cache\MemcachedStore;

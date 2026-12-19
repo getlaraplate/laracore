@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function Laravel\Prompts\multiselect;
 use function Laravel\Prompts\select;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Models\Concerns\HasTranslations;
 use Override;
 use ReflectionClass;
 use Throwable;
@@ -27,7 +27,7 @@ class TranslationMakeCommand extends Command
      * The console command description.
      */
     #[Override]
-    protected $description = 'Make a translation model for a given model <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Make a translation model for a given model <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * Execute the console command.

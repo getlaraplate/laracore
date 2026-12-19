@@ -273,7 +273,7 @@ An ACL can restrict a record by a condition on a **related record** (a `BelongsT
   "filters": [
     {
       "relation": "model",
-      "morph_types": ["Modules\\CMS\\Models\\Content"],
+      "morph_types": ["Laraplate\\CMS\\Models\\Content"],
       "filters": {
         "filters": [
           { "property": "valid_from", "operator": "<=", "value": "@now" }
@@ -339,7 +339,7 @@ The anonymous reader's category ACL is `valid` + `active` + a relation filter on
 
 #### Declaring a scope
 
-A scope is usable as a filter only when its method carries `#[Modules\Core\Attributes\FilterScope]`, on a `#[Scope]` method or a legacy `scopeXxx` method (it must not be private). The name and the parameter types come from the method signature, read by reflection once per model class (`Support\ScopeGuard`), so the declaration cannot drift from the code. A scope declared in a trait is declared for every model using the trait.
+A scope is usable as a filter only when its method carries `#[Laraplate\Core\Attributes\FilterScope]`, on a `#[Scope]` method or a legacy `scopeXxx` method (it must not be private). The name and the parameter types come from the method signature, read by reflection once per model class (`Support\ScopeGuard`), so the declaration cannot drift from the code. A scope declared in a trait is declared for every model using the trait.
 
 - `#[FilterScope]` is **ACL-only**; `#[FilterScope(client: true)]` also allows CRUD requests (see [CRUD_SYSTEM.md](./CRUD_SYSTEM.md#scope-filters-in-requests)). A scope may read columns a client cannot filter on (hidden or anonymous-hidden columns) and would let a client probe their values; ACLs are written by administrators and do not carry that risk. Expose a scope to clients only when the columns it reads are already serialized and it reads no relation: a scope applied from a client request may hold no subquery (`whereHas`, `has`, `whereExists`, `whereIn` or a comparison with a subquery) and no raw SQL, because the rows it reaches that way are never checked against their own ACL. Such a scope is refused with a `422`; in an ACL it keeps its subqueries.
 - A module declares its own by adding the attribute to its scope method, or by putting the attribute on a scope of a trait it shares. Core needs no change and no registry.
@@ -366,7 +366,7 @@ A scope node only adds conditions. It **never removes or negates a global scope*
 
 #### Relation filters
 
-A scope node inside a relation node is resolved and checked against the **related** model, and against each morph type of a morph relation. `{"relation": "model", "morph_types": ["Modules\\CMS\\Models\\Content"], "filters": {"filters": [{"scope": "valid"}]}}` narrows the media to those of a valid content.
+A scope node inside a relation node is resolved and checked against the **related** model, and against each morph type of a morph relation. `{"relation": "model", "morph_types": ["Laraplate\\CMS\\Models\\Content"], "filters": {"filters": [{"scope": "valid"}]}}` narrows the media to those of a valid content.
 
 #### Errors: fail closed
 
@@ -410,7 +410,7 @@ $this->query_builder->prepareQuery($query, $requestData);       // ACL now inclu
 For custom queries, use `AuthorizationService`:
 
 ```php
-use Modules\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
 
 $auth = app(AuthorizationService::class);
 
@@ -429,8 +429,8 @@ $orders = $query->get();
 For advanced scenarios, use `AclResolverService` directly:
 
 ```php
-use Modules\Core\Services\AclResolverService;
-use Modules\Core\Models\Permission;
+use Laraplate\Core\Services\AclResolverService;
+use Laraplate\Core\Models\Permission;
 
 $resolver = app(AclResolverService::class);
 $permission = Permission::findByName('default.orders.select');

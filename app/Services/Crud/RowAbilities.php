@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud;
+namespace Laraplate\Core\Services\Crud;
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
-use Modules\Core\Contracts\RestrictsCrudWrites;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Support\PermissionName;
+use Laraplate\Core\Contracts\RestrictsCrudWrites;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Support\PermissionName;
 
 /**
  * Says which rows of a page the caller may update or delete (spec 2026-12-14-row-abilities-in-lists-design.md).

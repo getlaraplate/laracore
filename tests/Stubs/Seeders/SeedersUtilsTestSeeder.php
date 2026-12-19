@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Seeders;
+namespace Laraplate\Core\Tests\Stubs\Seeders;
 
 use Illuminate\Console\Command;
 use Illuminate\Database\Seeder as BaseSeeder;
 use Illuminate\Support\Collection;
-use Modules\Core\Database\Seeders\Concerns\HasSeedersUtils;
-use Modules\Core\Models\User;
-use Modules\Core\Seeding\ReconciliationOutcome;
-use Modules\Core\Tests\Stubs\SeedersBulkStubModel;
+use Laraplate\Core\Database\Seeders\Concerns\HasSeedersUtils;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Seeding\ReconciliationOutcome;
+use Laraplate\Core\Tests\Stubs\SeedersBulkStubModel;
 
 final class SeedersUtilsTestSeeder extends BaseSeeder
 {

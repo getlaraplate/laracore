@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Performance;
+namespace Laraplate\Core\Performance;
 
 /**
  * Ranked self-cost summary of a cachegrind profile.

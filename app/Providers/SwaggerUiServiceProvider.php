@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Providers;
+namespace Laraplate\Core\Providers;
 
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\Gate;

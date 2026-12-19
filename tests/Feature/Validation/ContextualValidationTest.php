@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Validator;
-use Modules\Core\Casts\CrudExecutor;
-use Modules\Core\Concurrency\BatchOutcome;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\CronJob;
-use Modules\Core\Overrides\ContextualValidationException;
-use Modules\Core\Overrides\ContextualValidator;
+use Laraplate\Core\Casts\CrudExecutor;
+use Laraplate\Core\Concurrency\BatchOutcome;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\CronJob;
+use Laraplate\Core\Overrides\ContextualValidationException;
+use Laraplate\Core\Overrides\ContextualValidator;
 
 it('resolves contextual validator instances from the factory', function (): void {
     $validator = Validator::make(['name' => 'test'], ['name' => 'required']);

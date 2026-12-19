@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Controllers;
+namespace Laraplate\Core\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Modules\Core\Models\Notification;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\Notification;
+use Laraplate\Core\Models\User;
 
 /**
  * The SPA-facing API for a user's in-app notification tray: list the most recent

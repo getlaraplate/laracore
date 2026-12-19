@@ -3,17 +3,17 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Log;
-use Modules\Core\Helpers\HelpersCache;
-use Modules\Core\Models\CronJob;
-use Modules\Core\Models\DynamicEntity;
-use Modules\Core\Models\License;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Seeding\ModelCapabilities;
-use Modules\Core\Seeding\ModelCapabilityScanner;
-use Modules\Core\Tests\Fixtures\FakeTranslatableModel;
-use Modules\Core\Tests\Stubs\Locking\OptimisticLockModel;
-use Modules\Core\Tests\Stubs\Seeding\UnresolvableCapabilityModel;
+use Laraplate\Core\Helpers\HelpersCache;
+use Laraplate\Core\Models\CronJob;
+use Laraplate\Core\Models\DynamicEntity;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Seeding\ModelCapabilities;
+use Laraplate\Core\Seeding\ModelCapabilityScanner;
+use Laraplate\Core\Tests\Fixtures\FakeTranslatableModel;
+use Laraplate\Core\Tests\Stubs\Locking\OptimisticLockModel;
+use Laraplate\Core\Tests\Stubs\Seeding\UnresolvableCapabilityModel;
 
 it('reports HasApprovals without a second filesystem walk', function (): void {
     $scanned = app(ModelCapabilityScanner::class)->scan();

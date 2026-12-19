@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Import;
+namespace Laraplate\Core\Tests\Stubs\Import;
 
 use Illuminate\Contracts\Container\Container;
-use Modules\Core\Import\Contracts\BulkImporterInterface;
-use Modules\Core\Import\Contracts\BulkImporterResolverInterface;
+use Laraplate\Core\Import\Contracts\BulkImporterInterface;
+use Laraplate\Core\Import\Contracts\BulkImporterResolverInterface;
 
 final readonly class FakeBulkImporterResolver implements BulkImporterResolverInterface
 {

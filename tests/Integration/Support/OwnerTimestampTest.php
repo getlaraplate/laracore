@@ -5,8 +5,8 @@ declare(strict_types=1);
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Support\OwnerTimestamp;
-use Modules\Core\Tests\Fixtures\FakeTranslatableModel;
+use Laraplate\Core\Support\OwnerTimestamp;
+use Laraplate\Core\Tests\Fixtures\FakeTranslatableModel;
 
 /**
  * The owner's `updated_at` is moved by a direct UPDATE of that column, without model events, once per owner

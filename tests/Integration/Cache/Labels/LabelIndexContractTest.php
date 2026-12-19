@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\DatabaseStore;
-use Modules\Core\Cache\Labels\ArrayLabelIndex;
-use Modules\Core\Cache\Labels\CacheDependencies;
-use Modules\Core\Cache\Labels\NullLabelIndex;
-use Modules\Core\Cache\Labels\VersionCounterLabelIndex;
-use Modules\Core\Cache\Repository;
+use Laraplate\Core\Cache\Labels\ArrayLabelIndex;
+use Laraplate\Core\Cache\Labels\CacheDependencies;
+use Laraplate\Core\Cache\Labels\NullLabelIndex;
+use Laraplate\Core\Cache\Labels\VersionCounterLabelIndex;
+use Laraplate\Core\Cache\Repository;
 
 dataset('label indexes', [
     'array' => [fn () => new ArrayLabelIndex()],
@@ -49,7 +49,7 @@ it('creates a missing counter at a seed, through the atomic add of the store, wi
     $this->freezeTime();
     $cache = Mockery::mock(Illuminate\Contracts\Cache\Repository::class);
     $cache->shouldNotReceive('increment');
-    $cache->shouldReceive('add')->once()->with('labelv:table:core_users', Modules\Core\Cache\Labels\Clock::micros(), Mockery::on(static fn (mixed $ttl): bool => is_int($ttl) && $ttl >= 86400 * 365))->andReturn(true);
+    $cache->shouldReceive('add')->once()->with('labelv:table:core_users', Laraplate\Core\Cache\Labels\Clock::micros(), Mockery::on(static fn (mixed $ttl): bool => is_int($ttl) && $ttl >= 86400 * 365))->andReturn(true);
 
     new VersionCounterLabelIndex($cache)->flush('table:core_users');
 });

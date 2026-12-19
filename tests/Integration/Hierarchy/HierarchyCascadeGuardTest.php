@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Support\Hierarchy\OwnerCascadeRegistry;
-use Modules\Core\Tests\Support\CascadingForeignKeys;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Support\Hierarchy\OwnerCascadeRegistry;
+use Laraplate\Core\Tests\Support\CascadingForeignKeys;
 
 /**
  * Every chain of cascading foreign keys into a Core hierarchy, reviewed and handled by a registered owner cascade.

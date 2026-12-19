@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning;
+namespace Laraplate\Core\Versioning;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
 
 /**
  * Removes the edit history of a table whose versioning is switched off (spec

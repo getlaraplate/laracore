@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Support\Import;
+namespace Laraplate\Core\Tests\Support\Import;
 
-use Modules\Core\Import\Contracts\EntityImporterInterface;
-use Modules\Core\Import\Enums\ImportRowOutcome;
-use Modules\Core\Import\Exceptions\RowImportException;
-use Modules\Core\Import\Support\ImportRowContext;
-use Modules\Core\Import\ValueObjects\ImportField;
+use Laraplate\Core\Import\Contracts\EntityImporterInterface;
+use Laraplate\Core\Import\Enums\ImportRowOutcome;
+use Laraplate\Core\Import\Exceptions\RowImportException;
+use Laraplate\Core\Import\Support\ImportRowContext;
+use Laraplate\Core\Import\ValueObjects\ImportField;
 use Override;
 use RuntimeException;
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
  *
  * Extended rows are hidden from every default read of the host and kept out of every search of it: Core derives the
  * `<type column> IS NULL` exclusion from this contract, the host declares no default search filter for it. The
- * generic implementation is {@see \Modules\Core\Models\Concerns\HasExtensions}.
+ * generic implementation is {@see \Laraplate\Core\Models\Concerns\HasExtensions}.
  * Spec `docs/superpowers/specs/2026-11-17-extended-entity-search-design.md`, XS11 and XS13.
  */
 interface IExtendableModel

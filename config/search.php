@@ -1,8 +1,8 @@
 <?php
 
 declare(strict_types=1);
-use Modules\Core\Search\Engines\ElasticsearchEngine;
-use Modules\Core\Search\Engines\TypesenseEngine;
+use Laraplate\Core\Search\Engines\ElasticsearchEngine;
+use Laraplate\Core\Search\Engines\TypesenseEngine;
 
 return [
     /*

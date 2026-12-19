@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning\Data;
+namespace Laraplate\Core\Versioning\Data;
 
-use Modules\Core\Enums\RevertMode;
-use Modules\Core\Models\Modification;
+use Laraplate\Core\Enums\RevertMode;
+use Laraplate\Core\Models\Modification;
 
 /**
  * What a revert did: the `Revert` set it wrote, or none when nothing changed or the revert became an approval request,

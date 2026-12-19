@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Concerns;
+namespace Laraplate\Core\Models\Concerns;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Modules\Core\Support\OwnerTimestamp;
+use Laraplate\Core\Support\OwnerTimestamp;
 
 /**
  * For a row that is part of another record, a translation or a pivot: when it is created, updated or deleted,

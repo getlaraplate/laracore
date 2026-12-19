@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Concerns;
+namespace Laraplate\Core\Models\Concerns;
 
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,16 +13,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Laraplate\Core\Contracts\IOptimisticLockableModel;
+use Laraplate\Core\Contracts\ISoftDeletableModel;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Events\TranslatedModelSaved;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Overrides\LocaleScope;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Services\Translation\Definitions\ITranslated;
 use LogicException;
-use Modules\Core\Contracts\IOptimisticLockableModel;
-use Modules\Core\Contracts\ISoftDeletableModel;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Events\TranslatedModelSaved;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Models\Setting;
-use Modules\Core\Overrides\LocaleScope;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Services\Translation\Definitions\ITranslated;
 
 /**
  * Trait for models that store translatable fields in a separate translation table.
@@ -40,7 +40,7 @@ use Modules\Core\Services\Translation\Definitions\ITranslated;
  *
  * @phpstan-require-extends \Illuminate\Database\Eloquent\Model
  *
- * @phpstan-require-implements \Modules\Core\Contracts\ITranslatableModel
+ * @phpstan-require-implements \Laraplate\Core\Contracts\ITranslatableModel
  *
  * @template TModel of Model
  * @template TTranslationModel of Model&ITranslated

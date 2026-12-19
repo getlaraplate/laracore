@@ -3,16 +3,16 @@
 declare(strict_types=1);
 
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Casts\SearchRequestData;
-use Modules\Core\Http\Requests\ListRequest;
-use Modules\Core\Http\Requests\SearchRequest;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Casts\SearchRequestData;
+use Laraplate\Core\Http\Requests\ListRequest;
+use Laraplate\Core\Http\Requests\SearchRequest;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Crud\QueryBuilder;
 
 /**
  * Every operator in both spellings: the symbols (`=`, `!=`, `>`, `>=`, `<`, `<=`) and the request names (`eq`, `ne`,

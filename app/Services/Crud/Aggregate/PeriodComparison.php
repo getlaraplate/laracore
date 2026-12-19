@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud\Aggregate;
+namespace Laraplate\Core\Services\Crud\Aggregate;
 
-use Modules\Core\Enums\TimeBucket;
-use Modules\Core\Exceptions\AggregateException;
+use Laraplate\Core\Enums\TimeBucket;
+use Laraplate\Core\Exceptions\AggregateException;
 
 /**
  * The `compare` of an aggregate result (spec 4.3): the same figures over the previous period of equal length.

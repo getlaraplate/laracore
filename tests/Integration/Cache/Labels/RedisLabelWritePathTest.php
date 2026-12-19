@@ -6,13 +6,13 @@ use Illuminate\Cache\ArrayStore;
 use Illuminate\Redis\Events\CommandExecuted;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Redis;
-use Modules\Core\Cache\Labels\FailoverLabelIndex;
-use Modules\Core\Cache\Labels\MeasuredLabelIndex;
-use Modules\Core\Cache\Labels\RedisLabelIndex;
-use Modules\Core\Cache\Repository;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Models\Role;
-use Modules\Core\Tests\Stubs\Cache\RedisLabelIndexFactory;
+use Laraplate\Core\Cache\Labels\FailoverLabelIndex;
+use Laraplate\Core\Cache\Labels\MeasuredLabelIndex;
+use Laraplate\Core\Cache\Labels\RedisLabelIndex;
+use Laraplate\Core\Cache\Repository;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Tests\Stubs\Cache\RedisLabelIndexFactory;
 
 /**
  * Round trips a write pays on the production stack (stats, failover guard, Redis index), counted per Redis command
@@ -93,27 +93,27 @@ it('flushes a transaction of twenty creations in one index and one stats round t
 it('flushes an update whose table and row labels hold cached entries in one index round trip', function (): void {
     $role = $this->roles->first();
     $table = $role->getTable();
-    $dependencies = new Modules\Core\Cache\Labels\CacheDependencies([Modules\Core\Cache\Labels\CacheLabel::table($table)]);
+    $dependencies = new Laraplate\Core\Cache\Labels\CacheDependencies([Laraplate\Core\Cache\Labels\CacheLabel::table($table)]);
 
     // Entries under the table label and under the row label of the role, well within one script's budget.
     foreach (range(1, 50) as $i) {
         $this->index->store($this->index->lookup('list:' . $i, $dependencies), 'list ' . $i, 60);
     }
 
-    $detail = $this->index->lookup('detail', new Modules\Core\Cache\Labels\CacheDependencies([], row_tables: [$table]));
-    $this->index->store($detail, 'detail', 60, [Modules\Core\Cache\Labels\CacheLabel::row($table, $role->getKey())]);
+    $detail = $this->index->lookup('detail', new Laraplate\Core\Cache\Labels\CacheDependencies([], row_tables: [$table]));
+    $this->index->store($detail, 'detail', 60, [Laraplate\Core\Cache\Labels\CacheLabel::row($table, $role->getKey())]);
 
     $counts = redisRoundTripsOf(static fn () => $role->update(['name' => 'renamed_' . uniqid()]));
 
     expect($counts['index'])->toBe(1)
         ->and($this->index->lookup('list:1', $dependencies)->hit)->toBeFalse()
-        ->and($this->index->lookup('detail', new Modules\Core\Cache\Labels\CacheDependencies([], row_tables: [$table]))->hit)->toBeFalse();
+        ->and($this->index->lookup('detail', new Laraplate\Core\Cache\Labels\CacheDependencies([], row_tables: [$table]))->hit)->toBeFalse();
 })->group('redis');
 
 it('counts flushes and lookups on a Redis stats store', function (): void {
     $this->index->flush('table:core_users', 'row:core_users:1', 'row:core_users:2');
     $this->index->flush('table:core_users');
-    $this->index->lookup('k', new Modules\Core\Cache\Labels\CacheDependencies(['table:core_users']));
+    $this->index->lookup('k', new Laraplate\Core\Cache\Labels\CacheDependencies(['table:core_users']));
 
     expect($this->index->report())
         ->toMatchArray([

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs;
+namespace Laraplate\Core\Tests\Stubs;
 
-use Modules\Core\Contracts\ISettingChangeConfirmation;
-use Modules\Core\Data\SettingChangeWarning;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Contracts\ISettingChangeConfirmation;
+use Laraplate\Core\Data\SettingChangeWarning;
+use Laraplate\Core\Models\Setting;
 
 final class SettingChangeConfirmationStub implements ISettingChangeConfirmation
 {

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Overrides\ServiceProvider;
+use Laraplate\Core\Overrides\ServiceProvider;
 
 it('can be instantiated with app and has name properties', function (): void {
     $provider = new class(app()) extends ServiceProvider

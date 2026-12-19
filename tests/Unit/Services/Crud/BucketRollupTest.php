@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Services\Crud\Aggregate\BucketRollup;
+use Laraplate\Core\Services\Crud\Aggregate\BucketRollup;
 
 it('adds decimals exactly', function (): void {
     expect(BucketRollup::sum(['0.1', '0.2']))->toBe('0.3')

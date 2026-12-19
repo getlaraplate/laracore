@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
 /**
  * A label index whose store may evict keys under memory pressure, and can tell the policy it evicts them with.

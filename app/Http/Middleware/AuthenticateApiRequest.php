@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Middleware;
+namespace Laraplate\Core\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
@@ -12,9 +12,9 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
 use Laravel\Sanctum\PersonalAccessToken;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Authorization\AuthorizationService;
 use Symfony\Component\HttpFoundation\IpUtils;
 
 /**

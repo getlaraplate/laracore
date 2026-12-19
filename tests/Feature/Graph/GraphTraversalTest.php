@@ -6,17 +6,17 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Graph\GraphEntityResolver;
-use Modules\Core\Graph\GraphNodeSerializer;
-use Modules\Core\Graph\GraphProviderRegistry;
-use Modules\Core\Graph\GraphProviderRuleEnforcer;
-use Modules\Core\Graph\GraphRelationInspector;
-use Modules\Core\Graph\GraphTraversal;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Tests\Stubs\Graphs\GraphTraversalActivity;
-use Modules\Core\Tests\Stubs\Graphs\GraphTraversalChild;
-use Modules\Core\Tests\Stubs\Graphs\GraphTraversalParent;
-use Modules\Core\Tests\Stubs\Graphs\GraphTraversalRulesProvider;
+use Laraplate\Core\Graph\GraphEntityResolver;
+use Laraplate\Core\Graph\GraphNodeSerializer;
+use Laraplate\Core\Graph\GraphProviderRegistry;
+use Laraplate\Core\Graph\GraphProviderRuleEnforcer;
+use Laraplate\Core\Graph\GraphRelationInspector;
+use Laraplate\Core\Graph\GraphTraversal;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Tests\Stubs\Graphs\GraphTraversalActivity;
+use Laraplate\Core\Tests\Stubs\Graphs\GraphTraversalChild;
+use Laraplate\Core\Tests\Stubs\Graphs\GraphTraversalParent;
+use Laraplate\Core\Tests\Stubs\Graphs\GraphTraversalRulesProvider;
 
 uses(RefreshDatabase::class);
 

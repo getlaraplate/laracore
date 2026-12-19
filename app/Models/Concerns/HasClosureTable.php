@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Concerns;
+namespace Laraplate\Core\Models\Concerns;
 
 use Closure;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Laraplate\Core\Exceptions\HierarchyCycleException;
+use Laraplate\Core\Models\Relations\ClosureBloodline;
+use Laraplate\Core\Models\Relations\ClosureLineage;
+use Laraplate\Core\Models\Relations\ClosureRootAncestor;
+use Laraplate\Core\Models\Relations\Siblings;
+use Laraplate\Core\SoftDeletes\RowRemoval;
+use Laraplate\Core\Support\Hierarchy\ClosureTableMaintainer;
 use LogicException;
-use Modules\Core\Exceptions\HierarchyCycleException;
-use Modules\Core\Models\Relations\ClosureBloodline;
-use Modules\Core\Models\Relations\ClosureLineage;
-use Modules\Core\Models\Relations\ClosureRootAncestor;
-use Modules\Core\Models\Relations\Siblings;
-use Modules\Core\SoftDeletes\RowRemoval;
-use Modules\Core\Support\Hierarchy\ClosureTableMaintainer;
 
 /**
- * A hierarchy on a closure table, `{table}_closure` (see {@see \Modules\Core\Helpers\MigrateUtils::closureTable()}),
+ * A hierarchy on a closure table, `{table}_closure` (see {@see \Laraplate\Core\Helpers\MigrateUtils::closureTable()}),
  * kept in step with the parent column through model events.
  *
  * Relations: `parent`, `children`, `ancestors`, `ancestorsAndSelf`, `descendants`, `descendantsAndSelf`, `bloodline`,

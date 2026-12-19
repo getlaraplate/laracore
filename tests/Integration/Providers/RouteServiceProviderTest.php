@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\RateLimiter;
-use Modules\Core\Providers\RouteServiceProvider;
+use Laraplate\Core\Providers\RouteServiceProvider;
 
 beforeEach(function (): void {
     $this->provider = new RouteServiceProvider(app());

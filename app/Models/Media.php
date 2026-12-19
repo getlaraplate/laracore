@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -11,31 +11,31 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Casts\ActionEnum;
-use Modules\Core\Contracts\IEmbeddableModel;
-use Modules\Core\Contracts\IRestrictsReadableColumns;
-use Modules\Core\Contracts\ISearchableModel;
-use Modules\Core\Contracts\ISoftDeletableModel;
-use Modules\Core\Contracts\IVersionedModel;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Media\MediaProjection;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Observers\MediaLifecycleObserver;
-use Modules\Core\Observers\MediaMetadataObserver;
-use Modules\Core\Search\Contracts\IAuthorizesSearchRehydration;
-use Modules\Core\Search\OwnerAuthorizerRegistry;
-use Modules\Core\Search\SearchableContributorRegistry;
-use Modules\Core\Search\Traits\Searchable;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\SoftDeletes\SoftDeletes;
-use Modules\Core\Support\PermissionName;
+use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Contracts\IEmbeddableModel;
+use Laraplate\Core\Contracts\IRestrictsReadableColumns;
+use Laraplate\Core\Contracts\ISearchableModel;
+use Laraplate\Core\Contracts\ISoftDeletableModel;
+use Laraplate\Core\Contracts\IVersionedModel;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Media\MediaProjection;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Observers\MediaLifecycleObserver;
+use Laraplate\Core\Observers\MediaMetadataObserver;
+use Laraplate\Core\Search\Contracts\IAuthorizesSearchRehydration;
+use Laraplate\Core\Search\OwnerAuthorizerRegistry;
+use Laraplate\Core\Search\SearchableContributorRegistry;
+use Laraplate\Core\Search\Traits\Searchable;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\SoftDeletes\SoftDeletes;
+use Laraplate\Core\Support\PermissionName;
 use Override;
 use Spatie\MediaLibrary\MediaCollections\Models\Media as BaseMedia;
 use Throwable;
 
 /**
  * The shared media model owned by Core (the app-wide `media_model`). Any module
- * that uses {@see \Modules\Core\Helpers\HasMedia} stores rows here.
+ * that uses {@see \Laraplate\Core\Helpers\HasMedia} stores rows here.
  *
  * Searchable (M5): a claimed media indexes standalone. Its display metadata lives
  * in Spatie `custom_properties` (M3a, no new columns); AI-derived text joins the
@@ -110,7 +110,7 @@ final class Media extends BaseMedia implements IAuthorizesSearchRehydration, IEm
     /**
      * Media hits inherit their owner's visibility (M16): the index holds no ACL, so at
      * rehydration each hit is kept only when the user may see its owner, through the
-     * owner module's {@see \Modules\Core\Search\Contracts\IOwnerAuthorizer}. An owner type
+     * owner module's {@see \Laraplate\Core\Search\Contracts\IOwnerAuthorizer}. An owner type
      * with no registered authorizer falls back to the owner's own `select` ACL; one whose
      * visibility cannot be evaluated is dropped. The `core.media.search_visibility`
      * setting `open` turns this off for an owner-agnostic gallery.

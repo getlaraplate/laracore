@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Media\MetadataExtractor;
+use Laraplate\Core\Media\MetadataExtractor;
 
 /**
  * Build a raw IPTC binary tag (record, dataset, value); PHP has no native helper.

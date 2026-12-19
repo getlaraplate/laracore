@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Models;
+namespace Laraplate\Core\Tests\Stubs\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\Concerns\StoresDatesInApplicationTimezone;
+use Laraplate\Core\Models\Concerns\StoresDatesInApplicationTimezone;
 use Override;
 
 /**

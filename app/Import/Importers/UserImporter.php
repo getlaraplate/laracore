@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Importers;
+namespace Laraplate\Core\Import\Importers;
 
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use Modules\Core\Import\Contracts\EntityImporterInterface;
-use Modules\Core\Import\Enums\ImportRowOutcome;
-use Modules\Core\Import\Exceptions\RowImportException;
-use Modules\Core\Import\Support\ImportRowContext;
-use Modules\Core\Import\Support\RecordOriginRegistry;
-use Modules\Core\Import\ValueObjects\ExternalRecordIdentity;
-use Modules\Core\Import\ValueObjects\ImportField;
-use Modules\Core\Models\User;
+use Laraplate\Core\Import\Contracts\EntityImporterInterface;
+use Laraplate\Core\Import\Enums\ImportRowOutcome;
+use Laraplate\Core\Import\Exceptions\RowImportException;
+use Laraplate\Core\Import\Support\ImportRowContext;
+use Laraplate\Core\Import\Support\RecordOriginRegistry;
+use Laraplate\Core\Import\ValueObjects\ExternalRecordIdentity;
+use Laraplate\Core\Import\ValueObjects\ImportField;
+use Laraplate\Core\Models\User;
 use Override;
 
 /**

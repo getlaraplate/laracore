@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Cache\Labels\CacheLabelInvalidator;
-use Modules\Core\Cache\Labels\LabelledCache;
-use Modules\Core\Contracts\IDynamicEntityTypable;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Entity;
-use Modules\Core\Models\Pivot\Presettable;
-use Modules\Core\Models\Preset;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\CacheLabelInvalidator;
+use Laraplate\Core\Cache\Labels\LabelledCache;
+use Laraplate\Core\Contracts\IDynamicEntityTypable;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Entity;
+use Laraplate\Core\Models\Pivot\Presettable;
+use Laraplate\Core\Models\Preset;
 use UnexpectedValueException;
 
 /**

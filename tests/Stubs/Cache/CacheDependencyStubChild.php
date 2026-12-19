@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Cache;
+namespace Laraplate\Core\Tests\Stubs\Cache;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Modules\Core\Contracts\IDeclaresCacheDependencies;
-use Modules\Core\Models\Role;
+use Laraplate\Core\Contracts\IDeclaresCacheDependencies;
+use Laraplate\Core\Models\Role;
 use Override;
 
 /**

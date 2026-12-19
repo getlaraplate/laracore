@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console\Concerns;
+namespace Laraplate\Core\Console\Concerns;
 
-use Modules\Core\Helpers\BatchSeeder;
+use Laraplate\Core\Helpers\BatchSeeder;
 use Symfony\Component\Console\Input\InputOption;
 
 /**
  * Shared wiring for the `--micro` / `--min` / `--mid` / `--max` dev-seed volume flags used by
- * both {@see \Modules\Core\Console\SeedCommand} and
- * {@see \Modules\Core\Console\ModuleSeedCommand}.
+ * both {@see \Laraplate\Core\Console\SeedCommand} and
+ * {@see \Laraplate\Core\Console\ModuleSeedCommand}.
  *
  * The resolved factor is published on the container (not read off the console
  * command) because `db:seed` is a shared container instance whose input the

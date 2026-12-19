@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
 
 /**
  * `CrudService::update()`, `delete()` and lock/unlock iterate their matches with `lazy(100)`, which

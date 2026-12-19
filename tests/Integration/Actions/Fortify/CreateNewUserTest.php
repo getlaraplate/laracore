@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Actions\Fortify\CreateNewUser;
-use Modules\Core\Models\User;
+use Laraplate\Core\Actions\Fortify\CreateNewUser;
+use Laraplate\Core\Models\User;
 
 it('creates user with valid input', function (): void {
     $action = new CreateNewUser;

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Helpers;
+namespace Laraplate\Core\Helpers;
 
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Overrides\ContextualValidationException;
+use Laraplate\Core\Overrides\ContextualValidationException;
 
 /**
  * Builds human-readable validation failure messages for CLI, logs and batch workers.

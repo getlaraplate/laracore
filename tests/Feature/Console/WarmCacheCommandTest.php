@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Cache\CacheManager;
-use Modules\Core\Console\WarmCacheCommand;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Models\CronJob;
-use Modules\Core\Models\Setting;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Tests\Stubs\Cache\SpyLabelIndex;
+use Laraplate\Core\Cache\CacheManager;
+use Laraplate\Core\Console\WarmCacheCommand;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\CronJob;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 
 /**
@@ -20,7 +20,7 @@ function warmedVersioningGroup(): mixed
 {
     $lookup = resolve(ICacheLabelIndex::class)->lookup(
         PerModelSettingResolver::groupCacheKey('versioning'),
-        new Modules\Core\Cache\Labels\CacheDependencies([Modules\Core\Cache\Labels\CacheLabel::table('core_settings')]),
+        new Laraplate\Core\Cache\Labels\CacheDependencies([Laraplate\Core\Cache\Labels\CacheLabel::table('core_settings')]),
     );
 
     return $lookup->hit ? $lookup->value : null;
@@ -132,7 +132,7 @@ it('cache:warm is triggered on boot when warm_on_boot is true', function (): voi
     config(['core.cache.warm_on_boot' => true]);
 
     HasVersions::resetVersionStrategyCache();
-    resolve(Modules\Core\Cache\Labels\CacheLabelInvalidator::class)->flushTable('core_settings');
+    resolve(Laraplate\Core\Cache\Labels\CacheLabelInvalidator::class)->flushTable('core_settings');
 
     // Simulate the booted hook by directly invoking the WarmCacheCommand
     // (the hook calls $this->app->make(WarmCacheCommand::class)->handle())
@@ -169,8 +169,8 @@ it('the scheduler runs from the cron list that cache:warm stored', function (): 
 
     // The rows are gone from the database: only the warmed entry can schedule the command.
     CronJob::query()->getQuery()->delete();
-    (new ReflectionMethod(Modules\Core\Providers\CoreServiceProvider::class, 'registerCommandSchedules'))
-        ->invoke(new Modules\Core\Providers\CoreServiceProvider(app()));
+    (new ReflectionMethod(Laraplate\Core\Providers\CoreServiceProvider::class, 'registerCommandSchedules'))
+        ->invoke(new Laraplate\Core\Providers\CoreServiceProvider(app()));
 
     $events = array_filter(
         app(Illuminate\Console\Scheduling\Schedule::class)->events(),

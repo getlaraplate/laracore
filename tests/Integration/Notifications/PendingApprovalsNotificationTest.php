@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Collection;
-use Modules\Core\Notifications\PendingApprovalsNotification;
+use Laraplate\Core\Notifications\PendingApprovalsNotification;
 
 it('via returns configured channels', function (): void {
     config(['core.notifications.channels' => ['mail', 'database']]);

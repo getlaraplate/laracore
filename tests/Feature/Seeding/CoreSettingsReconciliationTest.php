@@ -3,22 +3,22 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Log;
-use Modules\Core\Casts\ActionEnum;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Database\Seeders\PermissionRefreshSeeder;
-use Modules\Core\Models\ACL;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Seeding\ModelCapabilityScanner;
-use Modules\Core\Services\AclResolverService;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Support\PermissionName;
+use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Database\Seeders\PermissionRefreshSeeder;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Seeding\ModelCapabilityScanner;
+use Laraplate\Core\Services\AclResolverService;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Support\PermissionName;
 
 it('seeds per-model capability settings with the resolver naming', function (): void {
     $this->artisan('db:seed', ['--class' => CoreDatabaseSeeder::class])->assertSuccessful();
@@ -29,19 +29,18 @@ it('seeds per-model capability settings with the resolver naming', function (): 
 });
 
 it('stamps a derived setting with the module that owns the model, not Core', function (): void {
-    // Not every model outside Modules\Core versions: pivots, comments and
+    // Not every model outside Laraplate\Core versions: pivots, comments and
     // translations (NeverVersionedModels) are scanned with hasVersions=false and
     // get no versioning.strategy.{table} row. Discover a foreign model that does
     // version dynamically instead of hardcoding a module name, so this does not
     // rot if module contents change.
     $foreign = collect(app(ModelCapabilityScanner::class)->scan())
         ->first(fn ($capability): bool => $capability->hasVersions
-            && str_starts_with($capability->modelClass, 'Modules\\')
-            && ! str_starts_with($capability->modelClass, 'Modules\\Core\\'));
+            && ! in_array(class_module($capability->modelClass), ['Core', 'App'], true));
 
     expect($foreign)->not->toBeNull('Expected at least one non-Core module model to be scannable.');
 
-    $owning_module = explode('\\', $foreign->modelClass)[1];
+    $owning_module = class_module($foreign->modelClass);
     $name = PerModelSettingResolver::nameFor(CoreDatabaseSeeder::VERSIONING_NAME_PREFIX, $foreign->table);
 
     $this->artisan('db:seed', ['--class' => CoreDatabaseSeeder::class])->assertSuccessful();
@@ -196,7 +195,7 @@ it('no longer force-deletes settings during a run', function (): void {
     // would prove nothing.
     //
     // (HasVersions and SoftDeletes are baked into every model via the
-    // shared Modules\Core\Overrides\Model base class — see its trait list —
+    // shared Laraplate\Core\Overrides\Model base class — see its trait list —
     // so versioning.strategy.* / soft_deletes.enabled.* settings are always claimed
     // and cannot be used to build this scenario.)
     //

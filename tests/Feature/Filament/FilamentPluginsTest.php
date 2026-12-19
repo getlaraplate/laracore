@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Filament\Panel;
-use Modules\Core\Filament\CorePlugin;
+use Laraplate\Core\Filament\CorePlugin;
 
 it('exposes core plugin metadata and boots without error', function (): void {
     $plugin = new CorePlugin();

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs;
+namespace Laraplate\Core\Tests\Stubs;
 
-use Modules\Core\Database\Factories\Concerns\HasUniqueFactoryValues;
+use Laraplate\Core\Database\Factories\Concerns\HasUniqueFactoryValues;
 
 final class UniqueFactoryHarness
 {

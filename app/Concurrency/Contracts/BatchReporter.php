@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Concurrency\Contracts;
+namespace Laraplate\Core\Concurrency\Contracts;
 
-use Modules\Core\Concurrency\BatchOutcome;
-use Modules\Core\Concurrency\BatchSummary;
+use Laraplate\Core\Concurrency\BatchOutcome;
+use Laraplate\Core\Concurrency\BatchSummary;
 
 /**
  * Pluggable observer of a ParallelTaskRunner run.

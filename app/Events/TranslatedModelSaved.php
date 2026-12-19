@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Events;
+namespace Laraplate\Core\Events;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Versioning\Contracts\VersionSetManagerInterface;
+use Laraplate\Core\Versioning\Contracts\VersionSetManagerInterface;
 
 /**
  * Event emitted when a model requires automatic translation.

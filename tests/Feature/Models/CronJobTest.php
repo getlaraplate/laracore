@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Models\CronJob;
+use Laraplate\Core\Models\CronJob;
 
 beforeEach(function (): void {
     $this->cronJob = CronJob::factory()->create();

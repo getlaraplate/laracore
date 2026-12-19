@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Support;
+namespace Laraplate\Core\Search\Support;
 
 use Elastic\Client\ClientBuilder;
 use Elastic\Elasticsearch\Client;

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Licenses\Tables;
+namespace Laraplate\Core\Filament\Resources\Licenses\Tables;
 
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
-use Modules\Core\Filament\Utils\HasTable;
-use Modules\Core\Models\License;
+use Laraplate\Core\Filament\Utils\HasTable;
+use Laraplate\Core\Models\License;
 
 final class LicensesTable
 {

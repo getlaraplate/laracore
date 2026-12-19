@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Overrides\ContextualValidationException;
+use Laraplate\Core\Overrides\ContextualValidationException;
 
 it('reports non-validation throwables without tripping the global context callback', function (): void {
     $handler = app(ExceptionHandler::class);

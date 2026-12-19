@@ -9,10 +9,10 @@ use Illuminate\Database\Seeder;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Console\Concerns\HasBenchmark;
-use Modules\Core\Support\Db2Drivers;
-use Modules\Core\Tests\Stubs\Benchmark\BenchmarkHarness;
-use Modules\Core\Tests\Stubs\Benchmark\BenchmarkSeederHarness;
+use Laraplate\Core\Console\Concerns\HasBenchmark;
+use Laraplate\Core\Support\Db2Drivers;
+use Laraplate\Core\Tests\Stubs\Benchmark\BenchmarkHarness;
+use Laraplate\Core\Tests\Stubs\Benchmark\BenchmarkSeederHarness;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Locking\Exceptions;
+namespace Laraplate\Core\Locking\Exceptions;
 
 use Illuminate\Database\Eloquent\Model;
 use RuntimeException;

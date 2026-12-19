@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console\Concerns;
+namespace Laraplate\Core\Console\Concerns;
 
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
-use Modules\Core\Performance\BootTime;
-use Modules\Core\Support\Db2Drivers;
+use Laraplate\Core\Performance\BootTime;
+use Laraplate\Core\Support\Db2Drivers;
 use Throwable;
 
 trait HasBenchmark

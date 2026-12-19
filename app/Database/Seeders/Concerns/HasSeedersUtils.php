@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Database\Seeders\Concerns;
+namespace Laraplate\Core\Database\Seeders\Concerns;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
+use Laraplate\Core\Models\Concerns\HasApprovals;
+use Laraplate\Core\Seeding\ReconciliationOutcome;
 use LogicException;
-use Modules\Core\Models\Concerns\HasApprovals;
-use Modules\Core\Seeding\ReconciliationOutcome;
 use ReflectionClass;
 
 trait HasSeedersUtils

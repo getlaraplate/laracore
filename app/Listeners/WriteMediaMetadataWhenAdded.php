@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Listeners;
+namespace Laraplate\Core\Listeners;
 
-use Modules\Core\Media\MediaMetadataService;
-use Modules\Core\Models\Media;
+use Laraplate\Core\Media\MediaMetadataService;
+use Laraplate\Core\Models\Media;
 use Spatie\MediaLibrary\MediaCollections\Events\MediaHasBeenAddedEvent;
 
 /**

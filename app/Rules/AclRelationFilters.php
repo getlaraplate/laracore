@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Rules;
+namespace Laraplate\Core\Rules;
 
 use Closure;
 use Illuminate\Contracts\Validation\DataAwareRule;
@@ -11,14 +11,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use InvalidArgumentException;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\FiltersGroupCast;
-use Modules\Core\Casts\RelationFilter;
-use Modules\Core\Casts\ScopeFilter;
-use Modules\Core\Models\ACL;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Support\RelationGuard;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\FiltersGroupCast;
+use Laraplate\Core\Casts\RelationFilter;
+use Laraplate\Core\Casts\ScopeFilter;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Support\RelationGuard;
 use Override;
 
 /**

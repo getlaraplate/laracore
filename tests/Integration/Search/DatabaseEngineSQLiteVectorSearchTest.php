@@ -3,20 +3,20 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\ModelEmbedding;
+use Laraplate\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\Engines\DatabaseEngine;
+use Laraplate\Core\Search\Services\EnsembleSearchService;
+use Laraplate\Core\Search\Services\HeuristicReranker;
+use Laraplate\Core\Search\Services\ScoutSearchConstraintApplier;
+use Laraplate\Core\Tests\Stubs\Search\DatabaseEngineSQLiteVectorSearchUser;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 use Laravel\Scout\Builder as ScoutBuilder;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\ModelEmbedding;
-use Modules\Core\Search\DTOs\VectorProfile;
-use Modules\Core\Search\Engines\DatabaseEngine;
-use Modules\Core\Search\Services\EnsembleSearchService;
-use Modules\Core\Search\Services\HeuristicReranker;
-use Modules\Core\Search\Services\ScoutSearchConstraintApplier;
-use Modules\Core\Tests\Stubs\Search\DatabaseEngineSQLiteVectorSearchUser;
-use Modules\Core\Tests\Support\FakeVectorProfile;
 
 it('returns the top sqlite vector search matches without changing the result shape', function (): void {
     config()->set('database.default', 'sqlite');

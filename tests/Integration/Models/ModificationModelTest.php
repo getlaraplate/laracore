@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Models\Approval;
-use Modules\Core\Models\Disapproval;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\User;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Models\Approval;
+use Laraplate\Core\Models\Disapproval;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\User;
 
 it('stands alone without the package base classes', function (): void {
     expect(get_parent_class(Modification::class))->toBe(Model::class)

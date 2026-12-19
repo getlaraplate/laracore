@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Hedii\LaravelGelfLogger\Processors\RenameIdFieldProcessor;
 // use Monolog\Formatter\GelfMessageFormatter;
-use Modules\Core\Logging\GelfAdditionalInfoProcessor;
-use Modules\Core\Logging\GelfLoggerFactory;
+use Laraplate\Core\Logging\GelfAdditionalInfoProcessor;
+use Laraplate\Core\Logging\GelfLoggerFactory;
 
 return [
     'channels' => [

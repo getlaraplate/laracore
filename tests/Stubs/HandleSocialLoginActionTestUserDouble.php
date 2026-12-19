@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs;
+namespace Laraplate\Core\Tests\Stubs;
 
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\User;
 
 /**
  * Stub used to cover the path where userUpserter is null.

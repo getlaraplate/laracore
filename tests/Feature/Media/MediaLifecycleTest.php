@@ -6,15 +6,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Events\ModelRequiresIndexing;
-use Modules\Core\Models\Media;
-use Modules\Core\Models\ModelEmbedding;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Tests\Stubs\Search\MediaOwnerStubModel;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Events\ModelRequiresIndexing;
+use Laraplate\Core\Models\Media;
+use Laraplate\Core\Models\ModelEmbedding;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Tests\Stubs\Search\MediaOwnerStubModel;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 beforeEach(function (): void {
     FakeVectorProfile::none();
@@ -139,7 +139,7 @@ it('mirrors the extracted content hash into the content_hash column through the 
     @mkdir(dirname($path), 0777, true);
     file_put_contents($path, 'real file bytes');
 
-    resolve(Modules\Core\Media\MediaMetadataService::class)->writeFor($media);
+    resolve(Laraplate\Core\Media\MediaMetadataService::class)->writeFor($media);
 
     $fresh = $media->fresh();
 

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Generators;
+namespace Laraplate\Core\Filament\Generators;
 
 use Filament\Commands\FileGenerators\Resources\Pages\ResourceEditRecordPageClassGenerator;
-use Modules\Core\Filament\Utils\HasCloseOrCancelFormAction;
+use Laraplate\Core\Filament\Utils\HasCloseOrCancelFormAction;
 use Nette\PhpGenerator\ClassType;
 use Override;
 

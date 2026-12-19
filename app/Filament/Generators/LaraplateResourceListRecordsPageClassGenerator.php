@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Generators;
+namespace Laraplate\Core\Filament\Generators;
 
 use Filament\Commands\FileGenerators\Resources\Pages\ResourceListRecordsPageClassGenerator;
-use Modules\Core\Filament\FilamentTraitResolver;
+use Laraplate\Core\Filament\FilamentTraitResolver;
 use Nette\PhpGenerator\ClassType;
 use Override;
 

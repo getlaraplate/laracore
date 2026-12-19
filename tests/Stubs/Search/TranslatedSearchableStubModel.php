@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Search;
+namespace Laraplate\Core\Tests\Stubs\Search;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\ISearchableModel;
-use Modules\Core\Models\Concerns\HasTranslations;
-use Modules\Core\Search\Traits\Searchable;
+use Laraplate\Core\Contracts\ISearchableModel;
+use Laraplate\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Search\Traits\Searchable;
 use Override;
 
 /**

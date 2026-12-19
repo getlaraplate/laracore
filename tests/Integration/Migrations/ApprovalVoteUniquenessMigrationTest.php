@@ -5,8 +5,8 @@ declare(strict_types=1);
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Models\Approval;
-use Modules\Core\Models\Disapproval;
+use Laraplate\Core\Models\Approval;
+use Laraplate\Core\Models\Disapproval;
 
 /**
  * One actor, one vote per modification. The rule used to arrive in two steps: a

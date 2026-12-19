@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\SoftDeletes\Console;
+namespace Laraplate\Core\SoftDeletes\Console;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Str;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Models\Setting;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Services\PerModelSettingResolver;
 use Override;
 use ReflectionClass;
 use Symfony\Component\Console\Command\Command as BaseCommand;
@@ -22,7 +22,7 @@ final class ModelSoftDeletesAddCommand extends Command
     protected $signature = 'model:soft-deletes-add {model} {--namespace=}';
 
     #[Override]
-    protected $description = 'Add SoftDeletes support (trait + migration + runtime setting) to a model <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Add SoftDeletes support (trait + migration + runtime setting) to a model <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function __construct(private readonly Filesystem $files)
     {
@@ -112,7 +112,7 @@ final class ModelSoftDeletesAddCommand extends Command
 
         $source = (string) file_get_contents($file);
         $updated = $source;
-        $import = 'use Modules\\Core\\SoftDeletes\\SoftDeletes;';
+        $import = 'use Laraplate\\Core\\SoftDeletes\\SoftDeletes;';
 
         if (! str_contains($updated, $import)) {
             $updated = preg_replace('/(namespace\s+[^;]+;\s+)/', "$1\n{$import}\n", $updated, 1) ?? $updated;

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support;
+namespace Laraplate\Core\Support;
 
 use Illuminate\Support\Str;
 use JsonException;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Nwidart\Modules\Contracts\RepositoryInterface;
 use Nwidart\Modules\Module;
 use Override;

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Database\Factories;
+namespace Laraplate\Core\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Modules\Core\Database\Factories\Concerns\HasUniqueFactoryValues;
-use Modules\Core\Models\Role;
+use Laraplate\Core\Database\Factories\Concerns\HasUniqueFactoryValues;
+use Laraplate\Core\Models\Role;
 use Override;
 
 /**

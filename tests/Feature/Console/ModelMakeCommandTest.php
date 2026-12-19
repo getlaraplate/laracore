@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 use Illuminate\Console\Command;
 use Illuminate\Console\OutputStyle;
+use Laraplate\Core\Console\ModelMakeCommand;
+use Laraplate\Core\Tests\Stubs\Console\ModelMakeCoverageFieldsStub;
+use Laraplate\Core\Tests\Stubs\Console\ModelMakeMigrationSpyCommand;
 use Laravel\Prompts\ConfirmPrompt;
 use Laravel\Prompts\MultiSelectPrompt;
 use Laravel\Prompts\Prompt;
 use Laravel\Prompts\SuggestPrompt;
 use Laravel\Prompts\TextPrompt;
-use Modules\Core\Console\ModelMakeCommand;
-use Modules\Core\Tests\Stubs\Console\ModelMakeCoverageFieldsStub;
-use Modules\Core\Tests\Stubs\Console\ModelMakeMigrationSpyCommand;
 use Symfony\Component\Console\Application as SymfonyApplication;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -77,11 +77,11 @@ it('qualifies classes correctly for app and modules namespaces', function (): vo
     $method->setAccessible(true);
 
     $appResult = $method->invoke($command, 'DemoItem');
-    $moduleResult = $method->invoke($command, 'Modules\\Core\\Models\\DemoItem');
+    $moduleResult = $method->invoke($command, 'Laraplate\\Core\\Models\\DemoItem');
 
     expect($appResult)->toBeString()
         ->and($appResult)->toContain('Models')
-        ->and($moduleResult)->toBe('Modules\\Core\\Models\\DemoItem');
+        ->and($moduleResult)->toBe('Laraplate\\Core\\Models\\DemoItem');
 });
 
 it('builds model path for app namespace', function (): void {
@@ -103,7 +103,7 @@ it('builds model path for modules namespace branch', function (): void {
     $pathMethod = new ReflectionMethod(ModelMakeCommand::class, 'getPath');
     $pathMethod->setAccessible(true);
 
-    $path = $pathMethod->invoke($command, 'Modules\\Core\\Models\\ModulePathCoverageModel');
+    $path = $pathMethod->invoke($command, 'Laraplate\\Core\\Models\\ModulePathCoverageModel');
 
     expect($path)->toContain('Core')
         ->and($path)->toContain('/app/Models/')
@@ -706,7 +706,7 @@ it('leaves non app models namespace unchanged when stripping', function (): void
     $method = new ReflectionMethod(ModelMakeCommand::class, 'stripModelsNamespace');
     $method->setAccessible(true);
 
-    $moduleClass = 'Modules\\Core\\Models\\SomeEntity';
+    $moduleClass = 'Laraplate\\Core\\Models\\SomeEntity';
     expect($method->invoke($command, $moduleClass))->toBe($moduleClass);
 });
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -17,17 +17,17 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
-use Modules\Core\Contracts\IHidesAttributesFromAnonymous;
-use Modules\Core\Contracts\NotServedByCrud;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Models\Concerns\HasDynamicContents;
-use Modules\Core\Versioning\AggregateAnchors;
-use Modules\Core\Versioning\Contracts\VersionWriterInterface;
-use Modules\Core\Versioning\Data\VersionChange;
-use Modules\Core\Versioning\Exceptions\MissingVersionAnchorException;
-use Modules\Core\Versioning\Exceptions\RevertRefusedException;
+use Laraplate\Core\Contracts\IHidesAttributesFromAnonymous;
+use Laraplate\Core\Contracts\NotServedByCrud;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Models\Concerns\HasDynamicContents;
+use Laraplate\Core\Versioning\AggregateAnchors;
+use Laraplate\Core\Versioning\Contracts\VersionWriterInterface;
+use Laraplate\Core\Versioning\Data\VersionChange;
+use Laraplate\Core\Versioning\Exceptions\MissingVersionAnchorException;
+use Laraplate\Core\Versioning\Exceptions\RevertRefusedException;
 use Override;
 
 /**

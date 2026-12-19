@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
-use Modules\Core\Http\Requests\SearchGraphRequest;
+use Laraplate\Core\Http\Requests\SearchGraphRequest;
 
 beforeEach(function (): void {
     Route::get('/test/graph/search/{module}/{entity}', static function (SearchGraphRequest $request): array {

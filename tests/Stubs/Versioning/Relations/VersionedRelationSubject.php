@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Versioning\Relations;
+namespace Laraplate\Core\Tests\Stubs\Versioning\Relations;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Modules\Core\Models\Concerns\ReturnsVersionedRelations;
+use Laraplate\Core\Models\Concerns\ReturnsVersionedRelations;
 
 final class VersionedRelationSubject extends Model
 {

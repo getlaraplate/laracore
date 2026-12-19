@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning\Contracts;
+namespace Laraplate\Core\Versioning\Contracts;
 
 use Closure;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Versioning\ActiveVersionSet;
-use Modules\Core\Versioning\Data\VersionSetOptions;
-use Modules\Core\Versioning\Data\VersionSetRoot;
+use Laraplate\Core\Versioning\ActiveVersionSet;
+use Laraplate\Core\Versioning\Data\VersionSetOptions;
+use Laraplate\Core\Versioning\Data\VersionSetRoot;
 
 interface VersionSetManagerInterface
 {

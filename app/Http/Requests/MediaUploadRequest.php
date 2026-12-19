@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Requests;
+namespace Laraplate\Core\Http\Requests;
 
 use Illuminate\Validation\Rule;
-use Modules\Core\Casts\ActionEnum;
+use Laraplate\Core\Casts\ActionEnum;
 use Override;
 use Spatie\MediaLibrary\HasMedia as SpatieHasMedia;
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Providers;
+namespace Laraplate\Core\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -12,6 +12,18 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Laraplate\Core\Actions\Fortify\CreateNewUser;
+use Laraplate\Core\Actions\Fortify\ResetUserPassword;
+use Laraplate\Core\Actions\Fortify\UpdateUserPassword;
+use Laraplate\Core\Actions\Fortify\UpdateUserProfileInformation;
+use Laraplate\Core\Auth\PasskeyLoginAuthorizer;
+use Laraplate\Core\Auth\Providers\FortifyCredentialsProvider;
+use Laraplate\Core\Auth\Providers\SocialiteProvider;
+use Laraplate\Core\Auth\RedirectIfSecondFactorRequired;
+use Laraplate\Core\Auth\Services\AuthenticationService;
+use Laraplate\Core\Models\Passkey;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
 use Laravel\Fortify\Contracts\LoginResponse;
 use Laravel\Fortify\Contracts\LogoutResponse;
 use Laravel\Fortify\Contracts\PasskeyUser;
@@ -19,18 +31,6 @@ use Laravel\Fortify\Contracts\RegisterResponse;
 use Laravel\Fortify\Fortify;
 use Laravel\Passkeys\Passkey as BasePasskey;
 use Laravel\Passkeys\Passkeys;
-use Modules\Core\Actions\Fortify\CreateNewUser;
-use Modules\Core\Actions\Fortify\ResetUserPassword;
-use Modules\Core\Actions\Fortify\UpdateUserPassword;
-use Modules\Core\Actions\Fortify\UpdateUserProfileInformation;
-use Modules\Core\Auth\PasskeyLoginAuthorizer;
-use Modules\Core\Auth\Providers\FortifyCredentialsProvider;
-use Modules\Core\Auth\Providers\SocialiteProvider;
-use Modules\Core\Auth\RedirectIfSecondFactorRequired;
-use Modules\Core\Auth\Services\AuthenticationService;
-use Modules\Core\Models\Passkey;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Authorization\AuthorizationService;
 use Override;
 
 final class FortifyServiceProvider extends ServiceProvider

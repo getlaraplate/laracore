@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Tests\Stubs\Cache\SpyLabelIndex;
-use Modules\Core\Tests\Stubs\Geocoding\CountingGeocodingService;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex;
+use Laraplate\Core\Tests\Stubs\Geocoding\CountingGeocodingService;
 
 it('serves a geocoding search from the index on the second read and recomputes it after the geocoding label is flushed', function (): void {
     $index = new SpyLabelIndex();

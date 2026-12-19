@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Validator;
-use Modules\Core\Rules\ClientScopeFilters;
-use Modules\Core\Tests\Stubs\FailingScopeFilterStubModel;
-use Modules\Core\Tests\Stubs\ScopeFilterStubModel;
+use Laraplate\Core\Rules\ClientScopeFilters;
+use Laraplate\Core\Tests\Stubs\FailingScopeFilterStubModel;
+use Laraplate\Core\Tests\Stubs\ScopeFilterStubModel;
 
 /**
  * @param  array<mixed>  $filters

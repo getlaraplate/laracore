@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Models\CronJob;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Models\CronJob;
+use Laraplate\Core\Models\Setting;
 
 /*
  * The seeder gives the snapshots of deleted records 30 days (D35) and schedules the expiry through two cron rows,

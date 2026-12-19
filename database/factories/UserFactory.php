@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Database\Factories;
+namespace Laraplate\Core\Database\Factories;
 
 use DateTimeInterface;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
-use Modules\Core\Database\Factories\Concerns\HasUniqueFactoryValues;
+use Laraplate\Core\Database\Factories\Concerns\HasUniqueFactoryValues;
 use Override;
 
 /**
- * @extends Factory<\Modules\Core\Models\User>
+ * @extends Factory<\Laraplate\Core\Models\User>
  */
 final class UserFactory extends Factory
 {

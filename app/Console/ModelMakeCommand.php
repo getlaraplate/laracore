@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\multiselect;
@@ -21,9 +21,9 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
-use Modules\Core\Console\Concerns\HasBenchmark;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Models\DynamicEntity;
+use Laraplate\Core\Console\Concerns\HasBenchmark;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Models\DynamicEntity;
 use Override;
 use ReflectionClass;
 use ReflectionException;
@@ -43,7 +43,7 @@ final class ModelMakeCommand extends BaseModelMakeCommand
     use PromptsForMissingInput;
 
     #[Override]
-    protected $description = 'Create or modify an Eloquent model class <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Create or modify an Eloquent model class <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     private bool $isNewClass = false;
 

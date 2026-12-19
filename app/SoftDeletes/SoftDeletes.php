@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\SoftDeletes;
+namespace Laraplate\Core\SoftDeletes;
 
 use function property_exists;
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes as BaseSoftDeletes;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Overrides\CustomSoftDeletingScope;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Versioning\Contracts\VersionSetManagerInterface;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Overrides\CustomSoftDeletingScope;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Versioning\Contracts\VersionSetManagerInterface;
 
 /**
  * @phpstan-require-extends \Illuminate\Database\Eloquent\Model
@@ -95,9 +95,9 @@ trait SoftDeletes
      * The model's own last word on soft deletes, or null when it does not give one.
      *
      * Asked of the model rather than read from outside because the property may be
-     * private, as it is on {@see \Modules\Core\Models\License}: a model pins the
+     * private, as it is on {@see \Laraplate\Core\Models\License}: a model pins the
      * answer for itself, and only the model can be asked without tripping over the
-     * visibility. {@see \Modules\Core\Console\PermissionsRefreshCommand} needs this
+     * visibility. {@see \Laraplate\Core\Console\PermissionsRefreshCommand} needs this
      * half alone, without the setting, to decide whether `delete` and `restore` belong
      * in this model's vocabulary.
      */

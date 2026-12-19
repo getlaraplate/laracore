@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Docs;
+namespace Laraplate\Core\Services\Docs;
 
 use Closure;
 use Illuminate\Support\Str;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Nwidart\Modules\Facades\Module;
 
 final readonly class ModuleInfoService

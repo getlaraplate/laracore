@@ -6,11 +6,11 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Models\Concerns\HasValidations;
-use Modules\Core\Models\CronJob;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Support\PermissionName;
+use Laraplate\Core\Models\Concerns\HasValidations;
+use Laraplate\Core\Models\CronJob;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\PermissionName;
 
 uses(RefreshDatabase::class);
 

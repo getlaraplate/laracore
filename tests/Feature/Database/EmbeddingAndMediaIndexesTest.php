@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Enums\CoreTables;
+use Laraplate\Core\Enums\CoreTables;
 
 /**
  * @return list<list<string>>

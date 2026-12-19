@@ -7,8 +7,8 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Helpers\MigrateUtils;
-use Modules\Core\Tests\Stubs\Database\Db2PretendConnection;
+use Laraplate\Core\Helpers\MigrateUtils;
+use Laraplate\Core\Tests\Stubs\Database\Db2PretendConnection;
 
 /**
  * @param  list<string>  $statements

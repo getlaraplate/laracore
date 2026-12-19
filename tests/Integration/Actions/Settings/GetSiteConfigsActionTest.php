@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Actions\Settings\GetSiteConfigsAction;
+use Laraplate\Core\Actions\Settings\GetSiteConfigsAction;
 
 it('builds settings array', function (): void {
     $settings = [

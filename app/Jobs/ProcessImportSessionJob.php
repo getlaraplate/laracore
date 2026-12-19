@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Jobs;
+namespace Laraplate\Core\Jobs;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Modules\Core\Import\Enums\ImportSessionStatus;
-use Modules\Core\Import\Events\ImportSessionFailed;
-use Modules\Core\Import\Support\ImportRunner;
-use Modules\Core\Models\ImportSession;
+use Laraplate\Core\Import\Enums\ImportSessionStatus;
+use Laraplate\Core\Import\Events\ImportSessionFailed;
+use Laraplate\Core\Import\Support\ImportRunner;
+use Laraplate\Core\Models\ImportSession;
 use Throwable;
 
 /**

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Casts\FieldType;
-use Modules\Core\Models\Concerns\HasApprovals;
-use Modules\Core\Models\Field;
-use Modules\Core\Models\User;
-use Modules\Core\Support\PermissionName;
+use Laraplate\Core\Casts\FieldType;
+use Laraplate\Core\Models\Concerns\HasApprovals;
+use Laraplate\Core\Models\Field;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\PermissionName;
 
 it('opts into the approvals workflow', function (): void {
     expect(class_uses_recursive(Field::class))->toContain(HasApprovals::class);

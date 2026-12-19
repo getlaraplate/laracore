@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search;
+namespace Laraplate\Core\Search;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Search\Contracts\ISearchableContributor;
-use Modules\Core\Search\Schema\FieldDefinition;
+use Laraplate\Core\Search\Contracts\ISearchableContributor;
+use Laraplate\Core\Search\Schema\FieldDefinition;
 
 /**
  * Core-owned registry of {@see ISearchableContributor}s keyed by the target

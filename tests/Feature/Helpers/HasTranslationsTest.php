@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Tests\Fixtures\FakeTranslatableModel;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Tests\Fixtures\FakeTranslatableModel;
 
 beforeEach(function (): void {
     Schema::create('fake_translatable_models', function (Blueprint $table): void {
@@ -533,7 +533,7 @@ describe('getTranslationModelClass', function (): void {
 
         $translationClass = $method->invoke(null);
 
-        expect($translationClass)->toBe(Modules\Core\Tests\Fixtures\FakeTranslatableModelTranslation::class);
+        expect($translationClass)->toBe(Laraplate\Core\Tests\Fixtures\FakeTranslatableModelTranslation::class);
     });
 });
 

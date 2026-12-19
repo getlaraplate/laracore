@@ -6,7 +6,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
-use Modules\Core\Search\Support\ElasticsearchCompatibilityHeader;
+use Laraplate\Core\Search\Support\ElasticsearchCompatibilityHeader;
 
 const ES_JSON_9 = 'application/vnd.elasticsearch+json; compatible-with=9';
 

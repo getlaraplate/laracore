@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Seeding;
+namespace Laraplate\Core\Seeding;
 
-use Modules\Core\Seeding\Exceptions\MissingSeedDependencyException;
-use Modules\Core\Seeding\Exceptions\SeedGraphCycleException;
+use Laraplate\Core\Seeding\Exceptions\MissingSeedDependencyException;
+use Laraplate\Core\Seeding\Exceptions\SeedGraphCycleException;
 
 final class SeedGraph
 {

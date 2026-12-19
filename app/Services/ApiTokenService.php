@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
 use function user_class;
 
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\ValidationException;
+use Laraplate\Core\Authorization\ResolvingAuthorization;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Rules\NetworkAddress;
 use Laravel\Sanctum\NewAccessToken;
-use Modules\Core\Authorization\ResolvingAuthorization;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\User;
-use Modules\Core\Rules\NetworkAddress;
 use UnexpectedValueException;
 
 /**

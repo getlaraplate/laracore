@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Enums\RelationCoverage;
-use Modules\Core\Enums\RelationOwnership;
-use Modules\Core\Versioning\Data\RelationDescriptor;
+use Laraplate\Core\Enums\RelationCoverage;
+use Laraplate\Core\Enums\RelationOwnership;
+use Laraplate\Core\Versioning\Data\RelationDescriptor;
 
 it('describes a reference relation as not owned', function (): void {
     $descriptor = new RelationDescriptor('categories', RelationOwnership::Reference);

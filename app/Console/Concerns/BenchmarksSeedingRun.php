@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console\Concerns;
+namespace Laraplate\Core\Console\Concerns;
 
 use Closure;
 use Illuminate\Database\Connection;
-use Modules\Core\Overrides\Seeder;
+use Laraplate\Core\Overrides\Seeder;
 
 /**
  * One benchmark for a whole seeding run, printed by the command the operator typed.

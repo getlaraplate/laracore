@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Enums\AggregateErrorCode;
-use Modules\Core\Exceptions\AggregateException;
-use Modules\Core\Support\DayTruncation;
+use Laraplate\Core\Enums\AggregateErrorCode;
+use Laraplate\Core\Exceptions\AggregateException;
+use Laraplate\Core\Support\DayTruncation;
 
 it('builds the day expression of each driver', function (string $driver, string $expected): void {
     expect(DayTruncation::expression($driver, '"orders"."ordered_at"'))->toBe($expected)

@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 use Illuminate\Database\SQLiteConnection;
 use Illuminate\Support\Facades\DB;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\ModelEmbedding;
+use Laraplate\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\Engines\DatabaseEngine;
+use Laraplate\Core\Search\Engines\ElasticsearchEngine;
+use Laraplate\Core\Search\Engines\ElasticsearchLocaleTextFields;
+use Laraplate\Core\Tests\Stubs\Search\DatabaseEngineSQLiteVectorSearchUser;
+use Laraplate\Core\Tests\Stubs\Search\NestedVectorLocaleStubModel;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 use Laravel\Scout\Builder as ScoutBuilder;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\ModelEmbedding;
-use Modules\Core\Search\DTOs\VectorProfile;
-use Modules\Core\Search\Engines\DatabaseEngine;
-use Modules\Core\Search\Engines\ElasticsearchEngine;
-use Modules\Core\Search\Engines\ElasticsearchLocaleTextFields;
-use Modules\Core\Tests\Stubs\Search\DatabaseEngineSQLiteVectorSearchUser;
-use Modules\Core\Tests\Stubs\Search\NestedVectorLocaleStubModel;
-use Modules\Core\Tests\Support\FakeVectorProfile;
 
 /**
  * The similarity floor of the vector profile: the lowest similarity, on the scale of the similarity

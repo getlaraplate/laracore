@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Versioning\Exceptions\RecoveryRefusedException;
-use Modules\Core\Versioning\HardDeleteRecovery;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Versioning\Exceptions\RecoveryRefusedException;
+use Laraplate\Core\Versioning\HardDeleteRecovery;
 use Override;
 
 /**
@@ -27,7 +27,7 @@ final class RecoverDeletedRecordCommand extends Command
      * The console command description.
      */
     #[Override]
-    protected $description = 'Recover a record deleted for good from its snapshot <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Recover a record deleted for good from its snapshot <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(HardDeleteRecovery $recovery): int
     {

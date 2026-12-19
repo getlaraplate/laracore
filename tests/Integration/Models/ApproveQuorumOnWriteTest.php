@@ -6,12 +6,12 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Models\Approval;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\User;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Tests\Stubs\HasApprovalsStubModel;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Models\Approval;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Stubs\HasApprovalsStubModel;
 use Spatie\Permission\Models\Permission;
 
 beforeEach(function (): void {

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Casts;
+namespace Laraplate\Core\Casts;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
-use Modules\Core\Models\DynamicEntity;
-use Modules\Core\Services\Crud\CrudEntityGuard;
+use Laraplate\Core\Models\DynamicEntity;
+use Laraplate\Core\Services\Crud\CrudEntityGuard;
 
 class CrudRequestData
 {

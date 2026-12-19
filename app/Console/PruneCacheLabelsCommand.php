@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use Illuminate\Support\Facades\Log;
-use Modules\Core\Cache\Labels\EvictionPolicy;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Cache\Labels\EvictionPolicy;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Overrides\Command;
 use Override;
 
 /**
@@ -19,7 +19,7 @@ final class PruneCacheLabelsCommand extends Command
     protected $signature = 'cache:prune-labels';
 
     #[Override]
-    protected $description = 'Prune expired cache entries and label memberships <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Prune expired cache entries and label memberships <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(ICacheLabelIndex $index): int
     {

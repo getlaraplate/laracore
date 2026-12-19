@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function Laravel\Prompts\confirm;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Models\ModelEmbedding;
+use Laraplate\Core\Models\ModelEmbedding;
 use Override;
 use Symfony\Component\Console\Command\Command as SymfonyCommand;
 
@@ -24,7 +24,7 @@ final class MoveEmbeddingTable extends Command
      * The console command description.
      */
     #[Override]
-    protected $description = 'Move the embedding table to the new connection. <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Move the embedding table to the new connection. <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * Execute the console command.

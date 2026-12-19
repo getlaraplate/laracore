@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Locking\Console\ModelLockingRefreshCommand;
-use Modules\Core\Tests\Stubs\Console\ConstructorConfiguredLockingModel;
+use Laraplate\Core\Locking\Console\ModelLockingRefreshCommand;
+use Laraplate\Core\Tests\Stubs\Console\ConstructorConfiguredLockingModel;
 use Symfony\Component\Console\Application as SymfonyConsoleApplication;
 
 it('lock refresh command merges application quiet option without duplicate definition', function (): void {

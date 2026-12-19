@@ -5,15 +5,15 @@ declare(strict_types=1);
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Inspector\SchemaInspector;
-use Modules\Core\Services\Crud\ModelPropertyResolver;
-use Modules\Core\Services\Crud\QueryBuilder;
-use Modules\Core\Tests\Stubs\Crud\DynamicOnlyStubModel;
-use Modules\Core\Tests\Stubs\Crud\MountingStubModel;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Services\Crud\ModelPropertyResolver;
+use Laraplate\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Tests\Stubs\Crud\DynamicOnlyStubModel;
+use Laraplate\Core\Tests\Stubs\Crud\MountingStubModel;
 
 beforeEach(function (): void {
     Schema::create('dynamic_only_stub', function (Blueprint $table): void {

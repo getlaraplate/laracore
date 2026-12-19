@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Casts;
+namespace Laraplate\Core\Casts;
 
-use Modules\Core\Http\Requests\SearchRequest;
-use Modules\Core\Search\Enums\SearchMode as SearchDepth;
-use Modules\Core\Search\Enums\TextMatchPreference;
+use Laraplate\Core\Http\Requests\SearchRequest;
+use Laraplate\Core\Search\Enums\SearchMode as SearchDepth;
+use Laraplate\Core\Search\Enums\TextMatchPreference;
 
 class SearchRequestData extends ListRequestData
 {

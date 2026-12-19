@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Casts\EntityType;
 use App\Models\Entity;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Services\DynamicContentsService;
+use Laraplate\Core\Services\DynamicContentsService;
 
 beforeEach(function (): void {
     Cache::flush();
@@ -22,7 +22,7 @@ it('clears all dynamic contents in-memory caches', function (): void {
 });
 
 it('keeps the presettable list across requests until clearPresettablesCache()', function (): void {
-    $preset = Modules\Core\Tests\Support\AppDynamicEntities::preset(EntityType::Pages);
+    $preset = Laraplate\Core\Tests\Support\AppDynamicEntities::preset(EntityType::Pages);
     $count = static function (): int {
         DynamicContentsService::reset();
 
@@ -31,7 +31,7 @@ it('keeps the presettable list across requests until clearPresettablesCache()', 
     $before = $count();
 
     // A write that fires no model event flushes nothing: the next request still reads the cached list.
-    $preset->getConnection()->table(Modules\Core\Enums\CoreTables::Presettables->value)->insert([
+    $preset->getConnection()->table(Laraplate\Core\Enums\CoreTables::Presettables->value)->insert([
         'preset_id' => $preset->id,
         'entity_id' => $preset->entity_id,
         'version' => 99,
@@ -85,8 +85,8 @@ it('fetches App entity types as App entity models', function (): void {
 });
 
 it('caches the lists through the label index under the dynamic contents label, for the long duration', function (): void {
-    $index = new Modules\Core\Tests\Stubs\Cache\SpyLabelIndex();
-    app()->instance(Modules\Core\Contracts\ICacheLabelIndex::class, $index);
+    $index = new Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex();
+    app()->instance(Laraplate\Core\Contracts\ICacheLabelIndex::class, $index);
 
     $service = DynamicContentsService::getInstance();
     $service->fetchAvailableEntities(EntityType::Pages);
@@ -95,7 +95,7 @@ it('caches the lists through the label index under the dynamic contents label, f
 
     $stores = array_values(array_filter(
         $index->stores,
-        static fn (array $store): bool => $store['lookup']->dependencies->labels === [Modules\Core\Cache\Labels\CacheLabel::dynamicContents()],
+        static fn (array $store): bool => $store['lookup']->dependencies->labels === [Laraplate\Core\Cache\Labels\CacheLabel::dynamicContents()],
     ));
 
     expect($stores)->toHaveCount(3)
@@ -103,8 +103,8 @@ it('caches the lists through the label index under the dynamic contents label, f
 });
 
 it('flushes the dynamic contents label when the metadata generation moves, and keeps the generation for good', function (): void {
-    $index = new Modules\Core\Tests\Stubs\Cache\SpyLabelIndex();
-    app()->instance(Modules\Core\Contracts\ICacheLabelIndex::class, $index);
+    $index = new Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex();
+    app()->instance(Laraplate\Core\Contracts\ICacheLabelIndex::class, $index);
     $written = [];
     Illuminate\Support\Facades\Event::listen(
         Illuminate\Cache\Events\KeyWritten::class,
@@ -119,7 +119,7 @@ it('flushes the dynamic contents label when the metadata generation moves, and k
 
     $generation = array_key_exists('core.dynamic_contents.generation', $written) ? $written['core.dynamic_contents.generation'] : 'missing';
 
-    expect($index->flushes)->toContain([Modules\Core\Cache\Labels\CacheLabel::dynamicContents()])
+    expect($index->flushes)->toContain([Laraplate\Core\Cache\Labels\CacheLabel::dynamicContents()])
         ->and($generation)->toBeNull()
         ->and(DynamicContentsService::getInstance()->fetchAvailableEntities(EntityType::Pages))->toBeInstanceOf(Illuminate\Database\Eloquent\Collection::class);
 });
@@ -127,7 +127,7 @@ it('flushes the dynamic contents label when the metadata generation moves, and k
 /**
  * Whether the entity list of the type is answered by the label index, read by a fresh service as another request would.
  */
-function dynamicContentsListCached(Modules\Core\Tests\Stubs\Cache\SpyLabelIndex $index, EntityType $type): bool
+function dynamicContentsListCached(Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex $index, EntityType $type): bool
 {
     DynamicContentsService::reset();
     $before = count($index->lookups);
@@ -138,8 +138,8 @@ function dynamicContentsListCached(Modules\Core\Tests\Stubs\Cache\SpyLabelIndex 
 }
 
 it('drops a list another request cached between a metadata write and its commit', function (): void {
-    $index = new Modules\Core\Tests\Stubs\Cache\SpyLabelIndex();
-    app()->instance(Modules\Core\Contracts\ICacheLabelIndex::class, $index);
+    $index = new Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex();
+    app()->instance(Laraplate\Core\Contracts\ICacheLabelIndex::class, $index);
     $connection = (new Entity())->getConnection();
 
     $connection->transaction(function () use ($index): void {
@@ -153,8 +153,8 @@ it('drops a list another request cached between a metadata write and its commit'
 });
 
 it('drops a list cached from rows a rolled back metadata write created', function (): void {
-    $index = new Modules\Core\Tests\Stubs\Cache\SpyLabelIndex();
-    app()->instance(Modules\Core\Contracts\ICacheLabelIndex::class, $index);
+    $index = new Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex();
+    app()->instance(Laraplate\Core\Contracts\ICacheLabelIndex::class, $index);
     $connection = (new Entity())->getConnection();
 
     try {

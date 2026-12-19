@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Storage;
-use Modules\Core\Import\Enums\ImportSourceFormat;
-use Modules\Core\Import\Support\EntityImporterRegistry;
-use Modules\Core\Import\Support\ImportPreviewService;
-use Modules\Core\Models\ImportSession;
-use Modules\Core\Tests\Support\Import\StubWidgetImporter;
+use Laraplate\Core\Import\Enums\ImportSourceFormat;
+use Laraplate\Core\Import\Support\EntityImporterRegistry;
+use Laraplate\Core\Import\Support\ImportPreviewService;
+use Laraplate\Core\Models\ImportSession;
+use Laraplate\Core\Tests\Support\Import\StubWidgetImporter;
 
 beforeEach(function (): void {
     Storage::fake('local');

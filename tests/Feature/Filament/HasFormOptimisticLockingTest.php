@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
-use Modules\Core\Locking\Traits\HasOptimisticLocking;
-use Modules\Core\Tests\Stubs\Filament\HasFormHarness;
-use Modules\Core\Tests\Stubs\Locking\OptimisticLockModel;
-use Modules\Core\Tests\Stubs\Locking\PlainLockModel;
+use Laraplate\Core\Locking\Traits\HasOptimisticLocking;
+use Laraplate\Core\Tests\Stubs\Filament\HasFormHarness;
+use Laraplate\Core\Tests\Stubs\Locking\OptimisticLockModel;
+use Laraplate\Core\Tests\Stubs\Locking\PlainLockModel;
 
 /**
  * @return array<string, Filament\Schemas\Components\Component>

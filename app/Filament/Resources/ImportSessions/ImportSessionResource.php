@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\ImportSessions;
+namespace Laraplate\Core\Filament\Resources\ImportSessions;
 
 use BackedEnum;
 use Coolsam\Modules\Resource;
@@ -10,12 +10,12 @@ use Filament\Panel;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use Modules\Core\Filament\Resources\ImportSessions\Pages\ListImportSessions;
-use Modules\Core\Filament\Resources\ImportSessions\Pages\ViewImportSession;
-use Modules\Core\Filament\Resources\ImportSessions\Schemas\ImportSessionInfolist;
-use Modules\Core\Filament\Resources\ImportSessions\Tables\ImportSessionsTable;
-use Modules\Core\Filament\Utils\HasTranslatedResourceLabels;
-use Modules\Core\Models\ImportSession;
+use Laraplate\Core\Filament\Resources\ImportSessions\Pages\ListImportSessions;
+use Laraplate\Core\Filament\Resources\ImportSessions\Pages\ViewImportSession;
+use Laraplate\Core\Filament\Resources\ImportSessions\Schemas\ImportSessionInfolist;
+use Laraplate\Core\Filament\Resources\ImportSessions\Tables\ImportSessionsTable;
+use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Models\ImportSession;
 use Override;
 use UnitEnum;
 

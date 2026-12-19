@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Authorization;
+namespace Laraplate\Core\Authorization;
 
 /**
  * Process-scoped registry of model classes whose per-row `retrieved` select check
- * (see {@see \Modules\Core\Models\Concerns\HasValidations}) is temporarily suppressed.
+ * (see {@see \Laraplate\Core\Models\Concerns\HasValidations}) is temporarily suppressed.
  *
  * The CRUD read engine already ensures the table-level `select` permission once and
  * applies row-level ACL filters before hydrating, so re-running the identical

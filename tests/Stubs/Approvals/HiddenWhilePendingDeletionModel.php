@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Approvals;
+namespace Laraplate\Core\Tests\Stubs\Approvals;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Approvals\PendingDeletionStrategy;
-use Modules\Core\Models\Concerns\HasApprovals;
-use Modules\Core\SoftDeletes\SoftDeletes;
+use Laraplate\Core\Approvals\PendingDeletionStrategy;
+use Laraplate\Core\Models\Concerns\HasApprovals;
+use Laraplate\Core\SoftDeletes\SoftDeletes;
 
 /**
  * Same table as SoftDeletableApprovalModel, hidden instead of blocked while its deletion waits.

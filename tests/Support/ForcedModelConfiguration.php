@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Support;
+namespace Laraplate\Core\Tests\Support;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Locking\Traits\HasLocks;
-use Modules\Core\Locking\Traits\HasOptimisticLocking;
-use Modules\Core\Models\Concerns\HasTranslations;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\SoftDeletes\SoftDeletes;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Locking\Traits\HasLocks;
+use Laraplate\Core\Locking\Traits\HasOptimisticLocking;
+use Laraplate\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\SoftDeletes\SoftDeletes;
 use ReflectionClass;
 use RuntimeException;
 

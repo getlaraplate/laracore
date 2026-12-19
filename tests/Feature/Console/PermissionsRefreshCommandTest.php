@@ -3,27 +3,27 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Authorization\PermissionManifest;
-use Modules\Core\Casts\ActionEnum;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Console\PermissionsRefreshCommand;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Helpers\HelpersCache;
-use Modules\Core\Models\OutboxEvent;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\User;
-use Modules\Core\Models\Version;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Tests\Fixtures\PermissionsRefreshForcedHardDeleteModel;
-use Modules\Core\Tests\Fixtures\PermissionsRefreshForcedUnlockableModel;
-use Modules\Core\Tests\Fixtures\PermissionsRefreshLockableModel;
-use Modules\Core\Tests\Fixtures\PermissionsRefreshNeverVersionedModel;
-use Modules\Core\Tests\Fixtures\PermissionsRefreshPlainModel;
-use Modules\Core\Tests\Stubs\Console\ConstructorConfiguredPermissionsModel;
-use Modules\Core\Tests\Stubs\Console\DeclaredPermissionsStub;
-use Modules\Core\Tests\Stubs\Versioning\VersionedDocument;
+use Laraplate\Core\Authorization\PermissionManifest;
+use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Console\PermissionsRefreshCommand;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Helpers\HelpersCache;
+use Laraplate\Core\Models\OutboxEvent;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Fixtures\PermissionsRefreshForcedHardDeleteModel;
+use Laraplate\Core\Tests\Fixtures\PermissionsRefreshForcedUnlockableModel;
+use Laraplate\Core\Tests\Fixtures\PermissionsRefreshLockableModel;
+use Laraplate\Core\Tests\Fixtures\PermissionsRefreshNeverVersionedModel;
+use Laraplate\Core\Tests\Fixtures\PermissionsRefreshPlainModel;
+use Laraplate\Core\Tests\Stubs\Console\ConstructorConfiguredPermissionsModel;
+use Laraplate\Core\Tests\Stubs\Console\DeclaredPermissionsStub;
+use Laraplate\Core\Tests\Stubs\Versioning\VersionedDocument;
 use Symfony\Component\Console\Application as SymfonyConsoleApplication;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -88,21 +88,21 @@ it('command exists and has correct signature', function (): void {
 it('command class has correct properties', function (): void {
     $reflection = new ReflectionClass(PermissionsRefreshCommand::class);
 
-    expect($reflection->getName())->toBe('Modules\Core\Console\PermissionsRefreshCommand');
-    expect($reflection->isSubclassOf(Modules\Core\Overrides\Command::class))->toBeTrue();
+    expect($reflection->getName())->toBe('Laraplate\Core\Console\PermissionsRefreshCommand');
+    expect($reflection->isSubclassOf(Laraplate\Core\Overrides\Command::class))->toBeTrue();
 });
 
 it('command can be instantiated', function (): void {
     $reflection = new ReflectionClass(PermissionsRefreshCommand::class);
 
     expect($reflection->isInstantiable())->toBeTrue();
-    expect($reflection->isSubclassOf(Modules\Core\Overrides\Command::class))->toBeTrue();
+    expect($reflection->isSubclassOf(Laraplate\Core\Overrides\Command::class))->toBeTrue();
 });
 
 it('command has correct namespace', function (): void {
     $reflection = new ReflectionClass(PermissionsRefreshCommand::class);
 
-    expect($reflection->getNamespaceName())->toBe('Modules\Core\Console');
+    expect($reflection->getNamespaceName())->toBe('Laraplate\Core\Console');
     expect($reflection->getShortName())->toBe('PermissionsRefreshCommand');
 });
 
@@ -466,7 +466,7 @@ it('leaves both verbs out for a model that disables locking in its own code', fu
  * The `lock_{table}` setting is a runtime switch, not a statement about the model's
  * vocabulary. Deleting the permission when it is off would take every grant and every
  * ACL written on that name down with it by cascade, so the row stays and
- * {@see Modules\Core\Locking\Locked::usesHasLocks()} reads the setting at the point
+ * {@see Laraplate\Core\Locking\Locked::usesHasLocks()} reads the setting at the point
  * of use instead.
  */
 it('keeps the verbs when locking is only switched off in settings', function (): void {

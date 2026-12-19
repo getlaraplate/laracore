@@ -7,30 +7,30 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Authorization\RetrievedSelectGuard;
-use Modules\Core\Cache\Labels\CacheDependencies;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Casts\DetailRequestData;
-use Modules\Core\Casts\HistoryRequestData;
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Casts\TreeRequestData;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Http\Requests\DetailRequest;
-use Modules\Core\Http\Requests\HistoryRequest;
-use Modules\Core\Http\Requests\ListRequest;
-use Modules\Core\Http\Requests\TreeRequest;
-use Modules\Core\Models\ACL;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Services\Crud\Cache\CrudCacheDependencyResolver;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Tests\Stubs\Cache\CacheDependencyEagerStubModel;
-use Modules\Core\Tests\Stubs\Cache\CacheDependencyStubChild;
-use Modules\Core\Tests\Stubs\Cache\CacheDependencyStubModel;
-use Modules\Core\Tests\Stubs\Cache\CacheDependencyUnknownEagerStubModel;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocument;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
-use Modules\Core\Tests\Support\Cache\AssertsCacheDependencies;
+use Laraplate\Core\Authorization\RetrievedSelectGuard;
+use Laraplate\Core\Cache\Labels\CacheDependencies;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Casts\DetailRequestData;
+use Laraplate\Core\Casts\HistoryRequestData;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Casts\TreeRequestData;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Http\Requests\DetailRequest;
+use Laraplate\Core\Http\Requests\HistoryRequest;
+use Laraplate\Core\Http\Requests\ListRequest;
+use Laraplate\Core\Http\Requests\TreeRequest;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Services\Crud\Cache\CrudCacheDependencyResolver;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Stubs\Cache\CacheDependencyEagerStubModel;
+use Laraplate\Core\Tests\Stubs\Cache\CacheDependencyStubChild;
+use Laraplate\Core\Tests\Stubs\Cache\CacheDependencyStubModel;
+use Laraplate\Core\Tests\Stubs\Cache\CacheDependencyUnknownEagerStubModel;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocument;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
+use Laraplate\Core\Tests\Support\Cache\AssertsCacheDependencies;
 use PHPUnit\Framework\ExpectationFailedException;
 
 uses(AssertsCacheDependencies::class);
@@ -269,7 +269,7 @@ it('gives the row label of every morphTo loaded empty, whatever the key name of 
     $dependencies = $resolver->forRequest(new CacheDependencyStubModel, $request_data, null, false, labels_after_query: true);
     $records = collect([
         [Role::class, 1],
-        [Modules\Core\Tests\Stubs\Cache\CacheMorphCodeKeyedStubModel::class, 'abc'],
+        [Laraplate\Core\Tests\Stubs\Cache\CacheMorphCodeKeyedStubModel::class, 'abc'],
     ])->map(static function (array $target): CacheDependencyStubModel {
         $record = new CacheDependencyStubModel;
         $record->forceFill(['owner_type' => $target[0], 'owner_id' => $target[1]]);
@@ -280,7 +280,7 @@ it('gives the row label of every morphTo loaded empty, whatever the key name of 
 
     expect($resolver->labelsAfterQuery(new CacheDependencyStubModel, $request_data, $dependencies, $records))->toContain(
         CacheLabel::row(CoreTables::Roles->value, 1),
-        CacheLabel::row(Modules\Core\Tests\Stubs\Cache\CacheMorphCodeKeyedStubModel::TABLE, 'abc'),
+        CacheLabel::row(Laraplate\Core\Tests\Stubs\Cache\CacheMorphCodeKeyedStubModel::TABLE, 'abc'),
     );
 });
 

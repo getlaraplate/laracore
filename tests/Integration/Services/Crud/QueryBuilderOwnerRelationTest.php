@@ -5,21 +5,21 @@ declare(strict_types=1);
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Casts\Column;
-use Modules\Core\Casts\ColumnType;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Casts\Sort;
-use Modules\Core\Casts\SortDirection;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Inspector\SchemaInspector;
-use Modules\Core\Models\License;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Crud\QueryBuilder;
-use Modules\Core\Tests\Fixtures\QueryBuilderOwner;
-use Modules\Core\Tests\Stubs\Crud\GloballyOrderedUserStub;
+use Laraplate\Core\Casts\Column;
+use Laraplate\Core\Casts\ColumnType;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Casts\Sort;
+use Laraplate\Core\Casts\SortDirection;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Tests\Fixtures\QueryBuilderOwner;
+use Laraplate\Core\Tests\Stubs\Crud\GloballyOrderedUserStub;
 
 /**
  * @param  array<int,Column>  $columns

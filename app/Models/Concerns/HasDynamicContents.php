@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Concerns;
+namespace Laraplate\Core\Models\Concerns;
 
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
@@ -10,15 +10,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
-use Modules\Core\Casts\FieldType;
-use Modules\Core\Contracts\IDynamicEntityTypable;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Helpers\ModelKey;
-use Modules\Core\Models\Entity;
-use Modules\Core\Models\Field;
-use Modules\Core\Models\Pivot\Presettable;
-use Modules\Core\Models\Preset;
-use Modules\Core\Services\DynamicContentsService;
+use Laraplate\Core\Casts\FieldType;
+use Laraplate\Core\Contracts\IDynamicEntityTypable;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Helpers\ModelKey;
+use Laraplate\Core\Models\Entity;
+use Laraplate\Core\Models\Field;
+use Laraplate\Core\Models\Pivot\Presettable;
+use Laraplate\Core\Models\Preset;
+use Laraplate\Core\Services\DynamicContentsService;
 use Override;
 use stdClass;
 

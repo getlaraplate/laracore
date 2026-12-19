@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Models\Setting;
 
 it('pushes a job on the database queue and works it off', function (): void {
     config()->set('queue.default', 'database');

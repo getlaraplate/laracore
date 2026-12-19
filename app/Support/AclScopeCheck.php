@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support;
+namespace Laraplate\Core\Support;
 
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -10,16 +10,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Log;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\RelationFilter;
-use Modules\Core\Casts\ScopeFilter;
-use Modules\Core\Exceptions\ScopeFilterException;
-use Modules\Core\Models\ACL;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\RelationFilter;
+use Laraplate\Core\Casts\ScopeFilter;
+use Laraplate\Core\Exceptions\ScopeFilterException;
+use Laraplate\Core\Models\ACL;
 use Throwable;
 
 /**
- * The walk of the scope nodes of ACL filters, shared by the check at save ({@see \Modules\Core\Rules\AclScopeFilters})
+ * The walk of the scope nodes of ACL filters, shared by the check at save ({@see \Laraplate\Core\Rules\AclScopeFilters})
  * and the check at use ({@see assertApplies()}): each scope node is visited with the model it reaches (the
  * permission's model, the related model inside a relation filter, each morph type of a morph relation), and each node
  * of a kind no walker knows is reported instead of skipped. A relation or a morph type that does not resolve is not

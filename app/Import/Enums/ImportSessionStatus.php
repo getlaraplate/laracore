@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Enums;
+namespace Laraplate\Core\Import\Enums;
 
 /**
  * The lifecycle of an interactive bulk import.

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Widgets;
+namespace Laraplate\Core\Filament\Widgets;
 
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
 use Laravel\Horizon\Contracts\MasterSupervisorRepository;
 use Laravel\Scout\EngineManager;
-use Modules\Core\Search\Contracts\ISearchEngine;
 use Override;
 use Throwable;
 

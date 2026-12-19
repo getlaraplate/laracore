@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs;
+namespace Laraplate\Core\Tests\Stubs;
 
 use Illuminate\Container\Container;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Facade;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Mockery;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
 use Nwidart\Modules\Contracts\RepositoryInterface;
 use Nwidart\Modules\Module;
 
@@ -107,20 +107,29 @@ final class FakeModuleTree
         return $repository;
     }
 
-    public function resolver(): FakeModuleNamespaceResolver
+    /**
+     * A resolver that knows the modules of the tree and asks the given resolver, usually the real one, about the
+     * installed modules, such as the root of Core.
+     */
+    public function resolver(?IModuleNamespaceResolver $fallback = null): FakeModuleNamespaceResolver
     {
         return new FakeModuleNamespaceResolver(
             array_map(static fn (array $module): string => $module['root'], $this->modules),
             array_map(static fn (array $module): string => $module['directory'], $this->modules),
+            $fallback,
         );
     }
 
     /**
      * Bind the repository, the resolver and a filesystem in the container, remembering what they replace.
+     *
+     * The resolver of the container, read before anything is replaced, answers for the modules outside the tree.
      */
     public function install(): self
     {
-        foreach (['modules' => $this->repository(), IModuleNamespaceResolver::class => $this->resolver(), 'files' => new Filesystem()] as $abstract => $instance) {
+        $installed = $this->container->bound(IModuleNamespaceResolver::class) ? $this->container->make(IModuleNamespaceResolver::class) : null;
+
+        foreach (['modules' => $this->repository(), IModuleNamespaceResolver::class => $this->resolver($installed instanceof IModuleNamespaceResolver ? $installed : null), 'files' => new Filesystem()] as $abstract => $instance) {
             $this->replaced[$abstract] = $this->container->bound($abstract) ? $this->container->make($abstract) : null;
             $this->container->instance($abstract, $instance);
         }

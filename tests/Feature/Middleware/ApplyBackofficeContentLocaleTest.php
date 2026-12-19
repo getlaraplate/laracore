@@ -5,8 +5,8 @@ declare(strict_types=1);
 use Illuminate\Http\Request;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Http\Middleware\ApplyBackofficeContentLocale;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Http\Middleware\ApplyBackofficeContentLocale;
 
 /**
  * @param  array<string, mixed>  $session

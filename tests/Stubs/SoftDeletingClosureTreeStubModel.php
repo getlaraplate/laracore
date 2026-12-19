@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs;
+namespace Laraplate\Core\Tests\Stubs;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\Concerns\HasClosureTable;
-use Modules\Core\SoftDeletes\SoftDeletes;
+use Laraplate\Core\Models\Concerns\HasClosureTable;
+use Laraplate\Core\SoftDeletes\SoftDeletes;
 
 /**
  * A tree node with Core's soft deletes, switched on in code so no setting is read.

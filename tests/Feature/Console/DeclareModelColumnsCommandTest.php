@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Tests\Stubs\FakeModuleNamespaceResolver;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 
 /**
  * models:declare-columns writes a model's column tags into the model's own docblock, from the @property lines ide-helper
@@ -82,7 +82,7 @@ function declareColumnsArticleTags(): array
         '@property int $id',
         '@property string $title',
         '@property string|null $body',
-        '@property-read \Illuminate\Database\Eloquent\Collection<int, \Modules\Core\Models\User> $authors',
+        '@property-read \Illuminate\Database\Eloquent\Collection<int, \Laraplate\Core\Models\User> $authors',
         '@property-read int|null $authors_count',
     ];
 }
@@ -287,7 +287,7 @@ it('declares the translated fields of a translatable model with the type its tra
     require $translation_file;
     $model = declareColumnsProbeModel($this, 'Page', '', <<<'PHP'
 
-    use \Modules\Core\Models\Concerns\HasTranslations;
+    use \Laraplate\Core\Models\Concerns\HasTranslations;
 
     public static function getTranslatableFields(): array
     {
@@ -299,7 +299,7 @@ it('declares the translated fields of a translatable model with the type its tra
         return PageTranslation::class;
     }
 
-PHP, '\\Illuminate\\Database\\Eloquent\\Model implements \\Modules\\Core\\Contracts\\ITranslatableModel');
+PHP, '\\Illuminate\\Database\\Eloquent\\Model implements \\Laraplate\\Core\\Contracts\\ITranslatableModel');
     $helper = declareColumnsHelperFile($this, ['Page' => ['@property int $id']]);
 
     $this->artisan('models:declare-columns', ['--module' => [$this->probe], '--from' => $helper])->assertSuccessful();
@@ -317,7 +317,7 @@ it('writes a class the translation imports by its full name', function (): void 
     require $translation_file;
     $model = declareColumnsProbeModel($this, 'Page', '', <<<'PHP'
 
-    use \Modules\Core\Models\Concerns\HasTranslations;
+    use \Laraplate\Core\Models\Concerns\HasTranslations;
 
     public static function getTranslatableFields(): array
     {
@@ -329,7 +329,7 @@ it('writes a class the translation imports by its full name', function (): void 
         return PageTranslation::class;
     }
 
-PHP, '\\Illuminate\\Database\\Eloquent\\Model implements \\Modules\\Core\\Contracts\\ITranslatableModel');
+PHP, '\\Illuminate\\Database\\Eloquent\\Model implements \\Laraplate\\Core\\Contracts\\ITranslatableModel');
     $helper = declareColumnsHelperFile($this, ['Page' => ['@property int $id']]);
 
     $this->artisan('models:declare-columns', ['--module' => [$this->probe], '--from' => $helper])->assertSuccessful();

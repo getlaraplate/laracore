@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Controllers;
+namespace Laraplate\Core\Http\Controllers;
 
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Modules\Core\Http\Requests\ImportMappingRequest;
-use Modules\Core\Http\Requests\ImportUploadRequest;
-use Modules\Core\Import\Enums\ImportSessionStatus;
-use Modules\Core\Import\Enums\ImportSourceFormat;
-use Modules\Core\Import\Support\EntityImporterRegistry;
-use Modules\Core\Import\Support\ImportLauncher;
-use Modules\Core\Import\Support\ImportPreviewService;
-use Modules\Core\Import\ValueObjects\ImportField;
-use Modules\Core\Models\ImportSession;
+use Laraplate\Core\Http\Requests\ImportMappingRequest;
+use Laraplate\Core\Http\Requests\ImportUploadRequest;
+use Laraplate\Core\Import\Enums\ImportSessionStatus;
+use Laraplate\Core\Import\Enums\ImportSourceFormat;
+use Laraplate\Core\Import\Support\EntityImporterRegistry;
+use Laraplate\Core\Import\Support\ImportLauncher;
+use Laraplate\Core\Import\Support\ImportPreviewService;
+use Laraplate\Core\Import\ValueObjects\ImportField;
+use Laraplate\Core\Models\ImportSession;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 

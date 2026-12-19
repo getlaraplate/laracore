@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Listeners;
+namespace Laraplate\Core\Listeners;
 
-use Modules\Core\Events\ModelRequiresIndexing;
-use Modules\Core\Search\Jobs\IndexInSearchJob;
+use Laraplate\Core\Events\ModelRequiresIndexing;
+use Laraplate\Core\Search\Jobs\IndexInSearchJob;
 
 final class IndexModelFallbackListener
 {

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Auth\Services;
+namespace Laraplate\Core\Auth\Services;
 
 use Illuminate\Http\Request;
-use Modules\Core\Auth\Contracts\IAuthenticationProvider;
-use Modules\Core\Models\User;
+use Laraplate\Core\Auth\Contracts\IAuthenticationProvider;
+use Laraplate\Core\Models\User;
 
 final readonly class AuthenticationService
 {

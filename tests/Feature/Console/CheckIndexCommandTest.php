@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Tests\Stubs\Search\RebuildArticleStubModel;
-use Modules\Core\Tests\Stubs\Search\RebuildRecordingEngineStub;
-use Modules\Core\Tests\Stubs\Search\VectorMappingStubModel;
+use Laraplate\Core\Tests\Stubs\Search\RebuildArticleStubModel;
+use Laraplate\Core\Tests\Stubs\Search\RebuildRecordingEngineStub;
+use Laraplate\Core\Tests\Stubs\Search\VectorMappingStubModel;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 
 it('checks a searchable model index via the engine without a fatal undefined-method error', function (): void {

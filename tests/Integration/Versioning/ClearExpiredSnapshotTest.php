@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Helpers\HelpersCache;
-use Modules\Core\Models\RecordOrigin;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Tests\Stubs\Versioning\SoftDeletedVersionedArticle;
-use Modules\Core\Tests\Stubs\Versioning\VersionedArticle;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Helpers\HelpersCache;
+use Laraplate\Core\Models\RecordOrigin;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Tests\Stubs\Versioning\SoftDeletedVersionedArticle;
+use Laraplate\Core\Tests\Stubs\Versioning\VersionedArticle;
 
 /**
  * `model:clear-expired` deletes each expired record of the bin through the coordinator, like any hard delete (D29):

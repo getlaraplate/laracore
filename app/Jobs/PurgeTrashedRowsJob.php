@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Jobs;
+namespace Laraplate\Core\Jobs;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -10,9 +10,9 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Log;
-use Modules\Core\Models\Setting;
-use Modules\Core\SoftDeletes\SoftDeletesSettingConfirmation;
-use Modules\Core\SoftDeletes\TrashedRowsPurger;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\SoftDeletes\SoftDeletesSettingConfirmation;
+use Laraplate\Core\SoftDeletes\TrashedRowsPurger;
 
 /**
  * Deletes for good the rows in the bin of a table whose soft deletes were switched off, dispatched after the commit

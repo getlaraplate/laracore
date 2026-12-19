@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Concerns;
+namespace Laraplate\Core\Models\Concerns;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Modules\Core\Models\ACL;
+use Laraplate\Core\Models\ACL;
 
 /**
  * @phpstan-require-extends \Illuminate\Database\Eloquent\Model

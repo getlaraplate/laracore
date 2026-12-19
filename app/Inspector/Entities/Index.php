@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Inspector\Entities;
+namespace Laraplate\Core\Inspector\Entities;
 
 use Illuminate\Support\Collection;
 

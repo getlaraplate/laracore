@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Schema;
+namespace Laraplate\Core\Search\Schema;
 
 use BackedEnum;
 

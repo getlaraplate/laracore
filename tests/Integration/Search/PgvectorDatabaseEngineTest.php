@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Models\ModelEmbedding;
-use Modules\Core\Search\DTOs\VectorProfile;
-use Modules\Core\Search\Engines\DatabaseEngine;
-use Modules\Core\Search\Support\PgvectorProfileIndex;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Models\ModelEmbedding;
+use Laraplate\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\Engines\DatabaseEngine;
+use Laraplate\Core\Search\Support\PgvectorProfileIndex;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 /*
  * Runs only against a scratch PostgreSQL with pgvector named by PGVECTOR_TEST_HOST / _PORT /

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Cron\CronExpression as CoreCronExpression;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Casts\CronExpression;
+use Laraplate\Core\Casts\CronExpression;
 
 it('get returns null when value is null', function (): void {
     $cast = new CronExpression();

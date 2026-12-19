@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Requests;
+namespace Laraplate\Core\Http\Requests;
 
 use Closure;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Support\Arr;
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Enums\AggregateErrorCode;
-use Modules\Core\Exceptions\AggregateException;
-use Modules\Core\Services\Crud\Aggregate\AggregateLimits;
-use Modules\Core\Services\Crud\Aggregate\AggregateQuery;
-use Modules\Core\Support\BooleanInput;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Enums\AggregateErrorCode;
+use Laraplate\Core\Exceptions\AggregateException;
+use Laraplate\Core\Services\Crud\Aggregate\AggregateLimits;
+use Laraplate\Core\Services\Crud\Aggregate\AggregateQuery;
+use Laraplate\Core\Support\BooleanInput;
 use Override;
 
 /**

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 // rename-module-namespace: skip-file
 
-namespace Modules\Core\Tests\Stubs\Database;
+namespace Laraplate\Core\Tests\Stubs\Database;
 
 use Illuminate\Database\Connection;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Support\LegacyModuleNamespace;
-use Modules\Core\Tests\Stubs\FakeModuleNamespaceResolver;
+use Laraplate\Core\Support\LegacyModuleNamespace;
+use Laraplate\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 
 /**
  * Stored class names for the tests of the rewriter and of the data migrations that use it.

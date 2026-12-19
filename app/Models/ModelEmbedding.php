@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Modules\Core\Database\Factories\ModelEmbeddingFactory;
-use Modules\Core\Enums\CoreTables;
+use Laraplate\Core\Database\Factories\ModelEmbeddingFactory;
+use Laraplate\Core\Enums\CoreTables;
 use Override;
 
 /**

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Import\Enums\OnMissingRelation;
-use Modules\Core\Import\ValueObjects\ImportField;
-use Modules\Core\Import\ValueObjects\ImportRelationField;
+use Laraplate\Core\Import\Enums\OnMissingRelation;
+use Laraplate\Core\Import\ValueObjects\ImportField;
+use Laraplate\Core\Import\ValueObjects\ImportRelationField;
 
 test('a plain field serializes without a relation block', function (): void {
     expect((new ImportField('name', 'Name', required: true))->toArray())

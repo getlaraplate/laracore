@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 use App\Casts\EntityType;
 use App\Models\Entity;
-use Modules\Core\Models\Preset;
-use Modules\Core\Services\PresetVersioningService;
+use Laraplate\Core\Models\Preset;
+use Laraplate\Core\Services\PresetVersioningService;
 
 it('uses default core preset and entity classes on the base pivot', function (): void {
-    $presettable = new class extends Modules\Core\Models\Pivot\Presettable {};
-    $preset_method = new ReflectionMethod(Modules\Core\Models\Pivot\Presettable::class, 'presetModelClass');
-    $entity_method = new ReflectionMethod(Modules\Core\Models\Pivot\Presettable::class, 'entityModelClass');
+    $presettable = new class extends Laraplate\Core\Models\Pivot\Presettable {};
+    $preset_method = new ReflectionMethod(Laraplate\Core\Models\Pivot\Presettable::class, 'presetModelClass');
+    $entity_method = new ReflectionMethod(Laraplate\Core\Models\Pivot\Presettable::class, 'entityModelClass');
 
     expect($preset_method->invoke($presettable))->toBe(Preset::class)
-        ->and($entity_method->invoke($presettable))->toBe(Modules\Core\Models\Entity::class);
+        ->and($entity_method->invoke($presettable))->toBe(Laraplate\Core\Models\Entity::class);
 });
 
 it('creates versions using the App presettable class for app-level presets', function (): void {

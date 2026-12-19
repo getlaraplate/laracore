@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Rules;
+namespace Laraplate\Core\Rules;
 
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Arr;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\RelationFilter;
-use Modules\Core\Casts\ScopeFilter;
-use Modules\Core\Casts\WhereClause;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\RelationFilter;
+use Laraplate\Core\Casts\ScopeFilter;
+use Laraplate\Core\Casts\WhereClause;
 use Override;
 
 final class QueryBuilder implements ValidationRule
@@ -21,7 +21,7 @@ final class QueryBuilder implements ValidationRule
      * Run the validation rule.
      *
      * Accepts the decoded array shape, the JSON string persisted by
-     * {@see \Modules\Core\Casts\FiltersGroupCast} and the value objects
+     * {@see \Laraplate\Core\Casts\FiltersGroupCast} and the value objects
      * themselves, which are valid by construction.
      *
      * @param  Closure(string): \Illuminate\Translation\PotentiallyTranslatedString  $fail

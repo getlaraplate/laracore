@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Str;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Console\Concerns\HasBenchmark;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Overrides\ModuleDocGenerator;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Console\Concerns\HasBenchmark;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Overrides\ModuleDocGenerator;
 use Mtrajano\LaravelSwagger\FormatterManager;
 use Mtrajano\LaravelSwagger\GenerateSwaggerDoc as BaseGenerateSwaggerDoc;
 use Mtrajano\LaravelSwagger\LaravelSwaggerException;
@@ -29,7 +29,7 @@ final class SwaggerGenerateCommand extends BaseGenerateSwaggerDoc
         $this->signature .= '
                 {--m|module= : Filter to a specific Module}
         ';
-        $this->description .= ' <fg=green>(⚡ Modules\Core)</fg=green>';
+        $this->description .= ' <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
         parent::__construct();
     }

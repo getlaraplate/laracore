@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Database\Factories;
+namespace Laraplate\Core\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Modules\Core\Database\Factories\Concerns\HasUniqueFactoryValues;
+use Laraplate\Core\Database\Factories\Concerns\HasUniqueFactoryValues;
 use Override;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\Modules\Core\Models\Entity>
+ * @extends \Illuminate\Database\Eloquent\Factories\Factory<\Laraplate\Core\Models\Entity>
  */
 final class EntityFactory extends Factory
 {

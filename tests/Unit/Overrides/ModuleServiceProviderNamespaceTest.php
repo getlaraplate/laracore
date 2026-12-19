@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Console\Command;
 use Illuminate\Container\Container;
-use Modules\Core\Tests\Stubs\FakeModuleTree;
-use Modules\Core\Tests\Stubs\Overrides\BlogModuleServiceProvider;
+use Laraplate\Core\Tests\Stubs\FakeModuleTree;
+use Laraplate\Core\Tests\Stubs\Overrides\BlogModuleServiceProvider;
 
 beforeEach(function (): void {
     $this->previousModulesConfig = config('modules');

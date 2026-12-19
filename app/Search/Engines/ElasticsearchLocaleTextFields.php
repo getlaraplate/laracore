@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Engines;
+namespace Laraplate\Core\Search\Engines;
 
 use Closure;
 use Elastic\Elasticsearch\Response\Elasticsearch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Search\Translators\ElasticsearchTranslator;
-use Modules\Core\Services\ElasticsearchService;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Search\Translators\ElasticsearchTranslator;
+use Laraplate\Core\Services\ElasticsearchService;
 use Throwable;
 
 /**

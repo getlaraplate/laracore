@@ -5,20 +5,20 @@ declare(strict_types=1);
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\ScopeFilter;
-use Modules\Core\Casts\SearchMode;
-use Modules\Core\Casts\SearchRequestData;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Models\License;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Tests\Stubs\Search\ScopedLicenseSearchStub;
-use Modules\Core\Tests\Stubs\Search\ValidatedSearchRequestStub;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\ScopeFilter;
+use Laraplate\Core\Casts\SearchMode;
+use Laraplate\Core\Casts\SearchRequestData;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Tests\Stubs\Search\ScopedLicenseSearchStub;
+use Laraplate\Core\Tests\Stubs\Search\ValidatedSearchRequestStub;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 /*
  * The database engine is a search engine like the others (S8): it takes no scope node. Every license matches

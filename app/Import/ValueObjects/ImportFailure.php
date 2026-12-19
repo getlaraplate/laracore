@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\ValueObjects;
+namespace Laraplate\Core\Import\ValueObjects;
 
-use Modules\Core\Import\Enums\ImportFailureKind;
-use Modules\Core\Import\Enums\ImportFailureStage;
+use Laraplate\Core\Import\Enums\ImportFailureKind;
+use Laraplate\Core\Import\Enums\ImportFailureStage;
 
 /**
  * One record a bulk import could not bring in: which record, at which stage, and why.

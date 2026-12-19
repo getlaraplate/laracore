@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Models\Setting;
-use Modules\Core\Overrides\Seeder;
-use Modules\Core\Seeding\SeedReconciler;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Overrides\Seeder;
+use Laraplate\Core\Seeding\SeedReconciler;
 
 it('stamps is_internal from the declaring module ownership, not from the seeder', function (): void {
     $definition = new ReflectionMethod(Seeder::class, 'internalSettingsDefinition');

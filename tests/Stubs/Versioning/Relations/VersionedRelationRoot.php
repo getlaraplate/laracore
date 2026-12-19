@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Versioning\Relations;
+namespace Laraplate\Core\Tests\Stubs\Versioning\Relations;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Modules\Core\Contracts\IVersionedModel;
-use Modules\Core\Contracts\ProvidesSyncableRelations;
-use Modules\Core\Enums\RelationOwnership;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Models\Concerns\HasVersionedRelations;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Models\Concerns\ReturnsVersionedRelations;
-use Modules\Core\Versioning\Data\RelationDescriptor;
+use Laraplate\Core\Contracts\IVersionedModel;
+use Laraplate\Core\Contracts\ProvidesSyncableRelations;
+use Laraplate\Core\Enums\RelationOwnership;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Models\Concerns\HasVersionedRelations;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\Concerns\ReturnsVersionedRelations;
+use Laraplate\Core\Versioning\Data\RelationDescriptor;
 
 final class VersionedRelationRoot extends Model implements IVersionedModel, ProvidesSyncableRelations
 {

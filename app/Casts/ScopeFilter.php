@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Casts;
+namespace Laraplate\Core\Casts;
 
 use InvalidArgumentException;
 
 /**
  * A condition named by a local scope of the filtered model, e.g. `{"scope": "valid"}`.
  *
- * The scope must be declared with {@see \Modules\Core\Attributes\FilterScope}; its parameters are positional,
+ * The scope must be declared with {@see \Laraplate\Core\Attributes\FilterScope}; its parameters are positional,
  * after the query builder, and are checked against the method signature by
- * {@see \Modules\Core\Support\ScopeGuard} before the scope runs. A scope node only adds conditions: it never
+ * {@see \Laraplate\Core\Support\ScopeGuard} before the scope runs. A scope node only adds conditions: it never
  * removes a global scope and is never negated.
  */
 final readonly class ScopeFilter

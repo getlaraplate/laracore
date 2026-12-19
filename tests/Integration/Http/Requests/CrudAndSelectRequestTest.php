@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Routing\Route;
-use Modules\Core\Http\Requests\CrudRequest;
-use Modules\Core\Http\Requests\SelectRequest;
+use Laraplate\Core\Http\Requests\CrudRequest;
+use Laraplate\Core\Http\Requests\SelectRequest;
 
 it('crud request exposes base rules, primary key and parsed payload', function (): void {
     $request = new class() extends CrudRequest
@@ -46,7 +46,7 @@ it('crud request prepareForValidation resolves model and updates primary key', f
 
     $request->runPrepare();
 
-    expect($request->getPrimaryKey())->toBe((new Modules\Core\Models\Setting())->getKeyName());
+    expect($request->getPrimaryKey())->toBe((new Laraplate\Core\Models\Setting())->getKeyName());
 });
 
 it('crud request resolves registered module names case insensitively', function (): void {

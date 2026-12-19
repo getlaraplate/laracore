@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Container\Container;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Tests\Stubs\FakeModuleNamespaceResolver;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 
 beforeEach(function (): void {
     Container::getInstance()->instance(IModuleNamespaceResolver::class, new FakeModuleNamespaceResolver(['Blog' => 'Acme\\Blog']));

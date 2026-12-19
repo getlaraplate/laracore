@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
-use Modules\Core\Models\User;
-use Modules\Core\Support\DateFormatter;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\DateFormatter;
 
 it('writes the wire form in UTC whatever the zone of the instant', function (): void {
     $date = CarbonImmutable::parse('2025-03-30 04:45:37', 'Europe/Rome');

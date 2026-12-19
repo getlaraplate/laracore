@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Licenses;
+namespace Laraplate\Core\Filament\Resources\Licenses;
 
 use BackedEnum;
 use Coolsam\Modules\Resource;
@@ -10,13 +10,13 @@ use Filament\Panel;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use Modules\Core\Filament\Resources\Licenses\Pages\CreateLicense;
-use Modules\Core\Filament\Resources\Licenses\Pages\EditLicense;
-use Modules\Core\Filament\Resources\Licenses\Pages\ListLicenses;
-use Modules\Core\Filament\Resources\Licenses\Schemas\LicenseForm;
-use Modules\Core\Filament\Resources\Licenses\Tables\LicensesTable;
-use Modules\Core\Filament\Utils\HasTranslatedResourceLabels;
-use Modules\Core\Models\License;
+use Laraplate\Core\Filament\Resources\Licenses\Pages\CreateLicense;
+use Laraplate\Core\Filament\Resources\Licenses\Pages\EditLicense;
+use Laraplate\Core\Filament\Resources\Licenses\Pages\ListLicenses;
+use Laraplate\Core\Filament\Resources\Licenses\Schemas\LicenseForm;
+use Laraplate\Core\Filament\Resources\Licenses\Tables\LicensesTable;
+use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Models\License;
 use Override;
 use UnitEnum;
 

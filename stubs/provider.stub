@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace $NAMESPACE$;
 
-use Modules\Core\Overrides\ModuleServiceProvider;
+use Laraplate\Core\Overrides\ModuleServiceProvider;
 use Override;
 
 /**

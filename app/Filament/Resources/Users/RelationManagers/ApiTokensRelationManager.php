@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Users\RelationManagers;
+namespace Laraplate\Core\Filament\Resources\Users\RelationManagers;
 
 use BackedEnum;
 use Filament\Actions\Action;
@@ -23,12 +23,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\ValidationException;
+use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Rules\NetworkAddress;
+use Laraplate\Core\Services\ApiTokenService;
+use Laraplate\Core\Support\PermissionName;
 use Laravel\Sanctum\PersonalAccessToken;
-use Modules\Core\Casts\ActionEnum;
-use Modules\Core\Models\User;
-use Modules\Core\Rules\NetworkAddress;
-use Modules\Core\Services\ApiTokenService;
-use Modules\Core\Support\PermissionName;
 use Override;
 
 /**

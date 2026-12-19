@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Database\Copy;
+namespace Laraplate\Core\Database\Copy;
 
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Expression;
-use Modules\Core\Support\Db2Drivers;
+use Laraplate\Core\Support\Db2Drivers;
 use RuntimeException;
 use Throwable;
 

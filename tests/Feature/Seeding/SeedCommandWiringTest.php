@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\SeedRun;
+use Laraplate\Core\Models\SeedRun;
 
 /**
  * Exercises the real chain an operator actually invokes — SeedCommand ->
@@ -24,7 +24,7 @@ it('accepts --resume on a real command instance without throwing', function (): 
         ->assertExitCode(0);
 
     // No failed run exists, so resumeRunId() resolves to null and this runs
-    // fresh — the point is that --resume, an option only Modules\Core\Console\
+    // fresh — the point is that --resume, an option only Laraplate\Core\Console\
     // SeedCommand declares, is read through DatabaseSeeder::resumeRunId()'s
     // hasOption() guard on a real Command without an InvalidArgumentException.
     $this->artisan('db:seed', ['--resume' => true, '--force' => true])

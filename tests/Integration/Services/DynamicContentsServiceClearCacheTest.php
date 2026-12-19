@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 /**
  * Uses the application {@see Tests\TestCase} (full Laravel bootstrap) so {@see Cache} facade
- * works. {@see Modules\Core\Tests\LaravelTestCase} is avoided here because it runs
+ * works. {@see Laraplate\Core\Tests\LaravelTestCase} is avoided here because it runs
  * module migrations that are incompatible with the default SQLite in-memory test database.
  *
- * This file lives under {@see UnitShell} so Pest does not apply {@see Modules\Core\Tests\LaravelTestCase}
+ * This file lives under {@see UnitShell} so Pest does not apply {@see Laraplate\Core\Tests\LaravelTestCase}
  * to the whole {@see Unit} directory binding.
  */
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Services\DynamicContentsService;
+use Laraplate\Core\Services\DynamicContentsService;
 
 beforeEach(function (): void {
     config()->set('cache.default', 'array');
@@ -65,8 +65,8 @@ it('bumps the metadata generation from 0 when the generation key holds a Collect
 });
 
 it('reloads a list the label index answers as a plain array, and stores the reloaded collection over it', function (): void {
-    $index = new Modules\Core\Tests\Stubs\Cache\PlainArrayHitLabelIndex((new App\Models\Entity())->getCacheKey() . ':');
-    app()->instance(Modules\Core\Contracts\ICacheLabelIndex::class, $index);
+    $index = new Laraplate\Core\Tests\Stubs\Cache\PlainArrayHitLabelIndex((new App\Models\Entity())->getCacheKey() . ':');
+    app()->instance(Laraplate\Core\Contracts\ICacheLabelIndex::class, $index);
 
     $entities = DynamicContentsService::getInstance()->fetchAvailableEntities(App\Casts\EntityType::Pages);
 

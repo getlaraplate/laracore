@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
+use Laraplate\Core\Providers\SearchServiceProvider;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
+use Laraplate\Core\Search\Contracts\ISearchStrategyResolver;
+use Laraplate\Core\Search\Contracts\IVectorProfileProvider;
+use Laraplate\Core\Search\Engines\DatabaseEngine;
+use Laraplate\Core\Search\Services\AdvancedSearchService;
+use Laraplate\Core\Search\Services\CoreSearchStrategyResolver;
+use Laraplate\Core\Search\Services\NullVectorProfileProvider;
+use Laraplate\Core\Search\Support\VectorProfileContext;
 use Laravel\Scout\EngineManager;
-use Modules\Core\Providers\SearchServiceProvider;
-use Modules\Core\Search\Contracts\ISearchEngine;
-use Modules\Core\Search\Contracts\ISearchStrategyResolver;
-use Modules\Core\Search\Contracts\IVectorProfileProvider;
-use Modules\Core\Search\Engines\DatabaseEngine;
-use Modules\Core\Search\Services\AdvancedSearchService;
-use Modules\Core\Search\Services\CoreSearchStrategyResolver;
-use Modules\Core\Search\Services\NullVectorProfileProvider;
-use Modules\Core\Search\Support\VectorProfileContext;
 
 beforeEach(function (): void {
     $this->provider = new SearchServiceProvider(app());

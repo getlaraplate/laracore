@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Extensions;
+namespace Laraplate\Core\Search\Extensions;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use Modules\Core\Contracts\IExtendableModel;
-use Modules\Core\Contracts\IExtendsModel;
+use Laraplate\Core\Contracts\IExtendableModel;
+use Laraplate\Core\Contracts\IExtendsModel;
 use RuntimeException;
 
 /**

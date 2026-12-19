@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
+use Laraplate\Core\Search\DTOs\TextMatchOptions;
+use Laraplate\Core\Search\Engines\ElasticsearchEngine;
+use Laraplate\Core\Search\Services\SearchQueryAnalyzer;
+use Laraplate\Core\Search\Services\TextMatchOptionsResolver;
+use Laraplate\Core\Tests\Stubs\Search\FlatTitleStubModel;
+use Laraplate\Core\Tests\Stubs\Search\FullMappingStubModel;
 use Laravel\Scout\Builder as ScoutBuilder;
-use Modules\Core\Search\DTOs\TextMatchOptions;
-use Modules\Core\Search\Engines\ElasticsearchEngine;
-use Modules\Core\Search\Services\SearchQueryAnalyzer;
-use Modules\Core\Search\Services\TextMatchOptionsResolver;
-use Modules\Core\Tests\Stubs\Search\FlatTitleStubModel;
-use Modules\Core\Tests\Stubs\Search\FullMappingStubModel;
 
 it('matches the generic title-wildcard-plus-catch-all fields for a model with per-locale title objects', function (): void {
     $resolver = new TextMatchOptionsResolver(new SearchQueryAnalyzer());

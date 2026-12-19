@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Settings\Schemas;
+namespace Laraplate\Core\Filament\Resources\Settings\Schemas;
 
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\CodeEditor;
@@ -17,11 +17,11 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Schema;
 use JsonException;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Filament\Utils\HasForm;
-use Modules\Core\Filament\Utils\JsonChoiceStateCast;
-use Modules\Core\Models\Setting;
-use Modules\Core\Services\SettingChangeConfirmations;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Filament\Utils\HasForm;
+use Laraplate\Core\Filament\Utils\JsonChoiceStateCast;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Services\SettingChangeConfirmations;
 
 /**
  * Settings are seeded: only the group, the value and the description can be edited.

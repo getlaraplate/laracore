@@ -4,24 +4,24 @@ declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\ScopeFilter;
-use Modules\Core\Casts\SearchMode;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Models\ACL;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Crud\DTOs\CrudResult;
-use Modules\Core\Tests\Stubs\Extensions\ExtensionHostStub;
-use Modules\Core\Tests\Stubs\Extensions\FirstExtenderStub;
-use Modules\Core\Tests\Stubs\Extensions\SecondExtenderStub;
-use Modules\Core\Tests\Stubs\Search\DefaultFilteredSearchStub;
-use Modules\Core\Tests\Support\DefaultFilteredSearchFixture;
-use Modules\Core\Tests\Support\ExtensionFixture;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\ScopeFilter;
+use Laraplate\Core\Casts\SearchMode;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Crud\DTOs\CrudResult;
+use Laraplate\Core\Tests\Stubs\Extensions\ExtensionHostStub;
+use Laraplate\Core\Tests\Stubs\Extensions\FirstExtenderStub;
+use Laraplate\Core\Tests\Stubs\Extensions\SecondExtenderStub;
+use Laraplate\Core\Tests\Stubs\Search\DefaultFilteredSearchStub;
+use Laraplate\Core\Tests\Support\DefaultFilteredSearchFixture;
+use Laraplate\Core\Tests\Support\ExtensionFixture;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 /*
  * The search paths may differ in recall and ranking, never in what they let into the results. On the same rows,

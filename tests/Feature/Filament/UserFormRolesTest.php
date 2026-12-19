@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use Filament\Forms\Components\Select;
+use Laraplate\Core\Filament\Resources\Users\Pages\CreateUser;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Support\HttpContext;
 use Livewire\Livewire;
-use Modules\Core\Filament\Resources\Users\Pages\CreateUser;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Support\HttpContext;
 
 beforeEach(function (): void {
     HttpContext::panelActorWithoutApproval(new User, ['select', 'insert']);

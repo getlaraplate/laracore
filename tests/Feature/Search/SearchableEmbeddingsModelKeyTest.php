@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Search\Contracts\ISearchEngine;
-use Modules\Core\Search\DTOs\VectorProfile;
-use Modules\Core\Search\Support\VectorProfileContext;
-use Modules\Core\Tests\Stubs\Search\VectorEmbeddingsArrayStubModel;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
+use Laraplate\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\Support\VectorProfileContext;
+use Laraplate\Core\Tests\Stubs\Search\VectorEmbeddingsArrayStubModel;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 beforeEach(function (): void {
     Schema::create('core_test_vector_embeddings_stub', function ($table): void {

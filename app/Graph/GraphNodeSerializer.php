@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Graph;
+namespace Laraplate\Core\Graph;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Graph\Contracts\GraphProviderRegistryInterface;
-use Modules\Core\Graph\DTOs\GraphNode;
-use Modules\Core\Support\ReadableColumnGuard;
+use Laraplate\Core\Graph\Contracts\GraphProviderRegistryInterface;
+use Laraplate\Core\Graph\DTOs\GraphNode;
+use Laraplate\Core\Support\ReadableColumnGuard;
 
 final class GraphNodeSerializer
 {

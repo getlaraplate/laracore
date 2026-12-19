@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console\View\Components;
+namespace Laraplate\Core\Console\View\Components;
 
 use function Termwind\terminal;
 

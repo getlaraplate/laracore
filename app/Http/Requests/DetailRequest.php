@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Requests;
+namespace Laraplate\Core\Http\Requests;
 
-use Modules\Core\Casts\DetailRequestData;
+use Laraplate\Core\Casts\DetailRequestData;
 use Override;
 
 class DetailRequest extends SelectRequest

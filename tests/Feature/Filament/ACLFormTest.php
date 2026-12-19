@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 use Filament\Facades\Filament;
 use Filament\Schemas\Schema;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Filament\Resources\ACLS\Pages\CreateACL;
+use Laraplate\Core\Filament\Resources\ACLS\Schemas\ACLForm;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Stubs\Filament\SchemaHarnessComponent;
 use Livewire\Livewire;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Filament\Resources\ACLS\Pages\CreateACL;
-use Modules\Core\Filament\Resources\ACLS\Schemas\ACLForm;
-use Modules\Core\Models\ACL;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Tests\Stubs\Filament\SchemaHarnessComponent;
 
 function acl_with_nested_filters(): ACL
 {

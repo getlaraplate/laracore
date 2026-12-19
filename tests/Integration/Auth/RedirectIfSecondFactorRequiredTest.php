@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Http\Request;
+use Laraplate\Core\Auth\RedirectIfSecondFactorRequired;
+use Laraplate\Core\Auth\Services\AuthenticationService;
+use Laraplate\Core\Tests\Stubs\FakeAuthUser;
+use Laraplate\Core\Tests\Stubs\FakeEnabledProvider;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\LoginRateLimiter;
-use Modules\Core\Auth\RedirectIfSecondFactorRequired;
-use Modules\Core\Auth\Services\AuthenticationService;
-use Modules\Core\Tests\Stubs\FakeAuthUser;
-use Modules\Core\Tests\Stubs\FakeEnabledProvider;
 
 afterEach(function (): void {
     Fortify::$authenticateUsingCallback = null;

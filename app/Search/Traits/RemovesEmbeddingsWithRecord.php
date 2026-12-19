@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Traits;
+namespace Laraplate\Core\Search\Traits;
 
 use Illuminate\Database\Eloquent\Model;
 

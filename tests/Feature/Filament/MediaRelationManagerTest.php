@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Filament\RelationManagers\MediaRelationManager;
-use Modules\Core\Models\Media;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Filament\RelationManagers\MediaRelationManager;
+use Laraplate\Core\Models\Media;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 function relationManagerMedia(array $custom): Media
 {

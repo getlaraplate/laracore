@@ -9,9 +9,9 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Helpers\HelpersCache;
-use Modules\Core\Models\User as CoreUser;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Helpers\HelpersCache;
+use Laraplate\Core\Models\User as CoreUser;
 use Nwidart\Modules\Module;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -583,7 +583,7 @@ if (! function_exists('preview')) {
     /**
      * Getter/Setter for the approvals preview flag.
      *
-     * Storage is chosen by {@see Modules\Core\Http\Middleware\PreviewMiddleware}:
+     * Storage is chosen by {@see Laraplate\Core\Http\Middleware\PreviewMiddleware}:
      * - `request` (app / api): the flag lives on the current request only; a missing
      *   `preview` query/body param is off, and the session is never read or written.
      * - `session` (admin): the flag persists across requests until explicitly cleared.

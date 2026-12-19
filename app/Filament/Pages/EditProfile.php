@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Pages;
+namespace Laraplate\Core\Filament\Pages;
 
 use Filament\Auth\Pages\EditProfile as BaseEditProfile;
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Schema;
-use Modules\Core\Support\DisplayTimezone;
+use Laraplate\Core\Support\DisplayTimezone;
 use Override;
 
 /**

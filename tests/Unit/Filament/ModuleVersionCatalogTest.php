@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Filament\Services\ModuleVersionCatalog;
+use Laraplate\Core\Filament\Services\ModuleVersionCatalog;
 
 it('lists App first then installed modules alphabetically with versions and enabled flags', function (): void {
     $root = sys_get_temp_dir() . '/module-version-catalog-' . uniqid('', true);

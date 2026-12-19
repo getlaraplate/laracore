@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning;
+namespace Laraplate\Core\Versioning;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Modules\Core\Models\VersionEpoch;
+use Laraplate\Core\Models\VersionEpoch;
 
 /**
  * The current schema epoch of each root class, read at its first write in the process and kept for the rest of it

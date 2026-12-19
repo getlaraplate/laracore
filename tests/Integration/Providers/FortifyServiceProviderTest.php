@@ -7,15 +7,15 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Laraplate\Core\Auth\Contracts\IAuthenticationProvider;
+use Laraplate\Core\Auth\Services\AuthenticationService;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Providers\FortifyServiceProvider;
 use Laravel\Fortify\Contracts\LoginResponse;
 use Laravel\Fortify\Contracts\LogoutResponse;
 use Laravel\Fortify\Contracts\RegisterResponse;
 use Laravel\Fortify\Fortify;
-use Modules\Core\Auth\Contracts\IAuthenticationProvider;
-use Modules\Core\Auth\Services\AuthenticationService;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\User;
-use Modules\Core\Providers\FortifyServiceProvider;
 use Spatie\Permission\PermissionRegistrar;
 
 /**

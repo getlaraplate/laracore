@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Database\Copy\ValueConverter;
+use Laraplate\Core\Database\Copy\ValueConverter;
 
 it('writes a boolean as a real boolean on PostgreSQL and as 0 or 1 elsewhere', function (): void {
     expect((new ValueConverter('pgsql'))->convert(1, 'bool'))->toBeTrue()

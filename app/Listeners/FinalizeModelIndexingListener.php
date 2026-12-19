@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Listeners;
+namespace Laraplate\Core\Listeners;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Laraplate\Core\Events\ModelPreProcessingCompleted;
+use Laraplate\Core\Events\ModelRequiresIndexing;
+use Laraplate\Core\Search\Jobs\IndexInSearchJob;
 use Laravel\Scout\Searchable;
-use Modules\Core\Events\ModelPreProcessingCompleted;
-use Modules\Core\Events\ModelRequiresIndexing;
-use Modules\Core\Search\Jobs\IndexInSearchJob;
 
 final class FinalizeModelIndexingListener
 {

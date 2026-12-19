@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Jobs;
+namespace Laraplate\Core\Search\Jobs;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\ISearchableModel;
-use Modules\Core\Search\DeferredSearchIndexing;
+use Laraplate\Core\Contracts\ISearchableModel;
+use Laraplate\Core\Search\DeferredSearchIndexing;
 
 /**
  * Indexes one chunk flushed by {@see DeferredSearchIndexing} on the search

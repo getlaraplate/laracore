@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Graph;
+namespace Laraplate\Core\Graph;
 
-use Modules\Core\Graph\DTOs\GraphStats;
+use Laraplate\Core\Graph\DTOs\GraphStats;
 
 final class GraphStatsCalculator
 {

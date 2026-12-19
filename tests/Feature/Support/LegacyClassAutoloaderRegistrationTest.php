@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Support\LegacyClassAutoloader;
+use Laraplate\Core\Support\LegacyClassAutoloader;
 
 it('leaves one legacy loader on the autoload stack, the current application\'s, however many applications booted', function (): void {
     $loaders = array_values(array_filter(

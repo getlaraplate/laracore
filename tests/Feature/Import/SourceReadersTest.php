@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Storage;
-use Modules\Core\Import\Enums\ImportSourceFormat;
-use Modules\Core\Import\Support\SourceReaderFactory;
+use Laraplate\Core\Import\Enums\ImportSourceFormat;
+use Laraplate\Core\Import\Support\SourceReaderFactory;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Writer;
 

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Graph\Contracts\GraphProviderRegistryInterface;
-use Modules\Core\Graph\GraphProviderRegistry;
-use Modules\Core\Tests\Stubs\Graphs\RegistryTestProvider;
+use Laraplate\Core\Graph\Contracts\GraphProviderRegistryInterface;
+use Laraplate\Core\Graph\GraphProviderRegistry;
+use Laraplate\Core\Tests\Stubs\Graphs\RegistryTestProvider;
 
 it('resolves entity providers before module providers', function (): void {
     $registry = new GraphProviderRegistry();

@@ -7,14 +7,14 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Helpers\HelpersCache;
-use Modules\Core\Jobs\ReleaseLocksJob;
-use Modules\Core\Locking\LockingSettingConfirmation;
-use Modules\Core\Models\Setting;
-use Modules\Core\Tests\Stubs\Cache\RecordingLabelIndex;
-use Modules\Core\Tests\Stubs\Locking\LockableTestModel;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Helpers\HelpersCache;
+use Laraplate\Core\Jobs\ReleaseLocksJob;
+use Laraplate\Core\Locking\LockingSettingConfirmation;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Tests\Stubs\Cache\RecordingLabelIndex;
+use Laraplate\Core\Tests\Stubs\Locking\LockableTestModel;
 
 /*
  * Switching a table's record locking off, or removing it, deletes nothing: it releases every lock of the table, after a
@@ -135,7 +135,7 @@ function lockingSwitchRemove(Filesystem $files): Illuminate\Testing\PendingComma
 {
     app()->instance(Filesystem::class, $files);
 
-    return test()->artisan('model:locked-remove', ['model' => 'LockableTestModel', '--namespace' => 'Modules\\Core\\Tests\\Stubs\\Locking']);
+    return test()->artisan('model:locked-remove', ['model' => 'LockableTestModel', '--namespace' => 'Laraplate\\Core\\Tests\\Stubs\\Locking']);
 }
 
 it('changes nothing when the unlock asked by model:locked-remove is refused', function (): void {

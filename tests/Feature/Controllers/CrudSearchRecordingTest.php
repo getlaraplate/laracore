@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Bus;
-use Modules\Core\Models\User;
-use Modules\Core\Search\Jobs\RecordSearchQueryJob;
-use Modules\Core\Search\Services\SearchQueryRecorder;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Services\Crud\DTOs\CrudMeta;
-use Modules\Core\Services\Crud\DTOs\CrudResult;
-use Modules\Core\Support\CrudApiExposure;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Search\Jobs\RecordSearchQueryJob;
+use Laraplate\Core\Search\Services\SearchQueryRecorder;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Services\Crud\DTOs\CrudMeta;
+use Laraplate\Core\Services\Crud\DTOs\CrudResult;
+use Laraplate\Core\Support\CrudApiExposure;
 
 it('records the search of a guest on both surfaces', function (string $uri): void {
     CrudApiExposure::enable();

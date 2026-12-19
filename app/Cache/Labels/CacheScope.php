@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Cache\Labels;
+namespace Laraplate\Core\Cache\Labels;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\User;
 
 /**
  * The roles a cached response is computed for: the user's roles and, when loaded, its groups.
  *
- * Shared by the response key ({@see \Modules\Core\Cache\Repository}) and the scope labels of the response, so the
+ * Shared by the response key ({@see \Laraplate\Core\Cache\Repository}) and the scope labels of the response, so the
  * two always name the same roles.
  */
 final class CacheScope

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Database\Factories;
+namespace Laraplate\Core\Database\Factories;
 
 use Faker\Extension\ExtensionNotFound;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Database\Factories\Concerns\HasUniqueFactoryValues;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Database\Factories\Concerns\HasUniqueFactoryValues;
+use Laraplate\Core\Models\Setting;
 use Override;
 
 /**

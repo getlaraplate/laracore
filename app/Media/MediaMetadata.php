@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Media;
+namespace Laraplate\Core\Media;
 
 /**
  * Normalized result of deterministic embedded-metadata extraction from a media

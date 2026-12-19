@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Concerns;
+namespace Laraplate\Core\Models\Concerns;
 
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use Modules\Core\Contracts\IExtendsModel;
-use Modules\Core\Search\Extensions\ExtensionFieldConflict;
-use Modules\Core\Search\Extensions\ExtensionRegistry;
-use Modules\Core\Search\Extensions\ExtensionResolver;
-use Modules\Core\Search\Extensions\HidesExtendedRows;
-use Modules\Core\Search\Schema\FieldType;
+use Laraplate\Core\Contracts\IExtendsModel;
+use Laraplate\Core\Search\Extensions\ExtensionFieldConflict;
+use Laraplate\Core\Search\Extensions\ExtensionRegistry;
+use Laraplate\Core\Search\Extensions\ExtensionResolver;
+use Laraplate\Core\Search\Extensions\HidesExtendedRows;
+use Laraplate\Core\Search\Schema\FieldType;
 
 /**
- * The generic implementation of a host of extenders ({@see \Modules\Core\Contracts\IExtendableModel}): extended rows
+ * The generic implementation of a host of extenders ({@see \Laraplate\Core\Contracts\IExtendableModel}): extended rows
  * hidden by default and opened with `withExtended()`, the extenders read from the {@see ExtensionRegistry} under the
  * host's class, the batched upcast, and the `extension` part of the search document and mapping. The using class
  * declares only its type column. Generalised from the host side of the CMS content-extension seam.
@@ -24,7 +24,7 @@ use Modules\Core\Search\Schema\FieldType;
  *
  * @phpstan-require-extends Model
  *
- * @phpstan-require-implements \Modules\Core\Contracts\IExtendableModel
+ * @phpstan-require-implements \Laraplate\Core\Contracts\IExtendableModel
  */
 trait HasExtensions
 {

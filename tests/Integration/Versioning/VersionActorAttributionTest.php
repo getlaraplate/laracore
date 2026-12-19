@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Models\User;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Tests\Stubs\Versioning\ForeignOwnerArticle;
-use Modules\Core\Tests\Stubs\Versioning\VersionedArticle;
-use Modules\Core\Versioning\Data\VersionSetOptions;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Tests\Stubs\Versioning\ForeignOwnerArticle;
+use Laraplate\Core\Tests\Stubs\Versioning\VersionedArticle;
+use Laraplate\Core\Versioning\Data\VersionSetOptions;
 
 beforeEach(function (): void {
     config()->set('versionable.version_model', Version::class);

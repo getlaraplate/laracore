@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Search;
+namespace Laraplate\Core\Tests\Stubs\Search;
 
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * Model whose `searchableUsing()` returns whatever engine double the test hands it, so
- * {@see \Modules\Core\Search\Services\AdvancedSearchService} can be driven without Scout.
+ * {@see \Laraplate\Core\Search\Services\AdvancedSearchService} can be driven without Scout.
  */
 final class EngineBoundStubModel extends Model
 {

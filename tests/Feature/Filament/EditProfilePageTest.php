@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Filament\Facades\Filament;
+use Laraplate\Core\Filament\Pages\EditProfile;
+use Laraplate\Core\Models\User;
 use Livewire\Livewire;
-use Modules\Core\Filament\Pages\EditProfile;
-use Modules\Core\Models\User;
 
 it('saves the language and the timezone from the profile page', function (): void {
     config(['app.available_locales' => ['en', 'it']]);

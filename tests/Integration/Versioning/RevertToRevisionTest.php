@@ -4,22 +4,22 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Enums\RevertMode;
-use Modules\Core\Enums\VersionSetKind;
-use Modules\Core\Locking\Exceptions\LockedModelException;
-use Modules\Core\Models\User;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationRoot;
-use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocument;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
-use Modules\Core\Tests\Stubs\Versioning\VersionedDocument;
-use Modules\Core\Tests\Stubs\Versioning\VersionedLockableArticle;
-use Modules\Core\Versioning\Exceptions\RevertRefusedException;
-use Modules\Core\Versioning\Exceptions\RevisionConflictException;
-use Modules\Core\Versioning\Exceptions\VersionSetOptionsMismatchException;
-use Modules\Core\Versioning\VersionStrategyCache;
+use Laraplate\Core\Enums\RevertMode;
+use Laraplate\Core\Enums\VersionSetKind;
+use Laraplate\Core\Locking\Exceptions\LockedModelException;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\VersionedRelationRoot;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocument;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
+use Laraplate\Core\Tests\Stubs\Versioning\VersionedDocument;
+use Laraplate\Core\Tests\Stubs\Versioning\VersionedLockableArticle;
+use Laraplate\Core\Versioning\Exceptions\RevertRefusedException;
+use Laraplate\Core\Versioning\Exceptions\RevisionConflictException;
+use Laraplate\Core\Versioning\Exceptions\VersionSetOptionsMismatchException;
+use Laraplate\Core\Versioning\VersionStrategyCache;
 
 /*
  * One revert implementation for both entry points (D56), every check under the root's lock (D48): the lock of D39,

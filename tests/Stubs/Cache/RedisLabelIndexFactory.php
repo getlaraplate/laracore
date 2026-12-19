@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Cache;
+namespace Laraplate\Core\Tests\Stubs\Cache;
 
 use Illuminate\Cache\RedisStore;
 use Illuminate\Redis\Connections\PhpRedisConnection;
 use Illuminate\Support\Facades\Redis;
-use Modules\Core\Cache\Labels\RedisLabelIndex;
+use Laraplate\Core\Cache\Labels\RedisLabelIndex;
 use PHPUnit\Framework\SkippedWithMessageException;
 use Throwable;
 

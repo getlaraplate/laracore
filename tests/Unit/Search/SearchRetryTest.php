@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\Services\SearchQualityEvaluator;
+use Laraplate\Core\Search\Services\SearchQualityEvaluator;
 
 /**
  * @return list<array{id: string, score: float}>

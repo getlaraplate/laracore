@@ -5,12 +5,12 @@ declare(strict_types=1);
 use App\Models\User as AppUser;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Auth\PasskeyLoginAuthorizer;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Models\License;
-use Modules\Core\Models\Pivot\ModelHasRole;
-use Modules\Core\Models\Role;
-use Modules\Core\Providers\CoreServiceProvider;
+use Laraplate\Core\Auth\PasskeyLoginAuthorizer;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\Pivot\ModelHasRole;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Providers\CoreServiceProvider;
 
 beforeEach(function (): void {
     config([

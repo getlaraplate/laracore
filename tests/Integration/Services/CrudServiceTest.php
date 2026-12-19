@@ -5,19 +5,19 @@ declare(strict_types=1);
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Cache\Repository as CacheRepository;
-use Modules\Core\Casts\Column;
-use Modules\Core\Casts\ColumnType;
-use Modules\Core\Casts\SelectRequestData;
-use Modules\Core\Contracts\IVersionedModel;
-use Modules\Core\Models\Concerns\HasApprovals;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Services\Crud\QueryBuilder;
-use Modules\Core\Tests\Fixtures\CrudServiceTestSingleRelChild;
-use Modules\Core\Tests\Fixtures\CrudServiceTestSingleRelParent;
-use Modules\Core\Tests\Stubs\ClosureTreeStubModel;
+use Laraplate\Core\Cache\Repository as CacheRepository;
+use Laraplate\Core\Casts\Column;
+use Laraplate\Core\Casts\ColumnType;
+use Laraplate\Core\Casts\SelectRequestData;
+use Laraplate\Core\Contracts\IVersionedModel;
+use Laraplate\Core\Models\Concerns\HasApprovals;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Tests\Fixtures\CrudServiceTestSingleRelChild;
+use Laraplate\Core\Tests\Fixtures\CrudServiceTestSingleRelParent;
+use Laraplate\Core\Tests\Stubs\ClosureTreeStubModel;
 
 it('normalizes scalar and array key values to where condition', function (): void {
     $service = new CrudService(app(AuthorizationService::class), app(QueryBuilder::class));
@@ -88,7 +88,7 @@ it('clearModelCache clears cache for the given model and returns message', funct
         ->once()
         ->with($model);
 
-    $requestData = new class($model) extends Modules\Core\Casts\CrudRequestData
+    $requestData = new class($model) extends Laraplate\Core\Casts\CrudRequestData
     {
         public function __construct(Model $model)
         {
@@ -105,7 +105,7 @@ it('extracts method columns grouped by relation and without duplicates', functio
     $service = new CrudService(app(AuthorizationService::class), app(QueryBuilder::class));
 
     $request_data = (new ReflectionClass(SelectRequestData::class))->newInstanceWithoutConstructor();
-    (new ReflectionProperty($request_data, 'model'))->setValue($request_data, new Modules\Core\Models\User());
+    (new ReflectionProperty($request_data, 'model'))->setValue($request_data, new Laraplate\Core\Models\User());
     (new ReflectionProperty($request_data, 'columns'))->setValue($request_data, [
         new Column('users.full_name', ColumnType::Method),
         new Column('users.roles.isEditable', ColumnType::Method),

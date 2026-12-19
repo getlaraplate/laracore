@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Casts\SelectRequestData;
-use Modules\Core\Casts\Sort;
-use Modules\Core\Casts\SortDirection;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Http\Requests\ListRequest;
-use Modules\Core\Http\Requests\SelectRequest;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Casts\SelectRequestData;
+use Laraplate\Core\Casts\Sort;
+use Laraplate\Core\Casts\SortDirection;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Http\Requests\ListRequest;
+use Laraplate\Core\Http\Requests\SelectRequest;
+use Laraplate\Core\Models\Setting;
 
 it('select request data conforms columns and relations', function (): void {
     $request = new class extends SelectRequest {};

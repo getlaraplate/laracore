@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Helpers;
+namespace Laraplate\Core\Helpers;
 
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Config\Repository;
@@ -11,8 +11,8 @@ use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Laraplate\Core\Models\Module as ModuleRecord;
 use LogicException;
-use Modules\Core\Models\Module as ModuleRecord;
 use Nwidart\Modules\Contracts\ActivatorInterface;
 use Nwidart\Modules\Module;
 use Override;

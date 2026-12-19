@@ -6,15 +6,15 @@ use App\Models\User;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Notifications\PendingApprovalsNotification;
-use Modules\Core\Services\ApprovalNotificationService;
-use Modules\Core\Tests\Stubs\FakeModuleNamespaceResolver;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Notifications\PendingApprovalsNotification;
+use Laraplate\Core\Services\ApprovalNotificationService;
+use Laraplate\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 
 it('returns early when approvals notifications are disabled', function (): void {
     Config::set('core.notifications.enabled', false);
@@ -322,10 +322,10 @@ it('usesHasApprovalsTrait returns true when trait is declared in parent class', 
     $method = (new ReflectionClass($service))->getMethod('usesHasApprovalsTrait');
     $method->setAccessible(true);
 
-    eval('namespace Modules\\Core\\Tests\\Tmp; class ApprovalParent extends \Illuminate\Database\Eloquent\Model { use \Modules\Core\Models\Concerns\HasApprovals; }');
-    eval('namespace Modules\\Core\\Tests\\Tmp; class ApprovalChild extends ApprovalParent {}');
+    eval('namespace Laraplate\\Core\\Tests\\Tmp; class ApprovalParent extends \Illuminate\Database\Eloquent\Model { use \Laraplate\Core\Models\Concerns\HasApprovals; }');
+    eval('namespace Laraplate\\Core\\Tests\\Tmp; class ApprovalChild extends ApprovalParent {}');
 
-    expect($method->invoke($service, 'Modules\\Core\\Tests\\Tmp\\ApprovalChild'))->toBeTrue();
+    expect($method->invoke($service, 'Laraplate\\Core\\Tests\\Tmp\\ApprovalChild'))->toBeTrue();
 });
 
 it('usesHasApprovalsTrait returns false when reflection fails', function (): void {
@@ -333,7 +333,7 @@ it('usesHasApprovalsTrait returns false when reflection fails', function (): voi
     $method = (new ReflectionClass($service))->getMethod('usesHasApprovalsTrait');
     $method->setAccessible(true);
 
-    expect($method->invoke($service, 'Modules\\Core\\Tests\\Tmp\\DefinitelyMissingClass'))->toBeFalse();
+    expect($method->invoke($service, 'Laraplate\\Core\\Tests\\Tmp\\DefinitelyMissingClass'))->toBeFalse();
 });
 
 it('getModelsWithApprovals discovers models from Modules directory', function (): void {
@@ -349,7 +349,7 @@ it('getModelsWithApprovals discovers models from Modules directory', function ()
 namespace Modules\CoverageModule\Models;
 class WithApprovals extends \Illuminate\Database\Eloquent\Model
 {
-    use \Modules\Core\Models\Concerns\HasApprovals;
+    use \Laraplate\Core\Models\Concerns\HasApprovals;
     protected $table = 'coverage_with_approvals';
 }
 PHP);

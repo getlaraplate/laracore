@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Support;
+namespace Laraplate\Core\Import\Support;
 
 use Illuminate\Contracts\Container\Container;
 use InvalidArgumentException;
-use Modules\Core\Import\Contracts\BulkImporterInterface;
-use Modules\Core\Import\Contracts\BulkImporterResolverInterface;
+use Laraplate\Core\Import\Contracts\BulkImporterInterface;
+use Laraplate\Core\Import\Contracts\BulkImporterResolverInterface;
 
 final readonly class ContainerBulkImporterResolver implements BulkImporterResolverInterface
 {

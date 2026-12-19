@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\SoftDeletes;
+namespace Laraplate\Core\Tests\Stubs\SoftDeletes;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Locking\Traits\HasLocks;
-use Modules\Core\SoftDeletes\SoftDeletes as SoftDeletesTrait;
+use Laraplate\Core\Locking\Traits\HasLocks;
+use Laraplate\Core\SoftDeletes\SoftDeletes as SoftDeletesTrait;
 
 /**
  * A soft deleting, lockable model whose rows in the bin can still carry a lock. The trait is imported under an alias,

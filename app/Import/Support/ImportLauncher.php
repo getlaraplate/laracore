@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Support;
+namespace Laraplate\Core\Import\Support;
 
-use Modules\Core\Import\Enums\ImportSessionStatus;
-use Modules\Core\Jobs\ProcessImportSessionJob;
-use Modules\Core\Models\ImportSession;
+use Laraplate\Core\Import\Enums\ImportSessionStatus;
+use Laraplate\Core\Jobs\ProcessImportSessionJob;
+use Laraplate\Core\Models\ImportSession;
 
 /**
  * Validates and launches a mapped import. Shared by the SPA API and the Filament

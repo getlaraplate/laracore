@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Console;
+namespace Laraplate\Core\Search\Console;
 
 use Exception;
 use Illuminate\Support\Facades\Log;
+use Laraplate\Core\Search\Traits\SearchableCommandUtils;
 use Laravel\Scout\Console\QueueImportCommand as BaseQueueImportCommand;
-use Modules\Core\Search\Traits\SearchableCommandUtils;
 use Override;
 use Symfony\Component\Console\Command\Command;
 
@@ -24,7 +24,7 @@ final class QueueImportCommand extends BaseQueueImportCommand
             {--queue= : The queue that should be used (Defaults to configuration value: `scout.queue.queue`)}';
 
     #[Override]
-    protected $description = 'Import the given model into the search index via chunked, queued jobs <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Import the given model into the search index via chunked, queued jobs <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(): int
     {

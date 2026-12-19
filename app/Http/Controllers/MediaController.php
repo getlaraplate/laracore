@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Controllers;
+namespace Laraplate\Core\Http\Controllers;
 
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -13,20 +13,20 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Helpers\ResponseBuilder;
-use Modules\Core\Http\Requests\MediaClaimRequest;
-use Modules\Core\Http\Requests\MediaDeleteRequest;
-use Modules\Core\Http\Requests\MediaListRequest;
-use Modules\Core\Http\Requests\MediaPendingDeleteRequest;
-use Modules\Core\Http\Requests\MediaPendingListRequest;
-use Modules\Core\Http\Requests\MediaRequest;
-use Modules\Core\Http\Requests\MediaUploadRequest;
-use Modules\Core\Http\Resources\MediaResource;
-use Modules\Core\Models\Media;
-use Modules\Core\Models\MediaDraft;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Helpers\ResponseBuilder;
+use Laraplate\Core\Http\Requests\MediaClaimRequest;
+use Laraplate\Core\Http\Requests\MediaDeleteRequest;
+use Laraplate\Core\Http\Requests\MediaListRequest;
+use Laraplate\Core\Http\Requests\MediaPendingDeleteRequest;
+use Laraplate\Core\Http\Requests\MediaPendingListRequest;
+use Laraplate\Core\Http\Requests\MediaRequest;
+use Laraplate\Core\Http\Requests\MediaUploadRequest;
+use Laraplate\Core\Http\Resources\MediaResource;
+use Laraplate\Core\Models\Media;
+use Laraplate\Core\Models\MediaDraft;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Services\Crud\QueryBuilder;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;

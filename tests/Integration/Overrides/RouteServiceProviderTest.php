@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Str;
-use Modules\Core\Providers\RouteServiceProvider as CoreRouteServiceProvider;
+use Laraplate\Core\Providers\RouteServiceProvider as CoreRouteServiceProvider;
 
 it('getPrefix returns slug of module name for Core', function (): void {
     $provider = new CoreRouteServiceProvider(app());
@@ -29,18 +29,18 @@ it('getModuleNamespace returns namespace derived from Providers replacement', fu
 });
 
 it('base route service provider resolves module controller namespace', function (): void {
-    $provider = new class(app()) extends Modules\Core\Overrides\RouteServiceProvider
+    $provider = new class(app()) extends Laraplate\Core\Overrides\RouteServiceProvider
     {
         protected string $name = 'AI';
     };
 
     $namespace = (new ReflectionClass($provider))->getMethod('getModuleNamespace')->invoke($provider);
 
-    expect($namespace)->toBe('Modules\Core\Overrides');
+    expect($namespace)->toBe('Laraplate\Core\Overrides');
 });
 
 it('mapApiRoutes registers default api v1 group without throwing', function (): void {
-    $provider = new class(app()) extends Modules\Core\Overrides\RouteServiceProvider
+    $provider = new class(app()) extends Laraplate\Core\Overrides\RouteServiceProvider
     {
         protected string $name = 'Core';
 
@@ -54,7 +54,7 @@ it('mapApiRoutes registers default api v1 group without throwing', function (): 
 });
 
 it('map calls both api and web route mapping without throwing', function (): void {
-    $provider = new class(app()) extends Modules\Core\Overrides\RouteServiceProvider
+    $provider = new class(app()) extends Laraplate\Core\Overrides\RouteServiceProvider
     {
         protected string $name = 'Core';
     };

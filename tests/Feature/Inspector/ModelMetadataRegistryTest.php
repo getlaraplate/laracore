@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Inspector\ModelMetadata;
-use Modules\Core\Inspector\ModelMetadataRegistry;
-use Modules\Core\Models\User;
+use Laraplate\Core\Inspector\ModelMetadata;
+use Laraplate\Core\Inspector\ModelMetadataRegistry;
+use Laraplate\Core\Models\User;
 
 beforeEach(function (): void {
     ModelMetadataRegistry::reset();

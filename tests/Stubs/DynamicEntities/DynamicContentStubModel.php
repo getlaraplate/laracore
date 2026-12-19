@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\DynamicEntities;
+namespace Laraplate\Core\Tests\Stubs\DynamicEntities;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\IDynamicEntityTypable;
-use Modules\Core\Models\Concerns\HasDynamicContents;
-use Modules\Core\Models\Entity;
+use Laraplate\Core\Contracts\IDynamicEntityTypable;
+use Laraplate\Core\Models\Concerns\HasDynamicContents;
+use Laraplate\Core\Models\Entity;
 
 /**
  * A model carrying Core's HasDynamicContents, for checks that only look at the model class

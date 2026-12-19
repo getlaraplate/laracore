@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Support;
+namespace Laraplate\Core\Import\Support;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
-use Modules\Core\Import\Enums\ExternalRecordState;
-use Modules\Core\Import\ValueObjects\ExternalRecordIdentity;
-use Modules\Core\Import\ValueObjects\RecordOriginSnapshot;
-use Modules\Core\Models\RecordOrigin;
+use Laraplate\Core\Import\Enums\ExternalRecordState;
+use Laraplate\Core\Import\ValueObjects\ExternalRecordIdentity;
+use Laraplate\Core\Import\ValueObjects\RecordOriginSnapshot;
+use Laraplate\Core\Models\RecordOrigin;
 
 final class RecordOriginRegistry
 {

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Import;
+namespace Laraplate\Core\Tests\Stubs\Import;
 
-use Modules\Core\Console\AbstractImportCommand;
+use Laraplate\Core\Console\AbstractImportCommand;
 use Override;
 
 final class TestImportCommand extends AbstractImportCommand

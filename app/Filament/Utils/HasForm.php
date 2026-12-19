@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Utils;
+namespace Laraplate\Core\Filament\Utils;
 
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
@@ -11,13 +11,13 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\IDynamicContentModel;
-use Modules\Core\Contracts\IDynamicEntityTypable;
-use Modules\Core\Contracts\IOptimisticLockableModel;
-use Modules\Core\Filament\FilamentTraitResolver;
-use Modules\Core\Locking\Traits\HasOptimisticLocking;
-use Modules\Core\Models\Concerns\HasDynamicContents;
-use Modules\Core\Models\Preset;
+use Laraplate\Core\Contracts\IDynamicContentModel;
+use Laraplate\Core\Contracts\IDynamicEntityTypable;
+use Laraplate\Core\Contracts\IOptimisticLockableModel;
+use Laraplate\Core\Filament\FilamentTraitResolver;
+use Laraplate\Core\Locking\Traits\HasOptimisticLocking;
+use Laraplate\Core\Models\Concerns\HasDynamicContents;
+use Laraplate\Core\Models\Preset;
 
 trait HasForm
 {

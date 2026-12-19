@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Casts\Column;
-use Modules\Core\Casts\ColumnType;
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Casts\Sort;
-use Modules\Core\Casts\SortDirection;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Models\Concerns\HasTranslations;
-use Modules\Core\Services\Crud\QueryBuilder;
-use Modules\Core\Tests\Fixtures\FakeTranslatableModel;
-use Modules\Core\Tests\Fixtures\FakeTranslatableModelTranslation;
+use Laraplate\Core\Casts\Column;
+use Laraplate\Core\Casts\ColumnType;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Casts\Sort;
+use Laraplate\Core\Casts\SortDirection;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Tests\Fixtures\FakeTranslatableModel;
+use Laraplate\Core\Tests\Fixtures\FakeTranslatableModelTranslation;
 
 beforeEach(function (): void {
     HasTranslations::resetLocaleCache();

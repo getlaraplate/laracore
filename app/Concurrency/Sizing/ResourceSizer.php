@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Concurrency\Sizing;
+namespace Laraplate\Core\Concurrency\Sizing;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;

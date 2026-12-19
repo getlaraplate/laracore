@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Http\Request;
-use Modules\Core\Http\Resources\UserInfoResponse;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
+use Laraplate\Core\Http\Resources\UserInfoResponse;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
 
 it('transforms null resource to anonymous array', function (): void {
     $resource = new UserInfoResponse(null);

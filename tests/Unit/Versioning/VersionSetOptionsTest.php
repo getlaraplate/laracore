@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Enums\VersionSetKind;
-use Modules\Core\Versioning\Data\VersionSetOptions;
+use Laraplate\Core\Enums\VersionSetKind;
+use Laraplate\Core\Versioning\Data\VersionSetOptions;
 
 it('allows a reverted-from set only on a revert', function (VersionSetKind $kind): void {
     expect(fn () => new VersionSetOptions(kind: $kind, revertedFrom: 1))

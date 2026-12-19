@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Providers;
+namespace Laraplate\Core\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
-use Modules\Core\Overrides\RouteServiceProvider as ServiceProvider;
+use Laraplate\Core\Overrides\RouteServiceProvider as ServiceProvider;
 use Override;
 
 final class RouteServiceProvider extends ServiceProvider

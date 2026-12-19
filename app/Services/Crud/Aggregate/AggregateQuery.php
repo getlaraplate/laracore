@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud\Aggregate;
+namespace Laraplate\Core\Services\Crud\Aggregate;
 
 use Carbon\CarbonImmutable;
-use Modules\Core\Enums\AggregateErrorCode;
-use Modules\Core\Enums\TimeBucket;
-use Modules\Core\Exceptions\AggregateException;
+use Laraplate\Core\Enums\AggregateErrorCode;
+use Laraplate\Core\Enums\TimeBucket;
+use Laraplate\Core\Exceptions\AggregateException;
 
 /**
  * An aggregate request as a value, checked for its shape and for the limits that need no query.

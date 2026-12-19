@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Authorization;
+namespace Laraplate\Core\Authorization;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Modules\Core\Casts\ActionEnum;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Locking\Traits\HasLocks;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Support\TableModels;
+use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Locking\Traits\HasLocks;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Support\TableModels;
 
 /**
  * What a granted permission actually does at this moment.
@@ -19,8 +19,8 @@ use Modules\Core\Support\TableModels;
  * is the vocabulary, and dropping it would take every grant and every ACL written on
  * that name down with it by cascade. What the settings decide is whether the
  * operation runs, and that is read at the point of use
- * ({@see \Modules\Core\Locking\Locked::usesHasLocks()} for locks,
- * {@see \Modules\Core\SoftDeletes\SoftDeletes::softDeletesEnabledBySettings()} for
+ * ({@see \Laraplate\Core\Locking\Locked::usesHasLocks()} for locks,
+ * {@see \Laraplate\Core\SoftDeletes\SoftDeletes::softDeletesEnabledBySettings()} for
  * soft deletes). The price of keeping the two apart is that somebody configuring a
  * role can grant a permission that does nothing, or something other than what it
  * says, and have no way of telling. This is what tells them.
@@ -30,7 +30,7 @@ use Modules\Core\Support\TableModels;
  * the destructive endpoint authorizes against `forceDelete`, `delete` gates the
  * inactivate operation and `restore` the activate one. So switching soft deletes off
  * silences `restore`, which has nothing left to act on, while `delete` keeps working
- * and changes meaning: {@see \Modules\Core\SoftDeletes\SoftDeletes::performDeleteOnModel()}
+ * and changes meaning: {@see \Laraplate\Core\SoftDeletes\SoftDeletes::performDeleteOnModel()}
  * destroys the row instead of hiding it. Those are two different warnings, not one.
  */
 final readonly class PermissionEnforcement

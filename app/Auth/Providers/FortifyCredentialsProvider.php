@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Auth\Providers;
+namespace Laraplate\Core\Auth\Providers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Modules\Core\Auth\Concerns\ValidatesUserAccount;
-use Modules\Core\Auth\Contracts\IAuthenticationProvider;
+use Laraplate\Core\Auth\Concerns\ValidatesUserAccount;
+use Laraplate\Core\Auth\Contracts\IAuthenticationProvider;
 use Override;
 
 final class FortifyCredentialsProvider implements IAuthenticationProvider

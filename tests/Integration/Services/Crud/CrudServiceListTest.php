@@ -6,21 +6,21 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Authorization\RetrievedSelectGuard;
-use Modules\Core\Casts\Column;
-use Modules\Core\Casts\ColumnType;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Casts\Sort;
-use Modules\Core\Casts\SortDirection;
-use Modules\Core\Models\Role;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Services\Crud\DTOs\PaginationMode;
-use Modules\Core\Services\Crud\QueryBuilder;
-use Modules\Core\Tests\Stubs\Crud\GloballyOrderedUserStub;
+use Laraplate\Core\Authorization\RetrievedSelectGuard;
+use Laraplate\Core\Casts\Column;
+use Laraplate\Core\Casts\ColumnType;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Casts\Sort;
+use Laraplate\Core\Casts\SortDirection;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Services\Crud\DTOs\PaginationMode;
+use Laraplate\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Tests\Stubs\Crud\GloballyOrderedUserStub;
 
 /**
  * @param  array<string,mixed>  $validated
@@ -435,7 +435,7 @@ it('reports currentRecords as the number of records even when group_by collapses
 
     crud_set_request_data_prop($request_data, 'filters', new FiltersGroup(
         filters: [new Filter('users.name', 'Shared Name', FilterOperator::Equals)],
-        operator: Modules\Core\Casts\WhereClause::And,
+        operator: Laraplate\Core\Casts\WhereClause::And,
     ));
     crud_set_request_data_prop($request_data, 'group_by', ['name']);
 

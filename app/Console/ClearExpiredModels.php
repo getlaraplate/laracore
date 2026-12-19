@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function class_uses_trait;
 use function config;
@@ -10,8 +10,8 @@ use function models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Versioning\HardDeleteCoordinator;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Versioning\HardDeleteCoordinator;
 use Override;
 
 final class ClearExpiredModels extends Command
@@ -26,7 +26,7 @@ final class ClearExpiredModels extends Command
      * The console command description.
      */
     #[Override]
-    protected $description = 'Clear soft deleted models that have expired <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Clear soft deleted models that have expired <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * Execute the console command. Each expired record is deleted on its own, through the coordinator, so its events

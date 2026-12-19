@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Overrides;
+namespace Laraplate\Core\Tests\Stubs\Overrides;
 
 use Illuminate\Foundation\Http\FormRequest;
 

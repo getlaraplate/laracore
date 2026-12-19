@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Queue;
-use Modules\Core\Import\Enums\ImportSessionStatus;
-use Modules\Core\Import\Support\ImportLauncher;
-use Modules\Core\Jobs\ProcessImportSessionJob;
-use Modules\Core\Models\ImportSession;
+use Laraplate\Core\Import\Enums\ImportSessionStatus;
+use Laraplate\Core\Import\Support\ImportLauncher;
+use Laraplate\Core\Jobs\ProcessImportSessionJob;
+use Laraplate\Core\Models\ImportSession;
 
 test('missingRequiredFields reports required fields with no mapped column', function (): void {
     $session = ImportSession::factory()->create([

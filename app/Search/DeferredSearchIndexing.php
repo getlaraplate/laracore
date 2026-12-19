@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search;
+namespace Laraplate\Core\Search;
 
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Event;
+use Laraplate\Core\Contracts\ISearchableModel;
+use Laraplate\Core\Search\Exceptions\DeferredRunInterruptedException;
+use Laraplate\Core\Search\Jobs\IndexDeferredSearchChunkJob;
 use Laravel\Scout\ModelObserver;
-use Modules\Core\Contracts\ISearchableModel;
-use Modules\Core\Search\Exceptions\DeferredRunInterruptedException;
-use Modules\Core\Search\Jobs\IndexDeferredSearchChunkJob;
 use Throwable;
 
 /**

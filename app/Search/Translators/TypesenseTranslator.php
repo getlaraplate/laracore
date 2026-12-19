@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Translators;
+namespace Laraplate\Core\Search\Translators;
 
-use Modules\Core\Search\Contracts\ISchemaTranslator;
-use Modules\Core\Search\Schema\FieldDefinition;
-use Modules\Core\Search\Schema\FieldType;
-use Modules\Core\Search\Schema\IndexType;
-use Modules\Core\Search\Schema\SchemaDefinition;
+use Laraplate\Core\Search\Contracts\ISchemaTranslator;
+use Laraplate\Core\Search\Schema\FieldDefinition;
+use Laraplate\Core\Search\Schema\FieldType;
+use Laraplate\Core\Search\Schema\IndexType;
+use Laraplate\Core\Search\Schema\SchemaDefinition;
 
 class TypesenseTranslator implements ISchemaTranslator
 {

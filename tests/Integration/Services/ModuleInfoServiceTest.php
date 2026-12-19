@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Services\Docs\ModuleInfoService;
+use Laraplate\Core\Services\Docs\ModuleInfoService;
 
 it('isModuleEnabled falls back to Module facade when no closure provided', function (): void {
     $service = new ModuleInfoService(
@@ -22,8 +22,8 @@ it('isModuleEnabled falls back to Module facade when no closure provided', funct
 it('groups modules with models and controllers', function (): void {
     $service = new ModuleInfoService(
         modulesProvider: static fn () => ['App', 'Core'],
-        modelsProvider: static fn () => ['App\\Models\\User', 'Modules\\Core\\Models\\User'],
-        controllersProvider: static fn () => ['App\\Http\\Controllers\\HomeController', 'Modules\\Core\\Http\\Controllers\\SettingController'],
+        modelsProvider: static fn () => ['App\\Models\\User', 'Laraplate\\Core\\Models\\User'],
+        controllersProvider: static fn () => ['App\\Http\\Controllers\\HomeController', 'Laraplate\\Core\\Http\\Controllers\\SettingController'],
         composerReader: static fn (string $path) => json_encode([
             'authors' => [['name' => 'Alice', 'email' => 'a@example.com']],
             'description' => 'Desc',
@@ -37,9 +37,9 @@ it('groups modules with models and controllers', function (): void {
     expect($grouped)->toHaveKey('App');
     expect($grouped)->toHaveKey('Core');
     expect($grouped['App']['models'])->toBe(['App\\Models\\User']);
-    expect($grouped['Core']['models'])->toBe(['Modules\\Core\\Models\\User']);
+    expect($grouped['Core']['models'])->toBe(['Laraplate\\Core\\Models\\User']);
     expect($grouped['App']['controllers'])->toBe(['App\\Http\\Controllers\\HomeController']);
-    expect($grouped['Core']['controllers'])->toBe(['Modules\\Core\\Http\\Controllers\\SettingController']);
+    expect($grouped['Core']['controllers'])->toBe(['Laraplate\\Core\\Http\\Controllers\\SettingController']);
     expect($grouped['App']['isEnabled'])->toBeTrue();
     expect($grouped['Core']['isEnabled'])->toBeFalse();
     expect($grouped['App'])->toHaveKey('version');

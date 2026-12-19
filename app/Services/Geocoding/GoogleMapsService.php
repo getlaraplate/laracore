@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Geocoding;
+namespace Laraplate\Core\Services\Geocoding;
 
 use Illuminate\Support\Facades\Http;
-use Modules\Core\Contracts\Geocoding\GeocodingResult;
+use Laraplate\Core\Contracts\Geocoding\GeocodingResult;
 use Override;
 
 final class GoogleMapsService extends AbstractGeocodingService

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Dotenv\Dotenv;
-use Modules\Core\Support\Env\EnvValue;
+use Laraplate\Core\Support\Env\EnvValue;
 
 it('writes a plain value bare', function (string $value): void {
     expect(EnvValue::format($value))->toBe($value);

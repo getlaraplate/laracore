@@ -10,13 +10,13 @@ declare(strict_types=1);
  */
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
-use Modules\Core\Http\Middleware\LocalizationMiddleware;
+use Laraplate\Core\Http\Middleware\LocalizationMiddleware;
 use Symfony\Component\HttpFoundation\Response;
 
 it('has correct class structure', function (): void {
     $reflection = new ReflectionClass(LocalizationMiddleware::class);
 
-    expect($reflection->getName())->toBe('Modules\Core\Http\Middleware\LocalizationMiddleware');
+    expect($reflection->getName())->toBe('Laraplate\Core\Http\Middleware\LocalizationMiddleware');
     expect($reflection->hasMethod('handle'))->toBeTrue();
 });
 

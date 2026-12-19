@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning;
+namespace Laraplate\Core\Versioning;
 
 use Illuminate\Support\Facades\Date;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Models\DynamicEntity;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Versioning\Contracts\VersionSetManagerInterface;
+use Laraplate\Core\Versioning\Contracts\VersionWriterInterface;
+use Laraplate\Core\Versioning\Data\VersionChange;
+use Laraplate\Core\Versioning\Data\VersionSetOptions;
+use Laraplate\Core\Versioning\Data\VersionSetRoot;
 use LogicException;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Models\DynamicEntity;
-use Modules\Core\Models\Version;
-use Modules\Core\Versioning\Contracts\VersionSetManagerInterface;
-use Modules\Core\Versioning\Contracts\VersionWriterInterface;
-use Modules\Core\Versioning\Data\VersionChange;
-use Modules\Core\Versioning\Data\VersionSetOptions;
-use Modules\Core\Versioning\Data\VersionSetRoot;
 use Override;
 
 final readonly class VersionWriter implements VersionWriterInterface

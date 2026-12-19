@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 use Illuminate\Routing\Route;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Enums\AggregateErrorCode;
-use Modules\Core\Enums\TimeBucket;
-use Modules\Core\Exceptions\AggregateException;
-use Modules\Core\Http\Requests\AggregateRequest;
-use Modules\Core\Services\Crud\Aggregate\AggregateGroup;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Enums\AggregateErrorCode;
+use Laraplate\Core\Enums\TimeBucket;
+use Laraplate\Core\Exceptions\AggregateException;
+use Laraplate\Core\Http\Requests\AggregateRequest;
+use Laraplate\Core\Services\Crud\Aggregate\AggregateGroup;
 
 /**
  * An aggregate request for `core/settings` as the route will hand it over, validated the way the framework

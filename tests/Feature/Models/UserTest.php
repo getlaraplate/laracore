@@ -7,16 +7,16 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Lab404\Impersonate\Services\ImpersonateManager;
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Casts\ActionEnum;
-use Modules\Core\Models\License;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Pivot\ModelHasRole;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Notifications\PendingApprovalsNotification;
-use Modules\Core\Support\PermissionName;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Pivot\ModelHasRole;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Notifications\PendingApprovalsNotification;
+use Laraplate\Core\Support\PermissionName;
 use Spatie\Permission\Guard;
 
 beforeEach(function (): void {

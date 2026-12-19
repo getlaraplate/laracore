@@ -9,14 +9,14 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Helpers\HelpersCache;
-use Modules\Core\Helpers\MigrateUtils;
-use Modules\Core\SoftDeletes\TrashedRowsPurger;
-use Modules\Core\Support\Hierarchy\ClosureTableMaintainer;
-use Modules\Core\Tests\Stubs\SoftDeletesStubModel;
-use Modules\Core\Tests\Stubs\SoftDeletingClosureTreeStubModel;
-use Modules\Core\Tests\Support\AppDynamicEntities;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Helpers\HelpersCache;
+use Laraplate\Core\Helpers\MigrateUtils;
+use Laraplate\Core\SoftDeletes\TrashedRowsPurger;
+use Laraplate\Core\Support\Hierarchy\ClosureTableMaintainer;
+use Laraplate\Core\Tests\Stubs\SoftDeletesStubModel;
+use Laraplate\Core\Tests\Stubs\SoftDeletingClosureTreeStubModel;
+use Laraplate\Core\Tests\Support\AppDynamicEntities;
 
 /*
  * The rows of a table in the bin are deleted for good through their model, so their own events run, whether the model
@@ -84,13 +84,13 @@ it('purges a table no model reads whatever its key, in one statement, and flushe
         $table->timestamp('deleted_at')->nullable();
     });
     DB::table('soft_deletes_coded_stub')->insert([['code' => 'a', 'deleted_at' => now()], ['code' => 'b', 'deleted_at' => null]]);
-    $index = new Modules\Core\Tests\Stubs\Cache\RecordingLabelIndex();
-    app()->instance(Modules\Core\Contracts\ICacheLabelIndex::class, $index);
+    $index = new Laraplate\Core\Tests\Stubs\Cache\RecordingLabelIndex();
+    app()->instance(Laraplate\Core\Contracts\ICacheLabelIndex::class, $index);
 
     try {
         expect(app(TrashedRowsPurger::class)->purgeTable('soft_deletes_coded_stub'))->toBe(1)
             ->and(DB::table('soft_deletes_coded_stub')->pluck('code')->all())->toBe(['b'])
-            ->and($index->flushedLabels())->toContain(Modules\Core\Cache\Labels\CacheLabel::table('soft_deletes_coded_stub'), Modules\Core\Cache\Labels\CacheLabel::rows('soft_deletes_coded_stub'));
+            ->and($index->flushedLabels())->toContain(Laraplate\Core\Cache\Labels\CacheLabel::table('soft_deletes_coded_stub'), Laraplate\Core\Cache\Labels\CacheLabel::rows('soft_deletes_coded_stub'));
     } finally {
         Schema::dropIfExists('soft_deletes_coded_stub');
     }

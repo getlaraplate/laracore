@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Jobs;
+namespace Laraplate\Core\Search\Jobs;
 
 use Illuminate\Bus\Batchable;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\ISearchableModel;
+use Laraplate\Core\Contracts\ISearchableModel;
 
 /**
  * Reindexes the rows of one searchable model whose scout key lies in a closed

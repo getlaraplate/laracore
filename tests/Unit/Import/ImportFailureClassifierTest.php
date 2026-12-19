@@ -11,10 +11,10 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
-use Modules\Core\Import\Enums\ImportFailureKind;
-use Modules\Core\Import\Enums\ImportFailureStage;
-use Modules\Core\Import\Exceptions\RowImportException;
-use Modules\Core\Import\Support\ImportFailureClassifier;
+use Laraplate\Core\Import\Enums\ImportFailureKind;
+use Laraplate\Core\Import\Enums\ImportFailureStage;
+use Laraplate\Core\Import\Exceptions\RowImportException;
+use Laraplate\Core\Import\Support\ImportFailureClassifier;
 
 function classifierQueryException(string $sql_state, int $driver_code, string $driver_message): QueryException
 {
@@ -37,7 +37,7 @@ it('classifies record errors', function (Throwable $exception, ImportFailureStag
     expect((new ImportFailureClassifier)->kind($exception, $stage))->toBe(ImportFailureKind::Record);
 })->with([
     'row import exception' => [RowImportException::withErrors(['title' => ['Required']]), ImportFailureStage::Save],
-    'model not found' => [(new ModelNotFoundException)->setModel('Modules\\CMS\\Models\\Content', [74]), ImportFailureStage::Save],
+    'model not found' => [(new ModelNotFoundException)->setModel('Laraplate\\CMS\\Models\\Content', [74]), ImportFailureStage::Save],
     'integrity violation' => [classifierQueryException('23000', 1062, "Duplicate entry 'x' for key 'cms_contents_slug_unique'"), ImportFailureStage::Save],
     'error while mapping one payload' => [new RuntimeException('Undefined array key "title"'), ImportFailureStage::Map],
     'type error while mapping one payload' => [new TypeError('Argument #1 must be of type string, null given'), ImportFailureStage::Map],

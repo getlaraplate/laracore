@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Schema;
+namespace Laraplate\Core\Search\Schema;
 
 use InvalidArgumentException;
-use Modules\Core\Search\Contracts\ISchemaTranslator;
-use Modules\Core\Search\Translators\DatabaseTranslator;
-use Modules\Core\Search\Translators\ElasticsearchTranslator;
-use Modules\Core\Search\Translators\TypesenseTranslator;
+use Laraplate\Core\Search\Contracts\ISchemaTranslator;
+use Laraplate\Core\Search\Translators\DatabaseTranslator;
+use Laraplate\Core\Search\Translators\ElasticsearchTranslator;
+use Laraplate\Core\Search\Translators\TypesenseTranslator;
 
 class SchemaManager
 {

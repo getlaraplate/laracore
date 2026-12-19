@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning;
+namespace Laraplate\Core\Versioning;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Enums\VersionCaptureQuality;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Versioning\Data\CompactionPlan;
-use Modules\Core\Versioning\Exceptions\CompactionRefusedException;
+use Laraplate\Core\Enums\VersionCaptureQuality;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Versioning\Data\CompactionPlan;
+use Laraplate\Core\Versioning\Exceptions\CompactionRefusedException;
 
 /**
  * Decides, before any write, whether the history of one record may be compacted at a cut-off revision, and what the

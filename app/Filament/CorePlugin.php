@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament;
+namespace Laraplate\Core\Filament;
 
 use Coolsam\Modules\Concerns\ModuleFilamentPlugin;
 use Filament\Contracts\Plugin;
 use Filament\Panel;
-use Modules\Core\Support\ModuleColor;
+use Laraplate\Core\Support\ModuleColor;
 
 final class CorePlugin implements Plugin
 {

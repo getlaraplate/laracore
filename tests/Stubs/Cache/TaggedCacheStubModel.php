@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Cache;
+namespace Laraplate\Core\Tests\Stubs\Cache;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Cache\HasCache;
+use Laraplate\Core\Cache\HasCache;
 
 /**
  * A cacheable model whose responses the Core cache repository stores under its table tag.

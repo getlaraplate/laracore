@@ -7,7 +7,7 @@ return [
     'user_foreign_key' => 'user_id',
 
     // The model class for store versions.
-    'version_model' => Modules\Core\Models\Version::class,
+    'version_model' => Laraplate\Core\Models\Version::class,
 
     /**
      * Use uuid for version id.

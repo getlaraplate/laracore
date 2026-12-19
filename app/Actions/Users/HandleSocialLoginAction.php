@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Actions\Users;
+namespace Laraplate\Core\Actions\Users;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Auth;
+use Laraplate\Core\Auth\Concerns\ReadsSocialiteTokens;
+use Laraplate\Core\Events\SocialLoginCompleted;
 use Laravel\Socialite\Contracts\Factory as SocialiteFactory;
 use Laravel\Socialite\Contracts\User as SocialUser;
-use Modules\Core\Auth\Concerns\ReadsSocialiteTokens;
-use Modules\Core\Events\SocialLoginCompleted;
 
 final readonly class HandleSocialLoginAction
 {

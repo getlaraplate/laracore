@@ -9,43 +9,43 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Authorization\RetrievedSelectGuard;
+use Laraplate\Core\Casts\Column;
+use Laraplate\Core\Casts\ColumnType;
+use Laraplate\Core\Casts\DetailRequestData;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\HistoryRequestData;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Casts\ModifyRequestData;
+use Laraplate\Core\Casts\SearchMode;
+use Laraplate\Core\Casts\SearchRequestData;
+use Laraplate\Core\Casts\TreeRequestData;
+use Laraplate\Core\Contracts\IVersionedModel;
+use Laraplate\Core\Helpers\MigrateUtils;
+use Laraplate\Core\Models\Concerns\HasApprovals;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
+use Laraplate\Core\Search\DTOs\AdvancedSearchResult;
+use Laraplate\Core\Search\Engines\DatabaseEngine as CoreDatabaseEngine;
+use Laraplate\Core\Search\Services\AdvancedSearchService;
+use Laraplate\Core\Search\Services\EnsembleSearchService;
+use Laraplate\Core\Search\Services\FallbackSearchPlanner;
+use Laraplate\Core\Search\Services\SimpleQueryIntentParser;
+use Laraplate\Core\Search\Traits\Searchable as CoreSearchable;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Tests\Stubs\ActivationStubModel;
+use Laraplate\Core\Tests\Stubs\Crud\AncestorTreeStubModel;
+use Laraplate\Core\Tests\Stubs\Crud\TreeStubModel;
+use Laraplate\Core\Tests\Stubs\Search\FixedSearchStrategyResolver;
 use Laravel\Scout\Engines\Engine as ScoutEngine;
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Authorization\RetrievedSelectGuard;
-use Modules\Core\Casts\Column;
-use Modules\Core\Casts\ColumnType;
-use Modules\Core\Casts\DetailRequestData;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\HistoryRequestData;
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Casts\ModifyRequestData;
-use Modules\Core\Casts\SearchMode;
-use Modules\Core\Casts\SearchRequestData;
-use Modules\Core\Casts\TreeRequestData;
-use Modules\Core\Contracts\IVersionedModel;
-use Modules\Core\Helpers\MigrateUtils;
-use Modules\Core\Models\Concerns\HasApprovals;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Search\Contracts\ISearchEngine;
-use Modules\Core\Search\DTOs\AdvancedSearchResult;
-use Modules\Core\Search\Engines\DatabaseEngine as CoreDatabaseEngine;
-use Modules\Core\Search\Services\AdvancedSearchService;
-use Modules\Core\Search\Services\EnsembleSearchService;
-use Modules\Core\Search\Services\FallbackSearchPlanner;
-use Modules\Core\Search\Services\SimpleQueryIntentParser;
-use Modules\Core\Search\Traits\Searchable as CoreSearchable;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Services\Crud\QueryBuilder;
-use Modules\Core\Tests\Stubs\ActivationStubModel;
-use Modules\Core\Tests\Stubs\Crud\AncestorTreeStubModel;
-use Modules\Core\Tests\Stubs\Crud\TreeStubModel;
-use Modules\Core\Tests\Stubs\Search\FixedSearchStrategyResolver;
 use Symfony\Component\HttpFoundation\Response;
 
 function crud_cov_set(object $obj, string $prop, mixed $value): void
@@ -940,7 +940,7 @@ it('detail resolves composite primary key from validated input', function (): vo
 });
 
 it('history returns record and version history for versionable models', function (): void {
-    config()->set('versionable.version_model', Modules\Core\Models\Version::class);
+    config()->set('versionable.version_model', Laraplate\Core\Models\Version::class);
 
     Schema::dropIfExists('crud_cov_hist_one');
     Schema::create('crud_cov_hist_one', function (Illuminate\Database\Schema\Blueprint $table): void {
@@ -1172,7 +1172,7 @@ it('approves the modification on the target model connection', function (): void
         $table->json('modifications');
         $table->timestamps();
     });
-    $schema->create((new Modules\Core\Models\Approval)->getTable(), function (Illuminate\Database\Schema\Blueprint $table): void {
+    $schema->create((new Laraplate\Core\Models\Approval)->getTable(), function (Illuminate\Database\Schema\Blueprint $table): void {
         $table->id();
         $table->unsignedBigInteger('modification_id');
         $table->unsignedBigInteger('approver_id');
@@ -1181,7 +1181,7 @@ it('approves the modification on the target model connection', function (): void
         $table->json('meta')->nullable();
         $table->timestamps();
     });
-    $schema->create((new Modules\Core\Models\Disapproval)->getTable(), function (Illuminate\Database\Schema\Blueprint $table): void {
+    $schema->create((new Laraplate\Core\Models\Disapproval)->getTable(), function (Illuminate\Database\Schema\Blueprint $table): void {
         $table->id();
         $table->unsignedBigInteger('modification_id');
         $table->unsignedBigInteger('disapprover_id');
@@ -1235,8 +1235,8 @@ it('approves the modification on the target model connection', function (): void
 
     (new CrudService(app(AuthorizationService::class), app(QueryBuilder::class)))->approve($data);
 
-    expect($schema->getConnection()->table((new Modules\Core\Models\Approval)->getTable())->where('modification_id', 7201)->count())->toBe(1)
-        ->and(Modules\Core\Models\Approval::query()->where('modification_id', 7201)->count())->toBe(0)
+    expect($schema->getConnection()->table((new Laraplate\Core\Models\Approval)->getTable())->where('modification_id', 7201)->count())->toBe(1)
+        ->and(Laraplate\Core\Models\Approval::query()->where('modification_id', 7201)->count())->toBe(0)
         ->and($schema->getConnection()->transactionLevel())->toBe(0);
 
     $failing_model = (new class extends Model
@@ -1272,7 +1272,7 @@ it('approves the modification on the target model connection', function (): void
 
     expect(fn () => (new CrudService(app(AuthorizationService::class), app(QueryBuilder::class)))->approve($rollback_data))
         ->toThrow(RuntimeException::class, 'forced approval failure')
-        ->and($schema->getConnection()->table((new Modules\Core\Models\Approval)->getTable())->where('modification_id', 7202)->count())->toBe(0)
+        ->and($schema->getConnection()->table((new Laraplate\Core\Models\Approval)->getTable())->where('modification_id', 7202)->count())->toBe(0)
         ->and($schema->getConnection()->table((new Modification)->getTable())->where('id', 7202)->value('active'))->toBe(1)
         ->and($schema->getConnection()->transactionLevel())->toBe(0);
 });
@@ -1306,7 +1306,7 @@ it('keeps one owner-scoped vote per actor while its reason and direction change'
         $table->json('modifications');
         $table->timestamps();
     });
-    $schema->create((new Modules\Core\Models\Approval)->getTable(), function (Illuminate\Database\Schema\Blueprint $table): void {
+    $schema->create((new Laraplate\Core\Models\Approval)->getTable(), function (Illuminate\Database\Schema\Blueprint $table): void {
         $table->id();
         $table->unsignedBigInteger('modification_id');
         $table->unsignedBigInteger('approver_id');
@@ -1315,7 +1315,7 @@ it('keeps one owner-scoped vote per actor while its reason and direction change'
         $table->json('meta')->nullable();
         $table->timestamps();
     });
-    $schema->create((new Modules\Core\Models\Disapproval)->getTable(), function (Illuminate\Database\Schema\Blueprint $table): void {
+    $schema->create((new Laraplate\Core\Models\Disapproval)->getTable(), function (Illuminate\Database\Schema\Blueprint $table): void {
         $table->id();
         $table->unsignedBigInteger('modification_id');
         $table->unsignedBigInteger('disapprover_id');
@@ -1387,11 +1387,11 @@ it('keeps one owner-scoped vote per actor while its reason and direction change'
     ]);
     $service->approve($data);
 
-    expect($schema->getConnection()->table((new Modules\Core\Models\Approval)->getTable())->where('modification_id', 7401)->count())->toBe(1)
-        ->and($schema->getConnection()->table((new Modules\Core\Models\Approval)->getTable())->where('modification_id', 7401)->value('reason'))->toBe('updated reason')
+    expect($schema->getConnection()->table((new Laraplate\Core\Models\Approval)->getTable())->where('modification_id', 7401)->count())->toBe(1)
+        ->and($schema->getConnection()->table((new Laraplate\Core\Models\Approval)->getTable())->where('modification_id', 7401)->value('reason'))->toBe('updated reason')
         ->and($schema->getConnection()->table((new Modification)->getTable())->where('id', 7401)->value('active'))->toBe(1)
         ->and($row->fresh()?->title)->toBe('approval sentinel')
-        ->and(Modules\Core\Models\Approval::query()->where('modification_id', 7401)->count())->toBe(0)
+        ->and(Laraplate\Core\Models\Approval::query()->where('modification_id', 7401)->count())->toBe(0)
         ->and(Modification::query()->whereKey(7401)->value('active'))->toBeTrue();
 
     $disapprove_permission = Permission::query()->create([
@@ -1409,9 +1409,9 @@ it('keeps one owner-scoped vote per actor while its reason and direction change'
 
     $service->disapprove($disapprove_data);
 
-    expect($schema->getConnection()->table((new Modules\Core\Models\Approval)->getTable())->where('modification_id', 7401)->count())->toBe(0)
-        ->and($schema->getConnection()->table((new Modules\Core\Models\Disapproval)->getTable())->where('modification_id', 7401)->count())->toBe(1)
-        ->and($schema->getConnection()->table((new Modules\Core\Models\Disapproval)->getTable())->where('modification_id', 7401)->value('reason'))->toBe('changed direction')
+    expect($schema->getConnection()->table((new Laraplate\Core\Models\Approval)->getTable())->where('modification_id', 7401)->count())->toBe(0)
+        ->and($schema->getConnection()->table((new Laraplate\Core\Models\Disapproval)->getTable())->where('modification_id', 7401)->count())->toBe(1)
+        ->and($schema->getConnection()->table((new Laraplate\Core\Models\Disapproval)->getTable())->where('modification_id', 7401)->value('reason'))->toBe('changed direction')
         ->and($schema->getConnection()->table((new Modification)->getTable())->where('id', 7401)->value('active'))->toBe(1);
 });
 
@@ -1444,7 +1444,7 @@ it('does not cast an unauthorized disapproval vote on the target model connectio
         $table->json('modifications');
         $table->timestamps();
     });
-    $schema->create((new Modules\Core\Models\Approval)->getTable(), function (Illuminate\Database\Schema\Blueprint $table): void {
+    $schema->create((new Laraplate\Core\Models\Approval)->getTable(), function (Illuminate\Database\Schema\Blueprint $table): void {
         $table->id();
         $table->unsignedBigInteger('modification_id');
         $table->unsignedBigInteger('approver_id');
@@ -1453,7 +1453,7 @@ it('does not cast an unauthorized disapproval vote on the target model connectio
         $table->json('meta')->nullable();
         $table->timestamps();
     });
-    $schema->create((new Modules\Core\Models\Disapproval)->getTable(), function (Illuminate\Database\Schema\Blueprint $table): void {
+    $schema->create((new Laraplate\Core\Models\Disapproval)->getTable(), function (Illuminate\Database\Schema\Blueprint $table): void {
         $table->id();
         $table->unsignedBigInteger('modification_id');
         $table->unsignedBigInteger('disapprover_id');
@@ -1519,10 +1519,10 @@ it('does not cast an unauthorized disapproval vote on the target model connectio
 
     (new CrudService(app(AuthorizationService::class), app(QueryBuilder::class)))->disapprove($data);
 
-    expect($schema->getConnection()->table((new Modules\Core\Models\Disapproval)->getTable())->where('modification_id', 7402)->count())->toBe(0)
+    expect($schema->getConnection()->table((new Laraplate\Core\Models\Disapproval)->getTable())->where('modification_id', 7402)->count())->toBe(0)
         ->and($schema->getConnection()->table((new Modification)->getTable())->where('id', 7402)->value('active'))->toBe(1)
         ->and($row->fresh()?->title)->toBe('disapproval sentinel')
-        ->and(Modules\Core\Models\Disapproval::query()->where('modification_id', 7402)->count())->toBe(0)
+        ->and(Laraplate\Core\Models\Disapproval::query()->where('modification_id', 7402)->count())->toBe(0)
         ->and(Modification::query()->whereKey(7402)->value('active'))->toBeTrue();
 });
 
@@ -1778,12 +1778,12 @@ it('search applies the model rehydration authorization to the hits', function ()
     $service = new CrudService(app(AuthorizationService::class), app(QueryBuilder::class), crud_cov_advanced_search_returning($hidden->getKey()));
     $engine = Mockery::mock(ISearchEngine::class);
     $engine->shouldReceive('supportsOrchestratedSearch')->andReturnTrue();
-    Modules\Core\Tests\Stubs\Search\RehydrationGuardedUserStub::$engine = $engine;
-    Modules\Core\Tests\Stubs\Search\RehydrationGuardedUserStub::$hiddenKey = $hidden->getKey();
+    Laraplate\Core\Tests\Stubs\Search\RehydrationGuardedUserStub::$engine = $engine;
+    Laraplate\Core\Tests\Stubs\Search\RehydrationGuardedUserStub::$hiddenKey = $hidden->getKey();
 
     $request = crud_cov_validated_request(['qs' => 'needle']);
     $request->setUserResolver(fn () => $superadmin);
-    $model = new Modules\Core\Tests\Stubs\Search\RehydrationGuardedUserStub();
+    $model = new Laraplate\Core\Tests\Stubs\Search\RehydrationGuardedUserStub();
 
     $data = crud_cov_make_request_data(SearchRequestData::class, $model, $request, $model->getKeyName());
     crud_cov_set($data, 'qs', 'needle');

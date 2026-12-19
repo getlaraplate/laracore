@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Pivot;
+namespace Laraplate\Core\Models\Pivot;
 
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\MorphPivot;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Observers\ModelHasRoleObserver;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Observers\ModelHasRoleObserver;
 use Override;
 
 /**

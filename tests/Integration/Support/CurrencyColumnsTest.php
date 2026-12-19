@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Inspector\SchemaInspector;
-use Modules\Core\Support\CurrencyColumns;
-use Modules\Core\Tests\Stubs\Crud\AggregateCustomerStubModel;
-use Modules\Core\Tests\Stubs\Crud\AggregateOrderStubModel;
-use Modules\Core\Tests\Support\AggregateTestKit;
+use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Support\CurrencyColumns;
+use Laraplate\Core\Tests\Stubs\Crud\AggregateCustomerStubModel;
+use Laraplate\Core\Tests\Stubs\Crud\AggregateOrderStubModel;
+use Laraplate\Core\Tests\Support\AggregateTestKit;
 
 beforeEach(function (): void {
     AggregateTestKit::createTables();

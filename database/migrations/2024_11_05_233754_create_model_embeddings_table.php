@@ -5,9 +5,9 @@ declare(strict_types=1);
 use Illuminate\Database\Connection;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Helpers\MigrateUtils;
-use Modules\Core\Models\ModelEmbedding;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Helpers\MigrateUtils;
+use Laraplate\Core\Models\ModelEmbedding;
 
 return new class extends Migration
 {

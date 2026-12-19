@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament;
+namespace Laraplate\Core\Filament;
 
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Models\Concerns\HasDynamicContents;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Models\Concerns\HasDynamicContents;
 
 /**
  * Resolves which HasTable / HasRecords / HasForm trait FQCN to use for generated Filament classes.

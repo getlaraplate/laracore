@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Support;
+namespace Laraplate\Core\Search\Support;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Search\Contracts\IProvidesRerankerText;
+use Laraplate\Core\Search\Contracts\IProvidesRerankerText;
 
 /**
  * The text a reranker (or an anchor scorer) reads for each hit: what the model provides in the language of

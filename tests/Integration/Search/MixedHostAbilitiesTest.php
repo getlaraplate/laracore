@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Tests\Stubs\Extensions\ExtensionHostStub;
-use Modules\Core\Tests\Stubs\Extensions\FirstExtenderStub;
-use Modules\Core\Tests\Support\DefaultFilteredSearchFixture;
-use Modules\Core\Tests\Support\ExtensionFixture;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Tests\Stubs\Extensions\ExtensionHostStub;
+use Laraplate\Core\Tests\Stubs\Extensions\FirstExtenderStub;
+use Laraplate\Core\Tests\Support\DefaultFilteredSearchFixture;
+use Laraplate\Core\Tests\Support\ExtensionFixture;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 /*
  * A host list that includes its extended rows returns each of them as its extender: the key of such a row is the
@@ -28,7 +28,7 @@ afterEach(function (): void {
 /**
  * @param  array<string, mixed>  $properties
  */
-function mixedHostAbilitiesList(array $properties): Modules\Core\Services\Crud\DTOs\CrudResult
+function mixedHostAbilitiesList(array $properties): Laraplate\Core\Services\Crud\DTOs\CrudResult
 {
     $data = DefaultFilteredSearchFixture::requestData(ListRequestData::class, new ExtensionHostStub, null, ['abilities' => ['update'], ...$properties]);
 

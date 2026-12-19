@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Stubs\Locking\LockableTestModel;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Stubs\Locking\LockableTestModel;
 
 beforeEach(function (): void {
     Schema::dropIfExists('lockable_test_models');

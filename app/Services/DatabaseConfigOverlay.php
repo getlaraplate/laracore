@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
 use Illuminate\Contracts\Config\Repository;
-use Modules\Core\Inspector\SchemaInspector;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Models\Setting;
 use Throwable;
 
 /**

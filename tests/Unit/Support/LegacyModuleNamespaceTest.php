@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 // rename-module-namespace: skip-file
 
-use Modules\Core\Support\LegacyModuleNamespace;
-use Modules\Core\Tests\Stubs\FakeModuleNamespaceResolver;
+use Laraplate\Core\Support\LegacyModuleNamespace;
+use Laraplate\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 
 /**
  * Core is Laraplate's and already under its new root; Shop is an application module of the same name

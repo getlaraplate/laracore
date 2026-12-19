@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Enums;
+namespace Laraplate\Core\Search\Enums;
 
 /**
  * How much a caller is willing to spend on one search.

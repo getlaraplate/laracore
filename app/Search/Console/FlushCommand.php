@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Console;
+namespace Laraplate\Core\Search\Console;
 
 use function in_array;
 
 use Exception;
 use Illuminate\Support\Facades\Log;
+use Laraplate\Core\Console\Concerns\HasBenchmark;
+use Laraplate\Core\Search\Traits\SearchableCommandUtils;
 use Laravel\Scout\Console\FlushCommand as BaseFlushCommand;
-use Modules\Core\Console\Concerns\HasBenchmark;
-use Modules\Core\Search\Traits\SearchableCommandUtils;
 use Override;
 use Symfony\Component\Console\Command\Command;
 
@@ -23,7 +23,7 @@ final class FlushCommand extends BaseFlushCommand
     protected $signature = 'scout:flush {model? : Class name of the model to flush}';
 
     #[Override]
-    protected $description = 'Flush all of the model\'s records from the index <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Flush all of the model\'s records from the index <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     #[Override]
     public function handle(): int

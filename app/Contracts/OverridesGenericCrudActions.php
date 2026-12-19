@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
 /**
  * A model that redefines one of Core's generic CRUD verbs.
@@ -13,7 +13,7 @@ namespace Modules\Core\Contracts;
  * document lifecycle rather than voting on a pending edit.
  *
  * Declaring it here is what lets the dispatcher pick the module implementation,
- * and what lets {@see \Modules\Core\Services\Crud\DomainActionRegistry} reject
+ * and what lets {@see \Laraplate\Core\Services\Crud\DomainActionRegistry} reject
  * the combination that would make one verb mean two things at once.
  */
 interface OverridesGenericCrudActions

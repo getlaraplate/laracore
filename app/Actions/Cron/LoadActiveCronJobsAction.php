@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Actions\Cron;
+namespace Laraplate\Core\Actions\Cron;
 
 use Cron\CronExpression;
 use Exception;
-use Modules\Core\Models\CronJob;
+use Laraplate\Core\Models\CronJob;
 
 /**
  * Reads the active cron rows as the list the scheduler and the cron cache entry share.

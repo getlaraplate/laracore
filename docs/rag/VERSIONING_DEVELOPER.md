@@ -4,7 +4,7 @@ audience: developer
 ---
 # Record versioning: how to read, list and restore the versions of a model
 
-A model that uses the `HasVersions` trait (`Modules\Core\Models\Concerns\HasVersions`) keeps a history of its
+A model that uses the `HasVersions` trait (`Laraplate\Core\Models\Concerns\HasVersions`) keeps a history of its
 changes. This page answers the everyday questions: how do I get the versions of a record, how do I see what
 changed, how do I go back to an earlier version, and how do I read the history over HTTP. How the history is
 written (version sets, strategies, locking of the write path) is described in the "Versioning flow" section of
@@ -58,7 +58,7 @@ change, so a changelog must not list it. The filter is the `Version::withoutBase
 
 ## Who a version is attributed to
 
-One resolver, `Modules\Core\Versioning\VersionActorResolver`, decides the author of a version, in this order:
+One resolver, `Laraplate\Core\Versioning\VersionActorResolver`, decides the author of a version, in this order:
 
 1. The actor the active version set declares (`VersionSetOptions::$actor`). Nested sets of other roots take the actor of the outer set. A system action running inside a user's request opens its set with the system account as actor and is attributed to it. A set opened without an actor resolves it once, stores it, and its rows copy it.
 2. The signed-in user of the request.
@@ -95,7 +95,7 @@ $report = $post->revertToRevision($revision, $expected, RevertMode::Link, force:
 $report = $post->revertToVersion($version->id, $expected);                    // scalar, to the revision of that row
 ```
 
-- `RevertMode` (`Modules\Core\Enums`): `Scalar` (the record's columns), `Link` (the membership of the registered
+- `RevertMode` (`Laraplate\Core\Enums`): `Scalar` (the record's columns), `Link` (the membership of the registered
   `reference` relations), `OwnedPart` (the translations, by locale), `Complete` (all three, the default).
 - `RevertReport`: `revision` (the `Revert` set written, null when nothing changed), `restoredRelations`,
   `skippedColumns` (columns the table no longer has), `skippedSubjects` (referenced records gone, skipped with
@@ -114,7 +114,7 @@ $report = $post->revertToVersion($version->id, $expected);                    //
 ## Turn versioning on for a model
 
 1. Add the `HasVersions` trait to the model and declare `implements IVersionedModel`
-   (`Modules\Core\Contracts\IVersionedModel`). A model extending `Modules\Core\Overrides\Model` already does both.
+   (`Laraplate\Core\Contracts\IVersionedModel`). A model extending `Laraplate\Core\Overrides\Model` already does both.
    The contract is how a translation, a part or a pivot finds out that the record it belongs to keeps a history: a
    model with the trait and without the contract has those changes left out of its versions. PHPStan reports the
    missing contract (`@phpstan-require-implements` on the trait), and the app test
@@ -128,19 +128,19 @@ $report = $post->revertToVersion($version->id, $expected);                    //
    locking column and the lock columns are always left out. Attributes listed in `$encryptedVersionable` are
    stored encrypted in the version row.
 
-`VersionStrategy` is `Modules\Core\Enums\VersionStrategy`: `DIFF` stores only what changed, `SNAPSHOT` stores the
+`VersionStrategy` is `Laraplate\Core\Enums\VersionStrategy`: `DIFF` stores only what changed, `SNAPSHOT` stores the
 whole image on every change.
 
 ## Recover a record deleted for good
 
 ```php
-$report = app(HardDeleteRecovery::class)->recover(Post::class, $id);   // Modules\Core\Versioning\HardDeleteRecovery
+$report = app(HardDeleteRecovery::class)->recover(Post::class, $id);   // Laraplate\Core\Versioning\HardDeleteRecovery
 $report->record;          // the record, same key
 $report->skippedSubjects; // per relation, the linked records gone since
 ```
 
 ```bash
-php artisan versions:recover "Modules\CMS\Models\Content" 42
+php artisan versions:recover "Laraplate\CMS\Models\Content" 42
 ```
 
 - Only until the snapshot expires (`hard_deletes.expiration_days`, 30 by default).
@@ -152,14 +152,14 @@ php artisan versions:recover "Modules\CMS\Models\Content" 42
 ## Compact the history
 
 ```php
-$report = app(HistoryCompactor::class)->compact($post, $cutoff);                 // Modules\Core\Versioning\HistoryCompactor
+$report = app(HistoryCompactor::class)->compact($post, $cutoff);                 // Laraplate\Core\Versioning\HistoryCompactor
 $report = app(HistoryCompactor::class)->compact($post, $cutoff, snapshot: true); // forget the original values too
 $report->setsRemoved; $report->rowsRemoved; $report->rowsRewritten;
 app(AggregateAnchors::class)->compactedBefore($post);                           // the cut-off, null if never compacted
 ```
 
 ```bash
-php artisan versions:compact --keep=20 --model="Modules\CMS\Models\Content" --dry-run
+php artisan versions:compact --keep=20 --model="Laraplate\CMS\Models\Content" --dry-run
 php artisan versions:compact --older-than=365 --snapshot
 php artisan versions:check-anchors
 ```

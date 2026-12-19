@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Str;
-use Modules\Core\Models\Entity;
+use Laraplate\Core\Models\Entity;
 
 it('relates every entity to the preset class next to it, whatever root its module declares', function (): void {
     $entities = models(false, filter: static fn (string $class): bool => is_subclass_of($class, Entity::class));

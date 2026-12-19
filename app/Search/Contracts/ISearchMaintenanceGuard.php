@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Contracts;
+namespace Laraplate\Core\Search\Contracts;
 
 /**
  * Says whether search index maintenance (dropping, recreating or refilling an index) may run now.

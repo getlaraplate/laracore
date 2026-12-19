@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Actions\Fortify;
+namespace Laraplate\Core\Actions\Fortify;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -11,8 +11,8 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Laraplate\Core\Models\Concerns\HasValidations;
 use Laravel\Fortify\Contracts\UpdatesUserProfileInformation;
-use Modules\Core\Models\Concerns\HasValidations;
 
 final class UpdateUserProfileInformation implements UpdatesUserProfileInformation
 {

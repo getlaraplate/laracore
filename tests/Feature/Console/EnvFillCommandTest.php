@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Console\EnvFillCommand;
-use Modules\Core\Contracts\RefreshesConfigCache;
-use Modules\Core\Tests\Stubs\RecordingConfigCacheRefresher;
+use Laraplate\Core\Console\EnvFillCommand;
+use Laraplate\Core\Contracts\RefreshesConfigCache;
+use Laraplate\Core\Tests\Stubs\RecordingConfigCacheRefresher;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 
 beforeEach(function (): void {

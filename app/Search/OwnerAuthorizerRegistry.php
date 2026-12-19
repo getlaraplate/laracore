@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search;
+namespace Laraplate\Core\Search;
 
-use Modules\Core\Search\Contracts\IOwnerAuthorizer;
+use Laraplate\Core\Search\Contracts\IOwnerAuthorizer;
 
 /**
  * Core-owned registry of {@see IOwnerAuthorizer}s keyed by owner model class (M16),

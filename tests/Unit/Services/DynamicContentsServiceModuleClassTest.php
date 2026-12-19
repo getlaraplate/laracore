@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Container\Container;
-use Modules\Core\Services\DynamicContentsService;
-use Modules\Core\Tests\Stubs\FakeModuleTree;
+use Laraplate\Core\Services\DynamicContentsService;
+use Laraplate\Core\Tests\Stubs\FakeModuleTree;
 
 beforeEach(function (): void {
     $this->tree = new FakeModuleTree(Container::getInstance())

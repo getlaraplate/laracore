@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Fixtures;
+namespace Laraplate\Core\Tests\Fixtures;
 
-use Modules\Core\Logging\GelfAdditionalInfoProcessor;
+use Laraplate\Core\Logging\GelfAdditionalInfoProcessor;
 use Monolog\LogRecord;
 
 final class GelfProcessorInvoker

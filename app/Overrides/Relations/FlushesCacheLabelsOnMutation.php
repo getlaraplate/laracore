@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Overrides\Relations;
+namespace Laraplate\Core\Overrides\Relations;
 
-use Modules\Core\Cache\Labels\CacheLabelInvalidator;
+use Laraplate\Core\Cache\Labels\CacheLabelInvalidator;
 
 /**
  * Flushes the labels of the pivot, parent and related tables after a successful pivot mutation. Wraps the

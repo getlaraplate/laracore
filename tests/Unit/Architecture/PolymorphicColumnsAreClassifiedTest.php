@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Modules\CMS\Helpers\HasTags;
-use Modules\Core\Listeners\RemoveOriginOfDeletedRecord;
-use Modules\Core\Observers\UserObserver;
-use Modules\Core\Search\Traits\RemovesEmbeddingsWithRecord;
+use Laraplate\CMS\Helpers\HasTags;
+use Laraplate\Core\Listeners\RemoveOriginOfDeletedRecord;
+use Laraplate\Core\Observers\UserObserver;
+use Laraplate\Core\Search\Traits\RemovesEmbeddingsWithRecord;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
 /**

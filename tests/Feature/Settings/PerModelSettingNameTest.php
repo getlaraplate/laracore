@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Services\PerModelSettingResolver;
 
 it('builds the same name whether or not the prefix carries a trailing separator', function (string $prefix): void {
     expect(PerModelSettingResolver::nameFor($prefix, 'cms_contents'))

@@ -6,11 +6,11 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Contracts\OutboxPublisher;
-use Modules\Core\Jobs\PublishOutboxEventJob;
-use Modules\Core\Models\OutboxEvent;
-use Modules\Core\Models\Setting;
-use Modules\Core\Services\OutboxRecorder;
+use Laraplate\Core\Contracts\OutboxPublisher;
+use Laraplate\Core\Jobs\PublishOutboxEventJob;
+use Laraplate\Core\Models\OutboxEvent;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Services\OutboxRecorder;
 
 it('records an integration event and queues publication after commit', function (): void {
     Queue::fake();

@@ -6,12 +6,12 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
+use Laraplate\Core\Actions\Users\HandleSocialLoginAction;
+use Laraplate\Core\Events\SocialLoginCompleted;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Stubs\HandleSocialLoginActionTestUserDouble;
 use Laravel\Socialite\Contracts\Factory as SocialiteFactory;
 use Laravel\Socialite\Contracts\User as SocialUser;
-use Modules\Core\Actions\Users\HandleSocialLoginAction;
-use Modules\Core\Events\SocialLoginCompleted;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Stubs\HandleSocialLoginActionTestUserDouble;
 use Symfony\Component\HttpFoundation\Response;
 
 afterEach(function (): void {

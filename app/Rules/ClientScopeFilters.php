@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Rules;
+namespace Laraplate\Core\Rules;
 
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
-use Modules\Core\Casts\ScopeFilter;
-use Modules\Core\Exceptions\ScopeFilterException;
-use Modules\Core\Support\ScopeGuard;
+use Laraplate\Core\Casts\ScopeFilter;
+use Laraplate\Core\Exceptions\ScopeFilterException;
+use Laraplate\Core\Support\ScopeGuard;
 use Override;
 
 /**
  * Checks the scope nodes of a CRUD request's filters against the requested model, before the request filters are
  * merged with the caller's ACL ({@see ScopeGuard::assertClientFilterable()}), so a refusal is a 422 naming the node's
  * path, the scope and the reason, never the model class nor a parameter value. The parser checks every node again
- * ({@see \Modules\Core\Casts\ListRequestData}), which is the gate for callers that build the request data without
+ * ({@see \Laraplate\Core\Casts\ListRequestData}), which is the gate for callers that build the request data without
  * this validation.
  *
  * The shape of the filters is {@see QueryBuilder}'s concern: a malformed scope node is reported there and skipped

@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\ScopeFilter;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Models\Media;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Search\Services\ScoutSearchConstraintApplier;
-use Modules\Core\Support\CrudApiExposure;
-use Modules\Core\Tests\Stubs\Search\RecordingEngineBuilderStub;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\ScopeFilter;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Models\Media;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Search\Services\ScoutSearchConstraintApplier;
+use Laraplate\Core\Support\CrudApiExposure;
+use Laraplate\Core\Tests\Stubs\Search\RecordingEngineBuilderStub;
 
 /*
  * A search engine takes no scope node (S8): it is left out of the engine filters exactly as a relation filter

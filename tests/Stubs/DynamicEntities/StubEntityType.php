@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\DynamicEntities;
+namespace Laraplate\Core\Tests\Stubs\DynamicEntities;
 
-use Modules\Core\Contracts\IDynamicEntityTypable;
+use Laraplate\Core\Contracts\IDynamicEntityTypable;
 
 /**
  * Entity types for Core's dynamic-content test stubs, standing in for a module's own enum.

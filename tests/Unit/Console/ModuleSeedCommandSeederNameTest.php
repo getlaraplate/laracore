@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Container\Container;
-use Modules\Core\Console\ModuleSeedCommand;
-use Modules\Core\Tests\Stubs\FakeModuleTree;
+use Laraplate\Core\Console\ModuleSeedCommand;
+use Laraplate\Core\Tests\Stubs\FakeModuleTree;
 
 beforeEach(function (): void {
     $this->previousSeederConfig = config('modules.paths.generator.seeder');

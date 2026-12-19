@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Graph;
+namespace Laraplate\Core\Graph;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Graph\Contracts\GraphProviderRegistryInterface;
-use Modules\Core\Graph\DTOs\GraphData;
-use Modules\Core\Graph\DTOs\GraphEdge;
-use Modules\Core\Graph\DTOs\GraphMeta;
-use Modules\Core\Graph\DTOs\GraphNode;
-use Modules\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Graph\Contracts\GraphProviderRegistryInterface;
+use Laraplate\Core\Graph\DTOs\GraphData;
+use Laraplate\Core\Graph\DTOs\GraphEdge;
+use Laraplate\Core\Graph\DTOs\GraphMeta;
+use Laraplate\Core\Graph\DTOs\GraphNode;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
 
 final class GraphTraversal
 {

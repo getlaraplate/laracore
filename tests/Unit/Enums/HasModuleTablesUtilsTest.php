@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use Illuminate\Container\Container;
 use Illuminate\Support\Str;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Template;
-use Modules\Core\Tests\Stubs\FakeModuleNamespaceResolver;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Template;
+use Laraplate\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 
 afterEach(function (): void {
     Container::getInstance()->forgetInstance(IModuleNamespaceResolver::class);

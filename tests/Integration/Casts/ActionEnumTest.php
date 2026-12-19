@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\ActionEnum;
+use Laraplate\Core\Casts\ActionEnum;
 
 it('has select as read action', function (): void {
     expect(ActionEnum::isReadAction('select'))->toBeTrue();

@@ -16,7 +16,7 @@ Notifications use Laravel's `database` channel with a Core-owned table and model
 | `module_name` | indexed scope, mirrored from `data->scope` when the row is saved |
 | `read_at` | null until the recipient marks it read |
 
-`Modules\Core\Models\Notification` owns two behaviours worth knowing:
+`Laraplate\Core\Models\Notification` owns two behaviours worth knowing:
 
 - `saving` copies `data->scope` into the indexed `module_name` column, so a module-scoped tray
   filters in the database rather than by decoding JSON per row;

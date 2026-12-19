@@ -7,16 +7,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Casts\Column;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Models\ACL;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Tests\Stubs\Crud\FacetAccessorStubModel;
+use Laraplate\Core\Casts\Column;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Tests\Stubs\Crud\FacetAccessorStubModel;
 
 /**
  * @param  array<string,mixed>  $validated
@@ -47,9 +47,9 @@ function facet_make_request(array $validated = []): Request
 /**
  * @param  array<int,Column>  $columns
  */
-function facet_make_list_data(Model $model, Request $request, array $columns): Modules\Core\Casts\ListRequestData
+function facet_make_list_data(Model $model, Request $request, array $columns): Laraplate\Core\Casts\ListRequestData
 {
-    $data = new ReflectionClass(Modules\Core\Casts\ListRequestData::class)->newInstanceWithoutConstructor();
+    $data = new ReflectionClass(Laraplate\Core\Casts\ListRequestData::class)->newInstanceWithoutConstructor();
 
     $set = static function (object $obj, string $prop, mixed $value): void {
         $p = new ReflectionProperty($obj, $prop);

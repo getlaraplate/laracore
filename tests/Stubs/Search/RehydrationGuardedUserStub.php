@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Search;
+namespace Laraplate\Core\Tests\Stubs\Search;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
-use Modules\Core\Search\Contracts\IAuthorizesSearchRehydration;
-use Modules\Core\Search\Traits\Searchable as CoreSearchable;
+use Laraplate\Core\Search\Contracts\IAuthorizesSearchRehydration;
+use Laraplate\Core\Search\Traits\Searchable as CoreSearchable;
 use Override;
 
 /**

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Services;
+namespace Laraplate\Core\Search\Services;
 
 use Carbon\CarbonImmutable;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Search\Contracts\ISearchPlanner;
-use Modules\Core\Search\DTOs\VectorProfile;
-use Modules\Core\Search\Support\VectorProfileContext;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Search\Contracts\ISearchPlanner;
+use Laraplate\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\Support\VectorProfileContext;
 
 /**
  * Rule-based search planner that generates execution plans without AI/LLM.

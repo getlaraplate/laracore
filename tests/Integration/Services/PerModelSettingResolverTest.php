@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use Illuminate\Auth\Access\AuthorizationException;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Tests\Stubs\Cache\SettingsCacheProbe;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Stubs\Cache\SettingsCacheProbe;
 
 beforeEach(function (): void {
     app(PerModelSettingResolver::class)->flush();
@@ -238,8 +238,8 @@ it('caches the groups and the name index through the label index under the setti
         'description' => 'test',
     ]);
 
-    $index = new Modules\Core\Tests\Stubs\Cache\SpyLabelIndex();
-    app()->instance(Modules\Core\Contracts\ICacheLabelIndex::class, $index);
+    $index = new Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex();
+    app()->instance(Laraplate\Core\Contracts\ICacheLabelIndex::class, $index);
     $resolver = new PerModelSettingResolver();
 
     $resolver->string('labelled_settings_test', 'missing');
@@ -269,7 +269,7 @@ it('reloads every group after a settings write that flushes the table label', fu
 
     // A write that fires no model event and no coordinator call: only the label flush reaches the cached group.
     Setting::query()->where('name', 'labelled_settings_flush_test')->update(['value' => json_encode('after')]);
-    resolve(Modules\Core\Cache\Labels\CacheLabelInvalidator::class)->flushTable('core_settings');
+    resolve(Laraplate\Core\Cache\Labels\CacheLabelInvalidator::class)->flushTable('core_settings');
 
     expect(new PerModelSettingResolver()->string('labelled_settings_flush_test', 'missing'))->toBe('after');
 });

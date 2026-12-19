@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Inspector\Entities;
+namespace Laraplate\Core\Inspector\Entities;
 
 use Illuminate\Support\Collection;
 
@@ -70,7 +70,7 @@ final readonly class ForeignKey
 
     /**
      * A column entry is the name itself. Inspectors that hand back objects carrying
-     * one are still accepted, which is what {@see \Modules\Core\Inspector\Inspect}
+     * one are still accepted, which is what {@see \Laraplate\Core\Inspector\Inspect}
      * never produces and the inspector tests exercise directly.
      */
     private static function columnName(object|string $column): string

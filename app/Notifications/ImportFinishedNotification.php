@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Notifications;
+namespace Laraplate\Core\Notifications;
 
 use Illuminate\Notifications\Notification;
-use Modules\Core\Models\ImportSession;
+use Laraplate\Core\Models\ImportSession;
 
 /**
  * The in-app notification raised when a bulk import finishes. It writes only the

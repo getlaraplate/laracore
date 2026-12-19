@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Media;
+namespace Laraplate\Core\Media;
 
-use Modules\Core\Models\Media;
+use Laraplate\Core\Models\Media;
 
 /**
  * The safe projection of a {@see Media} for the API reader (spec 7.2): what a client needs to show the file, and

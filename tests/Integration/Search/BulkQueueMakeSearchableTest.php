@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event;
-use Modules\Core\Events\ModelRequiresIndexing;
-use Modules\Core\Events\ModelsRequireIndexing;
-use Modules\Core\Tests\Stubs\Search\BulkSearchableStubModel;
-use Modules\Core\Tests\Stubs\Search\RecordingSearchEngineStub;
+use Laraplate\Core\Events\ModelRequiresIndexing;
+use Laraplate\Core\Events\ModelsRequireIndexing;
+use Laraplate\Core\Tests\Stubs\Search\BulkSearchableStubModel;
+use Laraplate\Core\Tests\Stubs\Search\RecordingSearchEngineStub;
 
 /**
  * @return Illuminate\Support\Collection<int, BulkSearchableStubModel>

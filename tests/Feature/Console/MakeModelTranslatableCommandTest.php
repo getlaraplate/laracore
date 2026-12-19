@@ -8,15 +8,15 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
+use Laraplate\Core\Console\MakeModelTranslatableCommand;
+use Laraplate\Core\Tests\Fixtures\BareClass;
+use Laraplate\Core\Tests\Fixtures\FakeArticle;
+use Laraplate\Core\Tests\Fixtures\FakeModulePost;
+use Laraplate\Core\Tests\Fixtures\HandleTestContext;
 use Laravel\Prompts\ConfirmPrompt;
 use Laravel\Prompts\MultiSelectPrompt;
 use Laravel\Prompts\Prompt;
 use Laravel\Prompts\SelectPrompt;
-use Modules\Core\Console\MakeModelTranslatableCommand;
-use Modules\Core\Tests\Fixtures\BareClass;
-use Modules\Core\Tests\Fixtures\FakeArticle;
-use Modules\Core\Tests\Fixtures\FakeModulePost;
-use Modules\Core\Tests\Fixtures\HandleTestContext;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 
@@ -83,7 +83,7 @@ it('command exists and has correct signature', function (): void {
 it('command class has correct properties', function (): void {
     $reflection = new ReflectionClass(MakeModelTranslatableCommand::class);
 
-    expect($reflection->getName())->toBe('Modules\Core\Console\MakeModelTranslatableCommand');
+    expect($reflection->getName())->toBe('Laraplate\Core\Console\MakeModelTranslatableCommand');
     expect($reflection->isSubclassOf(Command::class))->toBeTrue();
 });
 
@@ -569,7 +569,7 @@ describe('command adds ITranslated interface to generated model', function (): v
     it('injects ITranslated import', function (): void {
         $source = file_get_contents((new ReflectionClass(MakeModelTranslatableCommand::class))->getFileName());
 
-        expect($source)->toContain('Modules\\\\Core\\\\Services\\\\Translation\\\\Definitions\\\\ITranslated');
+        expect($source)->toContain('Laraplate\\\\Core\\\\Services\\\\Translation\\\\Definitions\\\\ITranslated');
     });
 });
 
@@ -634,7 +634,7 @@ describe('createTranslationModel', function (): void {
             'fake_articles_translations',
             FakeArticle::class,
             'FakeArticle',
-            'Modules\\Core\\Tests\\Fixtures\\Translations\\FakeArticleTranslation',
+            'Laraplate\\Core\\Tests\\Fixtures\\Translations\\FakeArticleTranslation',
             'FakeArticleTranslation',
             'article_id',
             'article',
@@ -652,7 +652,7 @@ describe('createTranslationModel', function (): void {
             'fake_articles_translations',
             FakeArticle::class,
             'FakeArticle',
-            'Modules\\Core\\Tests\\Fixtures\\Translations\\FakeArticleTranslation',
+            'Laraplate\\Core\\Tests\\Fixtures\\Translations\\FakeArticleTranslation',
             'FakeArticleTranslation',
             'article_id',
             'article',
@@ -662,7 +662,7 @@ describe('createTranslationModel', function (): void {
 
         $content = file_get_contents($this->tmp_dir . 'FakeArticleTranslation.php');
 
-        expect($content)->toContain('namespace Modules\\Core\\Tests\\Fixtures\\Translations;');
+        expect($content)->toContain('namespace Laraplate\\Core\\Tests\\Fixtures\\Translations;');
     });
 
     it('generated model contains fillable attributes', function (): void {
@@ -671,7 +671,7 @@ describe('createTranslationModel', function (): void {
             'fake_articles_translations',
             FakeArticle::class,
             'FakeArticle',
-            'Modules\\Core\\Tests\\Fixtures\\Translations\\FakeArticleTranslation',
+            'Laraplate\\Core\\Tests\\Fixtures\\Translations\\FakeArticleTranslation',
             'FakeArticleTranslation',
             'article_id',
             'article',
@@ -695,7 +695,7 @@ describe('createTranslationModel', function (): void {
             'fake_articles_translations',
             FakeArticle::class,
             'FakeArticle',
-            'Modules\\Core\\Tests\\Fixtures\\Translations\\FakeArticleTranslation',
+            'Laraplate\\Core\\Tests\\Fixtures\\Translations\\FakeArticleTranslation',
             'FakeArticleTranslation',
             'article_id',
             'article',
@@ -714,7 +714,7 @@ describe('createTranslationModel', function (): void {
             'fake_articles_translations',
             FakeArticle::class,
             'FakeArticle',
-            'Modules\\Core\\Tests\\Fixtures\\Translations\\FakeArticleTranslation',
+            'Laraplate\\Core\\Tests\\Fixtures\\Translations\\FakeArticleTranslation',
             'FakeArticleTranslation',
             'article_id',
             'article',
@@ -726,7 +726,7 @@ describe('createTranslationModel', function (): void {
 
         expect($content)
             ->toContain('implements ITranslated')
-            ->toContain('use Modules\\Core\\Services\\Translation\\Definitions\\ITranslated;');
+            ->toContain('use Laraplate\\Core\\Services\\Translation\\Definitions\\ITranslated;');
     });
 
     it('generated model has correct BelongsTo relation', function (): void {
@@ -735,7 +735,7 @@ describe('createTranslationModel', function (): void {
             'fake_articles_translations',
             FakeArticle::class,
             'FakeArticle',
-            'Modules\\Core\\Tests\\Fixtures\\Translations\\FakeArticleTranslation',
+            'Laraplate\\Core\\Tests\\Fixtures\\Translations\\FakeArticleTranslation',
             'FakeArticleTranslation',
             'article_id',
             'article',
@@ -757,7 +757,7 @@ describe('createTranslationModel', function (): void {
             'fake_articles_translations',
             FakeArticle::class,
             'FakeArticle',
-            'Modules\\Core\\Tests\\Fixtures\\Translations\\FakeArticleTranslation',
+            'Laraplate\\Core\\Tests\\Fixtures\\Translations\\FakeArticleTranslation',
             'FakeArticleTranslation',
             'article_id',
             'article',
@@ -783,7 +783,7 @@ describe('createTranslationModel', function (): void {
             'fake_articles_translations',
             FakeArticle::class,
             'FakeArticle',
-            'Modules\\Core\\Tests\\Fixtures\\Translations\\FakeArticleTranslation',
+            'Laraplate\\Core\\Tests\\Fixtures\\Translations\\FakeArticleTranslation',
             'FakeArticleTranslation',
             'article_id',
             'article',
@@ -809,7 +809,7 @@ describe('createTranslationModel', function (): void {
             'fake_articles_translations',
             FakeArticle::class,
             'FakeArticle',
-            'Modules\\Core\\Tests\\Fixtures\\Translations\\FakeArticleTranslation',
+            'Laraplate\\Core\\Tests\\Fixtures\\Translations\\FakeArticleTranslation',
             'FakeArticleTranslation',
             'article_id',
             'article',
@@ -828,7 +828,7 @@ describe('createTranslationModel', function (): void {
             'fake_articles_translations',
             Model::class,
             'Model',
-            'Modules\\Core\\Tests\\Fixtures\\Translations\\ModelTranslation',
+            'Laraplate\\Core\\Tests\\Fixtures\\Translations\\ModelTranslation',
             'ModelTranslation',
             'model_id',
             'model',
@@ -852,7 +852,7 @@ describe('createTranslationModel', function (): void {
             'fake_articles_translations',
             BareClass::class,
             'BareClass',
-            'Modules\\Core\\Tests\\Fixtures\\Translations\\BareClassTranslation',
+            'Laraplate\\Core\\Tests\\Fixtures\\Translations\\BareClassTranslation',
             'BareClassTranslation',
             'bare_item_id',
             'bare_item',
@@ -1107,7 +1107,7 @@ describe('addTraitToModel', function (): void {
 
         $content = file_get_contents($this->fixture_path);
 
-        expect($content)->toContain('use Modules\\Core\\Models\\Concerns\\HasTranslations;');
+        expect($content)->toContain('use Laraplate\\Core\\Models\\Concerns\\HasTranslations;');
     });
 
     it('adds use HasTranslations statement inside class body', function (): void {
@@ -1165,7 +1165,7 @@ describe('addTraitToModel', function (): void {
 
         $content = file_get_contents($this->fixture_path);
 
-        expect(mb_substr_count($content, 'use Modules\\Core\\Models\\Concerns\\HasTranslations;'))->toBe(1);
+        expect(mb_substr_count($content, 'use Laraplate\\Core\\Models\\Concerns\\HasTranslations;'))->toBe(1);
         expect(mb_substr_count($content, 'use HasTranslations;'))->toBe(1);
     });
 

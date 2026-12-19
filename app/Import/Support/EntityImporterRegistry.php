@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Support;
+namespace Laraplate\Core\Import\Support;
 
-use Modules\Core\Import\Contracts\EntityImporterInterface;
+use Laraplate\Core\Import\Contracts\EntityImporterInterface;
 use RuntimeException;
 
 /**

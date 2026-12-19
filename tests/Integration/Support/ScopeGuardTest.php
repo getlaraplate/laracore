@@ -7,14 +7,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Casts\ScopeFilter;
-use Modules\Core\Exceptions\ScopeFilterException;
-use Modules\Core\Support\ScopeGuard;
-use Modules\Core\Tests\Stubs\ConditionalScopeFilterStubModel;
-use Modules\Core\Tests\Stubs\FailingScopeFilterStubModel;
-use Modules\Core\Tests\Stubs\ImpureScopeFilterStubModel;
-use Modules\Core\Tests\Stubs\ScopeFilterStubModel;
-use Modules\Core\Tests\Stubs\SubqueryScopeFilterStubModel;
+use Laraplate\Core\Casts\ScopeFilter;
+use Laraplate\Core\Exceptions\ScopeFilterException;
+use Laraplate\Core\Support\ScopeGuard;
+use Laraplate\Core\Tests\Stubs\ConditionalScopeFilterStubModel;
+use Laraplate\Core\Tests\Stubs\FailingScopeFilterStubModel;
+use Laraplate\Core\Tests\Stubs\ImpureScopeFilterStubModel;
+use Laraplate\Core\Tests\Stubs\ScopeFilterStubModel;
+use Laraplate\Core\Tests\Stubs\SubqueryScopeFilterStubModel;
 
 it('reads the declared filter scopes of a model and of the traits it uses', function (): void {
     $declarations = ScopeGuard::declarations(ScopeFilterStubModel::class);

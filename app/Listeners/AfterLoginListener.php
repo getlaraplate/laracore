@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Listeners;
+namespace Laraplate\Core\Listeners;
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\Events\Login;
@@ -10,9 +10,9 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Log;
 use Lab404\Impersonate\Models\Impersonate;
-use Modules\Core\Locking\Locked;
-use Modules\Core\Models\License;
-use Modules\Core\Models\User;
+use Laraplate\Core\Locking\Locked;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\User;
 use RuntimeException;
 
 final class AfterLoginListener

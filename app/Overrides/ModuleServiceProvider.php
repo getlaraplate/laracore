@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Overrides;
+namespace Laraplate\Core\Overrides;
 
 use Closure;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Translation\Translator;
-use Modules\Core\Cache\CacheManager;
-use Modules\Core\Contracts\IModuleNamespaceResolver;
-use Modules\Core\Exceptions\ConfigurationException;
+use Laraplate\Core\Cache\CacheManager;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Exceptions\ConfigurationException;
 use Nwidart\Modules\Facades\Module;
 use Nwidart\Modules\Traits\PathNamespace;
 use Override;

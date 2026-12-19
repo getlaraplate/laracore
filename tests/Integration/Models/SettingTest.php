@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Validation\Rules\Unique;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Database\Factories\SettingFactory;
-use Modules\Core\Models\Setting;
-use Modules\Core\Tests\Support\HttpContext;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Database\Factories\SettingFactory;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Tests\Support\HttpContext;
 
 it('creates setting via factory with default attributes', function (): void {
     $setting = Setting::factory()->persistedWithoutApprovalCapture()->create([

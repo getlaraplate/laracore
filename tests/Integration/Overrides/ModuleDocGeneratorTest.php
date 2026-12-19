@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Overrides {
+namespace Laraplate\Core\Overrides {
     function routes(bool $with_details = true, ?string $module = null): array
     {
         return $GLOBALS['__module_doc_routes'] ?? [];
@@ -11,10 +11,10 @@ namespace Modules\Core\Overrides {
 
 namespace {
     use Illuminate\Routing\Route;
-    use Modules\Core\Overrides\ModuleDocGenerator;
-    use Modules\Core\Overrides\ModuleDocRoute;
-    use Modules\Core\Tests\Stubs\DummyFormRequest;
-    use Modules\Core\Tests\Stubs\Overrides\AbstractModuleDocFormRequest;
+    use Laraplate\Core\Overrides\ModuleDocGenerator;
+    use Laraplate\Core\Overrides\ModuleDocRoute;
+    use Laraplate\Core\Tests\Stubs\DummyFormRequest;
+    use Laraplate\Core\Tests\Stubs\Overrides\AbstractModuleDocFormRequest;
 
     it('generateCombinations returns empty combination for empty parameters', function (): void {
         $config = ['ignoredRoutes' => []];

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Tests\Stubs\Models\HidesAttributesStub;
+use Laraplate\Core\Tests\Stubs\Models\HidesAttributesStub;
 
 /*
  * A model that declares personal attributes loses them when it is serialized for the anonymous user, and only then:

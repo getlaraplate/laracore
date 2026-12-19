@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
 /**
  * A model that guards concurrent writes with a version column.
  *
- * Supplied by {@see \Modules\Core\Locking\Traits\HasOptimisticLocking}. Separate
+ * Supplied by {@see \Laraplate\Core\Locking\Traits\HasOptimisticLocking}. Separate
  * from {@see ILockableModel}, which is the deliberate, human-held lock: a record
  * can carry either, both, or neither. Generic code (the shared form builder above
  * all) needs to say "a model that versions its writes" without naming a trait,

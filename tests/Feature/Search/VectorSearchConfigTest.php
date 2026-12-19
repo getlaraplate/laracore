@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Search\DTOs\VectorProfile;
-use Modules\Core\Search\Engines\ElasticsearchEngine;
-use Modules\Core\Search\Engines\TypesenseEngine;
-use Modules\Core\Tests\Stubs\Search\DefaultMappingStubModel;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\Engines\ElasticsearchEngine;
+use Laraplate\Core\Search\Engines\TypesenseEngine;
+use Laraplate\Core\Tests\Stubs\Search\DefaultMappingStubModel;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 it('defines no vector dimension setting, the dimension comes from the vector profile', function (): void {
     $definition = collect(CoreDatabaseSeeder::runtimeSettingDefinitions())

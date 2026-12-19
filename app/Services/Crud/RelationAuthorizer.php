@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud;
+namespace Laraplate\Core\Services\Crud;
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -15,20 +15,20 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use InvalidArgumentException;
+use Laraplate\Core\Authorization\PermissionExistenceMemo;
+use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Console\PermissionsRefreshCommand;
+use Laraplate\Core\Contracts\IsPartOfParent;
+use Laraplate\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Models\ModelEmbedding;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Support\RelationGuard;
 use Laravel\Sanctum\PersonalAccessToken;
 use LogicException;
-use Modules\Core\Authorization\PermissionExistenceMemo;
-use Modules\Core\Casts\ActionEnum;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Console\PermissionsRefreshCommand;
-use Modules\Core\Contracts\IsPartOfParent;
-use Modules\Core\Models\Concerns\HasTranslations;
-use Modules\Core\Models\ModelEmbedding;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Support\RelationGuard;
 
 /**
  * The visibility rule of related records (spec 8.1): a relation to an independent entity is loaded only when

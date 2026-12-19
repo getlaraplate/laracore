@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Support\Cache;
+namespace Laraplate\Core\Tests\Support\Cache;
 
 use Closure;
 use Illuminate\Database\Events\QueryExecuted;
-use Modules\Core\Cache\Labels\CacheDependencies;
-use Modules\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\CacheDependencies;
+use Laraplate\Core\Cache\Labels\CacheLabel;
 use PHPUnit\Framework\Assert;
 
 /**

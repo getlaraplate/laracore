@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Graph\GraphEntityResolver;
-use Modules\Core\Graph\GraphNodeSerializer;
-use Modules\Core\Graph\GraphProviderRegistry;
-use Modules\Core\Models\User;
+use Laraplate\Core\Graph\GraphEntityResolver;
+use Laraplate\Core\Graph\GraphNodeSerializer;
+use Laraplate\Core\Graph\GraphProviderRegistry;
+use Laraplate\Core\Models\User;
 
 it('builds stable graph node ids from module entity and model key', function (): void {
     $user = new User();
@@ -31,7 +31,7 @@ it('builds the label and the summary of a media from its projection for an anony
     Illuminate\Support\Facades\Auth::shouldUse('api');
     Illuminate\Support\Facades\Auth::guard('api')->setUser($anonymous);
 
-    $media = new Modules\Core\Models\Media();
+    $media = new Laraplate\Core\Models\Media();
     $media->forceFill(['id' => 11, 'name' => 'graphnode-original-basename', 'file_name' => 'graphnode-original-basename.jpg', 'collection_name' => 'images', 'mime_type' => 'image/jpeg', 'size' => 10, 'custom_properties' => []]);
     $media->exists = true;
 

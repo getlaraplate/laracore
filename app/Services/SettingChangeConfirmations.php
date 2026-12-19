@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
-use Modules\Core\Contracts\ISettingChangeConfirmation;
+use Laraplate\Core\Contracts\ISettingChangeConfirmation;
 
 final class SettingChangeConfirmations
 {

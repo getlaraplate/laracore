@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Services\DynamicEntityService;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\DynamicEntityService;
 
 /*
  * The generic CRUD does not serve the history tables, to a superadmin either (D63): the history of a record is read

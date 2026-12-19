@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\ApplicationContent\Contracts;
+namespace Laraplate\Core\ApplicationContent\Contracts;
 
-use Modules\Core\ApplicationContent\Data\AnalysisPerspective;
+use Laraplate\Core\ApplicationContent\Data\AnalysisPerspective;
 
 /**
  * Opt-in companion to {@see ApplicationContentRetrievalProviderInterface}: a provider declares the perspectives

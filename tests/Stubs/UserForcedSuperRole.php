@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs;
+namespace Laraplate\Core\Tests\Stubs;
 
-use Modules\Core\Database\Factories\UserFactory;
-use Modules\Core\Models\User;
+use Laraplate\Core\Database\Factories\UserFactory;
+use Laraplate\Core\Models\User;
 
 /**
  * Test double: reports superadmin via hasRole() while no matching Role row exists (observer edge case).

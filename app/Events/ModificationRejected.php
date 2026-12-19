@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Events;
+namespace Laraplate\Core\Events;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\Modification;
+use Laraplate\Core\Models\Modification;
 
 /**
  * A request reached its disapproval quorum; nothing was applied.

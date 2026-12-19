@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\ApplicationContent;
+namespace Laraplate\Core\ApplicationContent;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
-use Modules\Core\ApplicationContent\Contracts\ApplicationContentRetrievalProviderInterface;
-use Modules\Core\ApplicationContent\Contracts\ApplicationContentRetrievalProviderRegistryInterface;
-use Modules\Core\ApplicationContent\Contracts\ProvidesAnalysisPerspectives;
-use Modules\Core\ApplicationContent\Contracts\ProvidesEvidenceEntities;
-use Modules\Core\ApplicationContent\Contracts\ProvidesPermissionModel;
-use Modules\Core\ApplicationContent\Contracts\ProvidesVariantRetrieval;
-use Modules\Core\ApplicationContent\Data\AnalysisPerspective;
-use Modules\Core\ApplicationContent\Data\ApplicationContentAuthorization;
-use Modules\Core\ApplicationContent\Data\ApplicationContentQuery;
-use Modules\Core\ApplicationContent\Data\ApplicationContentResult;
-use Modules\Core\ApplicationContent\Data\ApplicationContentSourceDescriptor;
-use Modules\Core\ApplicationContent\Data\EvidenceEntity;
-use Modules\Core\ApplicationContent\Exceptions\ApplicationContentUnavailableException;
-use Modules\Core\Models\User;
-use Modules\Core\Search\DTOs\QueryVariant;
-use Modules\Core\Search\DTOs\VariantFusionOptions;
-use Modules\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\ApplicationContent\Contracts\ApplicationContentRetrievalProviderInterface;
+use Laraplate\Core\ApplicationContent\Contracts\ApplicationContentRetrievalProviderRegistryInterface;
+use Laraplate\Core\ApplicationContent\Contracts\ProvidesAnalysisPerspectives;
+use Laraplate\Core\ApplicationContent\Contracts\ProvidesEvidenceEntities;
+use Laraplate\Core\ApplicationContent\Contracts\ProvidesPermissionModel;
+use Laraplate\Core\ApplicationContent\Contracts\ProvidesVariantRetrieval;
+use Laraplate\Core\ApplicationContent\Data\AnalysisPerspective;
+use Laraplate\Core\ApplicationContent\Data\ApplicationContentAuthorization;
+use Laraplate\Core\ApplicationContent\Data\ApplicationContentQuery;
+use Laraplate\Core\ApplicationContent\Data\ApplicationContentResult;
+use Laraplate\Core\ApplicationContent\Data\ApplicationContentSourceDescriptor;
+use Laraplate\Core\ApplicationContent\Data\EvidenceEntity;
+use Laraplate\Core\ApplicationContent\Exceptions\ApplicationContentUnavailableException;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Search\DTOs\QueryVariant;
+use Laraplate\Core\Search\DTOs\VariantFusionOptions;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
 use Nwidart\Modules\Facades\Module;
 use Throwable;
 

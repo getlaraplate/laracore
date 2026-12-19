@@ -7,10 +7,10 @@ declare(strict_types=1);
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Database\StoredClassNameRewriter;
-use Modules\Core\Support\LegacyModuleNamespace;
-use Modules\Core\Tests\Stubs\Database\StoredClassNamesFixture;
-use Modules\Core\Tests\Stubs\FakeModuleNamespaceResolver;
+use Laraplate\Core\Database\StoredClassNameRewriter;
+use Laraplate\Core\Support\LegacyModuleNamespace;
+use Laraplate\Core\Tests\Stubs\Database\StoredClassNamesFixture;
+use Laraplate\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 
 uses()->group('db2');
 

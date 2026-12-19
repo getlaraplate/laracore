@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Cache\Labels;
+namespace Laraplate\Core\Cache\Labels;
 
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Contracts\IReportsCacheEvictionPolicy;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Contracts\IReportsCacheEvictionPolicy;
 
 /**
  * The label index needs a Redis that evicts nothing: under an `allkeys-*` policy a label set (kept without expiry) can

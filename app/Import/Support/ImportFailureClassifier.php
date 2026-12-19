@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Support;
+namespace Laraplate\Core\Import\Support;
 
 use Illuminate\Database\DetectsConcurrencyErrors;
 use Illuminate\Database\DetectsLostConnections;
@@ -12,11 +12,11 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use InvalidArgumentException;
+use Laraplate\Core\Import\Enums\ImportFailureKind;
+use Laraplate\Core\Import\Enums\ImportFailureStage;
+use Laraplate\Core\Import\Exceptions\RowImportException;
+use Laraplate\Core\Import\ValueObjects\ImportFailure;
 use LogicException;
-use Modules\Core\Import\Enums\ImportFailureKind;
-use Modules\Core\Import\Enums\ImportFailureStage;
-use Modules\Core\Import\Exceptions\RowImportException;
-use Modules\Core\Import\ValueObjects\ImportFailure;
 use PDOException;
 use Throwable;
 

@@ -7,8 +7,8 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Modules\Core\Helpers\ModuleDatabaseActivator;
-use Modules\Core\Providers\CoreServiceProvider;
+use Laraplate\Core\Helpers\ModuleDatabaseActivator;
+use Laraplate\Core\Providers\CoreServiceProvider;
 
 /**
  * Runs a callback as a web request would see the application: not running in console.
@@ -45,7 +45,7 @@ it('reads the module statuses from the cache once it is warm', function (): void
     ModuleDatabaseActivator::flushStatusesCache();
     new ModuleDatabaseActivator(app());
 
-    $table = new Modules\Core\Models\Module()->getTable();
+    $table = new Laraplate\Core\Models\Module()->getTable();
     $queries = [];
     DB::listen(static function (QueryExecuted $query) use (&$queries, $table): void {
         if (str_contains($query->sql, $table)) {
@@ -87,12 +87,12 @@ it('caches the command class list of a module in the console only', function ():
 
 it('rescans and overwrites a cached command list that names a missing class', function (): void {
     $key = commandCacheKey();
-    Cache::put($key, ['Modules\\Core\\Console\\DeletedCommand'], 3600);
+    Cache::put($key, ['Laraplate\\Core\\Console\\DeletedCommand'], 3600);
 
     new ReflectionMethod(CoreServiceProvider::class, 'registerCommands')
         ->invoke(new CoreServiceProvider(app()));
 
-    expect(Cache::get($key))->toBeArray()->not->toContain('Modules\\Core\\Console\\DeletedCommand')->not->toBeEmpty();
+    expect(Cache::get($key))->toBeArray()->not->toContain('Laraplate\\Core\\Console\\DeletedCommand')->not->toBeEmpty();
 });
 
 it('falls back to the filesystem scan when the cache throws', function (): void {
@@ -132,12 +132,12 @@ it('lists a command added after the command cache was built without a flush', fu
                 ->invoke($provider, config('modules.paths.generator.command.path')),
         );
     };
-    $probe = 'Modules\\Core\\Console\\ZzBootCostProbeCommand';
+    $probe = 'Laraplate\\Core\\Console\\ZzBootCostProbeCommand';
 
     Cache::forget(commandCacheKey());
     expect($registered())->not->toContain($probe);
 
-    file_put_contents($file, "<?php\n\ndeclare(strict_types=1);\n\nnamespace Modules\\Core\\Console;\n\nuse Illuminate\\Console\\Command;\n\nfinal class ZzBootCostProbeCommand extends Command\n{\n    protected \$signature = 'zz:boot-cost-probe';\n}\n");
+    file_put_contents($file, "<?php\n\ndeclare(strict_types=1);\n\nnamespace Laraplate\\Core\\Console;\n\nuse Illuminate\\Console\\Command;\n\nfinal class ZzBootCostProbeCommand extends Command\n{\n    protected \$signature = 'zz:boot-cost-probe';\n}\n");
     touch($directory, time() + 5);
 
     try {

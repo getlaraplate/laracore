@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Casts;
+namespace Laraplate\Core\Casts;
 
-use Modules\Core\Http\Requests\SearchGraphRequest;
+use Laraplate\Core\Http\Requests\SearchGraphRequest;
 
 class SearchGraphRequestData extends SearchRequestData
 {

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Actions\Settings;
+namespace Laraplate\Core\Actions\Settings;
 
-use Modules\Core\Services\Docs\VersionService;
+use Laraplate\Core\Services\Docs\VersionService;
 
 final readonly class GetVersionInfoAction
 {

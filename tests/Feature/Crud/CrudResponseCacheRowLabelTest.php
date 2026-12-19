@@ -7,18 +7,18 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Cache\Labels\ArrayLabelIndex;
-use Modules\Core\Cache\Labels\CacheLabelIndexFactory;
-use Modules\Core\Cache\Repository;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Models\ACL;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Stubs\Cache\SpyLabelIndex;
+use Laraplate\Core\Cache\Labels\ArrayLabelIndex;
+use Laraplate\Core\Cache\Labels\CacheLabelIndexFactory;
+use Laraplate\Core\Cache\Repository;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex;
 
 /*
  * A response that embeds a record through a belongsTo carries the label of that row, not of its whole table: writes to
@@ -63,7 +63,7 @@ function crudRowLabelRead(SpyLabelIndex $spy, Model $model, string $url): array
     $recording = true;
     $connection = $model->getConnection()->getName();
     $table = $model->getConnection()->getTablePrefix() . $model->getTable();
-    $crud_lookups = static fn (): array => array_values(array_filter($spy->lookups, static fn (Modules\Core\Cache\Labels\CacheLookup $lookup): bool => str_starts_with($lookup->key, 'crud:')));
+    $crud_lookups = static fn (): array => array_values(array_filter($spy->lookups, static fn (Laraplate\Core\Cache\Labels\CacheLookup $lookup): bool => str_starts_with($lookup->key, 'crud:')));
     $lookups = count($crud_lookups());
 
     DB::listen(static function (QueryExecuted $query) use (&$count, &$recording, $connection, $table): void {

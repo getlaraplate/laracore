@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Requests;
+namespace Laraplate\Core\Http\Requests;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Helpers\HasMedia;
+use Laraplate\Core\Helpers\HasMedia;
 use Override;
 use RuntimeException;
 use Spatie\MediaLibrary\HasMedia as SpatieHasMedia;

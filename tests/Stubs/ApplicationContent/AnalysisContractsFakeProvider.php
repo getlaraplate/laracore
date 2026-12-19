@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\ApplicationContent;
+namespace Laraplate\Core\Tests\Stubs\ApplicationContent;
 
-use Modules\Core\ApplicationContent\Contracts\ApplicationContentRetrievalProviderInterface;
-use Modules\Core\ApplicationContent\Contracts\ProvidesAnalysisPerspectives;
-use Modules\Core\ApplicationContent\Contracts\ProvidesEvidenceEntities;
-use Modules\Core\ApplicationContent\Contracts\ProvidesVariantRetrieval;
-use Modules\Core\ApplicationContent\Data\AnalysisPerspective;
-use Modules\Core\ApplicationContent\Data\ApplicationContentAuthorization;
-use Modules\Core\ApplicationContent\Data\ApplicationContentQuery;
-use Modules\Core\ApplicationContent\Data\ApplicationContentResult;
-use Modules\Core\ApplicationContent\Data\ApplicationContentSourceDescriptor;
-use Modules\Core\ApplicationContent\Data\EvidenceEntity;
-use Modules\Core\Search\DTOs\VariantFusionOptions;
+use Laraplate\Core\ApplicationContent\Contracts\ApplicationContentRetrievalProviderInterface;
+use Laraplate\Core\ApplicationContent\Contracts\ProvidesAnalysisPerspectives;
+use Laraplate\Core\ApplicationContent\Contracts\ProvidesEvidenceEntities;
+use Laraplate\Core\ApplicationContent\Contracts\ProvidesVariantRetrieval;
+use Laraplate\Core\ApplicationContent\Data\AnalysisPerspective;
+use Laraplate\Core\ApplicationContent\Data\ApplicationContentAuthorization;
+use Laraplate\Core\ApplicationContent\Data\ApplicationContentQuery;
+use Laraplate\Core\ApplicationContent\Data\ApplicationContentResult;
+use Laraplate\Core\ApplicationContent\Data\ApplicationContentSourceDescriptor;
+use Laraplate\Core\ApplicationContent\Data\EvidenceEntity;
+use Laraplate\Core\Search\DTOs\VariantFusionOptions;
 
 final class AnalysisContractsFakeProvider implements ApplicationContentRetrievalProviderInterface, ProvidesAnalysisPerspectives, ProvidesEvidenceEntities, ProvidesVariantRetrieval
 {
     /**
-     * @var list<\Modules\Core\Search\DTOs\QueryVariant>
+     * @var list<\Laraplate\Core\Search\DTOs\QueryVariant>
      */
     public array $capturedVariants = [];
 

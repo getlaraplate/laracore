@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Locking\Traits;
+namespace Laraplate\Core\Locking\Traits;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Locking\Exceptions\MissingLockVersionException;
-use Modules\Core\Locking\Exceptions\StaleModelLockingException;
+use Laraplate\Core\Locking\Exceptions\MissingLockVersionException;
+use Laraplate\Core\Locking\Exceptions\StaleModelLockingException;
 
 /**
  * Derived from reshadman/laravel-optimistic-locking (MIT), see NOTICES/laravel-optimistic-locking.md.
