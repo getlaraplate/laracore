@@ -30,7 +30,8 @@ module, what enforces it, and what keeps old class names loadable. To upgrade an
 `Laraplate\Core\Contracts\IModuleNamespaceResolver` answers every question about where a module's code lives in
 the namespace tree. `Laraplate\Core\Support\ModuleNamespaceResolver` implements it. `CoreServiceProvider` binds it
 as a singleton before any module provider registers, because every module provider derives its own namespaces
-through it.
+through it. The base `ModuleServiceProvider::register()` binds the same singleton with `singletonIf()`, and so does
+Core, so an application module that registers before Core finds it too.
 
 ```php
 public function rootOf(string $module): string;
@@ -44,7 +45,7 @@ public function moduleOfPath(string $path): ?string;
 
 | Method | Answers |
 |---|---|
-| `rootOf()` | The namespace root of a module, without a trailing separator. It reads the `psr-4` prefix that the module's `composer.json` maps to the app folder (`modules.paths.app_folder`, default `app/`). With no such entry, or no `composer.json`, it falls back to `config('modules.namespace')` followed by the studly module name. |
+| `rootOf()` | The namespace root of a module, without a trailing separator. It reads the `psr-4` prefix that the module's `composer.json` maps to the app folder (`modules.paths.app_folder`, default `app/`), whether the prefix maps to that one folder or to a list that holds it. With no such entry, or no `composer.json`, it falls back to `config('modules.namespace')` followed by the studly module name. |
 | `classIn()` | A class name relative to the root of a module, as a fully qualified name without a leading separator. |
 | `moduleOfClass()` | The installed module (enabled or not) whose root is the longest prefix of the class, or `null`. A leading separator on the class is ignored. |
 | `moduleOfPath()` | The installed module whose directory contains the path, or `null`. The path need not exist. |
@@ -62,14 +63,16 @@ $resolver->moduleOfPath(base_path('Modules/CMS/app/Models/Content.php')); // 'CM
 $resolver->rootOf('Inventory');                                           // 'Modules\Inventory' when not installed
 ```
 
-Roots and class lookups are memoised in the instance. They are facts about the installed code, not about a
-request, so a long-lived worker shares them across requests.
+Roots, class lookups and the module directories `moduleOfPath()` compares are memoised in the instance. They are
+facts about the installed code, not about a request, so a long-lived worker shares them across requests.
 
 The helpers are thin callers of the resolver:
 
 - `class_module($class)` returns `moduleOfClass()`, or `App` when no installed module owns the class. The table
   prefix of a model (`HasPrefixedTableName`) comes from it, so table names did not change with the rename.
 - `file_module($file)` returns `moduleOfPath()`, or `App`.
+- Both return `App` while no resolver is bound yet, without throwing: the GELF log processors call them for every
+  record, also before Core has registered.
 - `models()` and `controllers()` build the namespace of each module's folders with `classIn()`.
 
 ### The rule: no module namespace built from a string
@@ -108,7 +111,8 @@ objects, sessions and published configuration that names a class. `Laraplate\Cor
 loads an old `Modules\<Name>\...` class as an alias of its `Laraplate\<Name>\...` counterpart, on demand.
 
 - `CoreServiceProvider::register()` appends it to the autoload stack, after every other loader, so it runs only for
-  a name nothing else could load. It is lazy: nothing is aliased at boot.
+  a name nothing else could load. It is lazy: nothing is aliased at boot. It is the first thing Core registers,
+  before it loads the configured user model to check it.
 - It acts only on a name that starts with `Modules\` and whose next segment is one of the eight Laraplate module
   names. The module must be Laraplate's: `LegacyModuleNamespace::appliesTo()` is false for a module whose
   installed root is still under `Modules`, for example an application module named like a Laraplate one, or a
@@ -117,11 +121,14 @@ loads an old `Modules\<Name>\...` class as an alias of its `Laraplate\<Name>\...
   old name the same class as the new one, so `instanceof` and type hints work. `get_class()` and `::class` give the
   new name.
 - One loader per process: registering it again replaces the loader a previous application registered.
-- A class needed before Core's provider registers cannot be aliased. Two such cases break the boot of an upgraded
-  installation: a user model (`auth.providers.users.model`) that extends, implements or uses a Core class by its
-  old name, because `CoreServiceProvider` loads the user class to check it before it registers the loader, and the
-  activator classes of
-  `config/modules.php`, which Nwidart builds before any module provider.
+- A class needed before Core's provider registers cannot be aliased. One such case breaks the boot of an upgraded
+  installation: the activator classes of `config/modules.php`, which Nwidart builds before any module provider. A
+  user model (`auth.providers.users.model`) that extends, implements or uses a Core class by its old name boots,
+  because the loader is registered before the user class is checked.
+- An alias cannot restore the private properties of a serialized object. PHP keys a private property by the class
+  that declares it (`\0Modules\Core\Jobs\Sync\0id`); once the old name is an alias, that key matches no property and
+  the property stays uninitialized. Queued commands are therefore rewritten, see below; cached objects and sessions
+  are not, and the upgrade guide has them flushed.
 - The alias goes in a later major version. Code and configuration must move to the new names; the alias only
   covers data written before the upgrade.
 
@@ -140,13 +147,46 @@ and by the data migrations.
   string inside a JSON string, such as a versioned attribute holding JSON). The separator after the module name
   must repeat the one after the root, and the root must not end a longer name.
 - A value carrying PHP-serialized data is returned unchanged, in both directions: a longer name would break the
-  length prefix of its token and make the value unreadable. Such a value is recognised by a token `a:`, `O:`, `C:`
-  or `s:` followed by a length and a colon, at the start of the value or right after `{`, `;` or a double quote.
-  That also catches a serialized command inside a JSON queue payload. Serialized values rely on the alias.
+  length prefix of its token and make the value unreadable. Such a value is recognised by a token `a:`, `O:`, `C:`,
+  `E:`, `s:` or `S:` followed by a length and a colon, at the start of the value or right after `{`, `;` or a double
+  quote (`carriesSerializedData()`). That also catches a serialized command inside a JSON queue payload.
+- `appliesToAny(): bool` is true while at least one Laraplate module has left the old root; with none, there is
+  nothing to rewrite anywhere.
 
 `Laraplate\Core\Database\StoredClassNameRewriter` applies `forward()` and `backward()` to a string column or, row
 by row, to a JSON column. The Core, CMS and ERP migrations `2026_12_19_100000_rename_stored_*_class_names` use it
-for the columns of their own tables. The upgrade guide lists the columns.
+for the columns of their own tables. The upgrade guide lists the columns. `forward()` and `backward()` return the
+number of rows changed; `forwardJson()` and `backwardJson()` return a `StoredDocumentsRewrite` with the rows
+changed (`changed`) and the documents left whole because a part of them looks serialized (`skippedSerialized`). The
+Core migration logs a warning for each JSON column with such documents.
+
+### Queued commands
+
+A command queued before the rename names its classes under the old root, the keys of its private properties
+included. `Laraplate\Core\Overrides\CallQueuedHandler` extends Laravel's `CallQueuedHandler`, and
+`CoreServiceProvider` binds it in Laravel's place. The queue resolves the handler from the container for every
+`Illuminate\Queue\CallQueuedHandler@call` job, on every driver (sync, database, Redis and Horizon, SQS), and for
+`failed()`; a retried row of `failed_jobs` goes through the same path. Its `getCommand()` passes the serialized
+command, after decryption for an encrypted job, through `Laraplate\Core\Support\LegacySerializedPayload::forward()`
+before `unserialize()`.
+
+`LegacySerializedPayload` walks the serialize format token by token, not with a pattern on the raw text:
+
+- it rewrites the class of `O:`, `C:` (data kept as it is) and `E:` tokens, the class part of private property keys
+  (`\0<class>\0<name>`; the protected marker `\0*\0` stays), and `s:` or `S:` strings, keys included, that are a
+  whole class name, such as the class `SerializesModels` keeps for a model. Text that only mentions a name is kept,
+  and a string is never parsed as nested serialized data, so a signed closure keeps its signature;
+- it rewrites only what `LegacyModuleNamespace::forward()` would, so an application module named like a Laraplate one
+  keeps its names;
+- it recomputes every length prefix in bytes, and writes a rewritten `S:` string back as `s:`;
+- anything it cannot parse in full, trailing bytes included, comes back unchanged, so `unserialize()` behaves as it
+  did before; while no Laraplate module has left the old root it changes nothing.
+
+`queue:retry` itself also unserializes the command, to read `retryUntil()` before it pushes the job again; that read
+does not go through the handler. The job then runs through the handler as above.
+
+The rows in `jobs` and `failed_jobs` keep their old names; only the command a worker takes is rewritten. Draining
+the queues before the deploy is still the simplest path.
 
 ## The skip-file marker
 
@@ -171,6 +211,7 @@ Laraplate classes are kept by hand. Mark only a file that must hold old names. I
 - Which module does a class belong to, and why does `class_module()` return `App`?
 - Why does the architecture gate fail on a string that starts with a namespace root?
 - Why does `config('modules.namespace')` still say `Modules`?
-- Does a job queued before the rename still run after it?
+- Does a job queued before the rename still run after it, with its private properties?
+- Why must the cache and the sessions be flushed when the queues need not be?
 - What does the `rename-module-namespace: skip-file` marker do?
 - Is an application module named like a Laraplate module affected by the rename?

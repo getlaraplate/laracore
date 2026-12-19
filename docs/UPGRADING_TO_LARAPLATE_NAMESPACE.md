@@ -44,15 +44,20 @@ The host ships the script that did the rename, `scripts/rename-module-namespace.
 `--dry-run --list <directory>` first. It renames every `Modules\<Name>` of the eight names without asking which
 module is installed, so do not run it on a directory that holds a module of yours named like a Laraplate one.
 
-Two places cannot wait for the legacy alias, because they load before Core registers it. If either still names an
-old class, the application does not boot:
+One place cannot wait for the legacy alias, because it loads before Core registers it. If it still names an old
+class, the application does not boot:
 
-- the user model, `App\Models\User` or whatever `auth.providers.users.model` names, when it extends, implements
-  or uses (as a trait) a Core class by its old name, such as `Modules\Core\Models\User`. Make it name
-  `Laraplate\Core\...`. Core loads the user class to check it before it registers the alias.
 - the activator classes in `config/modules.php`: `Modules\Core\Helpers\ModuleDatabaseActivator` and
   `Modules\Core\Helpers\ModuleMultiActivator` become `Laraplate\Core\Helpers\...`. Nwidart builds the activator
   before any module provider registers.
+
+The user model, `App\Models\User` or whatever `auth.providers.users.model` names, boots even when it still extends,
+implements or uses (as a trait) a Core class by its old name, such as `Modules\Core\Models\User`: Core registers
+the alias before it checks the user class. Update it to `Laraplate\Core\...` all the same.
+
+An application module whose service provider extends Core's `ModuleServiceProvider` and calls or overrides its
+protected `inspectFolderCommands(string $commandsSubpath): array` must rename it: the method is now
+`commandClassesIn(string $commandsSubpath): array`, with the same signature.
 
 Everything else that still names an old class loads through the alias, but the alias goes away in a later major
 version. Code that compares a class name as a string (`$model->getMorphClass() === 'Modules\Core\Models\User'`)
@@ -67,13 +72,21 @@ Update `laraplate-importers` to the release that matches this one, if you use it
    `php artisan down`. A worker does not take jobs while the application is down unless it runs with `--force`
    (Horizon: the supervisor's `force` option). Drain each queue with
    `php artisan queue:work <connection> --queue=<queues> --force --stop-when-empty`, then stop the workers and
-   Horizon (`php artisan horizon:terminate`). A job still queued after the deploy runs through the legacy alias, but
-   draining keeps the deploy simple.
+   Horizon (`php artisan horizon:terminate`). A job still queued after the deploy runs all the same: Core's queue
+   handler rewrites the old class names inside a queued command, private properties included, when a worker takes
+   it, on every queue driver, and also when a job of `failed_jobs` is retried. Draining still keeps the deploy
+   simple.
 3. **Deploy the code and run `composer install`.** Composer reads the new `Laraplate\<Name>\` autoload entries of
-   each module. Deploy your own updated code (see Before you start) in the same step.
+   each module. Deploy your own updated code (see Before you start) in the same step. Composer's scripts delete the
+   cached configuration, `bootstrap/cache/config.php`; a pipeline that runs `composer install --no-scripts` must
+   delete that file by hand, because a cached configuration that names the old activator classes stops every
+   `artisan` command, `optimize:clear` included, from booting.
 4. **Clear the caches.** `php artisan optimize:clear` clears the configuration, application cache, compiled
    classes, events, routes, views and Filament's cached components. The application cache must be flushed: cached
-   objects carry old class names. The list of active modules is cached in the store `modules.cache.driver` names,
+   objects carry old class names, and nothing rewrites them; an object with private properties would come back
+   without them. Sessions are not rewritten either: if your application keeps objects of Laraplate classes in the
+   session, flush the sessions too (with the database driver, empty the `sessions` table); users then log in again.
+   The list of active modules is cached in the store `modules.cache.driver` names,
    the default store when it is `null`; clear that store too if it is another one (`php artisan cache:clear <store>`).
    Nwidart's provider manifest, `bootstrap/cache/modules.php`, is rebuilt on its own when the provider classes
    change.
@@ -143,8 +156,10 @@ What is never rewritten:
 
 - A value that carries PHP-serialized data. A longer name would break the length prefix of the serialized token
   and make the value unreadable. This covers `jobs.payload`, `failed_jobs.payload`, `job_batches.options`, the
-  database `cache` and the `sessions` payload. These keep their old names and load through the legacy alias. A JSON
-  document in which any part looks serialized is left unchanged as a whole.
+  database `cache` and the `sessions` payload. A queued command keeps its old names in the table and is rewritten
+  when a worker takes it (see step 2); the cache and the sessions are flushed (see step 4); the rest loads through
+  the legacy alias. A JSON document in which any part looks serialized is left unchanged as a whole: the Core
+  migration logs a warning with the table, the column and the number of such documents.
 - Columns that hold no class name: `core_outbox_events.event_type` (a label), `core_search_query_stats.model` (a
   table name), `core_cron_jobs.command` and `core_settings.action_command` (Artisan signatures), and
   `core_modifications.modifications` (no approvable model has a class-name attribute today).
@@ -162,7 +177,9 @@ runs them again. That is harmless, because they are idempotent. The rows of the 
 
 Each column is filtered with `LIKE '%Modules%'`. The leading wildcard defeats any index, so every listed column is
 read in full. On `core_versions` that means three full scans (`versionable_type`, `contents`,
-`original_contents`), and an `UPDATE` by key for each version document that changes. On a large history this takes
+`original_contents`), and an `UPDATE` by key for each version document that changes. A string column is not
+processed in chunks: its distinct values holding the root are read at once, and each one that changes gets one
+`UPDATE` over all its rows, which on a large table touches many rows in one statement. On a large history this takes
 a while. Run the migrations in maintenance mode, as step 2 says, and time them on a restored backup first.
 
 On PostgreSQL and SQL Server Laravel runs each migration inside a transaction, so a failed migration leaves its
@@ -203,8 +220,13 @@ refuses the delete. Instead:
    spelling of the same class.
 
    ```sql
-   SELECT root_table, fingerprint, COUNT(*) FROM core_versions_epochs
-   GROUP BY root_table, fingerprint HAVING COUNT(*) > 1;
+   SELECT e.id, e.root_type, e.root_table, e.fingerprint
+   FROM core_versions_epochs e
+   JOIN (
+       SELECT root_table, fingerprint FROM core_versions_epochs
+       GROUP BY root_table, fingerprint HAVING COUNT(*) > 1
+   ) d ON d.root_table = e.root_table AND d.fingerprint = e.fingerprint
+   ORDER BY e.root_table, e.fingerprint, e.id;
    ```
 
    Two different classes on one table can share a shape; leave such a pair alone.
@@ -222,15 +244,17 @@ Jobs queued by the new code name the new classes, and the old code cannot load t
 resumed loses those jobs unless the queues are drained first.
 
 The same holds for the rows of `failed_jobs` and the session payloads the new code wrote: they can name new
-classes. `queue:retry` on the old code fails for such a job, so retry the failed jobs on the new code, or flush them
-(`php artisan queue:flush`), before the rollback. Sessions may need a flush too: with the database driver, empty
+classes. `queue:retry` on the old code fails for such a job, so retry the failed jobs on the new code before the
+rollback, or delete the ones that failed after the upgrade one by one: `php artisan queue:failed` lists them with
+their ids and failure times, `php artisan queue:forget <id>` deletes one. `php artisan queue:flush` would delete the
+jobs that failed before the upgrade too, which the old code can still retry. Sessions may need a flush too: with the database driver, empty
 the `sessions` table; otherwise clear the session store. Users then log in again.
 
 The rewrite's `down()` restores the old names, but it only works while the new code is installed: the old code has
 neither these migrations nor the classes they use. So roll the data back first, then the code.
 
-1. Turn maintenance mode on. Drain the queues as in step 2, then stop the workers and Horizon. Retry or flush the
-   failed jobs.
+1. Turn maintenance mode on. Drain the queues as in step 2, then stop the workers and Horizon. Retry the failed
+   jobs, or forget those that failed after the upgrade.
 2. With the new code still deployed, run the `down()` of the three migrations:
 
    ```bash
@@ -254,10 +278,11 @@ neither these migrations nor the classes they use. So roll the data back first, 
 
 Core registers a fallback autoloader, `Laraplate\Core\Support\LegacyClassAutoloader`. When something asks for an
 old class such as `Modules\Core\Models\User`, it aliases it to `Laraplate\Core\Models\User`, on demand. It covers
-what the migrations do not reach: jobs already on a queue, `failed_jobs`, cached objects, sessions and published
-configuration that names a class.
+what the migrations do not reach: code and published configuration that name a class, and serialized values.
+The alias alone cannot bring back the private properties of a serialized object, which PHP keys by the old class
+name: Core's queue handler rewrites queued commands for that reason, and cached objects and sessions are flushed.
 
 - It acts only for the eight Laraplate module names, and only when the installed module of that name is
   Laraplate's. A module of yours named like a Laraplate one keeps its classes.
-- It cannot help a class needed before Core registers, see Before you start.
+- It cannot help a class needed before Core registers: the activator classes, see Before you start.
 - It goes away in a later major version. Move your code and configuration to the new names now.
