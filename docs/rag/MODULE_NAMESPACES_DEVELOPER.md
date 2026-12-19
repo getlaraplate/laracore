@@ -185,6 +185,10 @@ before `unserialize()`.
 `queue:retry` itself also unserializes the command, to read `retryUntil()` before it pushes the job again; that read
 does not go through the handler. The job then runs through the handler as above.
 
+The later jobs of a `Bus::chain` travel inside the first job as serialized strings, and Laravel unserializes them
+outside the handler when it dispatches the next link. A chain queued before the deploy therefore loses the private
+state of its later links. Drain chains before the deploy.
+
 The rows in `jobs` and `failed_jobs` keep their old names; only the command a worker takes is rewritten. Draining
 the queues before the deploy is still the simplest path.
 

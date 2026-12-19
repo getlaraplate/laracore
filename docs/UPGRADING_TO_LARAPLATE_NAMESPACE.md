@@ -74,8 +74,8 @@ Update `laraplate-importers` to the release that matches this one, if you use it
    `php artisan queue:work <connection> --queue=<queues> --force --stop-when-empty`, then stop the workers and
    Horizon (`php artisan horizon:terminate`). A job still queued after the deploy runs all the same: Core's queue
    handler rewrites the old class names inside a queued command, private properties included, when a worker takes
-   it, on every queue driver, and also when a job of `failed_jobs` is retried. Draining still keeps the deploy
-   simple.
+   it, on every queue driver, and also when a job of `failed_jobs` is retried. The later links of a `Bus::chain`
+   are not covered, so let running chains finish. Draining still keeps the deploy simple.
 3. **Deploy the code and run `composer install`.** Composer reads the new `Laraplate\<Name>\` autoload entries of
    each module. Deploy your own updated code (see Before you start) in the same step. Composer's scripts delete the
    cached configuration, `bootstrap/cache/config.php`; a pipeline that runs `composer install --no-scripts` must
