@@ -3,6 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Container\Container;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\Routing\Route as RoutingRoute;
+use Illuminate\Support\Facades\Route;
 use Modules\Core\Console\CreateEntityCommand;
 use Modules\Core\Console\DeclareModelColumnsCommand;
 use Modules\Core\Console\MakeFilamentResourcesCommand;
@@ -15,6 +19,8 @@ use Modules\Core\Models\Entity;
 use Modules\Core\Models\Pivot\Presettable;
 use Modules\Core\Models\Preset;
 use Modules\Core\Tests\Stubs\FakeModuleTree;
+use Modules\Core\Tests\Stubs\Locking\LockedAddCommandTestDouble;
+use Symfony\Component\Console\Command\Command as BaseCommand;
 
 /**
  * The opening of a pattern matching a path inside the Blog module directory. The console commands call
@@ -116,4 +122,36 @@ it('maps a Core class onto the module of a concrete preset through the module ro
 
     expect(module_namespace_tooling_call($class, 'getModuleModelClass', Presettable::class))
         ->toBe('Acme\\Blog\\Models\\Pivot\\Presettable');
+});
+
+it('writes the locking migration of a model into the module whose root contains it', function (): void {
+    $this->tree->classFile('Blog', 'app/Models/LockProbePost.php', 'Acme\\Blog\\Models\\LockProbePost', Model::class);
+
+    $files = Mockery::mock(Filesystem::class);
+    $files->shouldReceive('isDirectory')->once()
+        ->with(Mockery::on(static fn (string $directory): bool => preg_match(MODULE_NAMESPACE_TOOLING_BLOG_DIRECTORY . 'database/migrations$#', $directory) === 1))
+        ->andReturnTrue();
+    $files->shouldReceive('exists')->once()->andReturnTrue();
+    $files->shouldReceive('put')->never();
+
+    $command = new LockedAddCommandTestDouble($files);
+    $command->argModel = 'LockProbePost';
+    $command->argNamespace = 'Acme\\Blog\\Models';
+    $command->stubPath = dirname(__DIR__, 3) . '/app/Locking/Stubs/add_locked_column_to_table.stub';
+
+    expect($command->handle())->toBe(BaseCommand::SUCCESS);
+});
+
+it('lists the routes of a controller under the module whose root contains it', function (): void {
+    Route::get('module-namespace-probe/blog', ['Acme\\Blog\\Http\\Controllers\\ProbeController', 'index']);
+    Route::get('module-namespace-probe/app', ['App\\Http\\Controllers\\ProbeController', 'index']);
+
+    $uris = static fn (?string $module): array => array_values(array_filter(
+        array_map(static fn (RoutingRoute $route): string => $route->uri(), routes(false, $module)),
+        static fn (string $uri): bool => str_starts_with($uri, 'module-namespace-probe/'),
+    ));
+
+    expect($uris('Blog'))->toBe(['module-namespace-probe/blog'])
+        ->and($uris('App'))->toBe(['module-namespace-probe/app'])
+        ->and($uris(null))->toBe(['module-namespace-probe/app', 'module-namespace-probe/blog']);
 });

@@ -6,6 +6,11 @@ declare(strict_types=1);
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\BinaryOp;
+use PhpParser\Node\Expr\BinaryOp\Equal;
+use PhpParser\Node\Expr\BinaryOp\Identical;
+use PhpParser\Node\Expr\BinaryOp\NotEqual;
+use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\InterpolatedStringPart;
 use PhpParser\Node\Scalar\InterpolatedString;
 use PhpParser\Node\Scalar\String_;
@@ -14,6 +19,8 @@ use PhpParser\ParserFactory;
 use PhpParser\PrettyPrinter\Standard;
 
 const MODULE_NAMESPACE_SKIP_FILE_MARKER = 'rename-module-namespace: skip-file';
+
+const MODULE_NAMESPACE_RESOLVER_FILE = 'Modules/Core/app/Support/ModuleNamespaceResolver.php';
 
 /**
  * Files allowed to spell a module namespace: the resolver itself and the legacy alias table.
@@ -26,7 +33,9 @@ const MODULE_NAMESPACE_LITERAL_EXCLUDED_FILES = [
 /**
  * The string literals of a PHP source that build or match a module namespace.
  *
- * An interpolated string is read with each embedded expression rendered as `{expr}`.
+ * An interpolated string is read with each embedded expression rendered as `{expr}`. A bare root compared with
+ * `===`, `!==`, `==` or `!=`, on either side, is reported too: comparing a namespace segment with it is the same
+ * hand-built module namespace, split on the separator first.
  *
  * @return list<string>
  */
@@ -49,6 +58,21 @@ function module_namespace_literals(string $source): array
 
         if (module_namespace_literal_is_flagged($value)) {
             $literals[] = $value;
+        }
+    }
+
+    $comparisons = $finder->find(
+        $statements,
+        static fn (Node $node): bool => $node instanceof Identical || $node instanceof NotIdentical || $node instanceof Equal || $node instanceof NotEqual,
+    );
+
+    foreach ($comparisons as $comparison) {
+        assert($comparison instanceof BinaryOp);
+
+        foreach ([$comparison->left, $comparison->right] as $operand) {
+            if ($operand instanceof String_ && in_array($operand->value, ['Modules', 'Laraplate'], true)) {
+                $literals[] = $operand->value;
+            }
         }
     }
 
@@ -89,11 +113,12 @@ function module_namespace_config_reads(string $source): int
 /**
  * Every scanned module file as a path relative to the project root, minus the excluded ones.
  *
- * The skip-file marker exempts a file from the literal scan only when $honour_skip_marker is true.
+ * The skip-file marker exempts a file only when $honour_skip_marker is true.
  *
+ * @param  list<string>  $excluded_files  paths relative to the project root
  * @return array<string, string> relative path => absolute path
  */
-function module_namespace_scanned_files(string $project_root, bool $honour_skip_marker = true): array
+function module_namespace_scanned_files(string $project_root, array $excluded_files = MODULE_NAMESPACE_LITERAL_EXCLUDED_FILES, bool $honour_skip_marker = true): array
 {
     $files = [];
     $directories = [];
@@ -113,7 +138,7 @@ function module_namespace_scanned_files(string $project_root, bool $honour_skip_
             $path = $file->getPathname();
             $relative_path = str_replace(DIRECTORY_SEPARATOR, '/', mb_substr($path, mb_strlen($project_root) + 1));
 
-            if (in_array($relative_path, MODULE_NAMESPACE_LITERAL_EXCLUDED_FILES, true)) {
+            if (in_array($relative_path, $excluded_files, true)) {
                 continue;
             }
 
@@ -143,6 +168,9 @@ it('flags the literals that build or match a module namespace', function (string
     'display text with spaces' => ["'Run a bulk import <fg=cyan>(📰 Modules\\\\CMS)</fg=cyan>'", false],
     'generated code' => ["'use Modules\\\\Core\\\\SoftDeletes\\\\SoftDeletes;'", false],
     'class constant' => ['Content::class', false],
+    'segment compared with the root' => ["\$segments[0] === 'Modules'", true],
+    'root compared with a segment' => ["'Laraplate' != \$segments[0]", true],
+    'bare root as a path' => ["base_path('Modules')", false],
 ]);
 
 it('reads the value of a literal, not its source text', function (): void {
@@ -172,7 +200,7 @@ it('reads the configured module namespace only in the resolver', function (): vo
     $project_root = dirname(__DIR__, 5);
     $sites = [];
 
-    foreach (module_namespace_scanned_files($project_root, honour_skip_marker: false) as $relative_path => $path) {
+    foreach (module_namespace_scanned_files($project_root, [MODULE_NAMESPACE_RESOLVER_FILE], honour_skip_marker: false) as $relative_path => $path) {
         if (module_namespace_config_reads((string) file_get_contents($path)) > 0) {
             $sites[] = $relative_path;
         }

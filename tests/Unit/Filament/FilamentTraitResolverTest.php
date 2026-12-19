@@ -13,7 +13,7 @@ use Modules\Core\Tests\Stubs\DynamicEntities\DynamicContentStubModel;
 use Modules\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 
 beforeEach(function (): void {
-    Container::getInstance()->instance(IModuleNamespaceResolver::class, new FakeModuleNamespaceResolver([]));
+    Container::getInstance()->instance(IModuleNamespaceResolver::class, new FakeModuleNamespaceResolver(['WithoutTraits' => 'Modules\\WithoutTraits']));
 });
 
 afterEach(function (): void {
@@ -30,6 +30,8 @@ it('resolves Core traits for App namespaces', function (): void {
 });
 
 it('falls back to Core traits for a module that defines none of its own', function (): void {
+    expect(FilamentTraitResolver::moduleFromFqn('Modules\\WithoutTraits\\Filament\\Resources\\Things\\Tables\\ThingsTable'))->toBe('WithoutTraits');
+
     expect(FilamentTraitResolver::resolve('Modules\\WithoutTraits\\Filament\\Resources\\Things\\Tables\\ThingsTable', 'HasTable'))
         ->toBe(CoreHasTable::class)
         ->and(FilamentTraitResolver::resolve('Modules\\WithoutTraits\\Filament\\Resources\\Things\\Pages\\ListThings', 'HasRecords'))

@@ -499,6 +499,7 @@ if (! function_exists('routes')) {
         $routes = [];
         $modules = modules(true, false, $onlyActive, $onlyModule);
         $all_routes = resolve(Router::class)->getRoutes()->getRoutes();
+        $resolver = resolve(IModuleNamespaceResolver::class);
         usort($all_routes, static fn (Route $a, Route $b): int => $a->uri() <=> $b->uri());
 
         foreach ($all_routes as $route) {
@@ -513,11 +514,12 @@ if (! function_exists('routes')) {
                 $reference = $class . '::' . (string) $reference[1];
             }
 
-            $exploded = explode('\\', (string) $reference);
+            // The separator lets a bare module namespace, such as a route group's, match its own root.
+            $module = $resolver->moduleOfClass((string) $reference . '\\') ?? 'App';
 
             if (
-                ($exploded[0] !== 'Modules' && (in_array($onlyModule, [null, '', '0', 'App'], true)))
-                || (isset($exploded[1]) && in_array($exploded[1], $modules, true) && (in_array($onlyModule, [null, '', '0'], true) || $exploded[1] === $onlyModule))) {
+                ($module === 'App' && in_array($onlyModule, [null, '', '0', 'App'], true))
+                || ($module !== 'App' && in_array($module, $modules, true) && (in_array($onlyModule, [null, '', '0'], true) || $module === $onlyModule))) {
                 $routes[] = $route;
             }
         }

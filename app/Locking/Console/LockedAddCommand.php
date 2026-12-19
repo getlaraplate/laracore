@@ -90,7 +90,7 @@ class LockedAddCommand extends Command
         ]);
 
         $filePath = now()->format('Y_m_d_His') . $this->generateMigrationPath($instance);
-        $directory = $this->migrationDirectoryForNamespace($namespace);
+        $directory = $this->migrationDirectoryForModule($module);
 
         if (! $this->files->isDirectory($directory)) {
             $this->files->makeDirectory($directory, 0755, true);
@@ -177,14 +177,10 @@ class LockedAddCommand extends Command
      * The migration must live in the same module as the model. When the model
      * is not modular (e.g. App\Models\*), it falls back to the app migrations.
      */
-    private function migrationDirectoryForNamespace(string $namespace): string
+    private function migrationDirectoryForModule(string $module): string
     {
-        $segments = explode('\\', $namespace);
-
-        if (($segments[0] ?? null) === 'Modules' && isset($segments[1]) && $segments[1] !== '') {
-            return module_path($segments[1], 'database/migrations');
-        }
-
-        return App::databasePath('migrations');
+        return $module === 'App'
+            ? App::databasePath('migrations')
+            : module_path($module, 'database/migrations');
     }
 }
