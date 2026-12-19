@@ -18,7 +18,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 if (! function_exists('class_module')) {
     /**
-     * Get the module of a class, or `App` when no installed module owns it.
+     * Get the module of a class, or `App` when no installed module owns it or no namespace resolver is bound yet.
      *
      * @param  class-string  $class  The class to get the module of
      */
@@ -26,18 +26,27 @@ if (! function_exists('class_module')) {
     {
         $class = is_string($class) ? $class : $class::class;
 
+        // Log processors ask for every record, also before Core has bound the resolver.
+        if (! app()->bound(IModuleNamespaceResolver::class)) {
+            return 'App';
+        }
+
         return resolve(IModuleNamespaceResolver::class)->moduleOfClass($class) ?? 'App';
     }
 }
 
 if (! function_exists('file_module')) {
     /**
-     * Get the module of a file, or `App` when no installed module contains it.
+     * Get the module of a file, or `App` when no installed module contains it or no namespace resolver is bound yet.
      *
      * @param  string  $file  The file to get the module of
      */
     function file_module(string $file): string
     {
+        if (! app()->bound(IModuleNamespaceResolver::class)) {
+            return 'App';
+        }
+
         return resolve(IModuleNamespaceResolver::class)->moduleOfPath($file) ?? 'App';
     }
 }

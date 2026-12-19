@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Laraplate\Core\Support\ModuleNamespaceResolver;
 use Laraplate\Core\Tests\Stubs\ModuleNamespaceFixture;
+use Nwidart\Modules\Contracts\RepositoryInterface;
+use Nwidart\Modules\Module;
 
 beforeEach(function (): void {
     $this->fixture = new ModuleNamespaceFixture();
@@ -47,4 +49,32 @@ it('reads a module composer file once per process', function (): void {
     unlink($this->fixture->blogPath() . '/composer.json');
 
     expect($this->resolver->rootOf('Blog'))->toBe('Acme\\Blog');
+});
+
+it('lists the module directories once per process', function (): void {
+    $listed = 0;
+    $module = Mockery::mock(Module::class);
+    $module->shouldReceive('getName')->andReturn('Blog');
+    $module->shouldReceive('getPath')->andReturn($this->fixture->blogPath());
+    $repository = Mockery::mock(RepositoryInterface::class);
+    $repository->shouldReceive('all')->andReturnUsing(static function () use (&$listed, $module): array {
+        $listed++;
+
+        return ['blog' => $module];
+    });
+    $resolver = new ModuleNamespaceResolver($repository);
+
+    expect($resolver->moduleOfPath($this->fixture->blogPath() . '/app/A.php'))->toBe('Blog')
+        ->and($resolver->moduleOfPath($this->fixture->blogPath() . '/app/B.php'))->toBe('Blog')
+        ->and($resolver->moduleOfPath('/elsewhere/X.php'))->toBeNull()
+        ->and($listed)->toBe(1);
+});
+
+it('reads the root of a psr-4 prefix mapped to several folders, one of them the app folder', function (): void {
+    file_put_contents(
+        $this->fixture->blogPath() . '/composer.json',
+        (string) json_encode(['autoload' => ['psr-4' => ['Acme\\Blog\\Tests\\' => ['tests/'], 'Acme\\Blog\\' => ['src/', 'app/']]]]),
+    );
+
+    expect((new ModuleNamespaceResolver($this->fixture->repository()))->rootOf('Blog'))->toBe('Acme\\Blog');
 });

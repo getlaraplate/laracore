@@ -14,7 +14,7 @@ use Override;
 /**
  * Reads the namespace root each module declares in its own composer.json.
  *
- * A singleton: roots and class lookups are memoised in the instance because
+ * A singleton: roots, class lookups and module directories are memoised in the instance because
  * class_module() runs for every model table lookup. They are facts about the
  * installed code, not about a request, so they are safe to share across the
  * requests of a long-lived worker.
@@ -30,6 +30,13 @@ final class ModuleNamespaceResolver implements IModuleNamespaceResolver
      * @var array<string, string|null>
      */
     private array $classModules = [];
+
+    /**
+     * Module name => real directory, in the order the repository lists the modules.
+     *
+     * @var array<string, string>|null
+     */
+    private ?array $directories = null;
 
     public function __construct(private readonly RepositoryInterface $modules) {}
 
@@ -82,15 +89,31 @@ final class ModuleNamespaceResolver implements IModuleNamespaceResolver
         $real = realpath($path);
         $path = $real === false ? $path : $real;
 
-        foreach ($this->modules->all() as $module) {
-            $directory = $this->directoryOf($module);
-
+        foreach ($this->directories() as $name => $directory) {
             if (str_starts_with($path, $directory . DIRECTORY_SEPARATOR)) {
-                return $module->getName();
+                return $name;
             }
         }
 
         return null;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function directories(): array
+    {
+        if ($this->directories !== null) {
+            return $this->directories;
+        }
+
+        $directories = [];
+
+        foreach ($this->modules->all() as $module) {
+            $directories[$module->getName()] = $this->directoryOf($module);
+        }
+
+        return $this->directories = $directories;
     }
 
     private function directoryOf(Module $module): string
@@ -140,9 +163,12 @@ final class ModuleNamespaceResolver implements IModuleNamespaceResolver
         $app_folder = config('modules.paths.app_folder', 'app/');
         $app_folder = mb_trim(is_string($app_folder) ? $app_folder : 'app/', '/');
 
-        foreach ($mappings as $prefix => $directory) {
-            if (is_string($directory) && $app_folder === mb_trim($directory, '/')) {
-                return mb_rtrim((string) $prefix, '\\');
+        // A prefix maps to one folder or to a list of folders: the root is the prefix of the app folder.
+        foreach ($mappings as $prefix => $directories) {
+            foreach (is_array($directories) ? $directories : [$directories] as $directory) {
+                if (is_string($directory) && $app_folder === mb_trim($directory, '/')) {
+                    return mb_rtrim((string) $prefix, '\\');
+                }
             }
         }
 

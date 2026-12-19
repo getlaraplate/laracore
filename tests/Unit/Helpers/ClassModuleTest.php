@@ -26,3 +26,10 @@ it('answers the module of a file and App for anything else', function (): void {
     expect(file_module($this->fixture->blogPath() . '/app/X.php'))->toBe('Blog')
         ->and(file_module('/elsewhere/X.php'))->toBe('App');
 });
+
+it('answers App while no namespace resolver is bound, as a log processor may ask before Core registers', function (): void {
+    app()->offsetUnset(IModuleNamespaceResolver::class);
+
+    expect(class_module('Acme\\Blog\\Models\\Post'))->toBe('App')
+        ->and(file_module($this->fixture->blogPath() . '/app/X.php'))->toBe('App');
+});
