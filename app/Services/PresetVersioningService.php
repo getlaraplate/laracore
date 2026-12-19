@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Core\Services;
 
+use Illuminate\Support\Str;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 use Modules\Core\Models\Field;
 use Modules\Core\Models\Pivot\Presettable;
 use Modules\Core\Models\Preset;
@@ -22,12 +24,9 @@ final class PresetVersioningService
     {
         $preset_class = $preset::class;
         $module = class_module($preset_class);
-
-        if ($module !== 'App') {
-            $presettable_class = str_replace('Core', $module, Presettable::class);
-        } else {
-            $presettable_class = str_replace('Modules\\Core', $module, Presettable::class);
-        }
+        $resolver = resolve(IModuleNamespaceResolver::class);
+        $relative = Str::after(Presettable::class, $resolver->rootOf('Core') . '\\');
+        $presettable_class = $module === 'App' ? 'App\\' . $relative : $resolver->classIn($module, $relative);
 
         /** @var Presettable $presettable_model */
         $presettable_model = new $presettable_class;

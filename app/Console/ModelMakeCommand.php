@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Modules\Core\Console\Concerns\HasBenchmark;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 use Modules\Core\Models\DynamicEntity;
 use Override;
 use ReflectionClass;
@@ -226,7 +227,7 @@ final class ModelMakeCommand extends BaseModelMakeCommand
 
         $rootNamespace = $this->rootNamespace();
 
-        if (Str::startsWith($name, $rootNamespace) || Str::startsWith($name, $this->getModulesNamespace())) {
+        if (Str::startsWith($name, $rootNamespace) || $this->moduleOfModel($name) !== null) {
             return $name;
         }
 
@@ -243,11 +244,11 @@ final class ModelMakeCommand extends BaseModelMakeCommand
     {
         $name = Str::replaceFirst($this->rootNamespace(), '', $name);
         $path_suffix = Str::after($name, 'Models\\');
-        $modules_namespace = $this->getModulesNamespace();
+        $module = $this->moduleOfModel($name);
         $module_model_path = $this->getModulesModelPath();
 
-        return (Str::startsWith($name, $modules_namespace)
-            ? module_path(Str::trim(Str::before(Str::after($name, $modules_namespace), 'Models\\'), '\\')) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $module_model_path)
+        return ($module !== null
+            ? module_path($module) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $module_model_path)
             : $this->laravel->make('path')) . DIRECTORY_SEPARATOR . str_replace('\\', DIRECTORY_SEPARATOR, $path_suffix) . '.php';
     }
 
@@ -341,11 +342,12 @@ final class ModelMakeCommand extends BaseModelMakeCommand
         ]);
     }
 
-    private function getModulesNamespace(): string
+    /**
+     * The installed module whose namespace contains the class, or null for an application class.
+     */
+    private function moduleOfModel(string $name): ?string
     {
-        $namespace = config('modules.namespace');
-
-        return is_string($namespace) && $namespace !== '' ? $namespace : 'Modules\\';
+        return resolve(IModuleNamespaceResolver::class)->moduleOfClass($name);
     }
 
     private function getModulesModelPath(): string

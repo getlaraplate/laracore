@@ -535,7 +535,7 @@ describe('command handles path resolution for modules and app', function (): voi
     it('detects module namespace and uses module_path', function (): void {
         $source = file_get_contents((new ReflectionClass(MakeModelTranslatableCommand::class))->getFileName());
 
-        expect($source)->toContain("Str::startsWith(\$model_full_name, 'Modules\\\\')");
+        expect($source)->toContain('moduleOfClass($model_full_name)');
         expect($source)->toContain('module_path($module');
     });
 

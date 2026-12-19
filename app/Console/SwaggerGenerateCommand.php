@@ -94,10 +94,7 @@ final class SwaggerGenerateCommand extends BaseGenerateSwaggerDoc
             }
         }
 
-        $module_namespace = config('modules.namespace');
-        $namespace = is_string($module_namespace) && $module_namespace !== '' ? $module_namespace : 'Modules';
-
-        $doc = new ModuleDocGenerator($config, $moduleName !== 'App' ? $namespace . '\\' . $moduleName : $moduleName, $filter)->generate();
+        $doc = new ModuleDocGenerator($config, $moduleName, $filter)->generate();
         $doc['tags'] = [$moduleName];
 
         // @codeCoverageIgnoreStart

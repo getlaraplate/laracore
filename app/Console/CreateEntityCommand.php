@@ -14,6 +14,7 @@ use Illuminate\Support\Str;
 use Modules\Core\Casts\FieldType;
 use Modules\Core\Console\Concerns\HasCommandUtils;
 use Modules\Core\Contracts\IDynamicEntityTypable;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 use Modules\Core\Exceptions\ConfigurationException;
 use Modules\Core\Models\Entity;
 use Modules\Core\Models\Field;
@@ -59,7 +60,7 @@ final class CreateEntityCommand extends Command
         $module = $this->resolveModule();
 
         /** @var class-string<Entity> $entity_model_class */
-        $entity_model_class = "Modules\\{$module}\\Models\\Entity";
+        $entity_model_class = $this->entityModelClassOf($module);
         $entity = new $entity_model_class();
 
         $entity->getConnection()->transaction(function () use ($entity, $entity_model_class): void {
@@ -144,6 +145,14 @@ final class CreateEntityCommand extends Command
     }
 
     /**
+     * The Entity model a module would define, whether or not it exists.
+     */
+    private function entityModelClassOf(string $module): string
+    {
+        return resolve(IModuleNamespaceResolver::class)->classIn($module, 'Models\\Entity');
+    }
+
+    /**
      * @throws ConfigurationException when the requested module, or every installed one, defines no Entity model
      */
     private function resolveModule(): string
@@ -152,7 +161,7 @@ final class CreateEntityCommand extends Command
 
         if (is_string($requested) && $requested !== '') {
             throw_unless(
-                is_subclass_of("Modules\\{$requested}\\Models\\Entity", Entity::class),
+                is_subclass_of($this->entityModelClassOf($requested), Entity::class),
                 ConfigurationException::class,
                 "Module {$requested} defines no Entity model.",
             );
@@ -166,9 +175,7 @@ final class CreateEntityCommand extends Command
                     return false;
                 }
 
-                $entity_class = "Modules\\{$module}\\Models\\Entity";
-
-                return class_exists($entity_class);
+                return class_exists($this->entityModelClassOf($module));
             }),
         ));
 

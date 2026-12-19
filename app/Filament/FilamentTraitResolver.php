@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Core\Filament;
 
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 use Modules\Core\Models\Concerns\HasDynamicContents;
 
 /**
@@ -17,7 +18,7 @@ final class FilamentTraitResolver
      *
      * @var list<string>
      */
-    public const HAS_DYNAMIC_CONTENTS_OWNED_FORM_COLUMNS = [
+    public const array HAS_DYNAMIC_CONTENTS_OWNED_FORM_COLUMNS = [
         'entity_id',
         'presettable_id',
     ];
@@ -28,7 +29,7 @@ final class FilamentTraitResolver
      *
      * @var list<string>
      */
-    public const HAS_TABLE_STRIP_FROM_GENERATED_COLUMNS = [
+    public const array HAS_TABLE_STRIP_FROM_GENERATED_COLUMNS = [
         'created_at',
         'updated_at',
         'deleted_at',
@@ -49,7 +50,7 @@ final class FilamentTraitResolver
      *
      * @var list<string>
      */
-    public const PLATFORM_COLUMNS_NEVER_IN_FORMS = [
+    public const array PLATFORM_COLUMNS_NEVER_IN_FORMS = [
         'is_deleted',
     ];
 
@@ -58,7 +59,7 @@ final class FilamentTraitResolver
      *
      * @var list<string>
      */
-    public const COMPUTED_ATTRIBUTES_NEVER_IN_FORMS = [
+    public const array COMPUTED_ATTRIBUTES_NEVER_IN_FORMS = [
         'statistics',
         'is_locked',
     ];
@@ -72,27 +73,22 @@ final class FilamentTraitResolver
         $module = self::moduleFromFqn($generatedClassFqn);
 
         if ($module !== null) {
-            $candidate = sprintf('Modules\\%s\\Filament\\Utils\\%s', $module, $trait);
+            $candidate = resolve(IModuleNamespaceResolver::class)->classIn($module, 'Filament\\Utils\\' . $trait);
 
             if (trait_exists($candidate)) {
                 return $candidate;
             }
         }
 
-        return sprintf('Modules\\Core\\Filament\\Utils\\%s', $trait);
+        return __NAMESPACE__ . '\\Utils\\' . $trait;
     }
 
+    /**
+     * The installed module a generated class belongs to, or null for the application.
+     */
     public static function moduleFromFqn(string $fqn): ?string
     {
-        if (str_starts_with($fqn, 'App\\')) {
-            return null;
-        }
-
-        if (preg_match('/^Modules\\\\([^\\\\]+)\\\\/', $fqn, $matches) !== 1) {
-            return null;
-        }
-
-        return $matches[1];
+        return resolve(IModuleNamespaceResolver::class)->moduleOfClass($fqn);
     }
 
     /**

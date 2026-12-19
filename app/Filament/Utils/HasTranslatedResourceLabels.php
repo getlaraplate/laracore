@@ -6,6 +6,7 @@ namespace Modules\Core\Filament\Utils;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Lang;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 
 /**
  * Names a Filament resource from the lang file of the module owning its model: `{group}.entities.{table}`
@@ -51,7 +52,7 @@ trait HasTranslatedResourceLabels
         /** @var Model $model */
         $model = new $model_class();
         $group = app(AttributeLabelResolver::class)->groupFor($model_class);
-        $module = preg_match('/^Modules\\\\([^\\\\]+)\\\\/', $model_class, $matches) === 1 ? mb_strtolower($matches[1]) : 'core';
+        $module = mb_strtolower(resolve(IModuleNamespaceResolver::class)->moduleOfClass($model_class) ?? 'core');
         $entity = (string) preg_replace('/^(?:' . preg_quote($module, '/') . '|core|vend)_/', '', $model->getTable());
 
         return "{$group}.entities.{$entity}";

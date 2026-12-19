@@ -11,9 +11,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Modules\Core\Cache\HasCache;
 use Modules\Core\Contracts\IActivatableModel;
 use Modules\Core\Contracts\IDynamicEntityTypable;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 use Modules\Core\Enums\CoreTables;
 use Modules\Core\Models\Concerns\HasActivation;
 use Modules\Core\Models\Concerns\HasApprovals;
@@ -253,11 +255,9 @@ abstract class Preset extends Model implements IActivatableModel
     private function getModuleModelClass(string $class): string
     {
         $module = class_module(static::class);
+        $resolver = resolve(IModuleNamespaceResolver::class);
+        $relative = Str::after($class, $resolver->rootOf('Core') . '\\');
 
-        if ($module !== 'App') {
-            return str_replace('Core', $module, $class);
-        }
-
-        return str_replace('Modules\\Core', $module, $class);
+        return $module === 'App' ? 'App\\' . $relative : $resolver->classIn($module, $relative);
     }
 }

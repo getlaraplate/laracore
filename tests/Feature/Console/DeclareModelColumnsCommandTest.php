@@ -4,14 +4,21 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
+use Modules\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 
 /**
  * models:declare-columns writes a model's column tags into the model's own docblock, from the @property lines ide-helper
  * generated for it. Each test builds throw-away models in a temporary directory, under a namespace no other test uses,
- * and hands the command an ide-helper file written for them with --from.
+ * and hands the command an ide-helper file written for them with --from. The probe and its Other sibling are
+ * declared to the namespace resolver as installed modules, so the command sees their models as project models.
  */
 beforeEach(function (): void {
     $this->probe = 'Probe' . bin2hex(random_bytes(4));
+    app()->instance(IModuleNamespaceResolver::class, new FakeModuleNamespaceResolver(
+        [$this->probe => 'Modules\\' . $this->probe, $this->probe . 'Other' => 'Modules\\' . $this->probe . 'Other'],
+        fallback: app(IModuleNamespaceResolver::class),
+    ));
     $this->directory = sys_get_temp_dir() . '/declare-columns-' . $this->probe;
     mkdir($this->directory);
     $this->tableFor = fn (string $class): string => mb_strtolower($this->probe . '_' . $class);

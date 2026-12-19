@@ -9,6 +9,7 @@ use function modules;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
 use Modules\Core\Authorization\Contracts\DeclaresPermissions;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 use Modules\Core\Support\PermissionName;
 
 /**
@@ -125,9 +126,10 @@ final class PermissionManifest
         }
 
         $declarations = [];
+        $resolver = resolve(IModuleNamespaceResolver::class);
 
         foreach (modules(prioritySort: false) as $module) {
-            $class = sprintf('Modules\\%s\\Authorization\\%sPermissions', $module, $module);
+            $class = $resolver->classIn($module, sprintf('Authorization\\%sPermissions', $module));
 
             if (! class_exists($class)) {
                 continue;

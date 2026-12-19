@@ -9,6 +9,7 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Str;
 use Modules\Core\Casts\SettingTypeEnum;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
 use Modules\Core\Models\Setting;
 use Modules\Core\Overrides\Command;
@@ -69,7 +70,7 @@ class LockedAddCommand extends Command
         $module = class_module($instance);
 
         if ($module !== 'App') {
-            $enum_class = "Modules\\{$module}\\Enums\\{$module}Tables";
+            $enum_class = resolve(IModuleNamespaceResolver::class)->classIn($module, "Enums\\{$module}Tables");
 
             if (class_exists($enum_class)) {
                 $enum_case = $enum_class::tryFrom($table)?->name;

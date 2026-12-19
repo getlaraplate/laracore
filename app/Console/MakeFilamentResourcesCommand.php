@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\MorphPivot;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Database\Eloquent\SoftDeletes as EloquentSoftDeletes;
 use Illuminate\Support\Str;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 use Modules\Core\Overrides\Command;
 use Modules\Core\SoftDeletes\SoftDeletes as CoreSoftDeletes;
 use Nwidart\Modules\Facades\Module;
@@ -204,7 +205,7 @@ final class MakeFilamentResourcesCommand extends Command
             return 'App\\Filament\\Resources';
         }
 
-        return 'Modules\\' . $module . '\\Filament\\Resources';
+        return resolve(IModuleNamespaceResolver::class)->classIn($module, 'Filament\\Resources');
     }
 
     /**

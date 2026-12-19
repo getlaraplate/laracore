@@ -22,7 +22,7 @@ final readonly class GelfAdditionalInfoProcessor implements ProcessorInterface
         'Illuminate\\Log\\',
         'Illuminate\\Support\\Facades\\',
         'Illuminate\\Foundation\\Bootstrap\\',
-        'Modules\\Core\\Logging\\',
+        __NAMESPACE__ . '\\',
         'Psr\\Log\\',
         'PHPUnit\\',
         'Pest\\',

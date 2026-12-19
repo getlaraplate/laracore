@@ -10,16 +10,23 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Lang;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 use Modules\Core\Filament\Utils\AttributeLabelResolver;
 use Modules\Core\Models\User;
+use Modules\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 
 /**
  * Filament labels an attribute from the owning module's `fields` keys, then from the shared `app.fields`,
- * and only then from the attribute name. The model of a field or entry here is a class name in a module
- * namespace that does not exist: the resolver reads the namespace, never the class, so the test needs no
- * module but Core.
+ * and only then from the attribute name. The model of a field or entry here is a class name that does not
+ * exist, under the root of a Demo module the test declares: the resolver reads the module from the root,
+ * never the class, so the test needs no module but Core.
  */
 beforeEach(function (): void {
+    app()->instance(IModuleNamespaceResolver::class, new FakeModuleNamespaceResolver(
+        ['Demo' => 'Modules\\Demo'],
+        fallback: app(IModuleNamespaceResolver::class),
+    ));
+
     Lang::addLines([
         'demo.fields.planned_start_at' => 'Planned start',
         'demo.fields.work_center' => 'Work center',

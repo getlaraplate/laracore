@@ -9,8 +9,10 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Modules\Core\Casts\FieldType;
 use Modules\Core\Contracts\IDynamicEntityTypable;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 use Modules\Core\Helpers\ModelKey;
 use Modules\Core\Models\Entity;
 use Modules\Core\Models\Field;
@@ -86,9 +88,9 @@ trait HasDynamicContents
      */
     public static function getPresettableClass(): string
     {
-        // getModuleModelClass rewrites the namespace by hand, so what comes back is
-        // a class name the analyser cannot tie to anything: a module that has not
-        // defined its own falls back to Core's.
+        // getModuleModelClass builds the name from the module's namespace root, so
+        // what comes back is a class name the analyser cannot tie to anything: a
+        // module that has not defined its own falls back to Core's.
         $class = static::getModuleModelClass(Presettable::class);
 
         return is_a($class, Presettable::class, true) ? $class : Presettable::class;
@@ -551,15 +553,16 @@ trait HasDynamicContents
         return null;
     }
 
+    /**
+     * The counterpart of a Core class in the module of the using model, or in the application.
+     */
     private static function getModuleModelClass(string $class): string
     {
         $module = class_module(self::class);
+        $resolver = resolve(IModuleNamespaceResolver::class);
+        $relative = Str::after($class, $resolver->rootOf('Core') . '\\');
 
-        if ($module !== 'App') {
-            return str_replace('Core', $module, $class);
-        }
-
-        return str_replace('Modules\\Core', $module, $class);
+        return $module === 'App' ? 'App\\' . $relative : $resolver->classIn($module, $relative);
     }
 
     /**

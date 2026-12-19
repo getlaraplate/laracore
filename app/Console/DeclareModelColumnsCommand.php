@@ -7,6 +7,7 @@ namespace Modules\Core\Console;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 use Modules\Core\Contracts\ITranslatableModel;
 use Modules\Core\Overrides\Command;
 use Override;
@@ -192,7 +193,7 @@ final class DeclareModelColumnsCommand extends Command
         $modules = array_filter((array) $this->option('module'), static fn (mixed $module): bool => is_string($module) && $module !== '');
         $prefixes = $modules === []
             ? ['App\\']
-            : array_map(static fn (string $module): string => 'Modules\\' . $module . '\\', $modules);
+            : array_map(static fn (string $module): string => resolve(IModuleNamespaceResolver::class)->rootOf($module) . '\\', $modules);
 
         return array_any($prefixes, static fn (string $prefix): bool => str_starts_with($class, $prefix));
     }
@@ -234,7 +235,7 @@ final class DeclareModelColumnsCommand extends Command
 
     private function isProjectModel(string $class): bool
     {
-        return (str_starts_with($class, 'Modules\\') || str_starts_with($class, 'App\\'))
+        return (resolve(IModuleNamespaceResolver::class)->moduleOfClass($class) !== null || str_starts_with($class, 'App\\'))
             && ! str_contains($class, '\\Overrides\\');
     }
 

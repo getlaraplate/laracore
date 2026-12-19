@@ -9,6 +9,7 @@ use function Laravel\Prompts\select;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 use Modules\Core\Models\Concerns\HasTranslations;
 use Override;
 use ReflectionClass;
@@ -118,14 +119,15 @@ class TranslationMakeCommand extends Command
      */
     private function resolveOutputPaths(string $model_full_name): array
     {
-        if (! Str::startsWith($model_full_name, 'Modules\\')) {
+        $module = resolve(IModuleNamespaceResolver::class)->moduleOfClass($model_full_name);
+
+        if ($module === null) {
             return [
                 'new_class_path' => app_path('Models/Translations/'),
                 'new_migration_path' => database_path('migrations/'),
             ];
         }
 
-        $module = Str::of($model_full_name)->after('Modules\\')->before('\\')->toString();
         $models_path = config('modules.paths.generator.model.path');
         $migrations_path = config('modules.paths.generator.migration.path');
 

@@ -2,12 +2,23 @@
 
 declare(strict_types=1);
 
+use Illuminate\Container\Container;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 use Modules\Core\Filament\FilamentTraitResolver;
 use Modules\Core\Filament\Utils\HasForm as CoreHasForm;
 use Modules\Core\Filament\Utils\HasRecords as CoreHasRecords;
 use Modules\Core\Filament\Utils\HasTable as CoreHasTable;
 use Modules\Core\Models\Setting;
 use Modules\Core\Tests\Stubs\DynamicEntities\DynamicContentStubModel;
+use Modules\Core\Tests\Stubs\FakeModuleNamespaceResolver;
+
+beforeEach(function (): void {
+    Container::getInstance()->instance(IModuleNamespaceResolver::class, new FakeModuleNamespaceResolver([]));
+});
+
+afterEach(function (): void {
+    Container::getInstance()->forgetInstance(IModuleNamespaceResolver::class);
+});
 
 it('resolves Core traits for App namespaces', function (): void {
     expect(FilamentTraitResolver::resolve('App\\Filament\\Resources\\Users\\Tables\\UsersTable', 'HasTable'))

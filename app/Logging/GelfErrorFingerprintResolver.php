@@ -30,7 +30,7 @@ final class GelfErrorFingerprintResolver
         'Illuminate\\Log\\',
         'Illuminate\\Support\\Facades\\',
         'Illuminate\\Foundation\\Bootstrap\\',
-        'Modules\\Core\\Logging\\',
+        __NAMESPACE__ . '\\',
         'Psr\\Log\\',
         'PHPUnit\\',
         'Pest\\',
