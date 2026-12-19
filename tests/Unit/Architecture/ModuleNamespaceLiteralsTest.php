@@ -111,7 +111,8 @@ function module_namespace_config_reads(string $source): int
 }
 
 /**
- * Every scanned module file as a path relative to the project root, minus the excluded ones.
+ * Every scanned file, of the host and of each module (app, database, routes, config), as a path relative to the
+ * project root, minus the excluded ones.
  *
  * The skip-file marker exempts a file only when $honour_skip_marker is true.
  *
@@ -124,7 +125,11 @@ function module_namespace_scanned_files(string $project_root, array $excluded_fi
     $directories = [];
 
     foreach (['app', 'database', 'routes', 'config'] as $folder) {
-        $directories = [...$directories, ...(glob($project_root . '/Modules/*/' . $folder, GLOB_ONLYDIR) ?: [])];
+        $directories = [
+            ...$directories,
+            ...(glob($project_root . '/' . $folder, GLOB_ONLYDIR) ?: []),
+            ...(glob($project_root . '/Modules/*/' . $folder, GLOB_ONLYDIR) ?: []),
+        ];
     }
 
     foreach ($directories as $directory) {
@@ -183,7 +188,7 @@ it('ignores names that are not a module root', function (): void {
     expect(module_namespace_literals('<?php return [\'App\\\\Models\\\\User\', \'Acme\\\\Blog\', \'modules\\\\core\', \'Modules\'];'))->toBe([]);
 });
 
-it('builds no module namespace by hand in module code', function (): void {
+it('builds no module namespace by hand in host or module code', function (): void {
     $project_root = dirname(__DIR__, 5);
     $sites = [];
 
