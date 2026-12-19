@@ -19,8 +19,9 @@ use Modules\Core\Contracts\IModuleNamespaceResolver;
  * or a double quote, which also catches a serialized command inside a JSON queue payload. Serialized, queued and
  * cached values keep their old names and load through the alias LegacyClassAutoloader makes.
  *
- * Only the single and the doubled backslash forms are rewritten. The quadruple form, JSON nested in JSON, is left
- * as it is.
+ * Three spellings of the separator are rewritten: the single backslash of a plain value, the doubled one of a JSON
+ * string, and the quadruple one of a JSON string nested in a JSON string, such as a versioned attribute holding JSON.
+ * The same separator must follow the root and the name.
  *
  * Both roots are built from parts, so the scripted rename finds no namespace literal to rewrite here.
  */
@@ -60,7 +61,7 @@ final readonly class LegacyModuleNamespace
     }
 
     /**
-     * Rewrites every old class name in a value to its new name, in the single and the doubled backslash form.
+     * Rewrites every old class name in a value to its new name, in the single, doubled and quadruple backslash forms.
      *
      * A value carrying PHP-serialized data is returned unchanged.
      */
@@ -82,8 +83,8 @@ final readonly class LegacyModuleNamespace
     /**
      * Replaces `<from>\<Name>\` with `<to>\<Name>\` for every name this applies to.
      *
-     * The separator after the name must repeat the one after the root, which is the boundary that keeps a longer
-     * module name out. The root must not continue a longer name, such as an application namespace ending in it.
+     * The separator after the root is one, two or four backslashes, the four tried first, and the separator after the
+     * name must repeat it, which is the boundary that keeps a longer module name and mixed separators out. The root must not continue a longer name, such as an application namespace ending in it.
      */
     private function swap(string $value, string $from, string $to): string
     {
@@ -98,7 +99,7 @@ final readonly class LegacyModuleNamespace
         }
 
         $alternatives = implode('|', array_map(static fn (string $name): string => preg_quote($name, '/'), $names));
-        $pattern = '/(?<!\w)(?<!\w\\\\)(?<!\w\\\\\\\\)' . preg_quote($from, '/') . '(\\\\{1,2})(' . $alternatives . ')\1/';
+        $pattern = '/(?<!\w)(?<!\w\\\\)(?<!\w\\\\\\\\)(?<!\w\\\\{4})' . preg_quote($from, '/') . '(\\\\{4}|\\\\{1,2})(' . $alternatives . ')\1/';
 
         return (string) preg_replace($pattern, $to . '${1}${2}${1}', $value);
     }

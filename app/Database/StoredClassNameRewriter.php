@@ -20,6 +20,10 @@ use Modules\Core\Support\LegacyModuleNamespace;
  *
  * The filter on the root carries no backslash, so the same query runs on every supported database, Db2 included. A
  * LIKE on a JSON column needs no cast: PostgreSQL's grammar compiles every LIKE on the column cast to text.
+ *
+ * Duplicates are not merged: on a column under a unique key, a row holding the old spelling of a value next to a row
+ * holding the new one makes the update fail. That cannot happen before the rename, and the data migrations run while
+ * the application is in maintenance, so nothing writes the new spelling in between.
  */
 final readonly class StoredClassNameRewriter
 {

@@ -53,11 +53,29 @@ it('leaves values carrying PHP-serialized data unchanged in both directions', fu
     'serialized command inside a JSON queue payload' => ['{"data":{"commandName":"Modules\\\\Core\\\\Jobs\\\\Sync","command":"O:22:\\"Modules\\\\Core\\\\Jobs\\\\Sync\\":0:{}"}}'],
 ]);
 
-it('leaves the quadruple backslash form of JSON nested in JSON as it is', function (): void {
-    $value = '{"payload":"{\\"t\\":\\"Modules\\\\\\\\Core\\\\\\\\Models\\\\\\\\User\\"}"}';
+it('forwards and backwards the quadruple backslash form of JSON nested in JSON', function (): void {
+    $namespace = legacy_module_namespace_under_test();
+    $old = '{"payload":"{\\"t\\":\\"Modules\\\\\\\\Core\\\\\\\\Models\\\\\\\\User\\"}"}';
+    $new = '{"payload":"{\\"t\\":\\"Laraplate\\\\\\\\Core\\\\\\\\Models\\\\\\\\User\\"}"}';
 
-    expect(legacy_module_namespace_under_test()->forward($value))->toBe($value);
+    expect($namespace->forward($old))->toBe($new)
+        ->and($namespace->backward($new))->toBe($old)
+        ->and(json_decode((string) json_decode($namespace->forward($old), true)['payload'], true))->toBe(['t' => 'Laraplate\\Core\\Models\\User']);
 });
+
+it('leaves quadruple backslash names it does not apply to untouched', function (string $value): void {
+    $namespace = legacy_module_namespace_under_test();
+
+    expect($namespace->forward($value))->toBe($value)
+        ->and($namespace->backward($value))->toBe($value);
+})->with([
+    'longer name sharing the prefix' => ['Modules\\\\\\\\CoreExtra\\\\\\\\X'],
+    'old root nested in another namespace' => ['App\\\\\\\\Modules\\\\\\\\Core\\\\\\\\Models\\\\\\\\User'],
+    'new root nested in another namespace' => ['Acme\\\\\\\\Laraplate\\\\\\\\Core\\\\\\\\X'],
+    'application module named like a Laraplate one' => ['Modules\\\\\\\\Shop\\\\\\\\Models\\\\\\\\Order'],
+    'quadruple then doubled separator' => ['Modules\\\\\\\\Core\\\\Models'],
+    'three backslashes' => ['Modules\\\\\\Core\\\\\\Models'],
+]);
 
 it('forwards the doubled backslash form', function (): void {
     expect(legacy_module_namespace_under_test()->forward('{"t":"Modules\\\\Core\\\\Models\\\\User"}'))
@@ -84,6 +102,7 @@ it('backward undoes forward', function (string $value): void {
 })->with([
     ['Modules\\Core\\Models\\User'],
     ['{"t":"Modules\\\\Core\\\\Models\\\\User"}'],
+    ['{"p":"{\\"t\\":\\"Modules\\\\\\\\Core\\\\\\\\Models\\\\\\\\User\\"}"}'],
     ['Modules\\Shop\\Models\\Order'],
     ['Modules\\CoreExtra\\X'],
     ['Modules\\Blog\\Models\\Post'],

@@ -156,6 +156,52 @@ it('rewrites the stored Laraplate class names, is idempotent and goes back', fun
     }
 });
 
+it('rewrites the version of the seeded anonymous-reader ACL, whose filters are JSON inside JSON', function (): void {
+    $fixture = StoredClassNamesFixture::open([], ['core_versions' => ['contents']]);
+    $acl_filters = ['filters' => [[
+        'relation' => 'model',
+        'morph_types' => ['Modules\\CMS\\Models\\Content'],
+        'filters' => ['filters' => [['property' => 'valid_from', 'value' => '@now', 'operator' => '<=']], 'operator' => 'and'],
+    ]], 'operator' => 'and'];
+    $version = (string) json_encode([
+        'id' => 5,
+        'description' => 'Anonymous readers of the api read only what is published.',
+        'filters' => (string) json_encode($acl_filters),
+    ]);
+
+    /**
+     * @return list<string>
+     */
+    $morph_types = static function (string $document): array {
+        $contents = json_decode($document, true);
+        $filters = json_decode(is_array($contents) && is_string($contents['filters'] ?? null) ? $contents['filters'] : '', true);
+
+        return is_array($filters) ? $filters['filters'][0]['morph_types'] : [];
+    };
+
+    try {
+        expect($version)->toContain('Modules\\\\\\\\CMS');
+
+        $fixture->seed('core_versions', 'contents', [$version]);
+        $migration = core_stored_class_names_migration();
+
+        $migration->up();
+        $forwarded = $fixture->values('core_versions', 'contents');
+
+        expect($morph_types($forwarded[0]))->toBe(['Laraplate\\CMS\\Models\\Content']);
+
+        $migration->up();
+
+        expect($fixture->values('core_versions', 'contents'))->toBe($forwarded);
+
+        $migration->down();
+
+        expect($fixture->values('core_versions', 'contents'))->toBe([$version]);
+    } finally {
+        $fixture->close();
+    }
+});
+
 it('does nothing on a database without the tables', function (): void {
     $fixture = StoredClassNamesFixture::open([]);
 
