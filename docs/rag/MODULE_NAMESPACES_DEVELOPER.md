@@ -94,8 +94,9 @@ It does not flag a `::class` constant, text with spaces (console output, a gener
 `base_path('Modules')`. Two files may spell a root: the resolver itself and `LegacyModuleNamespace`. A file carrying
 the skip-file marker is not scanned for literals.
 
-A second test in the same file fails when the string `'modules.namespace'` appears anywhere outside the resolver.
-That check ignores the marker.
+A second test in the same file scans the same folders and fails on a string literal whose whole value is
+`modules.namespace`, in any file but the resolver. A longer string that contains it is not matched. That check
+ignores the marker.
 
 The gate does not scan `tests/` or generator stubs, and it does not see a root inside `switch`, `match` or
 `in_array()`.
@@ -117,8 +118,9 @@ loads an old `Modules\<Name>\...` class as an alias of its `Laraplate\<Name>\...
   new name.
 - One loader per process: registering it again replaces the loader a previous application registered.
 - A class needed before Core's provider registers cannot be aliased. Two such cases break the boot of an upgraded
-  installation: a user model (`auth.providers.users.model`) that extends Core's `User` by its old name, because
-  `CoreServiceProvider` checks the user class before it registers the loader, and the activator classes of
+  installation: a user model (`auth.providers.users.model`) that extends, implements or uses a Core class by its
+  old name, because `CoreServiceProvider` loads the user class to check it before it registers the loader, and the
+  activator classes of
   `config/modules.php`, which Nwidart builds before any module provider.
 - The alias goes in a later major version. Code and configuration must move to the new names; the alias only
   covers data written before the upgrade.

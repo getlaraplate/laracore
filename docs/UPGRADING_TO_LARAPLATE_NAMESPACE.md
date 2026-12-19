@@ -47,9 +47,9 @@ module is installed, so do not run it on a directory that holds a module of your
 Two places cannot wait for the legacy alias, because they load before Core registers it. If either still names an
 old class, the application does not boot:
 
-- the user model, `App\Models\User` or whatever `auth.providers.users.model` names, when it extends
-  `Modules\Core\Models\User`. Make it extend `Laraplate\Core\Models\User`. Core checks the user class before it
-  registers the alias.
+- the user model, `App\Models\User` or whatever `auth.providers.users.model` names, when it extends, implements
+  or uses (as a trait) a Core class by its old name, such as `Modules\Core\Models\User`. Make it name
+  `Laraplate\Core\...`. Core loads the user class to check it before it registers the alias.
 - the activator classes in `config/modules.php`: `Modules\Core\Helpers\ModuleDatabaseActivator` and
   `Modules\Core\Helpers\ModuleMultiActivator` become `Laraplate\Core\Helpers\...`. Nwidart builds the activator
   before any module provider registers.
@@ -173,27 +173,64 @@ rewritten. Either way, run `php artisan migrate` again once the cause is fixed; 
 
 The rewrite does not merge duplicates. If a row with the old spelling of a name and a row with the new spelling
 would become identical under a unique key, the `UPDATE` fails with the database's unique-constraint error and the
-migration stops. The keys that contain a rewritten column are:
+migration stops. These are all the unique and primary keys of Core, CMS, ERP and the host that contain a rewritten
+column:
 
-- the primary keys of `vend_model_has_roles` and `vend_model_has_permissions` (role or permission, `model_id`,
-  `model_type`);
-- the primary key of `cms_taggables` (`tag_id`, `taggable_id`, `taggable_type`);
-- the unique key of `core_seed_runs` (`run_id`, `node`).
+| Table | Key | Columns |
+|---|---|---|
+| `vend_model_has_roles` | primary | role, `model_id`, `model_type` (and the team key with teams) |
+| `vend_model_has_permissions` | primary | permission, `model_id`, `model_type` (and the team key with teams) |
+| `cms_taggables` | primary | `tag_id`, `taggable_id`, `taggable_type` |
+| `core_seed_runs` | unique | `run_id`, `node` |
+| `core_versions_epochs` | unique | `root_type`, `root_table`, `fingerprint` |
+| `core_record_origins` | unique | `referable_type`, `source_key`, `external_id` |
+| `core_approvals` | unique | `modification_id`, `approver_id`, `approver_type` |
+| `core_disapprovals` | unique | `modification_id`, `disapprover_id`, `disapprover_type` |
 
 This cannot happen when the steps are followed: nothing writes a new name before the migrations run, and the
-application is in maintenance. It can happen when the new code served traffic before the migrations ran, or after a
-partial rollback. To recover, find each pair, keep one row (for a pivot both rows are the same link, so delete the
-old-spelled one), then run `php artisan migrate` again.
+application is in maintenance. It can happen when the new code wrote before the migrations ran (served traffic,
+ran a job or a command), or after a partial rollback.
+
+To recover from a collision in any table but `core_versions_epochs`, find each pair and keep one row, then run
+`php artisan migrate` again. For a pivot both rows are the same link, so delete the old-spelled one.
+
+`core_versions_epochs` needs its own recovery. An epoch is keyed by the class name of its root, so the first
+versioned save of the new code before the migrations creates an epoch under the new name next to the old one, with
+the same table and fingerprint. Deleting either row fails: `core_versions.epoch_id` references the epoch and
+refuses the delete. Instead:
+
+1. Find the pairs: rows with the same `root_table` and `fingerprint` whose `root_type` is the old and the new
+   spelling of the same class.
+
+   ```sql
+   SELECT root_table, fingerprint, COUNT(*) FROM core_versions_epochs
+   GROUP BY root_table, fingerprint HAVING COUNT(*) > 1;
+   ```
+
+   Two different classes on one table can share a shape; leave such a pair alone.
+2. For each pair, point the versions of the new-spelled epoch at the old one, then delete the new-spelled epoch:
+
+   ```sql
+   UPDATE core_versions SET epoch_id = <old epoch id> WHERE epoch_id = <new epoch id>;
+   DELETE FROM core_versions_epochs WHERE id = <new epoch id>;
+   ```
+3. Run `php artisan migrate` again.
 
 ## Rollback
 
 Jobs queued by the new code name the new classes, and the old code cannot load them. A rollback after traffic has
 resumed loses those jobs unless the queues are drained first.
 
+The same holds for the rows of `failed_jobs` and the session payloads the new code wrote: they can name new
+classes. `queue:retry` on the old code fails for such a job, so retry the failed jobs on the new code, or flush them
+(`php artisan queue:flush`), before the rollback. Sessions may need a flush too: with the database driver, empty
+the `sessions` table; otherwise clear the session store. Users then log in again.
+
 The rewrite's `down()` restores the old names, but it only works while the new code is installed: the old code has
 neither these migrations nor the classes they use. So roll the data back first, then the code.
 
-1. Turn maintenance mode on. Drain the queues as in step 2, then stop the workers and Horizon.
+1. Turn maintenance mode on. Drain the queues as in step 2, then stop the workers and Horizon. Retry or flush the
+   failed jobs.
 2. With the new code still deployed, run the `down()` of the three migrations:
 
    ```bash
@@ -210,6 +247,7 @@ neither these migrations nor the classes they use. So roll the data back first, 
 3. Deploy the old code and run `composer install`. Put your own code and `config/modules.php` back to the old
    names.
 4. Clear the caches again with `php artisan optimize:clear`: values cached by the new code name the new classes.
+   Flush the sessions if users were logged in on the new code.
 5. Restart the workers and Horizon. Turn maintenance mode off.
 
 ## The legacy alias
