@@ -264,6 +264,10 @@ final class CoreServiceProvider extends ModuleServiceProvider
     {
         throw_unless(is_subclass_of(user_class(), CoreUser::class), ConfigurationException::class, 'User class is not ' . CoreUser::class);
 
+        // Bound before parent::register(): every module provider, this one first, derives its namespaces through it.
+        // Roots and class lookups are facts about installed code, not about a request: safe to share.
+        $this->app->singleton(IModuleNamespaceResolver::class, ModuleNamespaceResolver::class);
+
         parent::register();
 
         Connection::resolverFor('sqlsrv', static fn (Closure|PDO $pdo, string $database, string $prefix, array $config): SqlServerConnection => new SqlServerConnection($pdo, $database, $prefix, $config));
@@ -278,9 +282,6 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->registerIconSet();
 
         $this->app->bind(OpenApiJsonController::class, DocsController::class);
-
-        // Roots and class lookups are facts about installed code, not about a request: safe to share.
-        $this->app->singleton(IModuleNamespaceResolver::class, ModuleNamespaceResolver::class);
 
         $this->app->register(FortifyServiceProvider::class);
 
@@ -408,11 +409,11 @@ final class CoreServiceProvider extends ModuleServiceProvider
         }
 
         $this->commands($this->cachedCommandClasses(function () use ($module_commands_subpath): array {
-            $commands = $this->inspectFolderCommands($module_commands_subpath);
+            $commands = $this->commandClassesIn($module_commands_subpath);
 
             foreach (['Locking', 'Search', 'SoftDeletes'] as $folder) {
                 $subpath = Str::replace('Console', $folder . '/Console', $module_commands_subpath);
-                array_push($commands, ...$this->inspectFolderCommands($subpath));
+                array_push($commands, ...$this->commandClassesIn($subpath));
             }
 
             return $commands;

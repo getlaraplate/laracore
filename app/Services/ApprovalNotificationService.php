@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
 use Modules\Core\Models\Concerns\HasApprovals;
 use Modules\Core\Models\Modification;
@@ -205,11 +206,14 @@ final class ApprovalNotificationService
     }
 
     /**
-     * Extract class name from file path.
+     * Extract class name from file path, under the root of the module that holds the file.
+     *
+     * A directory under Modules that is not an installed module is read as the module named after it.
      */
     private function getClassNameFromFile(string $file_path, string $module_path): ?string
     {
-        $module_name = basename($module_path);
+        $resolver = resolve(IModuleNamespaceResolver::class);
+        $module_name = $resolver->moduleOfPath($file_path) ?? basename($module_path);
         $prefix = $module_path . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR;
 
         if (! str_starts_with($file_path, $prefix)) {
@@ -220,7 +224,7 @@ final class ApprovalNotificationService
         $relative_path = str_replace('.php', '', $relative_path);
         $relative_path = str_replace(['/', '\\'], '\\', $relative_path);
 
-        return "Modules\\{$module_name}\\{$relative_path}";
+        return $resolver->classIn($module_name, $relative_path);
     }
 
     /**

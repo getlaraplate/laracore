@@ -6,6 +6,7 @@ namespace Modules\Core\Enums\Concerns;
 
 use Exception;
 use Illuminate\Support\Str;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 
 trait HasModuleTablesUtils
 {
@@ -20,7 +21,7 @@ trait HasModuleTablesUtils
             $prefix = 'Pivot\\';
         }
 
-        $class_name = "Modules\\{$current_module}\\Models\\{$prefix}" . Str::singular($case->name);
+        $class_name = resolve(IModuleNamespaceResolver::class)->classIn($current_module, 'Models\\' . $prefix . Str::singular($case->name));
 
         if (! class_exists($class_name)) {
             throw new Exception("Not a {$current_module} module table: {$case->value}, model: {$class_name}");

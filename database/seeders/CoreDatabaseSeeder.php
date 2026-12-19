@@ -591,21 +591,16 @@ final class CoreDatabaseSeeder extends Seeder implements DeclaresSeedDependencie
      * Resolve the module that owns a model class, so its derived settings are
      * stamped with that module rather than with the module running this seeder.
      *
-     * `Modules\{Name}\Models\...` owns `{Name}`; everything else (notably
-     * `App\Models\...`) is treated as Core-owned.
+     * A model under the root an installed module declares belongs to that module; everything
+     * else (notably `App\Models\...`) is treated as Core-owned.
+     *
+     * @param  class-string  $modelClass
      */
     private function moduleForModel(string $modelClass): string
     {
-        $namespace = config('modules.namespace');
-        $prefix = (is_string($namespace) ? $namespace : 'Modules') . '\\';
+        $module = class_module($modelClass);
 
-        if (! str_starts_with($modelClass, $prefix)) {
-            return 'Core';
-        }
-
-        $module_name = strtok(mb_substr($modelClass, mb_strlen($prefix)), '\\');
-
-        return $module_name === false || $module_name === '' ? 'Core' : $module_name;
+        return $module === 'App' ? 'Core' : $module;
     }
 
     /**

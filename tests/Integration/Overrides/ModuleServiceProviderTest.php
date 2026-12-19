@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Blade;
 use Modules\Core\Console\AbstractImportCommand;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 use Modules\Core\Overrides\ModuleServiceProvider;
 
 it('registerDefaultTranslationPath registers translator paths after resolution', function (): void {
@@ -48,21 +50,21 @@ it('provides returns empty array', function (): void {
     expect($provider->provides())->toBe([]);
 });
 
-it('inspectFolderCommands returns array of command class names', function (): void {
+it('commandClassesIn returns array of command class names', function (): void {
     $provider = new class(app()) extends ModuleServiceProvider
     {
         public string $name = 'Core';
 
         public string $nameLower = 'core';
 
-        public function publicInspectFolderCommands(string $path): array
+        public function publicCommandClassesIn(string $path): array
         {
-            return $this->inspectFolderCommands($path);
+            return $this->commandClassesIn($path);
         }
     };
 
     $path = config('modules.paths.generator.command.path', 'Console');
-    $commands = $provider->publicInspectFolderCommands($path);
+    $commands = $provider->publicCommandClassesIn($path);
 
     expect($commands)->toBeArray()
         ->not->toContain(AbstractImportCommand::class);
@@ -121,6 +123,25 @@ it('registerViews configures publishable view paths and component namespace', fu
     $provider->publicRegisterViews();
 
     expect(true)->toBeTrue();
+});
+
+it('registerViews registers the class components of the module under the root it declares', function (): void {
+    $provider = new class(app()) extends ModuleServiceProvider
+    {
+        public string $name = 'Core';
+
+        public string $nameLower = 'core';
+
+        public function publicRegisterViews(): void
+        {
+            $this->registerViews();
+        }
+    };
+
+    $provider->publicRegisterViews();
+
+    expect(Blade::getClassComponentNamespaces()['core'] ?? null)
+        ->toBe(app(IModuleNamespaceResolver::class)->classIn('Core', 'View\\Components'));
 });
 
 it('registerCommands inspects folder and registers command classes', function (): void {

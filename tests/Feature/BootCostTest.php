@@ -128,7 +128,7 @@ it('lists a command added after the command cache was built without a flush', fu
 
         return new ReflectionMethod($provider, 'cachedCommandClasses')->invoke(
             $provider,
-            static fn (): array => new ReflectionMethod($provider, 'inspectFolderCommands')
+            static fn (): array => new ReflectionMethod($provider, 'commandClassesIn')
                 ->invoke($provider, config('modules.paths.generator.command.path')),
         );
     };

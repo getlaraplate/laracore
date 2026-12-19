@@ -8,11 +8,13 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
 use Modules\Core\Approvals\Operation;
 use Modules\Core\Casts\SettingTypeEnum;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 use Modules\Core\Models\Modification;
 use Modules\Core\Models\Role;
 use Modules\Core\Models\Setting;
 use Modules\Core\Notifications\PendingApprovalsNotification;
 use Modules\Core\Services\ApprovalNotificationService;
+use Modules\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 
 it('returns early when approvals notifications are disabled', function (): void {
     Config::set('core.notifications.enabled', false);
@@ -291,6 +293,28 @@ it('getClassNameFromFile builds class name for valid module model path', functio
     $file_path = '/var/www/Modules/Foo/app/Models/Bar.php';
 
     expect($method->invoke($service, $file_path, $module_path))->toBe('Modules\\Foo\\Models\\Bar');
+});
+
+it('getClassNameFromFile builds the class from the root of the module that holds the file, whatever its directory', function (): void {
+    $real = app(IModuleNamespaceResolver::class);
+    app()->instance(IModuleNamespaceResolver::class, new FakeModuleNamespaceResolver(
+        ['Blog' => 'Acme\\Blog'],
+        ['Blog' => '/var/www/vendor/acme/blog-package'],
+        $real,
+    ));
+
+    try {
+        $method = new ReflectionMethod(ApprovalNotificationService::class, 'getClassNameFromFile');
+        $class = $method->invoke(
+            new ApprovalNotificationService(),
+            '/var/www/vendor/acme/blog-package/app/Models/Post.php',
+            '/var/www/vendor/acme/blog-package',
+        );
+
+        expect($class)->toBe('Acme\\Blog\\Models\\Post');
+    } finally {
+        app()->instance(IModuleNamespaceResolver::class, $real);
+    }
 });
 
 it('usesHasApprovalsTrait returns true when trait is declared in parent class', function (): void {

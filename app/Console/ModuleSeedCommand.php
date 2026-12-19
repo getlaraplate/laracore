@@ -7,8 +7,10 @@ namespace Modules\Core\Console;
 use Illuminate\Support\Str;
 use Modules\Core\Console\Concerns\BenchmarksSeedingRun;
 use Modules\Core\Console\Concerns\ResolvesDevSeedScale;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 use Nwidart\Modules\Commands\Database\SeedCommand as BaseModuleSeedCommand;
 use Nwidart\Modules\Module;
+use Nwidart\Modules\Support\Config\GenerateConfigReader;
 use Override;
 use Symfony\Component\Console\Input\InputOption;
 
@@ -57,6 +59,36 @@ final class ModuleSeedCommand extends BaseModuleSeedCommand
     }
 
     /**
+     * The master seeder of a module, under the root the module declares:
+     * `{root}\Database\Seeders\{Name}DatabaseSeeder` for the default seeder path.
+     *
+     * @param  string  $name
+     */
+    #[Override]
+    public function getSeederName($name): string // @pest-ignore-type: nwidart declares $name untyped, an override cannot narrow it
+    {
+        $name = (string) $name;
+        $studly = Str::studly($name);
+        $path = GenerateConfigReader::read('seeder')->getPath();
+        $segments = array_filter(explode('/', is_string($path) ? $path : 'database/seeders'), static fn (string $segment): bool => $segment !== '');
+        $namespace = implode('\\', array_map(Str::studly(...), $segments));
+
+        return resolve(IModuleNamespaceResolver::class)->classIn($name, $namespace . '\\' . $studly . 'DatabaseSeeder');
+    }
+
+    /**
+     * The only place a module's master seeder can be is under the root the module declares.
+     *
+     * @param  string  $name
+     * @return list<string>
+     */
+    #[Override]
+    public function getSeederNames($name): array // @pest-ignore-type: nwidart declares $name untyped, an override cannot narrow it
+    {
+        return [$this->getSeederName($name)];
+    }
+
+    /**
      * @return array<int, array{0: string, 1: string|null, 2: int, 3: string, 4?: mixed}>
      */
     #[Override]
@@ -69,22 +101,16 @@ final class ModuleSeedCommand extends BaseModuleSeedCommand
 
     /**
      * Derive the module's development seeder class from its production one:
-     * `Modules\Core\Database\Seeders\CoreDatabaseSeeder`
-     * -> `Modules\Core\Database\Seeders\DevCoreDatabaseSeeder`.
+     * `{root}\Database\Seeders\CoreDatabaseSeeder` -> `{root}\Database\Seeders\DevCoreDatabaseSeeder`.
      */
     private function devSeederClass(string $moduleName): string
     {
         $studly = Str::studly($moduleName);
 
-        // Mirror the segment normalisation nwidart's moduleSeed() applies: the
-        // configured seeder path is lowercase (database\seeders), but the PSR-4
-        // namespace is StudlyCase (Database\Seeders).
-        $production = implode('\\', array_map('ucwords', explode('\\', $this->getSeederName($moduleName))));
-
         return Str::replaceLast(
             $studly . 'DatabaseSeeder',
             'Dev' . $studly . 'DatabaseSeeder',
-            $production,
+            $this->getSeederName($moduleName),
         );
     }
 }

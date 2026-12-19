@@ -52,7 +52,7 @@ if (! function_exists('modules')) {
      * @param  string|null  $onlyModule  filter for specified module
      * @param  bool|null  $prioritySort  sort modules by priority
      * @param  callable|null  $filter  filter for specified modules
-     * @return array<int,string>
+     * @return ($fullpath is true ? array<string, string> : array<int, string>) paths keyed by module name, or module names
      */
     function modules(bool $showMainApp = false, bool $fullpath = false, bool $onlyActive = true, ?string $onlyModule = null, ?bool $prioritySort = false, ?callable $filter = null): array
     {
@@ -376,8 +376,8 @@ if (! function_exists('models')) {
             $discovered = [];
             $all_modules = modules(true, true, $onlyActive);
 
-            foreach ($all_modules as $m) {
-                $is_app = (bool) preg_match("/[\\\\\/]app$/", $m);
+            foreach ($all_modules as $module_name => $m) {
+                $is_app = $module_name === 'App';
                 $configured_model_path = config('modules.paths.generator.model.path');
                 $modules_models_folder = is_string($configured_model_path) ? $configured_model_path : '';
                 $models_path = $m . DIRECTORY_SEPARATOR . ($is_app ? 'Models' : $modules_models_folder);
@@ -398,18 +398,9 @@ if (! function_exists('models')) {
                     continue;
                 }
 
-                if ($is_app) {
-                    $namespace = 'App\\Models\\';
-                } else {
-                    $module_name = basename($m);
-                    $configured_namespace = config('modules.namespace');
-                    $namespace = sprintf(
-                        '%s\\%s\\%s\\',
-                        is_string($configured_namespace) ? $configured_namespace : 'Modules',
-                        $module_name,
-                        Str::replace(['app/', '/'], ['', '\\'], $modules_models_folder),
-                    );
-                }
+                $namespace = $is_app
+                    ? 'App\\Models\\'
+                    : resolve(IModuleNamespaceResolver::class)->classIn($module_name, Str::replace(['app/', '/'], ['', '\\'], $modules_models_folder)) . '\\';
 
                 foreach ($model_files as $model_file) {
                     if ($model_file->getExtension() !== 'php') {
@@ -437,13 +428,8 @@ if (! function_exists('models')) {
 
         if (! in_array($onlyModule, [null, '', '0'], true)) {
             $onlyModule = ucfirst($onlyModule);
-            $result = array_values(array_filter($result, static function (string $class) use ($onlyModule): bool {
-                if ($onlyModule === 'App') {
-                    return str_starts_with($class, 'App\\');
-                }
-
-                return str_starts_with($class, 'Modules\\' . $onlyModule . '\\');
-            }));
+            $prefix = ($onlyModule === 'App' ? 'App' : resolve(IModuleNamespaceResolver::class)->rootOf($onlyModule)) . '\\';
+            $result = array_values(array_filter($result, static fn (string $class): bool => str_starts_with($class, $prefix)));
         }
 
         if ($filter !== null) {
@@ -471,8 +457,8 @@ if (! function_exists('controllers')) {
         $modules = modules(true, true, $onlyActive, $onlyModule);
         $controllers = [];
 
-        foreach ($modules as $m) {
-            $is_app = (bool) preg_match("/[\\\\\/]app$/", $m);
+        foreach ($modules as $module_name => $m) {
+            $is_app = $module_name === 'App';
 
             $controllers_path = $m . DIRECTORY_SEPARATOR . ($is_app ? 'Http' . DIRECTORY_SEPARATOR . 'Controllers' : $modules_controllers_folder);
 
@@ -482,18 +468,9 @@ if (! function_exists('controllers')) {
 
             $controllers_files = File::allFiles($controllers_path);
 
-            if ($is_app) {
-                $namespace = 'App\\Http\\Controllers\\';
-            } else {
-                $module_name = basename($m);
-                $configured_namespace = config('modules.namespace');
-                $namespace = sprintf(
-                    '%s\\%s\\%s\\',
-                    is_string($configured_namespace) ? $configured_namespace : 'Modules',
-                    $module_name,
-                    str_replace(DIRECTORY_SEPARATOR, '\\', $modules_controllers_folder),
-                );
-            }
+            $namespace = $is_app
+                ? 'App\\Http\\Controllers\\'
+                : resolve(IModuleNamespaceResolver::class)->classIn($module_name, Str::replace(['app/', '/'], ['', '\\'], $modules_controllers_folder)) . '\\';
 
             foreach ($controllers_files as $controller_file) {
                 $name = $controller_file->getFilenameWithoutExtension();
