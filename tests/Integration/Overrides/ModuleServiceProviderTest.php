@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Blade;
 use Laraplate\Core\Console\AbstractImportCommand;
 use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Laraplate\Core\Overrides\ModuleServiceProvider;
+use Laraplate\Core\Support\ModuleNamespaceResolver;
 
 it('registerDefaultTranslationPath registers translator paths after resolution', function (): void {
     $lang_path = resource_path('lang/modules/core');
@@ -317,4 +318,24 @@ it('getPublishableViewPaths includes existing view directory', function (): void
             @rmdir($module_view_path);
         }
     }
+});
+
+it('binds the namespace resolver itself when a module registers before Core', function (): void {
+    // What the container holds before CoreServiceProvider has registered: no resolver binding.
+    app()->offsetUnset(IModuleNamespaceResolver::class);
+
+    $provider = new class(app()) extends ModuleServiceProvider
+    {
+        public string $name = 'Core';
+
+        public string $nameLower = 'core';
+    };
+
+    $provider->register();
+
+    $first = app(IModuleNamespaceResolver::class);
+
+    expect($first)->toBeInstanceOf(ModuleNamespaceResolver::class)
+        ->and(app()->isShared(IModuleNamespaceResolver::class))->toBeTrue()
+        ->and(app(IModuleNamespaceResolver::class))->toBe($first);
 });

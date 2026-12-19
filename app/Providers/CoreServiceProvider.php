@@ -38,6 +38,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Console\RouteListCommand as LaravelRouteListCommand;
 use Illuminate\Http\Request;
+use Illuminate\Queue\CallQueuedHandler as LaravelCallQueuedHandler;
 use Illuminate\Queue\Console\MonitorCommand as LaravelQueueMonitorCommand;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Routing\Router;
@@ -114,6 +115,7 @@ use Laraplate\Core\Logging\SlowQueryLogger;
 use Laraplate\Core\Models\CronJob;
 use Laraplate\Core\Models\License;
 use Laraplate\Core\Models\User as CoreUser;
+use Laraplate\Core\Overrides\CallQueuedHandler;
 use Laraplate\Core\Overrides\ContextualValidator;
 use Laraplate\Core\Overrides\ListCommand as InternalListCommand;
 use Laraplate\Core\Overrides\Migrator;
@@ -264,19 +266,23 @@ final class CoreServiceProvider extends ModuleServiceProvider
     #[Override]
     public function register(): void
     {
-        throw_unless(is_subclass_of(user_class(), CoreUser::class), ConfigurationException::class, 'User class is not ' . CoreUser::class);
-
         // Bound before parent::register(): every module provider, this one first, derives its namespaces through it.
-        // Roots and class lookups are facts about installed code, not about a request: safe to share.
-        $this->app->singleton(IModuleNamespaceResolver::class, ModuleNamespaceResolver::class);
+        // Roots and class lookups are facts about installed code, not about a request: safe to share. The base
+        // provider binds the same singleton when a module registers first, so the order does not matter.
+        $this->app->singletonIf(IModuleNamespaceResolver::class, ModuleNamespaceResolver::class);
 
-        parent::register();
-
-        // Queued jobs and cached values may still name a class by the old root of a Laraplate module.
+        // Queued jobs and cached values may still name a class by the old root of a Laraplate module, and so may an
+        // application user model: registered before the user class is loaded below.
         // Each new application replaces the loader the previous one appended: one per process.
         $this->app->singleton(LegacyModuleNamespace::class);
         $this->app->singleton(LegacyClassAutoloader::class);
         $this->app->make(LegacyClassAutoloader::class)->register();
+        // A command queued before the rename keys its private state by old class names: forward them before unserialize.
+        $this->app->bind(LaravelCallQueuedHandler::class, CallQueuedHandler::class);
+
+        throw_unless(is_subclass_of(user_class(), CoreUser::class), ConfigurationException::class, 'User class is not ' . CoreUser::class);
+
+        parent::register();
 
         Connection::resolverFor('sqlsrv', static fn (Closure|PDO $pdo, string $database, string $prefix, array $config): SqlServerConnection => new SqlServerConnection($pdo, $database, $prefix, $config));
 

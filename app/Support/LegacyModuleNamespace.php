@@ -14,10 +14,11 @@ use Laraplate\Core\Contracts\IModuleNamespaceResolver;
  * Laraplate one, still under the old root, keeps its names.
  *
  * A value that carries PHP-serialized data is never rewritten, in either direction: a longer name would break the
- * length prefix of its `O:`, `C:` or `s:` token and make the whole value unreadable. Such a value is recognised by a
- * token `a:`, `O:`, `C:` or `s:` followed by a length and a colon, at the start of the value or right after `{`, `;`
- * or a double quote, which also catches a serialized command inside a JSON queue payload. Serialized, queued and
- * cached values keep their old names and load through the alias LegacyClassAutoloader makes.
+ * length prefix of its `O:`, `C:`, `E:`, `s:` or `S:` token and make the whole value unreadable. Such a value is
+ * recognised by a token `a:`, `O:`, `C:`, `E:`, `s:` or `S:` followed by a length and a colon, at the start of the
+ * value or right after `{`, `;` or a double quote, which also catches a serialized command inside a JSON queue
+ * payload. Cached values keep their old names and load through the alias LegacyClassAutoloader makes; a queued
+ * command is rewritten token by token by LegacySerializedPayload before it is unserialized.
  *
  * Three spellings of the separator are rewritten: the single backslash of a plain value, the doubled one of a JSON
  * string, and the quadruple one of a JSON string nested in a JSON string, such as a versioned attribute holding JSON.
@@ -47,7 +48,7 @@ final readonly class LegacyModuleNamespace
     /**
      * A PHP serialization token at the start of a value or right after `{`, `;` or a double quote.
      */
-    private const string SERIALIZED_TOKEN = '/(?:^|[{;"])[aOCs]:\\d+:/';
+    private const string SERIALIZED_TOKEN = '/(?:^|[{;"])[aOCsES]:\\d+:/';
 
     public function __construct(private IModuleNamespaceResolver $resolver) {}
 
@@ -58,6 +59,20 @@ final readonly class LegacyModuleNamespace
     {
         return in_array($module, self::NAMES, true)
             && ! str_starts_with($this->resolver->rootOf($module) . '\\', self::OLD_ROOT . '\\');
+    }
+
+    /**
+     * Whether any Laraplate module has left the old root, the only case with names to rewrite either way.
+     */
+    public function appliesToAny(): bool
+    {
+        foreach (self::NAMES as $name) {
+            if ($this->appliesTo($name)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -81,6 +96,14 @@ final readonly class LegacyModuleNamespace
     }
 
     /**
+     * Whether a value carries PHP-serialized data, which forward() and backward() leave unchanged.
+     */
+    public function carriesSerializedData(string $value): bool
+    {
+        return preg_match(self::SERIALIZED_TOKEN, $value) === 1;
+    }
+
+    /**
      * Replaces `<from>\<Name>\` with `<to>\<Name>\` for every name this applies to.
      *
      * The separator after the root is one, two or four backslashes, the four tried first, and the separator after the
@@ -88,7 +111,7 @@ final readonly class LegacyModuleNamespace
      */
     private function swap(string $value, string $from, string $to): string
     {
-        if (! str_contains($value, $from) || preg_match(self::SERIALIZED_TOKEN, $value) === 1) {
+        if (! str_contains($value, $from) || $this->carriesSerializedData($value)) {
             return $value;
         }
 

@@ -50,6 +50,8 @@ it('leaves values carrying PHP-serialized data unchanged in both directions', fu
     'serialized object' => ['O:24:"Modules\\Core\\Models\\User":0:{}'],
     'serialized string' => ['s:24:"Modules\\Core\\Models\\User";'],
     'serialized array holding a class name' => ['a:1:{i:0;s:24:"Modules\\Core\\Models\\User";}'],
+    'serialized enum case' => ['E:31:"Modules\\Core\\Enums\\Kind:Queued";'],
+    'serialized escaped string' => ['S:24:"Modules\\Core\\Models\\User";'],
     'serialized command inside a JSON queue payload' => ['{"data":{"commandName":"Modules\\\\Core\\\\Jobs\\\\Sync","command":"O:22:\\"Modules\\\\Core\\\\Jobs\\\\Sync\\":0:{}"}}'],
 ]);
 

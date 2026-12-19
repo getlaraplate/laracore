@@ -12,6 +12,7 @@ use Illuminate\Translation\Translator;
 use Laraplate\Core\Cache\CacheManager;
 use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Laraplate\Core\Exceptions\ConfigurationException;
+use Laraplate\Core\Support\ModuleNamespaceResolver;
 use Nwidart\Modules\Facades\Module;
 use Nwidart\Modules\Traits\PathNamespace;
 use Override;
@@ -36,6 +37,10 @@ class ModuleServiceProvider extends ServiceProvider
 
     public function register(): void
     {
+        // The same singleton CoreServiceProvider binds: an application module may register before Core, and its
+        // namespaces come from the resolver too.
+        $this->app->singletonIf(IModuleNamespaceResolver::class, ModuleNamespaceResolver::class);
+
         $this->assertRequiredModulesEnabled();
 
         $this->registerConfig();
