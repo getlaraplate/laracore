@@ -9,6 +9,7 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 use Modules\Core\Helpers\HelpersCache;
 use Modules\Core\Models\User as CoreUser;
 use Nwidart\Modules\Module;
@@ -17,40 +18,27 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 if (! function_exists('class_module')) {
     /**
-     * Get the module of a class.
+     * Get the module of a class, or `App` when no installed module owns it.
      *
      * @param  class-string  $class  The class to get the module of
      */
     function class_module(string|object $class): string
     {
         $class = is_string($class) ? $class : $class::class;
-        $exploded = explode('\\', $class);
 
-        if (head($exploded) === 'Modules' && count($exploded) > 1) {
-            $module_class = Nwidart\Modules\Facades\Module::class;
-
-            if ($module_class::has($exploded[1])) {
-                return $exploded[1];
-            }
-        }
-
-        return 'App';
+        return resolve(IModuleNamespaceResolver::class)->moduleOfClass($class) ?? 'App';
     }
 }
 
 if (! function_exists('file_module')) {
     /**
-     * Get the module of a file.
+     * Get the module of a file, or `App` when no installed module contains it.
      *
      * @param  string  $file  The file to get the module of
      */
     function file_module(string $file): string
     {
-        if (! Str::contains($file, 'Modules')) {
-            return 'App';
-        }
-
-        return Str::before(Str::after($file, 'Modules' . DIRECTORY_SEPARATOR), DIRECTORY_SEPARATOR);
+        return resolve(IModuleNamespaceResolver::class)->moduleOfPath($file) ?? 'App';
     }
 }
 
@@ -828,21 +816,5 @@ if (! function_exists('cast_value')) {
         }
 
         return $value;
-    }
-}
-
-if (! function_exists('class_module')) {
-    /**
-     * Get the module of a class.
-     *
-     * @param  string  $class  The class to get the module of
-     */
-    function class_module(string $class): ?string
-    {
-        if (! class_exists($class)) {
-            return null;
-        }
-
-        return Str::startsWith($class, 'Modules\\') ? Str::before(Str::after($class, 'Modules\\'), '\\') : null;
     }
 }

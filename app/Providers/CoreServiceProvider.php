@@ -74,6 +74,7 @@ use Modules\Core\Console\PruneSearchQueryStatsCommand;
 use Modules\Core\Console\WarmCacheCommand;
 use Modules\Core\Contracts\BootSampler;
 use Modules\Core\Contracts\ICacheLabelIndex;
+use Modules\Core\Contracts\IModuleNamespaceResolver;
 use Modules\Core\Contracts\OutboxPublisher;
 use Modules\Core\Contracts\RefreshesConfigCache;
 use Modules\Core\Database\SqlServer\SqlServerConnection;
@@ -155,6 +156,7 @@ use Modules\Core\Support\Hierarchy\ClosureTableMaintainer;
 use Modules\Core\Support\Hierarchy\DynamicEntityCascade;
 use Modules\Core\Support\Hierarchy\OwnerCascade;
 use Modules\Core\Support\Hierarchy\OwnerCascadeRegistry;
+use Modules\Core\Support\ModuleNamespaceResolver;
 use Modules\Core\Support\OwnerTimestamp;
 use Modules\Core\Versioning\Contracts\VersionSetManagerInterface;
 use Modules\Core\Versioning\Contracts\VersionWriterInterface;
@@ -276,6 +278,9 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->registerIconSet();
 
         $this->app->bind(OpenApiJsonController::class, DocsController::class);
+
+        // Roots and class lookups are facts about installed code, not about a request: safe to share.
+        $this->app->singleton(IModuleNamespaceResolver::class, ModuleNamespaceResolver::class);
 
         $this->app->register(FortifyServiceProvider::class);
 
