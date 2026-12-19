@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Laraplate\Core\Authorization\Contracts\DeclaresPermissions;
 use Laraplate\Core\Authorization\CorePermissions;
 use Laraplate\Core\Authorization\PermissionManifest;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Laraplate\Core\Models\Approval;
 use Laraplate\Core\Support\PermissionName;
 
@@ -19,7 +20,7 @@ function installedPermissionDeclarations(): array
     $declarations = [];
 
     foreach (modules(prioritySort: false) as $module) {
-        $class = sprintf('Modules\\%s\\Authorization\\%sPermissions', $module, $module);
+        $class = resolve(IModuleNamespaceResolver::class)->classIn($module, sprintf('Authorization\\%sPermissions', $module));
 
         if (class_exists($class)) {
             $declarations[$module] = $class;

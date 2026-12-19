@@ -8,7 +8,25 @@ use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 
 /**
- * Pins the generated Swagger documents across the namespace rename.
+ * The document without what a release or the environment changes: the host and the module version.
+ *
+ * @param  array<array-key, mixed>  $document
+ * @return array<array-key, mixed>
+ */
+function swagger_document_without_release_fields(array $document): array
+{
+    unset($document['host']);
+
+    if (is_array($document['info'] ?? null)) {
+        unset($document['info']['version']);
+    }
+
+    return $document;
+}
+
+/**
+ * Pins the generated Swagger documents across the namespace rename. The host and the module version are left out
+ * of the comparison, so a release bump or another APP_URL keeps it green.
  * Regenerate the fixtures with NAMESPACE_RENAME_BASELINE=1.
  */
 it('generates the same swagger document as the baseline', function (string $module): void {
@@ -44,5 +62,5 @@ it('generates the same swagger document as the baseline', function (string $modu
 
     $expected = json_decode((string) file_get_contents($fixture), true, 512, JSON_THROW_ON_ERROR);
 
-    expect($generated)->toBe($expected);
+    expect(swagger_document_without_release_fields($generated))->toBe(swagger_document_without_release_fields($expected));
 })->with(['Core', 'CMS', 'AI', 'ERP', 'MES', 'SAO', 'App']);
