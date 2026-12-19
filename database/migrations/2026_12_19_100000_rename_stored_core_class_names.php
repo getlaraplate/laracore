@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\Log;
 use Laraplate\Core\Database\StoredClassNameRewriter;
 use Laraplate\Core\Enums\CoreTables;
 
@@ -11,7 +12,9 @@ use Laraplate\Core\Enums\CoreTables;
  * Rewrites the Laraplate class names stored in the Core tables and in the host tables Laravel owns, once the modules
  * have left their old root. Before that, and on a fresh database, it changes nothing.
  *
- * Serialized values (queued jobs, cache entries, sessions) are not rewritten: they load through the legacy alias.
+ * Serialized values (queued jobs, cache entries, sessions) are not rewritten here: Core's queue handler rewrites a
+ * queued command when a worker takes it, and the rest load through the legacy alias. A JSON document with a serialized
+ * part is left whole; the number of such documents is logged as a warning per column.
  */
 return new class() extends Migration
 {
@@ -29,7 +32,15 @@ return new class() extends Migration
         }
 
         foreach ($this->documentColumns() as [$table, $column]) {
-            $rewriter->forwardJson($connection, $table, $column);
+            $skipped = $rewriter->forwardJson($connection, $table, $column)->skippedSerialized;
+
+            if ($skipped > 0) {
+                Log::warning('Stored class names left unchanged in JSON documents that hold PHP-serialized data.', [
+                    'table' => $table,
+                    'column' => $column,
+                    'documents' => $skipped,
+                ]);
+            }
         }
     }
 

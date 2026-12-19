@@ -54,20 +54,19 @@ final readonly class StoredClassNameRewriter
     /**
      * Rewrites the old class names inside the documents of a JSON column, row by row by primary key.
      *
-     * @return int the number of rows changed, 0 when the table or the column does not exist
+     * The result counts the rows changed and the documents left whole because a part of them looks serialized; both
+     * are 0 when the table or the column does not exist.
      */
-    public function forwardJson(ConnectionInterface $connection, string $table, string $column, string $key = 'id'): int
+    public function forwardJson(ConnectionInterface $connection, string $table, string $column, string $key = 'id'): StoredDocumentsRewrite
     {
         return $this->rewriteDocuments($connection, $table, $column, $key, LegacyModuleNamespace::OLD_ROOT, $this->namespace->forward(...));
     }
 
     /**
      * Rewrites the new class names inside the documents of a JSON column back to the old ones: the inverse of
-     * forwardJson().
-     *
-     * @return int the number of rows changed, 0 when the table or the column does not exist
+     * forwardJson(), with the same counts.
      */
-    public function backwardJson(ConnectionInterface $connection, string $table, string $column, string $key = 'id'): int
+    public function backwardJson(ConnectionInterface $connection, string $table, string $column, string $key = 'id'): StoredDocumentsRewrite
     {
         return $this->rewriteDocuments($connection, $table, $column, $key, LegacyModuleNamespace::NEW_ROOT, $this->namespace->backward(...));
     }
@@ -113,22 +112,30 @@ final readonly class StoredClassNameRewriter
      *
      * @param  Closure(string): string  $rewrite
      */
-    private function rewriteDocuments(ConnectionInterface $connection, string $table, string $column, string $key, string $root, Closure $rewrite): int
+    private function rewriteDocuments(ConnectionInterface $connection, string $table, string $column, string $key, string $root, Closure $rewrite): StoredDocumentsRewrite
     {
         if (! $this->applies() || ! $this->hasColumn($connection, $table, $column)) {
-            return 0;
+            return new StoredDocumentsRewrite(0, 0);
         }
 
         $changed = 0;
+        $skipped = 0;
+        $namespace = $this->namespace;
 
         $connection->table($table)
             ->select([$key, $column])
             ->where($column, 'like', '%' . $root . '%')
-            ->chunkById(self::JSON_CHUNK, static function (Collection $rows) use ($connection, $table, $column, $key, $rewrite, &$changed): void {
+            ->chunkById(self::JSON_CHUNK, static function (Collection $rows) use ($connection, $table, $column, $key, $rewrite, $namespace, &$changed, &$skipped): void {
                 foreach ($rows as $row) {
                     $document = $row->{$column} ?? null;
 
                     if (! is_string($document)) {
+                        continue;
+                    }
+
+                    if ($namespace->carriesSerializedData($document)) {
+                        $skipped++;
+
                         continue;
                     }
 
@@ -140,7 +147,7 @@ final readonly class StoredClassNameRewriter
                 }
             }, $key);
 
-        return $changed;
+        return new StoredDocumentsRewrite($changed, $skipped);
     }
 
     /**
@@ -148,13 +155,7 @@ final readonly class StoredClassNameRewriter
      */
     private function applies(): bool
     {
-        foreach (LegacyModuleNamespace::NAMES as $name) {
-            if ($this->namespace->appliesTo($name)) {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->namespace->appliesToAny();
     }
 
     private function hasColumn(ConnectionInterface $connection, string $table, string $column): bool

@@ -5,6 +5,7 @@ declare(strict_types=1);
 // rename-module-namespace: skip-file
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Laraplate\Core\Tests\Stubs\Database\StoredClassNamesFixture;
 
@@ -210,6 +211,21 @@ it('does nothing on a database without the tables', function (): void {
         core_stored_class_names_migration()->down();
 
         expect($fixture->connection->getSchemaBuilder()->getTableListing())->toBe([]);
+    } finally {
+        $fixture->close();
+    }
+});
+
+it('logs how many documents of a JSON column it left whole because a part of them looks serialized', function (): void {
+    $fixture = StoredClassNamesFixture::open([], ['core_acls' => ['filters']]);
+    Log::spy();
+
+    try {
+        $fixture->seed('core_acls', 'filters', core_stored_class_name_documents());
+
+        core_stored_class_names_migration()->up();
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(static fn (string $message, array $context): bool => $context === ['table' => 'core_acls', 'column' => 'filters', 'documents' => 1]);
     } finally {
         $fixture->close();
     }

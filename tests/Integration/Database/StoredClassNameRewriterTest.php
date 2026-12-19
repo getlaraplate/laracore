@@ -8,6 +8,7 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Laraplate\Core\Database\StoredClassNameRewriter;
+use Laraplate\Core\Database\StoredDocumentsRewrite;
 use Laraplate\Core\Support\LegacyModuleNamespace;
 use Laraplate\Core\Tests\Stubs\Database\StoredClassNamesFixture;
 use Laraplate\Core\Tests\Stubs\FakeModuleNamespaceResolver;
@@ -126,8 +127,8 @@ it('returns 0 for a table or a column that does not exist', function (string $ta
 
     expect($rewriter->forward(stored_class_names_connection(), $table, $column))->toBe(0)
         ->and($rewriter->backward(stored_class_names_connection(), $table, $column))->toBe(0)
-        ->and($rewriter->forwardJson(stored_class_names_connection(), $table, $column))->toBe(0)
-        ->and($rewriter->backwardJson(stored_class_names_connection(), $table, $column))->toBe(0);
+        ->and($rewriter->forwardJson(stored_class_names_connection(), $table, $column))->toEqual(new StoredDocumentsRewrite(0, 0))
+        ->and($rewriter->backwardJson(stored_class_names_connection(), $table, $column))->toEqual(new StoredDocumentsRewrite(0, 0));
 })->with([
     'missing table' => ['stored_class_names_missing_stub', 'class_name'],
     'missing column' => ['stored_class_names_stub', 'missing_column'],
@@ -157,11 +158,29 @@ it('rewrites the class names inside a JSON column row by row, and back', functio
 
     $rewriter = stored_class_name_rewriter();
 
-    expect($rewriter->forwardJson(stored_class_names_connection(), 'stored_class_names_stub', 'payload'))->toBe(1)
+    expect($rewriter->forwardJson(stored_class_names_connection(), 'stored_class_names_stub', 'payload')->changed)->toBe(1)
         ->and(json_decode(stored_class_names_in('stored_class_names_stub', 'payload')[0], true))
         ->toBe(['morph_types' => ['Laraplate\\Core\\Models\\User', 'Modules\\Shop\\Models\\Order']])
         ->and(array_slice(stored_class_names_in('stored_class_names_stub', 'payload'), 1))->toBe(array_slice($documents, 1))
-        ->and($rewriter->forwardJson(stored_class_names_connection(), 'stored_class_names_stub', 'payload'))->toBe(0)
-        ->and($rewriter->backwardJson(stored_class_names_connection(), 'stored_class_names_stub', 'payload'))->toBe(1)
+        ->and($rewriter->forwardJson(stored_class_names_connection(), 'stored_class_names_stub', 'payload')->changed)->toBe(0)
+        ->and($rewriter->backwardJson(stored_class_names_connection(), 'stored_class_names_stub', 'payload')->changed)->toBe(1)
         ->and(stored_class_names_in('stored_class_names_stub', 'payload'))->toBe($documents);
+});
+
+it('counts the JSON documents it leaves whole because a part of them looks serialized', function (): void {
+    $documents = [
+        (string) json_encode(['type' => 'Modules\\Core\\Models\\User']),
+        (string) json_encode(['type' => 'Modules\\Core\\Models\\User', 'cached' => 'O:24:"Modules\\Core\\Models\\User":0:{}']),
+        (string) json_encode(['cached' => 'a:1:{i:0;s:24:"Modules\\Core\\Models\\User";}']),
+        (string) json_encode(['cached' => 's:3:"abc";']),
+    ];
+
+    foreach ($documents as $document) {
+        stored_class_names_connection()->table('stored_class_names_stub')->insert(['payload' => $document]);
+    }
+
+    $rewritten = stored_class_name_rewriter()->forwardJson(stored_class_names_connection(), 'stored_class_names_stub', 'payload');
+
+    expect($rewritten)->toEqual(new StoredDocumentsRewrite(changed: 1, skippedSerialized: 2))
+        ->and(array_slice(stored_class_names_in('stored_class_names_stub', 'payload'), 1))->toBe(array_slice($documents, 1));
 });
