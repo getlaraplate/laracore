@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+// rename-module-namespace: skip-file
+
+use Modules\Core\Support\LegacyModuleNamespace;
+use Modules\Core\Tests\Stubs\FakeModuleNamespaceResolver;
+
+/**
+ * Core is Laraplate's and already under its new root; Shop is an application module of the same name
+ * still under the old root, so its names are not Laraplate's to forward.
+ */
+function legacy_module_namespace_under_test(): LegacyModuleNamespace
+{
+    return new LegacyModuleNamespace(new FakeModuleNamespaceResolver([
+        'Core' => 'Laraplate\\Core',
+        'Shop' => 'Modules\\Shop',
+        'Blog' => 'Acme\\Blog',
+    ]));
+}
+
+it('lists the eight Laraplate module names', function (): void {
+    expect(LegacyModuleNamespace::NAMES)->toBe(['Core', 'CMS', 'AI', 'ERP', 'MES', 'SAO', 'Shop', 'CRM']);
+});
+
+it('applies to a Laraplate module name only when the installed module has left the old root', function (string $module, bool $applies): void {
+    expect(legacy_module_namespace_under_test()->appliesTo($module))->toBe($applies);
+})->with([
+    'Laraplate module under the new root' => ['Core', true],
+    'application module named like a Laraplate one' => ['Shop', false],
+    'Laraplate module still under the old root' => ['CMS', false],
+    'application module under its own root' => ['Blog', false],
+    'unknown name' => ['CoreExtra', false],
+]);
+
+it('forwards an old class name of a module it applies to', function (): void {
+    $namespace = legacy_module_namespace_under_test();
+
+    expect($namespace->forward('Modules\\Core\\Models\\User'))->toBe('Laraplate\\Core\\Models\\User')
+        ->and($namespace->forward('\\Modules\\Core\\Models\\User'))->toBe('\\Laraplate\\Core\\Models\\User')
+        ->and($namespace->forward('O:24:"Modules\\Core\\Models\\User":0:{}'))->toBe('O:24:"Laraplate\\Core\\Models\\User":0:{}');
+});
+
+it('forwards the doubled backslash form', function (): void {
+    expect(legacy_module_namespace_under_test()->forward('{"t":"Modules\\\\Core\\\\Models\\\\User"}'))
+        ->toBe('{"t":"Laraplate\\\\Core\\\\Models\\\\User"}');
+});
+
+it('leaves names it does not apply to untouched', function (string $value): void {
+    expect(legacy_module_namespace_under_test()->forward($value))->toBe($value);
+})->with([
+    'application module named like a Laraplate one' => ['Modules\\Shop\\Models\\Order'],
+    'longer name sharing the prefix' => ['Modules\\CoreExtra\\X'],
+    'application module' => ['Modules\\Blog\\Models\\Post'],
+    'application class' => ['App\\Models\\User'],
+    'old root nested in another namespace' => ['App\\Modules\\Core\\Models\\User'],
+    'old root nested in the doubled form' => ['App\\\\Modules\\\\Core\\\\Models\\\\User'],
+    'mixed separators' => ['Modules\\\\Core\\Models\\User'],
+    'module root without a class' => ['Modules\\Core'],
+]);
+
+it('backward undoes forward', function (string $value): void {
+    $namespace = legacy_module_namespace_under_test();
+
+    expect($namespace->backward($namespace->forward($value)))->toBe($value);
+})->with([
+    ['Modules\\Core\\Models\\User'],
+    ['{"t":"Modules\\\\Core\\\\Models\\\\User"}'],
+    ['Modules\\Shop\\Models\\Order'],
+    ['Modules\\CoreExtra\\X'],
+    ['Modules\\Blog\\Models\\Post'],
+    ['App\\Models\\User'],
+]);
+
+it('moves backward only the names it applies to', function (): void {
+    $namespace = legacy_module_namespace_under_test();
+
+    expect($namespace->backward('Laraplate\\Core\\Models\\User'))->toBe('Modules\\Core\\Models\\User')
+        ->and($namespace->backward('Laraplate\\Shop\\Models\\Order'))->toBe('Laraplate\\Shop\\Models\\Order')
+        ->and($namespace->backward('Acme\\Laraplate\\Core\\X'))->toBe('Acme\\Laraplate\\Core\\X');
+});

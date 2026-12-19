@@ -79,7 +79,9 @@
   },
   "autoload-dev": {
     "psr-4": {
-      "Modules\\Core\\Tests\\": "tests/"
+      "Modules\\Core\\Tests\\": "tests/",
+      "Laraplate\\Core\\LegacyNamespaceProbe\\": "tests/Stubs/LegacyNamespace/Core/",
+      "Laraplate\\Shop\\LegacyNamespaceProbe\\": "tests/Stubs/LegacyNamespace/Shop/"
     },
     "classmap": [
       "stubs/App/"

@@ -156,6 +156,8 @@ use Modules\Core\Support\Hierarchy\ClosureTableMaintainer;
 use Modules\Core\Support\Hierarchy\DynamicEntityCascade;
 use Modules\Core\Support\Hierarchy\OwnerCascade;
 use Modules\Core\Support\Hierarchy\OwnerCascadeRegistry;
+use Modules\Core\Support\LegacyClassAutoloader;
+use Modules\Core\Support\LegacyModuleNamespace;
 use Modules\Core\Support\ModuleNamespaceResolver;
 use Modules\Core\Support\OwnerTimestamp;
 use Modules\Core\Versioning\Contracts\VersionSetManagerInterface;
@@ -269,6 +271,12 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->app->singleton(IModuleNamespaceResolver::class, ModuleNamespaceResolver::class);
 
         parent::register();
+
+        // Queued jobs and cached values may still name a class by the old root of a Laraplate module.
+        // Each new application replaces the loader the previous one appended: one per process.
+        $this->app->singleton(LegacyModuleNamespace::class);
+        $this->app->singleton(LegacyClassAutoloader::class);
+        $this->app->make(LegacyClassAutoloader::class)->register();
 
         Connection::resolverFor('sqlsrv', static fn (Closure|PDO $pdo, string $database, string $prefix, array $config): SqlServerConnection => new SqlServerConnection($pdo, $database, $prefix, $config));
 
