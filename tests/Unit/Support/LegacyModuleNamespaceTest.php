@@ -38,8 +38,25 @@ it('forwards an old class name of a module it applies to', function (): void {
     $namespace = legacy_module_namespace_under_test();
 
     expect($namespace->forward('Modules\\Core\\Models\\User'))->toBe('Laraplate\\Core\\Models\\User')
-        ->and($namespace->forward('\\Modules\\Core\\Models\\User'))->toBe('\\Laraplate\\Core\\Models\\User')
-        ->and($namespace->forward('O:24:"Modules\\Core\\Models\\User":0:{}'))->toBe('O:24:"Laraplate\\Core\\Models\\User":0:{}');
+        ->and($namespace->forward('\\Modules\\Core\\Models\\User'))->toBe('\\Laraplate\\Core\\Models\\User');
+});
+
+it('leaves values carrying PHP-serialized data unchanged in both directions', function (string $value): void {
+    $namespace = legacy_module_namespace_under_test();
+
+    expect($namespace->forward($value))->toBe($value)
+        ->and($namespace->backward(str_replace('Modules', 'Laraplate', $value)))->toBe(str_replace('Modules', 'Laraplate', $value));
+})->with([
+    'serialized object' => ['O:24:"Modules\\Core\\Models\\User":0:{}'],
+    'serialized string' => ['s:24:"Modules\\Core\\Models\\User";'],
+    'serialized array holding a class name' => ['a:1:{i:0;s:24:"Modules\\Core\\Models\\User";}'],
+    'serialized command inside a JSON queue payload' => ['{"data":{"commandName":"Modules\\\\Core\\\\Jobs\\\\Sync","command":"O:22:\\"Modules\\\\Core\\\\Jobs\\\\Sync\\":0:{}"}}'],
+]);
+
+it('leaves the quadruple backslash form of JSON nested in JSON as it is', function (): void {
+    $value = '{"payload":"{\\"t\\":\\"Modules\\\\\\\\Core\\\\\\\\Models\\\\\\\\User\\"}"}';
+
+    expect(legacy_module_namespace_under_test()->forward($value))->toBe($value);
 });
 
 it('forwards the doubled backslash form', function (): void {

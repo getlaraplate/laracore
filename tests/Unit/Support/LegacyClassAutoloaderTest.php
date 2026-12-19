@@ -8,7 +8,7 @@ use Laraplate\Core\LegacyNamespaceProbe\Probe;
 use Laraplate\Core\LegacyNamespaceProbe\ProbeBehaviour;
 use Laraplate\Core\LegacyNamespaceProbe\ProbeContract;
 use Laraplate\Core\LegacyNamespaceProbe\ProbeKind;
-use Laraplate\Shop\LegacyNamespaceProbe\Order;
+use Laraplate\Shop\LegacyNamespaceProbe\Probe as ShopProbe;
 use Modules\Core\Support\LegacyClassAutoloader;
 use Modules\Core\Support\LegacyModuleNamespace;
 use Modules\Core\Tests\Stubs\FakeModuleNamespaceResolver;
@@ -96,8 +96,8 @@ it('unserializes a value that names the old class as an instance of the new clas
 it('makes no alias for an application module named like a Laraplate one', function (): void {
     legacy_class_autoloader_under_test()->register();
 
-    expect(class_exists(Order::class))->toBeTrue()
-        ->and(class_exists('Modules\\Shop\\LegacyNamespaceProbe\\Order'))->toBeFalse();
+    expect(class_exists(ShopProbe::class))->toBeTrue()
+        ->and(class_exists('Modules\\Shop\\LegacyNamespaceProbe\\Probe'))->toBeFalse();
 });
 
 it('ignores names outside the old root and old names with no new class', function (): void {

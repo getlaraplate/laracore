@@ -13,6 +13,15 @@ use Modules\Core\Contracts\IModuleNamespaceResolver;
  * installed module of that name is Laraplate's, read from its declared root: an application module named like a
  * Laraplate one, still under the old root, keeps its names.
  *
+ * A value that carries PHP-serialized data is never rewritten, in either direction: a longer name would break the
+ * length prefix of its `O:`, `C:` or `s:` token and make the whole value unreadable. Such a value is recognised by a
+ * token `a:`, `O:`, `C:` or `s:` followed by a length and a colon, at the start of the value or right after `{`, `;`
+ * or a double quote, which also catches a serialized command inside a JSON queue payload. Serialized, queued and
+ * cached values keep their old names and load through the alias LegacyClassAutoloader makes.
+ *
+ * Only the single and the doubled backslash forms are rewritten. The quadruple form, JSON nested in JSON, is left
+ * as it is.
+ *
  * Both roots are built from parts, so the scripted rename finds no namespace literal to rewrite here.
  */
 final readonly class LegacyModuleNamespace
@@ -34,6 +43,11 @@ final readonly class LegacyModuleNamespace
      */
     public const string NEW_ROOT = 'Laraplate';
 
+    /**
+     * A PHP serialization token at the start of a value or right after `{`, `;` or a double quote.
+     */
+    private const string SERIALIZED_TOKEN = '/(?:^|[{;"])[aOCs]:\\d+:/';
+
     public function __construct(private IModuleNamespaceResolver $resolver) {}
 
     /**
@@ -47,6 +61,8 @@ final readonly class LegacyModuleNamespace
 
     /**
      * Rewrites every old class name in a value to its new name, in the single and the doubled backslash form.
+     *
+     * A value carrying PHP-serialized data is returned unchanged.
      */
     public function forward(string $value): string
     {
@@ -55,6 +71,8 @@ final readonly class LegacyModuleNamespace
 
     /**
      * Rewrites every new class name in a value back to its old name: the inverse of forward().
+     *
+     * A value carrying PHP-serialized data is returned unchanged.
      */
     public function backward(string $value): string
     {
@@ -69,7 +87,7 @@ final readonly class LegacyModuleNamespace
      */
     private function swap(string $value, string $from, string $to): string
     {
-        if (! str_contains($value, $from)) {
+        if (! str_contains($value, $from) || preg_match(self::SERIALIZED_TOKEN, $value) === 1) {
             return $value;
         }
 
