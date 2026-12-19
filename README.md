@@ -42,6 +42,8 @@ The Core Module contains all the necessary functionalities to build a new Larave
 -   [Dates and timezones](docs/rag/TIMEZONES_DEVELOPER.md): UTC storage and API, the per-user timezone, the Filament display timezone, the profile page and `DateFormatter`. The user-facing side is in [docs/rag/USER_PREFERENCES_USER.md](docs/rag/USER_PREFERENCES_USER.md).
 -   [Module import framework](docs/IMPORT_FRAMEWORK.md): abstract command and neutral services for module-owned external importers.
 -   [Plan status](docs/PLAN_STATUS.md): the `plan-status` script, its options, the git dates and the module rules.
+-   [Module namespaces](docs/rag/MODULE_NAMESPACES_DEVELOPER.md): the `Laraplate` and application roots, `IModuleNamespaceResolver`, the architecture gate, the legacy alias and the skip-file marker.
+-   [Upgrading to the Laraplate namespace](docs/UPGRADING_TO_LARAPLATE_NAMESPACE.md): the upgrade order, the stored class names the migrations rewrite, and the rollback.
 
 ## Installation
 
@@ -594,6 +596,10 @@ Seeded system users (`superadmin`, `admin`, `guest`, `system`) use `valid_from =
 If you need to override the Core Module or dependencies configs you can publish them by running the following command:
 
 ## Upgrade notes
+
+### Laraplate namespace
+
+-   **The modules moved from the `Modules` root to `Laraplate`** (`Laraplate\Core`, `Laraplate\CMS` and the others). Only the root changed; `config('modules.namespace')` stays `Modules` for the application's own modules. Stored class names are rewritten by migrations, and old names in queued jobs and caches load through a legacy alias until a later major version. Follow [docs/UPGRADING_TO_LARAPLATE_NAMESPACE.md](docs/UPGRADING_TO_LARAPLATE_NAMESPACE.md): it gives the order, and a user model or `config/modules.php` that still names an old class stops the application from booting.
 
 ### API access control (guards, tokens, related records)
 

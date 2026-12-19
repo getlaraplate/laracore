@@ -682,6 +682,10 @@ flowchart LR
   Cache -.-> Activator
 ```
 
+### Module namespaces
+
+Laraplate's modules live under the `Laraplate` root (`Laraplate\Core`, `Laraplate\CMS` and the others); the application author's code lives under `App` and their own Nwidart modules under `Modules`, which stays the value of `config('modules.namespace')`. Every module root is read from the module's own `composer.json` by `IModuleNamespaceResolver` (`rootOf()`, `classIn()`, `moduleOfClass()`, `moduleOfPath()`), and `class_module()` and `file_module()` call it. No code builds a module namespace from a string: the architecture test `ModuleNamespaceLiteralsTest` fails on a namespace literal in host or module code. `LegacyClassAutoloader` loads a class by the name it had under the old root, for queued jobs, cached values and published configuration, until a later major version. Details: [MODULE_NAMESPACES_DEVELOPER.md](./MODULE_NAMESPACES_DEVELOPER.md). Upgrading an existing installation, with the rewrite of stored class names and the rollback: [UPGRADING_TO_LARAPLATE_NAMESPACE.md](../UPGRADING_TO_LARAPLATE_NAMESPACE.md).
+
 ### Slow query log
 
 `Laraplate\Core\Logging\SlowQueryLogger` is a listener on `QueryExecuted`, registered by `CoreServiceProvider::registerSlowQueryLog()` only when `core.slow_query_log.enabled` is true (env `SLOW_QUERY_LOG_ENABLED`, off by default), so a disabled log adds no listener. A query over `core.slow_query_log.threshold_ms` (env `SLOW_QUERY_LOG_THRESHOLD_MS`, default 500) is written at `warning` level to the `slow_queries` channel (a daily file declared in Core's `config/logging.php`). Entry keys: `connection`, `time_ms`, `sql` (placeholders), `binding_count`, `fingerprint`, `origin`.
@@ -848,6 +852,7 @@ When building new module features, reuse these primitives instead of re-implemen
 - Prefer Core lifecycle traits over custom ad-hoc implementations.
 - Use settings groups for runtime switches when behavior must be configurable per table/module.
 - Reuse inspector-driven metadata and avoid hardcoded schema assumptions.
+- Ask `IModuleNamespaceResolver` for a module's namespace or for the module of a class; never join a root and a module name by hand (see `MODULE_NAMESPACES_DEVELOPER.md`).
 - Declare every column of a new model as an `@property` tag (`@property-read` for a column the model never writes) in its class docblock, or run `models:declare-columns --module=<Name>`. Relations, relation counts and accessors are not declared: Larastan reads them from the methods. Translatable fields (`getTranslatableFields()`) are declared like columns, so their reads are typed. PHPStan checks column names passed as strings (`where()`, `pluck()`, `create()`) against these tags, and the app test `ModelsDeclareTheirColumnsTest` fails for a column with no tag or a tag that names nothing the model has. A model that uses `HasTranslations`, `HasVersions` or `Searchable` also declares the trait's contract (see Built-in abstractions).
 
 ## Locking
@@ -901,6 +906,7 @@ Releases are cut by the maintainers with private tooling; do not bump versions o
 - What is the difference between `User::isExpired()`, `isScheduled()`, and `isDraft()`?
 - Should login providers check `User::isValid()` for time-boxed accounts?
 - How do I convert an existing model to translation-table architecture?
+- How do I find the namespace of a module, and how do I upgrade an installation from the `Modules` root to `Laraplate`?
 - What should I clear when dynamic entity metadata looks outdated?
 - When is `Presettable.fields_snapshot` updated and how do related rows migrate?
 - How do `IReranker` / `ISearchPlanner` / `IQueryIntentParser` interact with the AI module?

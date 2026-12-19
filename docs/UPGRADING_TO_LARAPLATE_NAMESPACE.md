@@ -1,0 +1,225 @@
+# Upgrading to the Laraplate namespace
+
+<!-- rename-module-namespace: skip-file -->
+
+This release moves Laraplate's eight modules from the `Modules` root namespace to `Laraplate`:
+
+| Before | After |
+|---|---|
+| `Modules\Core` | `Laraplate\Core` |
+| `Modules\CMS` | `Laraplate\CMS` |
+| `Modules\AI` | `Laraplate\AI` |
+| `Modules\ERP` | `Laraplate\ERP` |
+| `Modules\MES` | `Laraplate\MES` |
+| `Modules\SAO` | `Laraplate\SAO` |
+| `Modules\Shop` | `Laraplate\Shop` |
+| `Modules\CRM` | `Laraplate\CRM` |
+
+Only the root changes. Module names, table names, configuration keys, class names, routes and the Swagger documents
+stay the same. How code finds a module's namespace now, and how old names stay loadable, is in
+`Modules/Core/docs/rag/MODULE_NAMESPACES_DEVELOPER.md`.
+
+The database stores class names, so this upgrade cannot go out like an ordinary release. Follow the order below.
+
+## What stays the same for your application
+
+- Your own code under `App\*` and your own Nwidart modules under `Modules\*` keep working. The migrations and the
+  legacy alias leave their classes and their stored names alone, also for a module of yours named like a Laraplate
+  module (for example your own `Modules\Shop` while Laraplate's Shop is not installed).
+- `config('modules.namespace')` stays `Modules`. `module:make` still generates your modules there.
+
+## Before you start
+
+Find the places in your own code and configuration that name a Laraplate class by its old name:
+
+```bash
+grep -rnE 'Modules\\+(Core|CMS|AI|ERP|MES|SAO|Shop|CRM)([^A-Za-z0-9_]|$)' app bootstrap/app.php bootstrap/providers.php config database routes
+```
+
+Add the directories of your own modules under `Modules/`, not those of Laraplate's modules, whose changelogs and
+dated plans keep the old names on purpose. Leave out the hits that belong to a module of your own named like a
+Laraplate one. Update the rest in the code you deploy at step 3.
+
+The host ships the script that did the rename, `scripts/rename-module-namespace.php`. Run it with
+`--dry-run --list <directory>` first. It renames every `Modules\<Name>` of the eight names without asking which
+module is installed, so do not run it on a directory that holds a module of yours named like a Laraplate one.
+
+Two places cannot wait for the legacy alias, because they load before Core registers it. If either still names an
+old class, the application does not boot:
+
+- the user model, `App\Models\User` or whatever `auth.providers.users.model` names, when it extends
+  `Modules\Core\Models\User`. Make it extend `Laraplate\Core\Models\User`. Core checks the user class before it
+  registers the alias.
+- the activator classes in `config/modules.php`: `Modules\Core\Helpers\ModuleDatabaseActivator` and
+  `Modules\Core\Helpers\ModuleMultiActivator` become `Laraplate\Core\Helpers\...`. Nwidart builds the activator
+  before any module provider registers.
+
+Everything else that still names an old class loads through the alias, but the alias goes away in a later major
+version. Code that compares a class name as a string (`$model->getMorphClass() === 'Modules\Core\Models\User'`)
+breaks at once: `::class`, `get_class()` and `getMorphClass()` now return the new name.
+
+Update `laraplate-importers` to the release that matches this one, if you use it.
+
+## The upgrade, step by step
+
+1. **Back up the database.**
+2. **Turn maintenance mode on, let the queues drain, then stop the workers and Horizon.**
+   `php artisan down`. A worker does not take jobs while the application is down unless it runs with `--force`
+   (Horizon: the supervisor's `force` option). Drain each queue with
+   `php artisan queue:work <connection> --queue=<queues> --force --stop-when-empty`, then stop the workers and
+   Horizon (`php artisan horizon:terminate`). A job still queued after the deploy runs through the legacy alias, but
+   draining keeps the deploy simple.
+3. **Deploy the code and run `composer install`.** Composer reads the new `Laraplate\<Name>\` autoload entries of
+   each module. Deploy your own updated code (see Before you start) in the same step.
+4. **Clear the caches.** `php artisan optimize:clear` clears the configuration, application cache, compiled
+   classes, events, routes, views and Filament's cached components. The application cache must be flushed: cached
+   objects carry old class names. The list of active modules is cached in the store `modules.cache.driver` names,
+   the default store when it is `null`; clear that store too if it is another one (`php artisan cache:clear <store>`).
+   Nwidart's provider manifest, `bootstrap/cache/modules.php`, is rebuilt on its own when the provider classes
+   change.
+5. **Run the migrations.** `php artisan migrate --force`. They include the rewrite of stored class names, described
+   below. On a large `core_versions` table this step takes time.
+6. **Update published configuration files that name a class**, or leave them to the legacy alias (except
+   `config/modules.php`, see Before you start). Core's `media-library.php`, `permission.php`, `search.php`,
+   `logging.php` and `versionable.php` name classes, and so does SAO's configuration (its external drivers). Compare your published copies
+   with the module files, or run the grep of Before you start on `config`.
+7. **Search indexes.** No rebuild is needed for the rename: index names come from table names, not class names.
+   Cache keys come from table names too.
+8. **Restart the workers and Horizon. Turn maintenance mode off** (`php artisan up`). Users with a page open across
+   the deploy should reload it: Livewire snapshots in the browser hold component class names.
+
+If you cache the configuration in production (`php artisan optimize`), do it after step 6.
+
+## What the migrations rewrite
+
+Three data migrations, one per module that owns a column holding class names. No AI, MES, SAO, Shop or CRM column
+stores a class name, so those modules have none.
+
+- `Modules/Core/database/migrations/2026_12_19_100000_rename_stored_core_class_names.php`
+- `Modules/CMS/database/migrations/2026_12_19_100000_rename_stored_cms_class_names.php`
+- `Modules/ERP/database/migrations/2026_12_19_100000_rename_stored_erp_class_names.php`
+
+String columns, rewritten value by value:
+
+| Table | Columns | Migration |
+|---|---|---|
+| `core_versions` | `versionable_type` | Core |
+| `core_versions_sets` | `root_type` | Core |
+| `core_versions_epochs` | `root_type` | Core |
+| `core_seed_runs` | `node` (seeder classes, read by `db:seed --resume`) | Core |
+| `core_model_embeddings` | `model_type` | Core |
+| `core_record_origins` | `referable_type` | Core |
+| `core_outbox_events` | `aggregate_type` | Core |
+| `core_modifications` | `modifiable_type`, `modifier_type` | Core |
+| `core_approvals` | `approver_type` | Core |
+| `core_disapprovals` | `disapprover_type` | Core |
+| `vend_media` | `model_type` | Core |
+| `vend_model_has_roles` | `model_type` | Core |
+| `vend_model_has_permissions` | `model_type` | Core |
+| `notifications` | `notifiable_type`, `type` (skipped when the table does not exist) | Core |
+| `personal_access_tokens` | `tokenable_type` (skipped when the table does not exist) | Core |
+| `cms_taggables` | `taggable_type` | CMS |
+| `erp_journal_entries` | `reference_type` | ERP |
+| `erp_stock_movements` | `source_type` | ERP |
+| `erp_stock_reservations` | `source_type` | ERP |
+
+JSON columns, rewritten document by document, by `id`, in chunks of 200 rows:
+
+| Table | Columns | What they hold |
+|---|---|---|
+| `core_acls` | `filters` | the `morph_types` of an ACL filter, such as the CMS anonymous-reader ACL every install seeds |
+| `core_versions` | `contents`, `original_contents` | the attributes a version kept, including a versioned `*_type` and a versioned JSON attribute such as the ACL `filters` above |
+
+What is rewritten:
+
+- A class name of one of the eight Laraplate modules, in three spellings: one backslash (`Modules\CMS\Models\Content`,
+  a plain value), two (`Modules\\CMS\\Models\\Content`, a JSON string) and four (`Modules\\\\CMS\\\\Models\\\\Content`,
+  a JSON string inside a JSON string, such as the `filters` of an ACL kept in `core_versions.contents`).
+- Only for a Laraplate module that is installed under the new root. Names of a module of yours under `Modules`, of
+  your `App\*` classes (`App\Models\User` in the permission pivots stays as it is) and opaque labels such as the
+  ERP `fx_revaluation` are left alone.
+
+What is never rewritten:
+
+- A value that carries PHP-serialized data. A longer name would break the length prefix of the serialized token
+  and make the value unreadable. This covers `jobs.payload`, `failed_jobs.payload`, `job_batches.options`, the
+  database `cache` and the `sessions` payload. These keep their old names and load through the legacy alias. A JSON
+  document in which any part looks serialized is left unchanged as a whole.
+- Columns that hold no class name: `core_outbox_events.event_type` (a label), `core_search_query_stats.model` (a
+  table name), `core_cron_jobs.command` and `core_settings.action_command` (Artisan signatures), and
+  `core_modifications.modifications` (no approvable model has a class-name attribute today).
+
+### Running them again is safe
+
+The migrations are idempotent: a second run finds nothing left to change. On a fresh database they change nothing.
+
+A database that ran a pre-release build of this work has run them already, under the file names
+`2026_12_19_000000_rename_stored_*_class_names.php`. The release names them `2026_12_19_100000_...`, so `migrate`
+runs them again. That is harmless, because they are idempotent. The rows of the old file names stay in the
+`migrations` table.
+
+### Time cost
+
+Each column is filtered with `LIKE '%Modules%'`. The leading wildcard defeats any index, so every listed column is
+read in full. On `core_versions` that means three full scans (`versionable_type`, `contents`,
+`original_contents`), and an `UPDATE` by key for each version document that changes. On a large history this takes
+a while. Run the migrations in maintenance mode, as step 2 says, and time them on a restored backup first.
+
+On PostgreSQL and SQL Server Laravel runs each migration inside a transaction, so a failed migration leaves its
+tables as they were. On MySQL, MariaDB, SQLite and the other drivers it does not: the rows rewritten before a failure stay
+rewritten. Either way, run `php artisan migrate` again once the cause is fixed; it carries on from where it is.
+
+### Unique-key collisions
+
+The rewrite does not merge duplicates. If a row with the old spelling of a name and a row with the new spelling
+would become identical under a unique key, the `UPDATE` fails with the database's unique-constraint error and the
+migration stops. The keys that contain a rewritten column are:
+
+- the primary keys of `vend_model_has_roles` and `vend_model_has_permissions` (role or permission, `model_id`,
+  `model_type`);
+- the primary key of `cms_taggables` (`tag_id`, `taggable_id`, `taggable_type`);
+- the unique key of `core_seed_runs` (`run_id`, `node`).
+
+This cannot happen when the steps are followed: nothing writes a new name before the migrations run, and the
+application is in maintenance. It can happen when the new code served traffic before the migrations ran, or after a
+partial rollback. To recover, find each pair, keep one row (for a pivot both rows are the same link, so delete the
+old-spelled one), then run `php artisan migrate` again.
+
+## Rollback
+
+Jobs queued by the new code name the new classes, and the old code cannot load them. A rollback after traffic has
+resumed loses those jobs unless the queues are drained first.
+
+The rewrite's `down()` restores the old names, but it only works while the new code is installed: the old code has
+neither these migrations nor the classes they use. So roll the data back first, then the code.
+
+1. Turn maintenance mode on. Drain the queues as in step 2, then stop the workers and Horizon.
+2. With the new code still deployed, run the `down()` of the three migrations:
+
+   ```bash
+   php artisan migrate:rollback --force \
+     --path=Modules/ERP/database/migrations/2026_12_19_100000_rename_stored_erp_class_names.php \
+     --path=Modules/CMS/database/migrations/2026_12_19_100000_rename_stored_cms_class_names.php \
+     --path=Modules/Core/database/migrations/2026_12_19_100000_rename_stored_core_class_names.php
+   ```
+
+   Without `--batch` this looks in the last batch of the `migrations` table. If other migrations ran after the
+   upgrade, add `--batch=<n>` with the batch of the three rows. `--path` limits the rollback to these files; other
+   migrations of the same batch are reported as not found and left in place. Roll those back as their own notes
+   say.
+3. Deploy the old code and run `composer install`. Put your own code and `config/modules.php` back to the old
+   names.
+4. Clear the caches again with `php artisan optimize:clear`: values cached by the new code name the new classes.
+5. Restart the workers and Horizon. Turn maintenance mode off.
+
+## The legacy alias
+
+Core registers a fallback autoloader, `Laraplate\Core\Support\LegacyClassAutoloader`. When something asks for an
+old class such as `Modules\Core\Models\User`, it aliases it to `Laraplate\Core\Models\User`, on demand. It covers
+what the migrations do not reach: jobs already on a queue, `failed_jobs`, cached objects, sessions and published
+configuration that names a class.
+
+- It acts only for the eight Laraplate module names, and only when the installed module of that name is
+  Laraplate's. A module of yours named like a Laraplate one keeps its classes.
+- It cannot help a class needed before Core registers, see Before you start.
+- It goes away in a later major version. Move your code and configuration to the new names now.
