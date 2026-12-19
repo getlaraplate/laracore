@@ -1,0 +1,50 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "title": "Laraplate ERP module",
+        "description": "Laraplate ERP module: multi-company accounting, sales, purchases, invoicing, inventory and projects. (erp, laraplate)",
+        "version": "v3.0.1"
+    },
+    "host": "localhost:8000",
+    "basePath": "/",
+    "paths": {
+        "/api/v1/erp/einvoice/aruba/callbacks": {
+            "post": {
+                "summary": "",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "operationId": "post-api-v1-erp-einvoice-aruba-callbacks",
+                "tags": [
+                    "Api",
+                    "ERP"
+                ]
+            }
+        },
+        "/api/v1/erp/payment-requests/[a-z0-9_-]+/callbacks": {
+            "post": {
+                "summary": "",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "operationId": "post-api-v1-erp-payment-requests-[a-z0-9_-]+-callbacks",
+                "tags": [
+                    "Api",
+                    "ERP"
+                ]
+            }
+        }
+    },
+    "tags": [
+        "ERP",
+        "Api"
+    ]
+}

@@ -1,0 +1,754 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "title": "Laraplate AI module",
+        "description": "Laraplate AI module: embeddings, vector search, automatic translation, moderation and an in-app assistant. (ai, artificial-intelligence, embeddings, vector-search, translation, machine-learning)",
+        "version": "v4.0.1"
+    },
+    "host": "localhost:8000",
+    "basePath": "/",
+    "paths": {
+        "/app/ai/agent": {
+            "post": {
+                "summary": "The services come as arguments of the action: they are built for each request, never kept from\nthe first one the route served.",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "parameters": [
+                    {
+                        "in": "body",
+                        "name": "body",
+                        "description": "",
+                        "schema": {
+                            "type": "object",
+                            "required": [
+                                "message",
+                                "threadId"
+                            ],
+                            "properties": {
+                                "message": {
+                                    "type": "string"
+                                },
+                                "mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chat",
+                                        "analysis"
+                                    ]
+                                },
+                                "context": {
+                                    "type": "array",
+                                    "items": []
+                                },
+                                "profile": {
+                                    "type": "string"
+                                },
+                                "user_id": {
+                                    "type": "string"
+                                },
+                                "tenant_id": {
+                                    "type": "string"
+                                },
+                                "permissions": {
+                                    "type": "string"
+                                },
+                                "roles": {
+                                    "type": "string"
+                                },
+                                "tools": {
+                                    "type": "string"
+                                },
+                                "system_message": {
+                                    "type": "string"
+                                },
+                                "system_prompt": {
+                                    "type": "string"
+                                },
+                                "threadId": {
+                                    "type": "integer"
+                                }
+                            }
+                        }
+                    }
+                ],
+                "operationId": "post-app-ai-agent",
+                "tags": [
+                    "App",
+                    "AI"
+                ]
+            }
+        },
+        "/app/ai/capabilities": {
+            "get": {
+                "summary": "What the assistant offers, for a signed-in user. The guest account is refused like every\nassistant call: it has no assistant to show.",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "operationId": "get-app-ai-capabilities",
+                "tags": [
+                    "App",
+                    "AI"
+                ]
+            }
+        },
+        "/app/ai/exports/{user}/{file}": {
+            "get": {
+                "summary": "",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "user",
+                        "type": "string",
+                        "required": true,
+                        "description": ""
+                    },
+                    {
+                        "in": "path",
+                        "name": "file",
+                        "type": "string",
+                        "required": true,
+                        "description": ""
+                    }
+                ],
+                "operationId": "get-app-ai-exports-user-file",
+                "tags": [
+                    "App",
+                    "AI"
+                ]
+            }
+        },
+        "/app/crud/delete/ai/conversations/{conversation}": {
+            "delete": {
+                "summary": "Delete a conversation.",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "conversation",
+                        "type": "string",
+                        "required": true,
+                        "description": ""
+                    }
+                ],
+                "operationId": "delete-app-crud-delete-ai-conversations-conversation",
+                "tags": [
+                    "App",
+                    "AI"
+                ]
+            }
+        },
+        "/app/crud/detail/ai/assistant-writes/{proposal}": {
+            "get": {
+                "summary": "",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "proposal",
+                        "type": "string",
+                        "required": true,
+                        "description": ""
+                    }
+                ],
+                "operationId": "get-app-crud-detail-ai-assistant-writes-proposal",
+                "tags": [
+                    "App",
+                    "AI"
+                ]
+            }
+        },
+        "/app/crud/detail/ai/conversations/{conversation}": {
+            "get": {
+                "summary": "Get conversation details. The messages are not part of the payload: a long conversation has\nhundreds, so `messages_url` points at the paginated message list instead.",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "conversation",
+                        "type": "string",
+                        "required": true,
+                        "description": ""
+                    }
+                ],
+                "operationId": "get-app-crud-detail-ai-conversations-conversation",
+                "tags": [
+                    "App",
+                    "AI"
+                ]
+            }
+        },
+        "/app/crud/detail/{module}/documentation": {
+            "get": {
+                "summary": "One document of the module, or the section of it a search found, as the signed-in user may\nretrieve it. The checks are those of {@see self::search()}; a document the person cannot read\nanswers like one that does not exist (404), so the route does not tell that it is there.",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "module",
+                        "type": "string",
+                        "required": true,
+                        "description": ""
+                    }
+                ],
+                "operationId": "get-app-crud-detail-module-documentation",
+                "tags": [
+                    "App",
+                    "AI"
+                ]
+            }
+        },
+        "/app/crud/insert/ai/conversations": {
+            "post": {
+                "summary": "Create a new conversation.",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "parameters": [
+                    {
+                        "in": "body",
+                        "name": "body",
+                        "description": "",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "title": {
+                                    "type": "string"
+                                },
+                                "memory_enabled": {
+                                    "type": "boolean"
+                                },
+                                "system_message": {
+                                    "type": "string"
+                                },
+                                "system_prompt": {
+                                    "type": "string"
+                                },
+                                "profile": {
+                                    "type": "string"
+                                },
+                                "user_id": {
+                                    "type": "string"
+                                },
+                                "tenant_id": {
+                                    "type": "string"
+                                },
+                                "permissions": {
+                                    "type": "string"
+                                },
+                                "roles": {
+                                    "type": "string"
+                                },
+                                "tools": {
+                                    "type": "string"
+                                },
+                                "metadata": {
+                                    "type": "array",
+                                    "items": []
+                                }
+                            }
+                        }
+                    }
+                ],
+                "operationId": "post-app-crud-insert-ai-conversations",
+                "tags": [
+                    "App",
+                    "AI"
+                ]
+            }
+        },
+        "/app/crud/insert/ai/conversations/{conversation}/messages": {
+            "post": {
+                "summary": "Send a message in a conversation (non-streaming).",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "conversation",
+                        "type": "string",
+                        "required": true,
+                        "description": ""
+                    },
+                    {
+                        "in": "body",
+                        "name": "body",
+                        "description": "",
+                        "schema": {
+                            "type": "object",
+                            "required": [
+                                "message"
+                            ],
+                            "properties": {
+                                "message": {
+                                    "type": "string"
+                                },
+                                "mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chat",
+                                        "analysis"
+                                    ]
+                                },
+                                "context": {
+                                    "type": "array",
+                                    "items": []
+                                },
+                                "profile": {
+                                    "type": "string"
+                                },
+                                "user_id": {
+                                    "type": "string"
+                                },
+                                "tenant_id": {
+                                    "type": "string"
+                                },
+                                "permissions": {
+                                    "type": "string"
+                                },
+                                "roles": {
+                                    "type": "string"
+                                },
+                                "tools": {
+                                    "type": "string"
+                                },
+                                "system_message": {
+                                    "type": "string"
+                                },
+                                "system_prompt": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                ],
+                "operationId": "post-app-crud-insert-ai-conversations-conversation-messages",
+                "tags": [
+                    "App",
+                    "AI"
+                ]
+            }
+        },
+        "/app/crud/insert/ai/suggestions": {
+            "post": {
+                "summary": "Generate a new contextual suggestion.",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "parameters": [
+                    {
+                        "in": "body",
+                        "name": "body",
+                        "description": "",
+                        "schema": {
+                            "type": "object",
+                            "required": [
+                                "context"
+                            ],
+                            "properties": {
+                                "context": {
+                                    "type": "object",
+                                    "items": [],
+                                    "properties": {
+                                        "page": {
+                                            "type": "string"
+                                        },
+                                        "action": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": []
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                ],
+                "operationId": "post-app-crud-insert-ai-suggestions",
+                "tags": [
+                    "App",
+                    "AI"
+                ]
+            }
+        },
+        "/app/crud/search/{module}/documentation": {
+            "get": {
+                "summary": "The checks run in order (user, guest, feature, module) before the search text is validated,\nso a refused caller learns nothing about its input. The search runs only once all pass.",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "module",
+                        "type": "string",
+                        "required": true,
+                        "description": ""
+                    }
+                ],
+                "operationId": "get-app-crud-search-module-documentation",
+                "tags": [
+                    "App",
+                    "AI"
+                ]
+            },
+            "post": {
+                "summary": "The checks run in order (user, guest, feature, module) before the search text is validated,\nso a refused caller learns nothing about its input. The search runs only once all pass.",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "module",
+                        "type": "string",
+                        "required": true,
+                        "description": ""
+                    }
+                ],
+                "operationId": "post-app-crud-search-module-documentation",
+                "tags": [
+                    "App",
+                    "AI"
+                ]
+            }
+        },
+        "/app/crud/select/ai/conversations": {
+            "get": {
+                "summary": "List user's conversations.",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "per_page",
+                        "type": "integer",
+                        "required": false,
+                        "description": ""
+                    }
+                ],
+                "operationId": "get-app-crud-select-ai-conversations",
+                "tags": [
+                    "App",
+                    "AI"
+                ]
+            }
+        },
+        "/app/crud/select/ai/conversations/{conversation}/messages": {
+            "get": {
+                "summary": "Get conversation messages.",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "conversation",
+                        "type": "string",
+                        "required": true,
+                        "description": ""
+                    },
+                    {
+                        "in": "query",
+                        "name": "per_page",
+                        "type": "integer",
+                        "required": false,
+                        "description": ""
+                    }
+                ],
+                "operationId": "get-app-crud-select-ai-conversations-conversation-messages",
+                "tags": [
+                    "App",
+                    "AI"
+                ]
+            }
+        },
+        "/app/crud/select/ai/suggestions": {
+            "get": {
+                "summary": "List pending suggestions for the current user.",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "operationId": "get-app-crud-select-ai-suggestions",
+                "tags": [
+                    "App",
+                    "AI"
+                ]
+            }
+        },
+        "/app/crud/stream/ai/conversations/{conversation}/messages": {
+            "post": {
+                "summary": "Protected in-app assistance is non-streaming until complete output validation.",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "conversation",
+                        "type": "string",
+                        "required": true,
+                        "description": ""
+                    },
+                    {
+                        "in": "body",
+                        "name": "body",
+                        "description": "",
+                        "schema": {
+                            "type": "object",
+                            "required": [
+                                "message"
+                            ],
+                            "properties": {
+                                "message": {
+                                    "type": "string"
+                                },
+                                "mode": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chat",
+                                        "analysis"
+                                    ]
+                                },
+                                "context": {
+                                    "type": "array",
+                                    "items": []
+                                },
+                                "profile": {
+                                    "type": "string"
+                                },
+                                "user_id": {
+                                    "type": "string"
+                                },
+                                "tenant_id": {
+                                    "type": "string"
+                                },
+                                "permissions": {
+                                    "type": "string"
+                                },
+                                "roles": {
+                                    "type": "string"
+                                },
+                                "tools": {
+                                    "type": "string"
+                                },
+                                "system_message": {
+                                    "type": "string"
+                                },
+                                "system_prompt": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                ],
+                "operationId": "post-app-crud-stream-ai-conversations-conversation-messages",
+                "tags": [
+                    "App",
+                    "AI"
+                ]
+            }
+        },
+        "/app/crud/update/ai/assistant-writes/{proposal}/confirm": {
+            "post": {
+                "summary": "",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "proposal",
+                        "type": "string",
+                        "required": true,
+                        "description": ""
+                    }
+                ],
+                "operationId": "post-app-crud-update-ai-assistant-writes-proposal-confirm",
+                "tags": [
+                    "App",
+                    "AI"
+                ]
+            }
+        },
+        "/app/crud/update/ai/assistant-writes/{proposal}/reject": {
+            "post": {
+                "summary": "",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "proposal",
+                        "type": "string",
+                        "required": true,
+                        "description": ""
+                    }
+                ],
+                "operationId": "post-app-crud-update-ai-assistant-writes-proposal-reject",
+                "tags": [
+                    "App",
+                    "AI"
+                ]
+            }
+        },
+        "/app/crud/update/ai/conversations/{conversation}/memory": {
+            "post": {
+                "summary": "Whether the assistant reads the earlier turns of this conversation before answering, when the setting\n`features.chat.history.enabled` lets it. Turning it off also forgets the conversation's summaries.",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "conversation",
+                        "type": "string",
+                        "required": true,
+                        "description": ""
+                    },
+                    {
+                        "in": "body",
+                        "name": "body",
+                        "description": "",
+                        "schema": {
+                            "type": "object",
+                            "required": [
+                                "memory_enabled"
+                            ],
+                            "properties": {
+                                "memory_enabled": {
+                                    "type": "boolean"
+                                }
+                            }
+                        }
+                    }
+                ],
+                "operationId": "post-app-crud-update-ai-conversations-conversation-memory",
+                "tags": [
+                    "App",
+                    "AI"
+                ]
+            }
+        },
+        "/app/crud/update/ai/suggestions/{suggestion}/dismiss": {
+            "post": {
+                "summary": "Dismiss a suggestion.",
+                "description": "",
+                "deprecated": false,
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "suggestion",
+                        "type": "string",
+                        "required": true,
+                        "description": ""
+                    }
+                ],
+                "operationId": "post-app-crud-update-ai-suggestions-suggestion-dismiss",
+                "tags": [
+                    "App",
+                    "AI"
+                ]
+            }
+        }
+    },
+    "tags": [
+        "AI"
+    ]
+}
