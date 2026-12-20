@@ -11,14 +11,25 @@ use PhpParser\Node\Expr\BinaryOp\Equal;
 use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\BinaryOp\NotEqual;
 use PhpParser\Node\Expr\BinaryOp\NotIdentical;
+use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\InterpolatedStringPart;
+use PhpParser\Node\MatchArm;
+use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\InterpolatedString;
 use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt\Case_;
 use PhpParser\NodeFinder;
 use PhpParser\ParserFactory;
 use PhpParser\PrettyPrinter\Standard;
 
 const MODULE_NAMESPACE_SKIP_FILE_MARKER = 'rename-module-namespace: skip-file';
+
+/**
+ * The marker exempts a file only in its first lines, as the rename script reads it.
+ */
+const MODULE_NAMESPACE_SKIP_FILE_MARKER_LINES = 20;
+
+const MODULE_NAMESPACE_ROOTS = ['Modules', 'Laraplate'];
 
 const MODULE_NAMESPACE_RESOLVER_FILE = 'Modules/Core/app/Support/ModuleNamespaceResolver.php';
 
@@ -34,8 +45,9 @@ const MODULE_NAMESPACE_LITERAL_EXCLUDED_FILES = [
  * The string literals of a PHP source that build or match a module namespace.
  *
  * An interpolated string is read with each embedded expression rendered as `{expr}`. A bare root compared with
- * `===`, `!==`, `==` or `!=`, on either side, is reported too: comparing a namespace segment with it is the same
- * hand-built module namespace, split on the separator first.
+ * `===`, `!==`, `==` or `!=`, on either side, is reported too, and so is one that is a `case` of a `switch`, a
+ * condition of a `match` arm or an element of the haystack of `in_array()`: comparing a namespace segment with it is
+ * the same hand-built module namespace, split on the separator first.
  *
  * @return list<string>
  */
@@ -70,13 +82,60 @@ function module_namespace_literals(string $source): array
         assert($comparison instanceof BinaryOp);
 
         foreach ([$comparison->left, $comparison->right] as $operand) {
-            if ($operand instanceof String_ && in_array($operand->value, ['Modules', 'Laraplate'], true)) {
+            if ($operand instanceof String_ && in_array($operand->value, MODULE_NAMESPACE_ROOTS, true)) {
                 $literals[] = $operand->value;
             }
         }
     }
 
+    foreach (module_namespace_compared_values($finder, $statements) as $operand) {
+        if ($operand instanceof String_ && in_array($operand->value, MODULE_NAMESPACE_ROOTS, true)) {
+            $literals[] = $operand->value;
+        }
+    }
+
     return $literals;
+}
+
+/**
+ * The values a `switch` case, a `match` arm or the haystack of an `in_array()` call compares a subject with.
+ *
+ * @param  array<Node>  $statements
+ * @return list<Node>
+ */
+function module_namespace_compared_values(NodeFinder $finder, array $statements): array
+{
+    $values = [];
+
+    foreach ($finder->find($statements, static fn (Node $node): bool => $node instanceof Case_ || $node instanceof MatchArm || $node instanceof FuncCall) as $node) {
+        if ($node instanceof Case_ && $node->cond !== null) {
+            $values[] = $node->cond;
+        }
+
+        if ($node instanceof MatchArm) {
+            $values = [...$values, ...($node->conds ?? [])];
+        }
+
+        if ($node instanceof FuncCall && $node->name instanceof Name && $node->name->toLowerString() === 'in_array') {
+            $haystack = $node->getArgs()[1]->value ?? null;
+
+            foreach ($haystack instanceof Expr\Array_ ? $haystack->items : [] as $item) {
+                $values[] = $item->value;
+            }
+        }
+    }
+
+    return $values;
+}
+
+/**
+ * Whether the skip-file marker appears in the first lines of a source.
+ */
+function module_namespace_has_skip_marker(string $source): bool
+{
+    $header = array_slice(explode("\n", $source, MODULE_NAMESPACE_SKIP_FILE_MARKER_LINES + 1), 0, MODULE_NAMESPACE_SKIP_FILE_MARKER_LINES);
+
+    return str_contains(implode("\n", $header), MODULE_NAMESPACE_SKIP_FILE_MARKER);
 }
 
 /**
@@ -114,7 +173,7 @@ function module_namespace_config_reads(string $source): int
  * Every scanned file, of the host and of each module (app, database, routes, config), as a path relative to the
  * project root, minus the excluded ones.
  *
- * The skip-file marker exempts a file only when $honour_skip_marker is true.
+ * The skip-file marker, in the first lines of a file, exempts it only when $honour_skip_marker is true.
  *
  * @param  list<string>  $excluded_files  paths relative to the project root
  * @return array<string, string> relative path => absolute path
@@ -147,7 +206,7 @@ function module_namespace_scanned_files(string $project_root, array $excluded_fi
                 continue;
             }
 
-            if ($honour_skip_marker && str_contains((string) file_get_contents($path), MODULE_NAMESPACE_SKIP_FILE_MARKER)) {
+            if ($honour_skip_marker && module_namespace_has_skip_marker((string) file_get_contents($path))) {
                 continue;
             }
 
@@ -176,6 +235,13 @@ it('flags the literals that build or match a module namespace', function (string
     'segment compared with the root' => ["\$segments[0] === 'Modules'", true],
     'root compared with a segment' => ["'Laraplate' != \$segments[0]", true],
     'bare root as a path' => ["base_path('Modules')", false],
+    'root as a switch case' => ["(function (string \$segment): int { switch (\$segment) { case 'Modules': return 1; default: return 0; } })('x')", true],
+    'root as a match arm' => ["match (\$segments[0]) { 'Laraplate' => 1, default => 0 }", true],
+    'root among several conditions of a match arm' => ["match (\$segments[0]) { 'App', 'Modules' => 1, default => 0 }", true],
+    'root in an in_array haystack' => ["in_array(\$segments[0], ['Modules', 'App'], true)", true],
+    'root as an in_array needle' => ["in_array('Laraplate', \$segments, true)", false],
+    'other function with the root in an array' => ["array_merge(\$paths, ['Modules'])", false],
+    'match on other strings' => ["match (\$segments[0]) { 'App' => 1, default => 0 }", false],
 ]);
 
 it('reads the value of a literal, not its source text', function (): void {
@@ -212,4 +278,21 @@ it('reads the configured module namespace only in the resolver', function (): vo
     }
 
     expect($sites)->toBe([]);
+});
+
+it('honours the skip-file marker only in the header of a file', function (): void {
+    $root = sys_get_temp_dir() . '/module-namespace-gate-' . bin2hex(random_bytes(6));
+    mkdir($root . '/app', 0o777, true);
+    file_put_contents($root . '/app/Marked.php', "<?php\n\ndeclare(strict_types=1);\n\n// " . MODULE_NAMESPACE_SKIP_FILE_MARKER . "\n");
+    file_put_contents($root . '/app/Mentioned.php', "<?php\n" . str_repeat("//\n", 20) . '// ' . MODULE_NAMESPACE_SKIP_FILE_MARKER . "\n");
+
+    try {
+        expect(array_keys(module_namespace_scanned_files($root, [])))->toBe(['app/Mentioned.php'])
+            ->and(array_keys(module_namespace_scanned_files($root, [], honour_skip_marker: false)))->toBe(['app/Marked.php', 'app/Mentioned.php']);
+    } finally {
+        unlink($root . '/app/Marked.php');
+        unlink($root . '/app/Mentioned.php');
+        rmdir($root . '/app');
+        rmdir($root);
+    }
 });
