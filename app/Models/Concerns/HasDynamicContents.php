@@ -9,16 +9,15 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Str;
 use Laraplate\Core\Casts\FieldType;
 use Laraplate\Core\Contracts\IDynamicEntityTypable;
-use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Laraplate\Core\Helpers\ModelKey;
 use Laraplate\Core\Models\Entity;
 use Laraplate\Core\Models\Field;
 use Laraplate\Core\Models\Pivot\Presettable;
 use Laraplate\Core\Models\Preset;
 use Laraplate\Core\Services\DynamicContentsService;
+use Laraplate\Core\Support\ModuleClassNames;
 use Override;
 use stdClass;
 
@@ -558,11 +557,7 @@ trait HasDynamicContents
      */
     private static function getModuleModelClass(string $class): string
     {
-        $module = class_module(self::class);
-        $resolver = resolve(IModuleNamespaceResolver::class);
-        $relative = Str::after($class, $resolver->rootOf('Core') . '\\');
-
-        return $module === 'App' ? 'App\\' . $relative : $resolver->classIn($module, $relative);
+        return resolve(ModuleClassNames::class)->counterpartOfCoreClass(class_module(self::class), $class);
     }
 
     /**

@@ -15,11 +15,10 @@ use Laraplate\Core\Console\TranslationMakeCommand;
 use Laraplate\Core\Filament\FilamentTraitResolver;
 use Laraplate\Core\Filament\Utils\AttributeLabelResolver;
 use Laraplate\Core\Filament\Utils\HasTable;
-use Laraplate\Core\Models\Entity;
 use Laraplate\Core\Models\Pivot\Presettable;
-use Laraplate\Core\Models\Preset;
 use Laraplate\Core\Tests\Stubs\FakeModuleTree;
 use Laraplate\Core\Tests\Stubs\Locking\LockedAddCommandTestDouble;
+use Laraplate\Core\Tests\Stubs\ModuleTree\Shelf\Models\Preset as ShelfPreset;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 
 /**
@@ -37,6 +36,7 @@ beforeEach(function (): void {
 
     $this->tree = new FakeModuleTree(Container::getInstance())
         ->module('Blog', 'Blog', 'Acme\\Blog')
+        ->module('Shelf', 'Shelf', 'Laraplate\\Core\\Tests\\Stubs\\ModuleTree\\Shelf')
         ->install();
 });
 
@@ -108,20 +108,8 @@ it('writes the translation of a module model into the module whose root contains
 });
 
 it('maps a Core class onto the module of a concrete preset through the module root', function (): void {
-    $class = 'Acme\\Blog\\Models\\Preset';
-
-    if (! class_exists($class, false)) {
-        $this->tree->file('Blog', 'app/Models/Preset.php', sprintf(
-            "<?php\n\ndeclare(strict_types=1);\n\nnamespace Acme\\Blog\\Models;\n\nfinal class Preset extends \\%s\n{\n    protected static function getRelatedModelClass(): string\n    {\n        return \\%s::class;\n    }\n}\n",
-            Preset::class,
-            Entity::class,
-        ));
-
-        require_once $this->tree->pathOf('Blog') . '/app/Models/Preset.php';
-    }
-
-    expect(module_namespace_tooling_call($class, 'getModuleModelClass', Presettable::class))
-        ->toBe('Acme\\Blog\\Models\\Pivot\\Presettable');
+    expect(module_namespace_tooling_call(ShelfPreset::class, 'getModuleModelClass', Presettable::class))
+        ->toBe('Laraplate\\Core\\Tests\\Stubs\\ModuleTree\\Shelf\\Models\\Pivot\\Presettable');
 });
 
 it('writes the locking migration of a model into the module whose root contains it', function (): void {

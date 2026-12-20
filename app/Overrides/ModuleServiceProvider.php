@@ -12,6 +12,7 @@ use Illuminate\Translation\Translator;
 use Laraplate\Core\Cache\CacheManager;
 use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Laraplate\Core\Exceptions\ConfigurationException;
+use Laraplate\Core\Support\ModuleClassNames;
 use Laraplate\Core\Support\ModuleNamespaceResolver;
 use Nwidart\Modules\Facades\Module;
 use Nwidart\Modules\Traits\PathNamespace;
@@ -278,12 +279,9 @@ class ModuleServiceProvider extends ServiceProvider
     /**
      * A class name inside the module: the root it declares, then the namespace of a path below the app folder.
      */
-    private function moduleClass(string $path, string ...$segments): string
+    private function moduleClass(string $path, string $name = ''): string
     {
-        $segments = [$this->path_namespace($this->strip_app_folder($path)), ...$segments];
-        $relative = implode('\\', array_filter($segments, static fn (string $segment): bool => $segment !== ''));
-
-        return $this->app->make(IModuleNamespaceResolver::class)->classIn($this->name, $relative);
+        return $this->app->make(ModuleClassNames::class)->classFromPath($this->name, $path, $name);
     }
 
     private function getResourcePath(string $prefix): string

@@ -11,11 +11,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 use Laraplate\Core\Cache\HasCache;
 use Laraplate\Core\Contracts\IActivatableModel;
 use Laraplate\Core\Contracts\IDynamicEntityTypable;
-use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Laraplate\Core\Enums\CoreTables;
 use Laraplate\Core\Models\Concerns\HasActivation;
 use Laraplate\Core\Models\Concerns\HasApprovals;
@@ -25,6 +23,7 @@ use Laraplate\Core\Observers\DynamicContentMetadataObserver;
 use Laraplate\Core\Observers\HierarchyOwnerObserver;
 use Laraplate\Core\Overrides\Model;
 use Laraplate\Core\Services\PresetVersioningService;
+use Laraplate\Core\Support\ModuleClassNames;
 use Override;
 
 /**
@@ -254,10 +253,6 @@ abstract class Preset extends Model implements IActivatableModel
      */
     private function getModuleModelClass(string $class): string
     {
-        $module = class_module(static::class);
-        $resolver = resolve(IModuleNamespaceResolver::class);
-        $relative = Str::after($class, $resolver->rootOf('Core') . '\\');
-
-        return $module === 'App' ? 'App\\' . $relative : $resolver->classIn($module, $relative);
+        return resolve(ModuleClassNames::class)->counterpartOfCoreClass(class_module(static::class), $class);
     }
 }

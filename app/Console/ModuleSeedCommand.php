@@ -7,7 +7,7 @@ namespace Laraplate\Core\Console;
 use Illuminate\Support\Str;
 use Laraplate\Core\Console\Concerns\BenchmarksSeedingRun;
 use Laraplate\Core\Console\Concerns\ResolvesDevSeedScale;
-use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Support\ModuleClassNames;
 use Nwidart\Modules\Commands\Database\SeedCommand as BaseModuleSeedCommand;
 use Nwidart\Modules\Module;
 use Nwidart\Modules\Support\Config\GenerateConfigReader;
@@ -68,12 +68,9 @@ final class ModuleSeedCommand extends BaseModuleSeedCommand
     public function getSeederName($name): string // @pest-ignore-type: nwidart declares $name untyped, an override cannot narrow it
     {
         $name = (string) $name;
-        $studly = Str::studly($name);
         $path = GenerateConfigReader::read('seeder')->getPath();
-        $segments = array_filter(explode('/', is_string($path) ? $path : 'database/seeders'), static fn (string $segment): bool => $segment !== '');
-        $namespace = implode('\\', array_map(Str::studly(...), $segments));
 
-        return resolve(IModuleNamespaceResolver::class)->classIn($name, $namespace . '\\' . $studly . 'DatabaseSeeder');
+        return resolve(ModuleClassNames::class)->classFromPath($name, is_string($path) ? $path : 'database/seeders', Str::studly($name) . 'DatabaseSeeder');
     }
 
     /**

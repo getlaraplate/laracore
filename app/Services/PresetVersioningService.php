@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Services;
 
-use Illuminate\Support\Str;
-use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Laraplate\Core\Models\Field;
 use Laraplate\Core\Models\Pivot\Presettable;
 use Laraplate\Core\Models\Preset;
+use Laraplate\Core\Support\ModuleClassNames;
 
 /**
  * @phpstan-import-type FieldSnapshot from \Laraplate\Core\Models\Pivot\Presettable
@@ -22,11 +21,7 @@ final class PresetVersioningService
      */
     public function createVersion(Preset $preset): Presettable
     {
-        $preset_class = $preset::class;
-        $module = class_module($preset_class);
-        $resolver = resolve(IModuleNamespaceResolver::class);
-        $relative = Str::after(Presettable::class, $resolver->rootOf('Core') . '\\');
-        $presettable_class = $module === 'App' ? 'App\\' . $relative : $resolver->classIn($module, $relative);
+        $presettable_class = resolve(ModuleClassNames::class)->counterpartOfCoreClass(class_module($preset::class), Presettable::class);
 
         /** @var Presettable $presettable_model */
         $presettable_model = new $presettable_class;

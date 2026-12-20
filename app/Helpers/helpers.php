@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Laraplate\Core\Helpers\HelpersCache;
 use Laraplate\Core\Models\User as CoreUser;
+use Laraplate\Core\Support\ModuleClassNames;
 use Nwidart\Modules\Module;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -409,7 +410,7 @@ if (! function_exists('models')) {
 
                 $namespace = $is_app
                     ? 'App\\Models\\'
-                    : resolve(IModuleNamespaceResolver::class)->classIn($module_name, Str::replace(['app/', '/'], ['', '\\'], $modules_models_folder)) . '\\';
+                    : resolve(ModuleClassNames::class)->classFromPath($module_name, $modules_models_folder) . '\\';
 
                 foreach ($model_files as $model_file) {
                     if ($model_file->getExtension() !== 'php') {
@@ -479,7 +480,7 @@ if (! function_exists('controllers')) {
 
             $namespace = $is_app
                 ? 'App\\Http\\Controllers\\'
-                : resolve(IModuleNamespaceResolver::class)->classIn($module_name, Str::replace(['app/', '/'], ['', '\\'], $modules_controllers_folder)) . '\\';
+                : resolve(ModuleClassNames::class)->classFromPath($module_name, $modules_controllers_folder) . '\\';
 
             foreach ($controllers_files as $controller_file) {
                 $name = $controller_file->getFilenameWithoutExtension();
