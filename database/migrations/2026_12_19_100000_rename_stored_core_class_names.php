@@ -6,6 +6,7 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\Log;
 use Laraplate\Core\Database\StoredClassNameRewriter;
+use Laraplate\Core\Database\StoredDocumentsRewrite;
 use Laraplate\Core\Enums\CoreTables;
 
 /**
@@ -14,7 +15,7 @@ use Laraplate\Core\Enums\CoreTables;
  *
  * Serialized values (queued jobs, cache entries, sessions) are not rewritten here: Core's queue handler rewrites a
  * queued command when a worker takes it, and the rest load through the legacy alias. A JSON document with a serialized
- * part is left whole; the number of such documents is logged as a warning per column.
+ * part is left whole; the number of such documents is logged as a warning per column, on the way up and back.
  */
 return new class() extends Migration
 {
@@ -32,15 +33,7 @@ return new class() extends Migration
         }
 
         foreach ($this->documentColumns() as [$table, $column]) {
-            $skipped = $rewriter->forwardJson($connection, $table, $column)->skippedSerialized;
-
-            if ($skipped > 0) {
-                Log::warning('Stored class names left unchanged in JSON documents that hold PHP-serialized data.', [
-                    'table' => $table,
-                    'column' => $column,
-                    'documents' => $skipped,
-                ]);
-            }
+            $this->warnAboutSkippedDocuments($table, $column, $rewriter->forwardJson($connection, $table, $column));
         }
     }
 
@@ -58,8 +51,24 @@ return new class() extends Migration
         }
 
         foreach ($this->documentColumns() as [$table, $column]) {
-            $rewriter->backwardJson($connection, $table, $column);
+            $this->warnAboutSkippedDocuments($table, $column, $rewriter->backwardJson($connection, $table, $column));
         }
+    }
+
+    /**
+     * Logs a warning naming the column when the rewrite left documents whole because a part of them looks serialized.
+     */
+    private function warnAboutSkippedDocuments(string $table, string $column, StoredDocumentsRewrite $rewrite): void
+    {
+        if ($rewrite->skippedSerialized === 0) {
+            return;
+        }
+
+        Log::warning('Stored class names left unchanged in JSON documents that hold PHP-serialized data.', [
+            'table' => $table,
+            'column' => $column,
+            'documents' => $rewrite->skippedSerialized,
+        ]);
     }
 
     /**

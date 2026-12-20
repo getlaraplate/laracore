@@ -230,3 +230,21 @@ it('logs how many documents of a JSON column it left whole because a part of the
         $fixture->close();
     }
 });
+
+it('logs how many documents of a JSON column it left whole on the way back too', function (): void {
+    $fixture = StoredClassNamesFixture::open([], ['core_acls' => ['filters']]);
+
+    try {
+        $fixture->seed('core_acls', 'filters', [
+            (string) json_encode(['filters' => [['relation' => 'model', 'morph_types' => ['Laraplate\\Core\\Models\\User']]]]),
+            (string) json_encode(['filters' => [['relation' => 'model', 'morph_types' => [serialize(new Laraplate\Core\Models\User())]]]]),
+        ]);
+        Log::spy();
+
+        core_stored_class_names_migration()->down();
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(static fn (string $message, array $context): bool => $context === ['table' => 'core_acls', 'column' => 'filters', 'documents' => 1]);
+    } finally {
+        $fixture->close();
+    }
+});

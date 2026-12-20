@@ -184,3 +184,25 @@ it('counts the JSON documents it leaves whole because a part of them looks seria
     expect($rewritten)->toEqual(new StoredDocumentsRewrite(changed: 1, skippedSerialized: 2))
         ->and(array_slice(stored_class_names_in('stored_class_names_stub', 'payload'), 1))->toBe(array_slice($documents, 1));
 });
+
+it('rewrites every JSON document across the chunk boundary, the rows on both sides of it included', function (): void {
+    $chunk = new ReflectionClassConstant(StoredClassNameRewriter::class, 'JSON_CHUNK')->getValue();
+    $rows = $chunk * 2 + 5;
+    $old = (string) json_encode(['morph_types' => ['Modules\\Core\\Models\\User']]);
+    $foreign = (string) json_encode(['morph_types' => ['Modules\\Blog\\Models\\Post']]);
+
+    // Every seventh row names the Blog module the namespace map leaves alone, so the rows to rewrite are not contiguous.
+    foreach (range(1, $rows) as $row) {
+        stored_class_names_connection()->table('stored_class_names_stub')->insert(['payload' => $row % 7 === 0 ? $foreign : $old]);
+    }
+
+    $rewritten = stored_class_name_rewriter()->forwardJson(stored_class_names_connection(), 'stored_class_names_stub', 'payload');
+    $payloads = stored_class_names_in('stored_class_names_stub', 'payload');
+    $expected = static fn (int $row): string => $row % 7 === 0 ? $foreign : (string) json_encode(['morph_types' => ['Laraplate\\Core\\Models\\User']]);
+
+    expect($rewritten->changed)->toBe(count(array_filter(range(1, $rows), static fn (int $row): bool => $row % 7 !== 0)))
+        ->and($payloads)->toBe(array_map($expected, range(1, $rows)))
+        // The last row of the first chunk, the first of the second, the last of the second and the first of the third.
+        ->and([$payloads[$chunk - 1], $payloads[$chunk], $payloads[$chunk * 2 - 1], $payloads[$chunk * 2]])
+        ->each->toContain('Laraplate');
+});
