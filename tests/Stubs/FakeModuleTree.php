@@ -32,6 +32,13 @@ final class FakeModuleTree
      */
     private array $replaced = [];
 
+    /**
+     * Names of the modules the repository lists as installed but not enabled.
+     *
+     * @var list<string>
+     */
+    private array $disabled = [];
+
     public function __construct(private readonly Container $container)
     {
         $this->base = sys_get_temp_dir() . '/fake-module-tree-' . bin2hex(random_bytes(6));
@@ -42,6 +49,16 @@ final class FakeModuleTree
     {
         $this->modules[$name] = ['directory' => $this->base . '/' . $directory, 'root' => $root];
         mkdir($this->modules[$name]['directory'], 0o777, true);
+
+        return $this;
+    }
+
+    /**
+     * List a module of the tree as installed but not enabled.
+     */
+    public function disable(string $name): self
+    {
+        $this->disabled[] = $name;
 
         return $this;
     }
@@ -99,7 +116,11 @@ final class FakeModuleTree
 
         $repository = Mockery::mock(RepositoryInterface::class);
         $repository->shouldReceive('all')->andReturn($listed);
-        $repository->shouldReceive('allEnabled')->andReturn($listed);
+        $repository->shouldReceive('allEnabled')->andReturn(array_filter(
+            $listed,
+            fn (string $key): bool => ! in_array($key, array_map(mb_strtolower(...), $this->disabled), true),
+            ARRAY_FILTER_USE_KEY,
+        ));
         $repository->shouldReceive('find')->andReturnUsing(static fn (string $name): ?Module => $listed[mb_strtolower($name)] ?? null);
         $repository->shouldReceive('findOrFail')->andReturnUsing(static fn (string $name): Module => $listed[mb_strtolower($name)]);
         $repository->shouldReceive('config')->andReturnUsing(static fn (string $key, mixed $default = null): mixed => config('modules.' . $key, $default));
@@ -123,14 +144,18 @@ final class FakeModuleTree
     /**
      * Bind the repository, the resolver and a filesystem in the container, remembering what they replace.
      *
-     * The resolver of the container, read before anything is replaced, answers for the modules outside the tree.
+     * Everything replaced is read before anything is replaced, so a binding built from another one (the resolver
+     * from the repository) is the original. That resolver answers for the modules outside the tree.
      */
     public function install(): self
     {
-        $installed = $this->container->bound(IModuleNamespaceResolver::class) ? $this->container->make(IModuleNamespaceResolver::class) : null;
+        foreach (['modules', IModuleNamespaceResolver::class, 'files'] as $abstract) {
+            $this->replaced[$abstract] = $this->container->bound($abstract) ? $this->container->make($abstract) : null;
+        }
+
+        $installed = $this->replaced[IModuleNamespaceResolver::class];
 
         foreach (['modules' => $this->repository(), IModuleNamespaceResolver::class => $this->resolver($installed instanceof IModuleNamespaceResolver ? $installed : null), 'files' => new Filesystem()] as $abstract => $instance) {
-            $this->replaced[$abstract] = $this->container->bound($abstract) ? $this->container->make($abstract) : null;
             $this->container->instance($abstract, $instance);
         }
 
