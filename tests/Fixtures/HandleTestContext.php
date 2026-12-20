@@ -38,6 +38,13 @@ final class HandleTestContext
     public static string $module_base = '';
 
     /**
+     * The module of every module_path() call, in order.
+     *
+     * @var list<string>
+     */
+    public static array $module_path_modules = [];
+
+    /**
      * @var array<string, mixed>
      */
     public static array $config = [];

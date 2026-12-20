@@ -9,10 +9,12 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 use Laraplate\Core\Console\MakeModelTranslatableCommand;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Laraplate\Core\Tests\Fixtures\BareClass;
 use Laraplate\Core\Tests\Fixtures\FakeArticle;
 use Laraplate\Core\Tests\Fixtures\FakeModulePost;
 use Laraplate\Core\Tests\Fixtures\HandleTestContext;
+use Laraplate\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 use Laravel\Prompts\ConfirmPrompt;
 use Laravel\Prompts\MultiSelectPrompt;
 use Laravel\Prompts\Prompt;
@@ -45,6 +47,27 @@ function commandWithOutput(): MakeModelTranslatableCommand
     $ref->setValue($command, $output);
 
     return $command;
+}
+
+/**
+ * The namespace, the short name and the resolved interfaces of the one class a generated PHP file declares.
+ *
+ * @return array{namespace: string, class: string, implements: list<string>}
+ */
+function generated_class_declaration(string $file): array
+{
+    $statements = (new PhpParser\ParserFactory)->createForNewestSupportedVersion()->parse((string) file_get_contents($file)) ?? [];
+    $traverser = new PhpParser\NodeTraverser(new PhpParser\NodeVisitor\NameResolver());
+    $statements = $traverser->traverse($statements);
+    $finder = new PhpParser\NodeFinder();
+    $namespace = $finder->findFirstInstanceOf($statements, PhpParser\Node\Stmt\Namespace_::class);
+    $class = $finder->findFirstInstanceOf($statements, PhpParser\Node\Stmt\Class_::class);
+
+    return [
+        'namespace' => $namespace?->name?->toString() ?? '',
+        'class' => $class?->name?->toString() ?? '',
+        'implements' => array_map(static fn (PhpParser\Node\Name $name): string => $name->toString(), $class?->implements ?? []),
+    ];
 }
 
 function sampleColumns(): array
@@ -532,18 +555,42 @@ describe('translation model stub', function (): void {
 // ---------------------------------------------------------------------------
 
 describe('command handles path resolution for modules and app', function (): void {
-    it('detects module namespace and uses module_path', function (): void {
-        $source = file_get_contents((new ReflectionClass(MakeModelTranslatableCommand::class))->getFileName());
-
-        expect($source)->toContain('moduleOfClass($model_full_name)');
-        expect($source)->toContain('module_path($module');
+    beforeEach(function (): void {
+        $this->real_resolver = app(IModuleNamespaceResolver::class);
+        app()->instance(IModuleNamespaceResolver::class, new FakeModuleNamespaceResolver(['Blog' => 'Acme\\Blog'], [], $this->real_resolver));
+        HandleTestContext::$app_base = '/sandbox/app';
+        HandleTestContext::$db_base = '/sandbox/database';
+        HandleTestContext::$module_base = '/sandbox/blog';
+        HandleTestContext::$module_path_modules = [];
+        HandleTestContext::$config_from_global_helpers = false;
+        HandleTestContext::$config = [
+            'modules.paths.generator.model.path' => 'app/Models',
+            'modules.paths.generator.migration.path' => 'database/migrations',
+        ];
     });
 
-    it('falls back to app_path and database_path for non-module models', function (): void {
-        $source = file_get_contents((new ReflectionClass(MakeModelTranslatableCommand::class))->getFileName());
+    afterEach(function (): void {
+        app()->instance(IModuleNamespaceResolver::class, $this->real_resolver);
+        HandleTestContext::$app_base = '';
+        HandleTestContext::$db_base = '';
+        HandleTestContext::$module_base = '';
+        HandleTestContext::$module_path_modules = [];
+        HandleTestContext::$config = [];
+        HandleTestContext::$config_from_global_helpers = true;
+    });
 
-        expect($source)->toContain("app_path('Models/Translations/')");
-        expect($source)->toContain("database_path('migrations/')");
+    it('writes the files of a model under a module root into the module whose root contains it', function (): void {
+        $paths = new ReflectionMethod(MakeModelTranslatableCommand::class, 'outputPaths')->invoke(commandWithOutput(), 'Acme\\Blog\\Models\\Post');
+
+        expect($paths)->toBe(['class' => '/sandbox/blog/app/Models/Translations/', 'migration' => '/sandbox/blog/database/migrations/'])
+            ->and(HandleTestContext::$module_path_modules)->toBe(['Blog', 'Blog']);
+    });
+
+    it('writes the files of an application model under app and database', function (): void {
+        $paths = new ReflectionMethod(MakeModelTranslatableCommand::class, 'outputPaths')->invoke(commandWithOutput(), 'App\\Models\\Post');
+
+        expect($paths)->toBe(['class' => '/sandbox/app/Models/Translations/', 'migration' => '/sandbox/database/migrations/'])
+            ->and(HandleTestContext::$module_path_modules)->toBe([]);
     });
 
     it('uses ReflectionClass for model file path discovery', function (): void {
@@ -1420,7 +1467,9 @@ describe('handle', function (): void {
         expect($result)->toBe(Command::SUCCESS);
 
         $model_files = glob($tmp . '/models/Translations/FakeModulePostTranslation.php');
-        expect($model_files)->not->toBeEmpty();
+        expect($model_files)->not->toBeEmpty()
+            ->and(generated_class_declaration($model_files[0])['namespace'])->toBe('Laraplate\\Core\\Tests\\Fixtures\\Translations')
+            ->and(generated_class_declaration($model_files[0])['class'])->toBe('FakeModulePostTranslation');
 
         $migration_files = glob($tmp . '/migrations/*_create_posts_translations_table.php');
         expect($migration_files)->not->toBeEmpty();
@@ -1481,10 +1530,11 @@ describe('handle', function (): void {
         $model_path = HandleTestContext::$app_base . '/Models/Translations/FakeArticleTranslation.php';
         expect(file_exists($model_path))->toBeTrue();
 
-        $model_content = file_get_contents($model_path);
-        expect($model_content)
-            ->toContain('FakeArticleTranslation')
-            ->toContain('implements ITranslated');
+        expect(generated_class_declaration($model_path))->toBe([
+            'namespace' => 'Laraplate\\Core\\Tests\\Fixtures\\Translations',
+            'class' => 'FakeArticleTranslation',
+            'implements' => ['Laraplate\\Core\\Services\\Translation\\Definitions\\ITranslated'],
+        ]);
 
         $migration_files = glob($tmp . '/database/migrations/*_create_articles_translations_table.php');
         expect($migration_files)->toHaveCount(1);

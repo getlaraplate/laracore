@@ -155,20 +155,7 @@ class MakeModelTranslatableCommand extends Command
             return Command::SUCCESS;
         }
 
-        $models_subpath = config('modules.paths.generator.model.path', 'Models');
-        $migrations_subpath = config('modules.paths.generator.migration.path', 'database/migrations');
-        $models_subpath = is_string($models_subpath) ? $models_subpath : 'Models';
-        $migrations_subpath = is_string($migrations_subpath) ? $migrations_subpath : 'database/migrations';
-
-        $module = resolve(IModuleNamespaceResolver::class)->moduleOfClass($model_full_name);
-
-        if ($module !== null && ($models_subpath !== 'Models' || $migrations_subpath !== 'database/migrations')) {
-            $new_class_path = module_path($module, $models_subpath . '/Translations/');
-            $new_migration_path = module_path($module, $migrations_subpath . '/');
-        } else {
-            $new_class_path = app_path('Models/Translations/');
-            $new_migration_path = database_path('migrations/');
-        }
+        ['class' => $new_class_path, 'migration' => $new_migration_path] = $this->outputPaths($model_full_name);
 
         $this->newLine();
         $this->info('Creating translation model...');
@@ -208,6 +195,31 @@ class MakeModelTranslatableCommand extends Command
         $this->info('All done! Review the generated files then run `php artisan migrate`.');
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * The directories of the translation model and of the migration: inside the module whose root contains the model,
+     * or under the application's app and database folders.
+     *
+     * @return array{class: string, migration: string}
+     */
+    private function outputPaths(string $model_full_name): array
+    {
+        $models_subpath = config('modules.paths.generator.model.path', 'Models');
+        $migrations_subpath = config('modules.paths.generator.migration.path', 'database/migrations');
+        $models_subpath = is_string($models_subpath) ? $models_subpath : 'Models';
+        $migrations_subpath = is_string($migrations_subpath) ? $migrations_subpath : 'database/migrations';
+
+        $module = resolve(IModuleNamespaceResolver::class)->moduleOfClass($model_full_name);
+
+        if ($module !== null && ($models_subpath !== 'Models' || $migrations_subpath !== 'database/migrations')) {
+            return [
+                'class' => module_path($module, $models_subpath . '/Translations/'),
+                'migration' => module_path($module, $migrations_subpath . '/'),
+            ];
+        }
+
+        return ['class' => app_path('Models/Translations/'), 'migration' => database_path('migrations/')];
     }
 
     /**

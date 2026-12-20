@@ -76,6 +76,8 @@ function config(array|string|null $key = null, mixed $default = null): mixed
 
 function module_path(string $module, string $path = ''): string
 {
+    HandleTestContext::$module_path_modules[] = $module;
+
     $base = HandleTestContext::$module_base !== ''
         ? HandleTestContext::$module_base
         // Fallback for tests when a base is not explicitly provided
