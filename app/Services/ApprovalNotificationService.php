@@ -8,11 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
-use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
 use Laraplate\Core\Models\Concerns\HasApprovals;
 use Laraplate\Core\Models\Modification;
 use Laraplate\Core\Notifications\PendingApprovalsNotification;
+use Laraplate\Core\Support\ModuleClassNames;
+use Nwidart\Modules\Facades\Module;
 use ReflectionClass;
 use Throwable;
 
@@ -101,6 +102,9 @@ final class ApprovalNotificationService
     /**
      * Get all models that use the HasApprovals trait.
      *
+     * Scans the `app/Models` folder of every enabled module, wherever the repository says the module lives, and
+     * names each file's class under the root the module declares.
+     *
      * @return array<string, class-string<Model>>
      */
     public function getModelsWithApprovals(): array
@@ -110,49 +114,35 @@ final class ApprovalNotificationService
         }
 
         $this->models_cache = [];
-        $modules_path = base_path('Modules');
+        $class_names = resolve(ModuleClassNames::class);
 
-        if (! File::isDirectory($modules_path)) {
-            return $this->models_cache;
-        }
-
-        $modules = File::directories($modules_path);
-
-        foreach ($modules as $module_path) {
-            $models_path = $module_path . '/app/Models';
+        foreach (Module::allEnabled() as $module) {
+            $models_path = $module->getPath() . '/app/Models';
 
             if (! File::isDirectory($models_path)) {
                 continue;
             }
 
-            $files = File::files($models_path);
-
-            foreach ($files as $file) {
+            foreach (File::files($models_path) as $file) {
                 if ($file->getExtension() !== 'php') {
                     continue;
                 }
 
-                $class_name = $this->getClassNameFromFile($file->getPathname(), $module_path);
+                $class_name = $class_names->classFromPath($module->getName(), 'app/Models', $file->getFilenameWithoutExtension());
 
-                if ($class_name === null) {
+                if (! class_exists($class_name) || ! $this->usesHasApprovalsTrait($class_name)) {
                     continue;
                 }
 
-                if (! class_exists($class_name)) {
+                /** @var class-string<Model> $class_name */
+                $reflection = new ReflectionClass($class_name);
+
+                if (! $reflection->isInstantiable()) {
                     continue;
                 }
 
-                if ($this->usesHasApprovalsTrait($class_name)) {
-                    /** @var class-string<Model> $class_name */
-                    $reflection = new ReflectionClass($class_name);
-
-                    if (! $reflection->isInstantiable()) {
-                        continue;
-                    }
-
-                    $instance = new $class_name();
-                    $this->models_cache[$instance->getTable()] = $class_name;
-                }
+                $instance = new $class_name();
+                $this->models_cache[$instance->getTable()] = $class_name;
             }
         }
 
@@ -203,28 +193,6 @@ final class ApprovalNotificationService
             ->role($roles)
             ->whereNotNull('email')
             ->get();
-    }
-
-    /**
-     * Extract class name from file path, under the root of the module that holds the file.
-     *
-     * A directory under Modules that is not an installed module is read as the module named after it.
-     */
-    private function getClassNameFromFile(string $file_path, string $module_path): ?string
-    {
-        $resolver = resolve(IModuleNamespaceResolver::class);
-        $module_name = $resolver->moduleOfPath($file_path) ?? basename($module_path);
-        $prefix = $module_path . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR;
-
-        if (! str_starts_with($file_path, $prefix)) {
-            return null;
-        }
-
-        $relative_path = mb_substr($file_path, mb_strlen($prefix));
-        $relative_path = str_replace('.php', '', $relative_path);
-        $relative_path = str_replace(['/', '\\'], '\\', $relative_path);
-
-        return $resolver->classIn($module_name, $relative_path);
     }
 
     /**

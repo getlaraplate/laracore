@@ -67,7 +67,9 @@ stay as they are.
 Two producers ship in Core and are worth reading as references:
 `Listeners/SendImportFinishedNotification` (event-driven, one recipient) and
 `Services/ApprovalNotificationService::checkAndNotify()` (scheduled sweep over pending
-modifications, one notification per reviewer).
+modifications, one notification per reviewer). The sweep covers the models that use `HasApprovals` in the
+`app/Models` folder of every enabled module, wherever the module repository says the module lives; a disabled
+module is not swept.
 
 ## Common failure modes
 

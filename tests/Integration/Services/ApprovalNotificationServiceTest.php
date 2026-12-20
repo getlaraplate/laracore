@@ -3,18 +3,28 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\Container\Container;
 use Illuminate\Support\Facades\Config;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
 use Laraplate\Core\Approvals\Operation;
 use Laraplate\Core\Casts\SettingTypeEnum;
-use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Laraplate\Core\Models\Modification;
 use Laraplate\Core\Models\Role;
 use Laraplate\Core\Models\Setting;
 use Laraplate\Core\Notifications\PendingApprovalsNotification;
 use Laraplate\Core\Services\ApprovalNotificationService;
-use Laraplate\Core\Tests\Stubs\FakeModuleNamespaceResolver;
+use Laraplate\Core\Tests\Stubs\FakeModuleTree;
+use Laraplate\Core\Tests\Stubs\ModuleTree\Ledger\Models\ApprovedEntry;
+
+/**
+ * A module tree holding one module, Ledger, whose root is where its stub models live. The repository of the tree is
+ * the only one installed while it is, so the real modules are not scanned.
+ */
+function approval_notification_tree(): FakeModuleTree
+{
+    return new FakeModuleTree(Container::getInstance())
+        ->module('Ledger', 'ledger-package', 'Laraplate\\Core\\Tests\\Stubs\\ModuleTree\\Ledger');
+}
 
 it('returns early when approvals notifications are disabled', function (): void {
     Config::set('core.notifications.enabled', false);
@@ -226,14 +236,6 @@ it('usesHasApprovalsTrait detects the trait on models that use it', function ():
         ->and($method->invoke($service, User::class))->toBeFalse();
 });
 
-it('getClassNameFromFile returns null when the path is outside the module app directory', function (): void {
-    $service = new ApprovalNotificationService();
-    $method = (new ReflectionClass($service))->getMethod('getClassNameFromFile');
-    $method->setAccessible(true);
-
-    expect($method->invoke($service, '/tmp/outside.php', '/var/www/Modules/Core'))->toBeNull();
-});
-
 it('sendNotifications dispatches PendingApprovalsNotification to configured role users', function (): void {
     Notification::fake();
 
@@ -284,39 +286,6 @@ it('sendNotifications sends nothing when there are no recipients', function (): 
     Notification::assertNothingSent();
 });
 
-it('getClassNameFromFile builds class name for valid module model path', function (): void {
-    $service = new ApprovalNotificationService();
-    $method = (new ReflectionClass($service))->getMethod('getClassNameFromFile');
-    $method->setAccessible(true);
-
-    $module_path = '/var/www/Modules/Foo';
-    $file_path = '/var/www/Modules/Foo/app/Models/Bar.php';
-
-    expect($method->invoke($service, $file_path, $module_path))->toBe('Modules\\Foo\\Models\\Bar');
-});
-
-it('getClassNameFromFile builds the class from the root of the module that holds the file, whatever its directory', function (): void {
-    $real = app(IModuleNamespaceResolver::class);
-    app()->instance(IModuleNamespaceResolver::class, new FakeModuleNamespaceResolver(
-        ['Blog' => 'Acme\\Blog'],
-        ['Blog' => '/var/www/vendor/acme/blog-package'],
-        $real,
-    ));
-
-    try {
-        $method = new ReflectionMethod(ApprovalNotificationService::class, 'getClassNameFromFile');
-        $class = $method->invoke(
-            new ApprovalNotificationService(),
-            '/var/www/vendor/acme/blog-package/app/Models/Post.php',
-            '/var/www/vendor/acme/blog-package',
-        );
-
-        expect($class)->toBe('Acme\\Blog\\Models\\Post');
-    } finally {
-        app()->instance(IModuleNamespaceResolver::class, $real);
-    }
-});
-
 it('usesHasApprovalsTrait returns true when trait is declared in parent class', function (): void {
     $service = new ApprovalNotificationService();
     $method = (new ReflectionClass($service))->getMethod('usesHasApprovalsTrait');
@@ -336,135 +305,38 @@ it('usesHasApprovalsTrait returns false when reflection fails', function (): voi
     expect($method->invoke($service, 'Laraplate\\Core\\Tests\\Tmp\\DefinitelyMissingClass'))->toBeFalse();
 });
 
-it('getModelsWithApprovals discovers models from Modules directory', function (): void {
-    $modules_root = base_path('Modules');
-    $module_path = $modules_root . '/CoverageModule';
-    $models_path = $module_path . '/app/Models';
+it('getModelsWithApprovals discovers the models that need approvals in the enabled modules, under the root each declares', function (): void {
+    $tree = approval_notification_tree();
+    $tree->file('Ledger', 'app/Models/ApprovedEntry.php')
+        ->file('Ledger', 'app/Models/PlainEntry.php')
+        ->file('Ledger', 'app/Models/AbstractApprovedEntry.php')
+        ->file('Ledger', 'app/Models/MissingEntry.php')
+        ->file('Ledger', 'app/Models/readme.txt', 'not a model')
+        ->install();
 
-    File::deleteDirectory($module_path);
-    File::ensureDirectoryExists($models_path);
-
-    File::put($models_path . '/WithApprovals.php', <<<'PHP'
-<?php
-namespace Modules\CoverageModule\Models;
-class WithApprovals extends \Illuminate\Database\Eloquent\Model
-{
-    use \Laraplate\Core\Models\Concerns\HasApprovals;
-    protected $table = 'coverage_with_approvals';
-}
-PHP);
-    File::put($models_path . '/WithoutApprovals.php', <<<'PHP'
-<?php
-namespace Modules\CoverageModule\Models;
-class WithoutApprovals extends \Illuminate\Database\Eloquent\Model
-{
-    protected $table = 'coverage_without_approvals';
-}
-PHP);
-    File::put($models_path . '/Readme.txt', 'not a php model');
-
-    require_once $models_path . '/WithApprovals.php';
-
-    require_once $models_path . '/WithoutApprovals.php';
-
-    $service = new ApprovalNotificationService();
-    $models = $service->getModelsWithApprovals();
-
-    expect($models)->toHaveKey('coverage_with_approvals');
-    expect($models['coverage_with_approvals'])->toBe(Modules\CoverageModule\Models\WithApprovals::class);
-    expect($models)->not->toHaveKey('coverage_without_approvals');
-
-    File::deleteDirectory($module_path);
+    try {
+        expect(new ApprovalNotificationService()->getModelsWithApprovals())->toBe(['ledger_approved_entries' => ApprovedEntry::class]);
+    } finally {
+        $tree->cleanUp();
+    }
 });
 
-it('getModelsWithApprovals returns empty cache when Modules path does not exist', function (): void {
-    File::shouldReceive('isDirectory')
-        ->once()
-        ->with(base_path('Modules'))
-        ->andReturnFalse();
+it('getModelsWithApprovals skips a module that is installed but not enabled', function (): void {
+    $tree = approval_notification_tree()->file('Ledger', 'app/Models/ApprovedEntry.php')->disable('Ledger')->install();
 
-    $service = new ApprovalNotificationService();
-
-    expect($service->getModelsWithApprovals())->toBe([]);
+    try {
+        expect(new ApprovalNotificationService()->getModelsWithApprovals())->toBe([]);
+    } finally {
+        $tree->cleanUp();
+    }
 });
 
-it('getModelsWithApprovals skips files with null class name and non-existing classes', function (): void {
-    $modules_root = base_path('Modules');
+it('getModelsWithApprovals returns an empty list when no enabled module has a models folder', function (): void {
+    $tree = approval_notification_tree()->install();
 
-    $fake_file_null = new class
-    {
-        public function getExtension(): string
-        {
-            return 'php';
-        }
-
-        public function getPathname(): string
-        {
-            return '/tmp/outside.php';
-        }
-    };
-
-    $fake_file_missing_class = new class
-    {
-        public function getExtension(): string
-        {
-            return 'php';
-        }
-
-        public function getPathname(): string
-        {
-            return '/tmp/ModB/app/Models/MissingClass.php';
-        }
-    };
-
-    File::shouldReceive('isDirectory')
-        ->with($modules_root)
-        ->once()
-        ->andReturnTrue();
-    File::shouldReceive('directories')
-        ->once()
-        ->with($modules_root)
-        ->andReturn(['/tmp/ModA', '/tmp/ModB']);
-    File::shouldReceive('isDirectory')
-        ->with('/tmp/ModA/app/Models')
-        ->once()
-        ->andReturnTrue();
-    File::shouldReceive('isDirectory')
-        ->with('/tmp/ModB/app/Models')
-        ->once()
-        ->andReturnTrue();
-    File::shouldReceive('files')
-        ->with('/tmp/ModA/app/Models')
-        ->once()
-        ->andReturn([$fake_file_null]);
-    File::shouldReceive('files')
-        ->with('/tmp/ModB/app/Models')
-        ->once()
-        ->andReturn([$fake_file_missing_class]);
-
-    $service = new ApprovalNotificationService();
-    $models = $service->getModelsWithApprovals();
-
-    expect($models)->toBe([]);
-});
-
-it('getModelsWithApprovals skips modules without app Models directory', function (): void {
-    $modules_root = base_path('Modules');
-
-    File::shouldReceive('isDirectory')
-        ->with($modules_root)
-        ->once()
-        ->andReturnTrue();
-    File::shouldReceive('directories')
-        ->once()
-        ->with($modules_root)
-        ->andReturn(['/tmp/NoModelsModule']);
-    File::shouldReceive('isDirectory')
-        ->with('/tmp/NoModelsModule/app/Models')
-        ->once()
-        ->andReturnFalse();
-
-    $service = new ApprovalNotificationService();
-
-    expect($service->getModelsWithApprovals())->toBe([]);
+    try {
+        expect(new ApprovalNotificationService()->getModelsWithApprovals())->toBe([]);
+    } finally {
+        $tree->cleanUp();
+    }
 });
