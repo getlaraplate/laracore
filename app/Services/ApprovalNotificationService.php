@@ -8,11 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
 use Laraplate\Core\Models\Concerns\HasApprovals;
 use Laraplate\Core\Models\Modification;
 use Laraplate\Core\Notifications\PendingApprovalsNotification;
-use Laraplate\Core\Support\ModuleClassNames;
 use Nwidart\Modules\Facades\Module;
 use ReflectionClass;
 use Throwable;
@@ -114,7 +114,7 @@ final class ApprovalNotificationService
         }
 
         $this->models_cache = [];
-        $class_names = resolve(ModuleClassNames::class);
+        $resolver = resolve(IModuleNamespaceResolver::class);
 
         foreach (Module::allEnabled() as $module) {
             $models_path = $module->getPath() . '/app/Models';
@@ -128,7 +128,7 @@ final class ApprovalNotificationService
                     continue;
                 }
 
-                $class_name = $class_names->classFromPath($module->getName(), 'app/Models', $file->getFilenameWithoutExtension());
+                $class_name = $resolver->classIn($module->getName(), 'Models\\' . $file->getFilenameWithoutExtension());
 
                 if (! class_exists($class_name) || ! $this->usesHasApprovalsTrait($class_name)) {
                     continue;
