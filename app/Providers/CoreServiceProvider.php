@@ -275,9 +275,10 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
         // Queued jobs and cached values may still name a class by the old root of a Laraplate module, and so may an
         // application user model: registered before the user class is loaded below.
-        // Each new application replaces the loader the previous one appended: one per process.
+        // Each new application replaces the loader the previous one appended: one per process. The loader reads the
+        // namespace map through the current container, so it keeps no application reachable.
         $this->app->singleton(LegacyModuleNamespace::class);
-        $this->app->singleton(LegacyClassAutoloader::class);
+        $this->app->singleton(LegacyClassAutoloader::class, static fn (): LegacyClassAutoloader => LegacyClassAutoloader::throughContainer());
         $this->app->make(LegacyClassAutoloader::class)->register();
         // A command queued before the rename keys its private state by old class names: forward them before unserialize.
         $this->app->bind(LaravelCallQueuedHandler::class, CallQueuedHandler::class);

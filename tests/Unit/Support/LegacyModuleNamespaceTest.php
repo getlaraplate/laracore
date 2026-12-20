@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 // rename-module-namespace: skip-file
 
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Laraplate\Core\Support\LegacyModuleNamespace;
 use Laraplate\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 
@@ -95,7 +96,48 @@ it('leaves names it does not apply to untouched', function (string $value): void
     'old root nested in the doubled form' => ['App\\\\Modules\\\\Core\\\\Models\\\\User'],
     'mixed separators' => ['Modules\\\\Core\\Models\\User'],
     'module root without a class' => ['Modules\\Core'],
+    'old root after a word and three backslashes, doubled form' => ['App\\\\\\Modules\\\\Core\\\\Models\\\\User'],
+    'old root after a word and three backslashes, single form' => ['App\\\\\\Modules\\Core\\Models\\User'],
+    'segment starting with n in a plain name' => ['Vendor\\nModules\\Core\\X'],
+    'segment starting with n after an escaped backslash in JSON' => ['{"t":"Vendor\\\\nModules\\\\Core\\\\X"}'],
+    'escape before the root but a single separator' => ['line\\nModules\\Core\\X'],
 ]);
+
+it('forwards a name right after a JSON escape sequence, and back', function (string $escape): void {
+    $namespace = legacy_module_namespace_under_test();
+    $old = '{"t":"line\\' . $escape . 'Modules\\\\Core\\\\Models\\\\User"}';
+    $new = '{"t":"line\\' . $escape . 'Laraplate\\\\Core\\\\Models\\\\User"}';
+
+    expect($namespace->forward($old))->toBe($new)
+        ->and($namespace->backward($new))->toBe($old)
+        ->and(json_decode($namespace->forward($old), true)['t'])->toEndWith('Laraplate\\Core\\Models\\User');
+})->with([
+    'newline' => ['n'],
+    'tab' => ['t'],
+    'carriage return' => ['r'],
+    'backspace' => ['b'],
+    'form feed' => ['f'],
+]);
+
+it('builds its pattern once per set of modules it applies to, and follows a change of that set', function (): void {
+    $roots = ['Core' => 'Laraplate\\Core', 'CMS' => 'Modules\\CMS'];
+    $resolver = Mockery::mock(IModuleNamespaceResolver::class);
+    $resolver->shouldReceive('rootOf')->andReturnUsing(static function (string $module) use (&$roots): string {
+        return $roots[$module] ?? 'Modules\\' . $module;
+    });
+    $namespace = new LegacyModuleNamespace($resolver);
+    $patterns = new ReflectionProperty(LegacyModuleNamespace::class, 'patterns');
+
+    expect($namespace->forward('Modules\\Core\\A Modules\\CMS\\B'))->toBe('Laraplate\\Core\\A Modules\\CMS\\B')
+        ->and($namespace->forward('Modules\\Core\\C'))->toBe('Laraplate\\Core\\C')
+        ->and($patterns->getValue($namespace))->toHaveCount(1);
+
+    $roots = ['Core' => 'Modules\\Core', 'CMS' => 'Laraplate\\CMS'];
+
+    expect($namespace->forward('Modules\\Core\\A Modules\\CMS\\B'))->toBe('Modules\\Core\\A Laraplate\\CMS\\B')
+        ->and($namespace->backward('Laraplate\\Core\\A Laraplate\\CMS\\B'))->toBe('Laraplate\\Core\\A Modules\\CMS\\B')
+        ->and($patterns->getValue($namespace))->toHaveCount(3);
+});
 
 it('backward undoes forward', function (string $value): void {
     $namespace = legacy_module_namespace_under_test();

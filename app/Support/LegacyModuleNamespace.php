@@ -22,11 +22,12 @@ use Laraplate\Core\Contracts\IModuleNamespaceResolver;
  *
  * Three spellings of the separator are rewritten: the single backslash of a plain value, the doubled one of a JSON
  * string, and the quadruple one of a JSON string nested in a JSON string, such as a versioned attribute holding JSON.
- * The same separator must follow the root and the name.
+ * The same separator must follow the root and the name. In the doubled form a name may follow a JSON escape
+ * sequence (`\n`, `\t`, `\r`, `\b`, `\f`) directly; the escape of a nested JSON string is not recognised.
  *
  * Both roots are built from parts, so the scripted rename finds no namespace literal to rewrite here.
  */
-final readonly class LegacyModuleNamespace
+final class LegacyModuleNamespace
 {
     /**
      * The names of the eight Laraplate modules.
@@ -50,7 +51,15 @@ final readonly class LegacyModuleNamespace
      */
     private const string SERIALIZED_TOKEN = '/(?:^|[{;"])[aOCsES]:\\d+:/';
 
-    public function __construct(private IModuleNamespaceResolver $resolver) {}
+    /**
+     * The compiled pattern of swap() per direction and set of names this applies to: the set follows the installed
+     * modules, so it is part of the key.
+     *
+     * @var array<string, string>
+     */
+    private array $patterns = [];
+
+    public function __construct(private readonly IModuleNamespaceResolver $resolver) {}
 
     /**
      * Whether the installed module of this name is Laraplate's, that is, no longer under the old root.
@@ -105,9 +114,6 @@ final readonly class LegacyModuleNamespace
 
     /**
      * Replaces `<from>\<Name>\` with `<to>\<Name>\` for every name this applies to.
-     *
-     * The separator after the root is one, two or four backslashes, the four tried first, and the separator after the
-     * name must repeat it, which is the boundary that keeps a longer module name and mixed separators out. The root must not continue a longer name, such as an application namespace ending in it.
      */
     private function swap(string $value, string $from, string $to): string
     {
@@ -121,9 +127,35 @@ final readonly class LegacyModuleNamespace
             return $value;
         }
 
-        $alternatives = implode('|', array_map(static fn (string $name): string => preg_quote($name, '/'), $names));
-        $pattern = '/(?<!\w)(?<!\w\\\\)(?<!\w\\\\\\\\)(?<!\w\\\\{4})' . preg_quote($from, '/') . '(\\\\{4}|\\\\{1,2})(' . $alternatives . ')\1/';
+        return (string) preg_replace($this->pattern($from, $names), $to . '${1}${2}${1}', $value);
+    }
 
-        return (string) preg_replace($pattern, $to . '${1}${2}${1}', $value);
+    /**
+     * The pattern of swap() for a root and the names this applies to, compiled once per pair.
+     *
+     * The separator after the root is one, two or four backslashes, the four tried first, and the separator after the
+     * name must repeat it, which is the boundary that keeps a longer module name and mixed separators out. The root
+     * must not continue a longer name, such as an application namespace ending in it: no word character right before
+     * it, alone or followed by one to four backslashes. The second branch takes a root right after a JSON escape
+     * sequence, a single backslash and one of `bfnrt`, and only with the doubled separator of a JSON string: in a
+     * plain value `\nModules` is a segment of a longer name.
+     *
+     * @param  non-empty-list<string>  $names
+     */
+    private function pattern(string $from, array $names): string
+    {
+        $key = $from . ':' . implode(',', $names);
+
+        if (isset($this->patterns[$key])) {
+            return $this->patterns[$key];
+        }
+
+        $root = preg_quote($from, '/');
+        $alternatives = implode('|', array_map(static fn (string $name): string => preg_quote($name, '/'), $names));
+        $not_after_a_name = '(?<!\w)(?<!\w\\\\)(?<!\w\\\\{2})(?<!\w\\\\{3})(?<!\w\\\\{4})';
+        $plain = $not_after_a_name . $root . '(\\\\{4}|\\\\{1,2})(' . $alternatives . ')\1';
+        $escaped = '(?<=(?<!\\\\)\\\\[bfnrt])' . $root . '(\\\\{2})(' . $alternatives . ')\1';
+
+        return $this->patterns[$key] = '/(?|' . $plain . '|' . $escaped . ')/';
     }
 }

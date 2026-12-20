@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 // rename-module-namespace: skip-file
 
+use Illuminate\Container\Container;
+use Laraplate\Core\LegacyNamespaceProbe\ContainerProbe;
 use Laraplate\Core\LegacyNamespaceProbe\Probe;
 use Laraplate\Core\LegacyNamespaceProbe\ProbeBehaviour;
 use Laraplate\Core\LegacyNamespaceProbe\ProbeContract;
@@ -18,7 +20,7 @@ use Laraplate\Shop\LegacyNamespaceProbe\Probe as ShopProbe;
  */
 function legacy_class_autoloader_under_test(): LegacyClassAutoloader
 {
-    return new LegacyClassAutoloader(new LegacyModuleNamespace(new FakeModuleNamespaceResolver([
+    return LegacyClassAutoloader::using(new LegacyModuleNamespace(new FakeModuleNamespaceResolver([
         'Core' => 'Laraplate\\Core',
         'Shop' => 'Modules\\Shop',
     ])));
@@ -131,4 +133,42 @@ it('appends itself after the loaders already registered', function (): void {
     $last = end($loaders);
 
     expect(is_array($last) && $last[0] instanceof LegacyClassAutoloader)->toBeTrue();
+});
+
+it('keeps no container reachable when it reads the namespace map through the current container', function (): void {
+    $lookup = new ReflectionProperty(LegacyClassAutoloader::class, 'namespace')->getValue(LegacyClassAutoloader::throughContainer());
+    $function = new ReflectionFunction($lookup);
+
+    expect($function->getClosureThis())->toBeNull()
+        ->and($function->getClosureUsedVariables())->toBe([]);
+});
+
+it('answers with the namespace map of the container current at lookup time, also after the container is rebuilt', function (): void {
+    $previous = Container::getInstance();
+    $loader = LegacyClassAutoloader::throughContainer();
+    $old = 'Modules\\Core\\LegacyNamespaceProbe\\ContainerProbe';
+
+    try {
+        Container::setInstance(new Container());
+        $loader->load($old);
+        $without_map = class_exists($old, false);
+
+        $before = new Container();
+        $before->instance(LegacyModuleNamespace::class, new LegacyModuleNamespace(new FakeModuleNamespaceResolver(['Core' => 'Modules\\Core'])));
+        Container::setInstance($before);
+        $loader->load($old);
+        $before_the_rename = class_exists($old, false);
+
+        $after = new Container();
+        $after->instance(LegacyModuleNamespace::class, new LegacyModuleNamespace(new FakeModuleNamespaceResolver(['Core' => 'Laraplate\\Core'])));
+        Container::setInstance($after);
+        $loader->load($old);
+    } finally {
+        Container::setInstance($previous);
+    }
+
+    expect($without_map)->toBeFalse()
+        ->and($before_the_rename)->toBeFalse()
+        ->and(class_exists($old, false))->toBeTrue()
+        ->and(new ReflectionClass($old)->getName())->toBe(ContainerProbe::class);
 });
