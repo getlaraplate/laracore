@@ -31,4 +31,9 @@ interface IModuleNamespaceResolver
      * The installed module whose directory contains the path. The path need not exist.
      */
     public function moduleOfPath(string $path): ?string;
+
+    /**
+     * Forgets whatever it memoised about the installed modules, for when they change in this process.
+     */
+    public function flush(): void;
 }

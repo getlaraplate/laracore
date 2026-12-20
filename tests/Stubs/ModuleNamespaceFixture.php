@@ -51,12 +51,25 @@ final class ModuleNamespaceFixture
         return $repository;
     }
 
+    /**
+     * Declares the root of a module of the fixture in its composer.json, its app folder mapped to the root.
+     */
+    public function declareRoot(string $module, string $root): void
+    {
+        file_put_contents(
+            $this->base . '/' . $module . '/composer.json',
+            (string) json_encode(['autoload' => ['psr-4' => [$root . '\\' => 'app/']]]),
+        );
+    }
+
     public function cleanUp(): void
     {
-        $composer = $this->base . '/Blog/composer.json';
+        foreach (['Blog', 'Inventory', 'BlogExtra'] as $module) {
+            $composer = $this->base . '/' . $module . '/composer.json';
 
-        if (is_file($composer)) {
-            unlink($composer);
+            if (is_file($composer)) {
+                unlink($composer);
+            }
         }
 
         foreach (['Blog/app/Models', 'Blog/app', 'Blog', 'Inventory/app', 'Inventory', 'BlogExtra/app', 'BlogExtra', ''] as $dir) {

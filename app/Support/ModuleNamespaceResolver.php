@@ -17,11 +17,14 @@ use Override;
  * A singleton: roots, class lookups and module directories are memoised in the instance because
  * class_module() runs for every model table lookup. They are facts about the
  * installed code, not about a request, so they are safe to share across the
- * requests of a long-lived worker.
+ * requests of a long-lived worker. flush() forgets them; Core calls it when Nwidart
+ * reports a module created or deleted.
  */
 final class ModuleNamespaceResolver implements IModuleNamespaceResolver
 {
     /**
+     * Module name, as the installed module spells it, => root.
+     *
      * @var array<string, string>
      */
     private array $roots = [];
@@ -40,6 +43,9 @@ final class ModuleNamespaceResolver implements IModuleNamespaceResolver
 
     public function __construct(private readonly RepositoryInterface $modules) {}
 
+    /**
+     * The memo is keyed by the name the installed module has, so `cms` and `CMS` share one entry and one answer.
+     */
     #[Override]
     public function rootOf(string $module): string
     {
@@ -47,9 +53,14 @@ final class ModuleNamespaceResolver implements IModuleNamespaceResolver
             return $this->roots[$module];
         }
 
-        $declared = $this->declaredRoot($module);
+        $installed = $this->modules->all()[mb_strtolower($module)] ?? null;
+        $name = $installed?->getName() ?? $module;
 
-        return $this->roots[$module] = $declared ?? $this->fallbackRoot($module);
+        if (isset($this->roots[$name])) {
+            return $this->roots[$name];
+        }
+
+        return $this->roots[$name] = ($installed === null ? null : $this->declaredRoot($installed)) ?? $this->fallbackRoot($name);
     }
 
     #[Override]
@@ -99,6 +110,17 @@ final class ModuleNamespaceResolver implements IModuleNamespaceResolver
     }
 
     /**
+     * Forgets every memoised root, class lookup and module directory.
+     */
+    #[Override]
+    public function flush(): void
+    {
+        $this->roots = [];
+        $this->classModules = [];
+        $this->directories = null;
+    }
+
+    /**
      * @return array<string, string>
      */
     private function directories(): array
@@ -131,17 +153,9 @@ final class ModuleNamespaceResolver implements IModuleNamespaceResolver
         return (is_string($namespace) ? $namespace : 'Modules') . '\\' . Str::studly($module);
     }
 
-    private function declaredRoot(string $module): ?string
+    private function declaredRoot(Module $module): ?string
     {
-        $installed = $this->modules->all();
-
-        $installed_module = $installed[mb_strtolower($module)] ?? null;
-
-        if ($installed_module === null) {
-            return null;
-        }
-
-        $file = $installed_module->getPath() . '/composer.json';
+        $file = $module->getPath() . '/composer.json';
 
         if (! is_file($file)) {
             return null;

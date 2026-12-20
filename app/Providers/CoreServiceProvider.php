@@ -169,6 +169,7 @@ use Laraplate\Core\Versioning\VersionWriter;
 use Laravel\Fortify\Features;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Scout\EngineManager;
+use Nwidart\Modules\Constants\ModuleEvent;
 use Nwidart\Modules\Module as NwidartModule;
 use Override;
 use PDO;
@@ -253,6 +254,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->registerImportListeners();
         $this->registerSlowQueryLog();
         $this->registerTaxonomyOwnerCascades();
+        $this->registerModuleChangeListeners();
     }
 
     /**
@@ -572,6 +574,20 @@ final class CoreServiceProvider extends ModuleServiceProvider
         }
 
         Event::listen(QueryExecuted::class, [SlowQueryLogger::class, 'handle']);
+    }
+
+    /**
+     * A module created by `module:make` or deleted through Nwidart changes the installed modules in this process: the
+     * namespace resolver forgets what it memoised about them. Nwidart fires no event when its repository is only
+     * rescanned (resetModules()), so a module folder added by hand needs a new process.
+     */
+    private function registerModuleChangeListeners(): void
+    {
+        Event::listen(['modules.*.' . ModuleEvent::CREATED, 'modules.*.' . ModuleEvent::DELETED], function (): void {
+            if ($this->app->resolved(IModuleNamespaceResolver::class)) {
+                $this->app->make(IModuleNamespaceResolver::class)->flush();
+            }
+        });
     }
 
     /**

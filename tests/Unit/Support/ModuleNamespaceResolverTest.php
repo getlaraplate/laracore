@@ -78,3 +78,49 @@ it('reads the root of a psr-4 prefix mapped to several folders, one of them the 
 
     expect((new ModuleNamespaceResolver($this->fixture->repository()))->rootOf('Blog'))->toBe('Acme\\Blog');
 });
+
+it('keeps one root per module whatever the case of the name it is asked with', function (): void {
+    expect($this->resolver->rootOf('Blog'))->toBe('Acme\\Blog');
+
+    unlink($this->fixture->blogPath() . '/composer.json');
+
+    expect($this->resolver->rootOf('blog'))->toBe('Acme\\Blog')
+        ->and($this->resolver->rootOf('BLOG'))->toBe('Acme\\Blog')
+        ->and($this->resolver->rootOf('blogextra'))->toBe('Modules\\BlogExtra')
+        ->and($this->resolver->rootOf('BlogExtra'))->toBe('Modules\\BlogExtra')
+        ->and($this->resolver->rootOf('Unknown'))->toBe('Modules\\Unknown');
+});
+
+it('names the module of the longest root when one root nests in another', function (): void {
+    $this->fixture->declareRoot('BlogExtra', 'Acme\\Blog\\Extra');
+
+    expect($this->resolver->moduleOfClass('Acme\\Blog\\Extra\\Models\\Tag'))->toBe('BlogExtra')
+        ->and($this->resolver->moduleOfClass('Acme\\Blog\\Models\\Post'))->toBe('Blog')
+        ->and($this->resolver->moduleOfClass('Acme\\Blog\\ExtraModels\\Post'))->toBe('Blog');
+});
+
+it('forgets what it memoised when flushed, so a module added later is found', function (): void {
+    $modules = [];
+    $repository = Mockery::mock(RepositoryInterface::class);
+    $repository->shouldReceive('all')->andReturnUsing(static function () use (&$modules): array {
+        return $modules;
+    });
+    $resolver = new ModuleNamespaceResolver($repository);
+
+    expect($resolver->moduleOfPath($this->fixture->blogPath() . '/app/A.php'))->toBeNull()
+        ->and($resolver->moduleOfClass('Acme\\Blog\\Models\\Post'))->toBeNull()
+        ->and($resolver->rootOf('Blog'))->toBe('Modules\\Blog');
+
+    $module = Mockery::mock(Module::class);
+    $module->shouldReceive('getName')->andReturn('Blog');
+    $module->shouldReceive('getPath')->andReturn($this->fixture->blogPath());
+    $modules = ['blog' => $module];
+
+    expect($resolver->moduleOfPath($this->fixture->blogPath() . '/app/A.php'))->toBeNull();
+
+    $resolver->flush();
+
+    expect($resolver->moduleOfPath($this->fixture->blogPath() . '/app/A.php'))->toBe('Blog')
+        ->and($resolver->moduleOfClass('Acme\\Blog\\Models\\Post'))->toBe('Blog')
+        ->and($resolver->rootOf('Blog'))->toBe('Acme\\Blog');
+});

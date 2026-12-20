@@ -51,6 +51,12 @@ final readonly class FakeModuleNamespaceResolver implements IModuleNamespaceReso
         return $found ?? $this->fallback?->moduleOfClass($class);
     }
 
+    /**
+     * Memoises nothing, so there is nothing to forget.
+     */
+    #[Override]
+    public function flush(): void {}
+
     #[Override]
     public function moduleOfPath(string $path): ?string
     {
