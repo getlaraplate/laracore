@@ -4,6 +4,8 @@ audience: developer
 ---
 # Module namespaces: the two roots, the resolver and the legacy alias
 
+<!-- rename-module-namespace: skip-file -->
+
 Laraplate's eight modules live under the `Laraplate` root namespace: `Laraplate\Core`, `Laraplate\CMS`,
 `Laraplate\AI`, `Laraplate\ERP`, `Laraplate\MES`, `Laraplate\SAO`, `Laraplate\Shop` and `Laraplate\CRM`. Until
 the rename they lived under `Modules`, Nwidart's default root. This page says how code finds the namespace of a
@@ -64,7 +66,11 @@ $resolver->rootOf('Inventory');                                           // 'Mo
 ```
 
 Roots, class lookups and the module directories `moduleOfPath()` compares are memoised in the instance. They are
-facts about the installed code, not about a request, so a long-lived worker shares them across requests.
+facts about the installed code, not about a request, so a long-lived worker shares them across requests. A root is
+memoised under the name of the installed module, so `rootOf('cms')` and `rootOf('CMS')` give the same answer.
+`ModuleNamespaceResolver::flush()` forgets everything; Core calls it when Nwidart fires `modules.<name>.created`
+(`module:make`) or `modules.<name>.deleted`. Nwidart fires nothing when its repository only rescans, so a module
+folder copied in by hand is seen by the next process.
 
 The helpers are thin callers of the resolver:
 
@@ -73,7 +79,18 @@ The helpers are thin callers of the resolver:
 - `file_module($file)` returns `moduleOfPath()`, or `App`.
 - Both return `App` while no resolver is bound yet, without throwing: the GELF log processors call them for every
   record, also before Core has registered.
-- `models()` and `controllers()` build the namespace of each module's folders with `classIn()`.
+- `models()` and `controllers()` build the namespace of each module's folders with
+  `Laraplate\Core\Support\ModuleClassNames::classFromPath()`.
+
+`ModuleClassNames` holds the two derivations built on the resolver:
+
+- `classFromPath($module, $path, $name = '')`: the class a folder of a module holds, or the folder's namespace. The
+  configured app folder is dropped from the start of the path and every other segment is studly-cased: `app/Models`
+  gives `{root}\Models`, `database/seeders` gives `{root}\Database\Seeders`. The module providers name their
+  providers, components and commands with it, `module:seed` its seeder, `models()` and `controllers()` their
+  namespaces, and the approval notifications the models of each enabled module.
+- `counterpartOfCoreClass($module, $coreClass)`: the class that holds, in a module or in `App`, the place a Core class
+  holds under Core's root, such as the module's own `Models\Pivot\Presettable` of a concrete preset.
 
 ### The rule: no module namespace built from a string
 
@@ -90,19 +107,20 @@ and the literal for:
 - a string literal, interpolated strings included, whose value contains a root followed by an escaped separator
   (`Modules\\` or `Laraplate\\`, the form a regular expression uses);
 - a string literal with no whitespace whose value starts with `Modules\` or `Laraplate\`;
-- a bare `'Modules'` or `'Laraplate'` compared with `===`, `!==`, `==` or `!=`, on either side: a namespace split on
-  its separator and compared segment by segment is the same hand-built namespace.
+- a bare `'Modules'` or `'Laraplate'` compared with `===`, `!==`, `==` or `!=`, on either side, or used as a `case`
+  of a `switch`, a condition of a `match` arm or an element of the haystack of `in_array()`: a namespace split on its
+  separator and compared segment by segment is the same hand-built namespace.
 
 It does not flag a `::class` constant, text with spaces (console output, a generated `use` line) or
 `base_path('Modules')`. Two files may spell a root: the resolver itself and `LegacyModuleNamespace`. A file carrying
-the skip-file marker is not scanned for literals.
+the skip-file marker in its first 20 lines is not scanned for literals.
 
 A second test in the same file scans the same folders and fails on a string literal whose whole value is
 `modules.namespace`, in any file but the resolver. A longer string that contains it is not matched. That check
 ignores the marker.
 
-The gate does not scan `tests/` or generator stubs, and it does not see a root inside `switch`, `match` or
-`in_array()`.
+The gate does not scan `tests/` or generator stubs. A bare root as the needle of `in_array()` or inside any other
+function's arguments is not flagged.
 
 ## The legacy alias
 
@@ -120,7 +138,9 @@ loads an old `Modules\<Name>\...` class as an alias of its `Laraplate\<Name>\...
 - It aliases the new name only when a class, interface, trait or enum of that name exists. `class_alias()` makes the
   old name the same class as the new one, so `instanceof` and type hints work. `get_class()` and `::class` give the
   new name.
-- One loader per process: registering it again replaces the loader a previous application registered.
+- One loader per process: registering it again replaces the loader a previous application registered. It holds no
+  container: at each lookup it reads `LegacyModuleNamespace` from the current container, so it keeps no old
+  application reachable.
 - A class needed before Core's provider registers cannot be aliased. One such case breaks the boot of an upgraded
   installation: the activator classes of `config/modules.php`, which Nwidart builds before any module provider. A
   user model (`auth.providers.users.model`) that extends, implements or uses a Core class by its old name boots,
@@ -194,7 +214,7 @@ the queues before the deploy is still the simplest path.
 
 ## The skip-file marker
 
-A file that contains the text `rename-module-namespace: skip-file`, anywhere, is left alone by:
+A file that contains the text `rename-module-namespace: skip-file` in its first 20 lines is left alone by:
 
 - `scripts/rename-module-namespace.php` in the host, the scripted text replacement that did the rename;
 - `tests/Unit/NoLegacyModuleNamespaceTest.php`, which runs that script in dry-run mode over the host and its modules
@@ -202,12 +222,14 @@ A file that contains the text `rename-module-namespace: skip-file`, anywhere, is
 - the literal scan of the architecture gate.
 
 Why it exists. Some files must name old classes as data: the tests of the alias, of the rewriter and of the
-migrations, the table of the gate's own test, the script and its test, the upgrade guide. Without the marker the
-script would rewrite that data and change what those files test or say, and the residual test would fail on them.
+migrations, the table of the gate's own test, the script and its test, the upgrade guide and this page. Without the
+marker the script would rewrite that data and change what those files test or say, and the residual test would fail
+on them.
 
 The cost: the script skips the whole file, so the `namespace`, `use` and `::class` references of a marked file to
 Laraplate classes are kept by hand. Mark only a file that must hold old names. In PHP the marker is a comment,
-`// rename-module-namespace: skip-file`; in Markdown, an HTML comment.
+`// rename-module-namespace: skip-file`; in Markdown, an HTML comment. Put it at the top: further down, as in this
+section, the text is only a mention and the file is scanned and rewritten like any other.
 
 ## FAQ prompts for RAG
 

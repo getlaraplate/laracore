@@ -213,8 +213,9 @@ To recover from a collision in any table but `core_versions_epochs`, find each p
 
 `core_versions_epochs` needs its own recovery. An epoch is keyed by the class name of its root, so the first
 versioned save of the new code before the migrations creates an epoch under the new name next to the old one, with
-the same table and fingerprint. Deleting either row fails: `core_versions.epoch_id` references the epoch and
-refuses the delete. Instead:
+the same table and fingerprint. An epoch cannot be deleted while a version points at it: `core_versions.epoch_id`
+references the epoch and refuses the delete. The new-spelled epoch usually has versions already, those of the saves
+made under it, so move them to the old epoch before deleting it:
 
 1. Find the pairs: rows with the same `root_table` and `fingerprint` whose `root_type` is the old and the new
    spelling of the same class.
