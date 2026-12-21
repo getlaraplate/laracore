@@ -9,14 +9,14 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
 /**
- * A fingerprint of a directory tree: its files, their paths and their contents.
+ * A fingerprint of a directory tree: its directories, its files, their paths and their contents.
  *
- * Two fingerprints differ when a file was added, removed or changed between them.
+ * Two fingerprints differ when a file was added, removed or changed (an empty directory included) between them.
  */
 final class FixtureTree
 {
     /**
-     * @return array<string, string> the sha1 of each file, by path relative to the directory
+     * @return array<string, string> the sha1 of each file and `directory` for each directory, by path relative to the directory
      */
     public static function fingerprint(string $directory): array
     {
@@ -24,9 +24,8 @@ final class FixtureTree
         $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS));
 
         foreach ($iterator as $file) {
-            if ($file->isFile()) {
-                $files[mb_substr($file->getPathname(), mb_strlen($directory))] = (string) sha1_file($file->getPathname());
-            }
+            $relative = mb_substr($file->getPathname(), mb_strlen($directory));
+            $files[$relative] = $file->isFile() ? (string) sha1_file($file->getPathname()) : 'directory';
         }
 
         ksort($files);

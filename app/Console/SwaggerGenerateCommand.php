@@ -117,9 +117,11 @@ final class SwaggerGenerateCommand extends BaseGenerateSwaggerDoc
             }
 
             $old_doc = null;
+            // A first generation for a vendor module has no copy of its own yet: it diffs against the shipped one.
+            $previous = $this->option('output') ? $file : resolve(SwaggerDocumentPaths::class)->read($moduleName);
 
-            if (file_exists($file)) {
-                $old_doc_contents = file_get_contents($file);
+            if (file_exists($previous)) {
+                $old_doc_contents = file_get_contents($previous);
 
                 if ($old_doc_contents !== false) {
                     if ($this->option('format') === 'json') {

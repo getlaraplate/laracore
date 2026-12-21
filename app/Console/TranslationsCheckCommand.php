@@ -40,6 +40,8 @@ final class TranslationsCheckCommand extends Command
         $grouped_translations = [];
         $to_be_ignored_files = [];
 
+        $this->assertEveryRewriteIsWritable($languages);
+
         foreach ($languages as $lang) {
             $file = $lang . DIRECTORY_SEPARATOR . '*.php';
             $files = glob($file);
@@ -56,6 +58,38 @@ final class TranslationsCheckCommand extends Command
         resolve(ICacheLabelIndex::class)->flush(CacheLabel::translations());
 
         return BaseCommand::SUCCESS;
+    }
+
+    /**
+     * Refuses, before the first file is sorted, a run that would rewrite a file of a vendor module.
+     *
+     * @param  array<int, string>  $languages
+     */
+    private function assertEveryRewriteIsWritable(array $languages): void
+    {
+        $guard = resolve(ModuleWriteGuard::class);
+
+        foreach ($languages as $lang) {
+            foreach (glob($lang . DIRECTORY_SEPARATOR . '*.php') ?: [] as $file) {
+                if ($this->isRewritten($file)) {
+                    $guard->assertWritable($file);
+                }
+            }
+        }
+    }
+
+    /**
+     * Whether sorting rewrites the file: it has keys out of order and does not import another language.
+     */
+    private function isRewritten(string $file): bool
+    {
+        if (Str::contains((string) file_get_contents($file), 'require(__DIR__')) {
+            return false;
+        }
+
+        $labels = require $file;
+
+        return var_export($labels, true) !== var_export(array_sort_keys($labels), true);
     }
 
     private function compactTranslations(array $label_groups, ?string $subgroup = null): array

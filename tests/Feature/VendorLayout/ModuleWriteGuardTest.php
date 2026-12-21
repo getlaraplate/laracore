@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\PendingCommand;
-use Laraplate\Core\Console\TranslationsCheckCommand;
 use Laraplate\Core\Exceptions\ModuleNotWritableException;
 use Laraplate\Core\Helpers\HelpersCache;
 use Laraplate\Core\Support\ModuleWriteGuard;
@@ -13,7 +12,6 @@ use Laraplate\Core\Tests\LaravelTestCase;
 use Laraplate\Core\Tests\Support\FixtureTree;
 use Laraplate\Core\Tests\Support\UsesVendorLayoutFixture;
 use Laraplate\Probe\Models\Gadget;
-use Symfony\Component\Console\Output\BufferedOutput;
 
 uses(UsesVendorLayoutFixture::class);
 
@@ -90,6 +88,23 @@ it('allows writing into the host modules and the application', function (): void
     expect($guard->isInsideVendor(module_path('Core')))->toBeFalse();
 });
 
+it('judges the vendor segment below the application, not above it', function (): void {
+    $root = sys_get_temp_dir() . '/guard-' . bin2hex(random_bytes(4)) . '/vendor/site';
+    File::ensureDirectoryExists($root . '/Modules/Blog');
+    $original = base_path();
+
+    try {
+        $this->app->setBasePath($root);
+        $guard = app(ModuleWriteGuard::class);
+
+        expect($guard->isInsideVendor($root . '/Modules/Blog/app/Models/Post.php'))->toBeFalse()
+            ->and($guard->isInsideVendor($root . '/vendor/getlaraplate/laracore/app/X.php'))->toBeTrue();
+    } finally {
+        $this->app->setBasePath($original);
+        File::deleteDirectory(dirname($root, 2));
+    }
+});
+
 it('lets generators write into an application module', function (): void {
     expect($this->blogExisted)->toBeFalse();
 
@@ -111,6 +126,8 @@ use Illuminate\Database\Eloquent\Model;
 final class Article extends Model
 {
     protected $table = 'blog_articles';
+
+    protected $fillable = ['title'];
 }
 PHP);
 
@@ -124,9 +141,20 @@ PHP);
     $this->useVendorLayoutFixture();
     $this->app->make(Nwidart\Modules\Contracts\ActivatorInterface::class)->setActiveByName('Blog', true);
 
-    $this->artisan('model:locked-add', ['model' => 'Article', '--namespace' => 'Modules\\Blog\\Models'])->assertExitCode(0);
+    File::ensureDirectoryExists($this->blog . '/database/migrations');
 
-    expect(glob($this->blog . '/database/migrations/*') ?: [])->toHaveCount(1);
+    // The prompt offers the models the helper lists: a translation first leaves the options keyed, as the command reads them.
+    HelpersCache::setModels('all', ['App\\Models\\Translations\\NoteTranslation', Modules\Blog\Models\Article::class]);
+    HandleTestContext::$models_from_global_helpers = true;
+    HandleTestContext::$module_base = $this->blog;
+
+    $this->artisan('make:translation')
+        ->expectsChoice('Select from available models', 1, [1 => Modules\Blog\Models\Article::class])
+        ->expectsChoice('Select the fillable attributes to move to the translation model', ['title'], ['title'])
+        ->assertExitCode(0);
+
+    expect($this->blog . '/app/Models/Translations/ArticleTranslation.php')->toBeFile()
+        ->and(glob($this->blog . '/database/migrations/*_create_article_translations_table.php') ?: [])->toHaveCount(1);
 });
 
 dataset('writing commands', [
@@ -165,20 +193,13 @@ dataset('writing commands', [
         }
     }],
     'lang:check-translations' => [static function (LaravelTestCase $test): void {
-        // The command lists its languages through a memoised helper that may predate the fixture: sort the file itself.
-        $command = app(TranslationsCheckCommand::class);
-        (new ReflectionProperty(Illuminate\Console\Command::class, 'output'))->setValue($command, new Illuminate\Console\OutputStyle(new Symfony\Component\Console\Input\ArrayInput([]), new BufferedOutput()));
-        $grouped = [];
-        $ignored = [];
-        $lang = dirname(__DIR__, 2) . '/Stubs/VendorLayout/vendor/getlaraplate/laraprobe/lang/en';
-
-        expect(fn () => (new ReflectionMethod($command, 'sortTranslations'))->invokeArgs($command, [&$grouped, $lang, $lang . '/probe.php', &$ignored]))
-            ->toThrow(ModuleNotWritableException::class, 'Module "Probe" is installed by Composer');
+        expectRefusal($test->artisan('lang:check-translations'));
     }],
 ]);
 
 it('refuses every writing command on a vendor module and leaves the module untouched', function (Closure $run): void {
     $run($this);
 
-    expect(FixtureTree::fingerprint($this->vendorLayoutRoot()))->toBe($this->fixtureTree);
+    expect(FixtureTree::fingerprint($this->vendorLayoutRoot()))->toBe($this->fixtureTree)
+        ->and(base_path('Modules/Probe'))->not->toBeDirectory();
 })->with('writing commands');

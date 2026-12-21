@@ -22,6 +22,7 @@ final readonly class ModuleWriteGuard
     public function isInsideVendor(string $path): bool
     {
         $existing = $path;
+        $missing = '';
 
         while (! file_exists($existing)) {
             $parent = dirname($existing);
@@ -30,13 +31,21 @@ final readonly class ModuleWriteGuard
                 break;
             }
 
+            $missing = '/' . basename($existing) . $missing;
             $existing = $parent;
         }
 
         $real = realpath($existing);
-        $normalised = str_replace('\\', '/', $real === false ? $existing : $real);
+        $normalised = mb_rtrim(str_replace('\\', '/', ($real === false ? $existing : $real) . $missing), '/') . '/';
+        $base = realpath(base_path());
 
-        return str_contains(mb_rtrim($normalised, '/') . '/', '/vendor/');
+        // Only the part below the application counts: an application inside a directory called vendor is writable.
+        if ($base !== false) {
+            $base = mb_rtrim(str_replace('\\', '/', $base), '/') . '/';
+            $normalised = str_starts_with($normalised, $base) ? '/' . mb_substr($normalised, mb_strlen($base)) : $normalised;
+        }
+
+        return str_contains($normalised, '/vendor/');
     }
 
     /**

@@ -14,6 +14,7 @@ use Laraplate\Core\Helpers\HelpersCache;
 use Laraplate\Core\Models\User as CoreUser;
 use Laraplate\Core\Support\ModuleClassNames;
 use Laraplate\Core\Support\SwaggerDocumentPaths;
+use Nwidart\Modules\Contracts\RepositoryInterface;
 use Nwidart\Modules\Module;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -281,6 +282,15 @@ if (! function_exists('translations')) {
     function translations(bool $fullpath = false, bool $onlyActive = true): array
     {
         static $memo = [];
+        static $memo_repository = null;
+
+        // The answer depends on the installed modules: a different module repository starts a new memo.
+        $repository = app(RepositoryInterface::class);
+
+        if ($memo_repository !== $repository) {
+            $memo = [];
+            $memo_repository = $repository;
+        }
 
         $memo_key = ($fullpath ? '1' : '0') . ($onlyActive ? '1' : '0');
 
