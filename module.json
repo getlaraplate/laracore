@@ -18,6 +18,7 @@
     ],
     "priority": 0,
     "providers": [
+        "Laraplate\\Core\\Providers\\ApplicationIntegrationServiceProvider",
         "Laraplate\\Core\\Providers\\CoreServiceProvider"
     ],
     "files": []
