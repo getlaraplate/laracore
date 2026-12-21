@@ -12,6 +12,7 @@ use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
 use Laraplate\Core\Models\Setting;
 use Laraplate\Core\Overrides\Command;
 use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Support\ModuleWriteGuard;
 use Override;
 use ReflectionClass;
 use Symfony\Component\Console\Command\Command as BaseCommand;
@@ -47,6 +48,8 @@ final class ModelSoftDeletesAddCommand extends Command
 
             return BaseCommand::INVALID;
         }
+
+        $this->assertModelWritable($reflection);
 
         $table = $instance->getTable();
         $trait_changed = $this->addSoftDeletesTrait($reflection);
@@ -100,6 +103,18 @@ final class ModelSoftDeletesAddCommand extends Command
         $namespace = (string) ($this->option('namespace') ?: 'App\\Models');
 
         return $namespace . '\\' . $model;
+    }
+
+    /**
+     * @param  ReflectionClass<object>  $reflection
+     */
+    private function assertModelWritable(ReflectionClass $reflection): void
+    {
+        $file = $reflection->getFileName();
+
+        if (is_string($file)) {
+            resolve(ModuleWriteGuard::class)->assertWritable($file);
+        }
     }
 
     private function addSoftDeletesTrait(ReflectionClass $reflection): bool

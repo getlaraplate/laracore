@@ -6,6 +6,10 @@ namespace Laraplate\Core\Overrides;
 
 use Illuminate\Console\Command as BaseCommand;
 use Laraplate\Core\Console\Concerns\HasBenchmark;
+use Laraplate\Core\Exceptions\ModuleNotWritableException;
+use Override;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
 
 class Command extends BaseCommand
@@ -25,6 +29,21 @@ class Command extends BaseCommand
     {
         if ($this->benchmarkStartTime !== null && ! $this->isRunningUnitTests() && app()->bound('config')) {
             $this->endBenchmark();
+        }
+    }
+
+    /**
+     * A command that refuses to write into a vendor module fails with the reason instead of a stack trace.
+     */
+    #[Override]
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        try {
+            return parent::execute($input, $output);
+        } catch (ModuleNotWritableException $exception) {
+            $this->error($exception->getMessage());
+
+            return self::FAILURE;
         }
     }
 

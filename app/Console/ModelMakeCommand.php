@@ -23,7 +23,9 @@ use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Laraplate\Core\Console\Concerns\HasBenchmark;
 use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Exceptions\ModuleNotWritableException;
 use Laraplate\Core\Models\DynamicEntity;
+use Laraplate\Core\Support\ModuleWriteGuard;
 use Override;
 use ReflectionClass;
 use ReflectionException;
@@ -114,6 +116,7 @@ final class ModelMakeCommand extends BaseModelMakeCommand
         /** @var class-string $name */
         $name = $this->qualifyClass($name);
         $path = $this->getPath($name);
+        resolve(ModuleWriteGuard::class)->assertWritable($path);
 
         $bypass_interaction = false;
 
@@ -257,7 +260,13 @@ final class ModelMakeCommand extends BaseModelMakeCommand
     {
         $this->availableClasses = $this->possibleModels();
 
-        return parent::execute($input, $output);
+        try {
+            return parent::execute($input, $output);
+        } catch (ModuleNotWritableException $exception) {
+            $this->error($exception->getMessage());
+
+            return self::FAILURE;
+        }
     }
 
     #[Override]

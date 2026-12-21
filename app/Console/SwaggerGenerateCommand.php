@@ -10,6 +10,7 @@ use Laraplate\Core\Cache\Labels\CacheLabel;
 use Laraplate\Core\Console\Concerns\HasBenchmark;
 use Laraplate\Core\Contracts\ICacheLabelIndex;
 use Laraplate\Core\Overrides\ModuleDocGenerator;
+use Laraplate\Core\Support\SwaggerDocumentPaths;
 use Mtrajano\LaravelSwagger\FormatterManager;
 use Mtrajano\LaravelSwagger\GenerateSwaggerDoc as BaseGenerateSwaggerDoc;
 use Mtrajano\LaravelSwagger\LaravelSwaggerException;
@@ -71,7 +72,7 @@ final class SwaggerGenerateCommand extends BaseGenerateSwaggerDoc
         $filter = $this->option('filter') ?: null;
 
         /** @var string|null $file */
-        $file = $this->option('output') ?: swagger_doc_path($moduleName);
+        $file = $this->option('output') ?: resolve(SwaggerDocumentPaths::class)->write($moduleName);
         $config = $this->resolveSwaggerConfig();
 
         if ($file && app()->environment('testing') && $this->isCommittedSwaggerPath($file)) {
@@ -255,8 +256,10 @@ final class SwaggerGenerateCommand extends BaseGenerateSwaggerDoc
 
     private function isCommittedSwaggerPath(string $file): bool
     {
+        $paths = resolve(SwaggerDocumentPaths::class);
+
         foreach (modules(true, false, false) as $module_name) {
-            if ($file === swagger_doc_path($module_name)) {
+            if ($file === $paths->read($module_name) || $file === $paths->write($module_name)) {
                 return true;
             }
         }

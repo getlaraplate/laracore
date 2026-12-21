@@ -8,11 +8,12 @@ use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\multiselect;
 use function Laravel\Prompts\select;
 
-use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Laraplate\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Support\ModuleWriteGuard;
 use Override;
 use ReflectionClass;
 use Throwable;
@@ -77,6 +78,8 @@ class MakeModelTranslatableCommand extends Command
         if (! is_subclass_of($model_full_name, Model::class)) {
             return Command::FAILURE;
         }
+
+        $this->assertOutputsWritable($model_full_name);
 
         $model_instance = new $model_full_name();
         $table_name = $model_instance->getTable();
@@ -195,6 +198,21 @@ class MakeModelTranslatableCommand extends Command
         $this->info('All done! Review the generated files then run `php artisan migrate`.');
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Refuses, before any prompt or write, a model whose file or generated files would land inside a vendor module.
+     *
+     * @param  class-string<Model>  $model_full_name
+     */
+    private function assertOutputsWritable(string $model_full_name): void
+    {
+        $guard = resolve(ModuleWriteGuard::class);
+        $paths = $this->outputPaths($model_full_name);
+
+        $guard->assertWritable($paths['class']);
+        $guard->assertWritable($paths['migration']);
+        $guard->assertWritable((string) new ReflectionClass($model_full_name)->getFileName());
     }
 
     /**

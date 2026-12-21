@@ -28,9 +28,7 @@ final class VendorPublishCommand extends BaseVendorPublishCommand
 
         $modules = modules(false, true, false);
 
-        foreach ($modules as $module) {
-            $exploded_path = explode(DIRECTORY_SEPARATOR, $module);
-            $module_name = array_pop($exploded_path);
+        foreach ($modules as $module_name => $module) {
             $migrations_subpath = config('modules.paths.generator.migration.path');
             $configs_subpath = config('modules.paths.generator.config.path');
             $this->modules[$module_name] = [

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Schema;
 use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Laraplate\Core\Contracts\ITranslatableModel;
 use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Support\ModuleWriteGuard;
 use Override;
 use ReflectionClass;
 use ReflectionMethod;
@@ -66,6 +67,14 @@ final class DeclareModelColumnsCommand extends Command
             }
 
             $tags_by_target[$target] ??= [...$this->columnTags($class, $lines), ...$this->translatedTags($class)];
+        }
+
+        if ($this->option('dry-run') !== true) {
+            $guard = resolve(ModuleWriteGuard::class);
+
+            foreach (array_keys($tags_by_target) as $target) {
+                $guard->assertWritable((string) new ReflectionClass($target)->getFileName());
+            }
         }
 
         foreach ($tags_by_target as $target => $tags) {

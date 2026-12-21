@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 use Laraplate\Core\Cache\Labels\CacheLabel;
 use Laraplate\Core\Contracts\ICacheLabelIndex;
 use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Support\ModuleWriteGuard;
 use Override;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 
@@ -105,6 +106,7 @@ final class TranslationsCheckCommand extends Command
             return;
         }
 
+        resolve(ModuleWriteGuard::class)->assertWritable($file);
         file_put_contents($file, "<?php\n\ndeclare(strict_types=1);\n\nreturn " . $this->exportArray(array_sort_keys($labels)) . ";\n");
         $this->output->writeln(sprintf('<info>%s has been sorted</info>', $file));
     }

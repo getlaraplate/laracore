@@ -7,10 +7,11 @@ namespace Laraplate\Core\Console;
 use function Laravel\Prompts\multiselect;
 use function Laravel\Prompts\select;
 
-use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Laraplate\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Support\ModuleWriteGuard;
 use Override;
 use ReflectionClass;
 use Throwable;
@@ -45,6 +46,9 @@ class TranslationMakeCommand extends Command
         $this->info('Creating translation model for ' . $model_full_name . '...');
 
         ['new_class_path' => $new_class_path, 'new_migration_path' => $new_migration_path] = $this->resolveOutputPaths($model_full_name);
+        $guard = resolve(ModuleWriteGuard::class);
+        $guard->assertWritable($new_class_path);
+        $guard->assertWritable($new_migration_path);
 
         $model_instance = new $model_full_name();
         $fillables = multiselect('Select the fillable attributes to move to the translation model', [

@@ -13,6 +13,7 @@ use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Laraplate\Core\Helpers\HelpersCache;
 use Laraplate\Core\Models\User as CoreUser;
 use Laraplate\Core\Support\ModuleClassNames;
+use Laraplate\Core\Support\SwaggerDocumentPaths;
 use Nwidart\Modules\Module;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -202,17 +203,11 @@ if (! function_exists('normalize_path')) {
 
 if (! function_exists('swagger_doc_path')) {
     /**
-     * Resolve the committed OpenAPI document path for a module or the main app shell.
+     * Resolve the OpenAPI document to read for a module or the main app shell.
      */
     function swagger_doc_path(string $moduleName): string
     {
-        $filename = $moduleName . '-swagger.json';
-
-        if ($moduleName === 'App') {
-            return resource_path('swagger' . DIRECTORY_SEPARATOR . $filename);
-        }
-
-        return module_path($moduleName, 'resources/swagger/' . $filename);
+        return resolve(SwaggerDocumentPaths::class)->read($moduleName);
     }
 }
 

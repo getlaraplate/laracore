@@ -16,6 +16,7 @@ use Laraplate\Core\Models\Setting;
 use Laraplate\Core\Overrides\Command;
 use Laraplate\Core\Services\PerModelSettingResolver;
 use Laraplate\Core\SoftDeletes\TrashedRowsPurger;
+use Laraplate\Core\Support\ModuleWriteGuard;
 use Override;
 use ReflectionClass;
 use Symfony\Component\Console\Command\Command as BaseCommand;
@@ -51,6 +52,8 @@ final class ModelSoftDeletesRemoveCommand extends Command
 
             return BaseCommand::INVALID;
         }
+
+        $this->assertModelWritable($reflection);
 
         $table = $instance->getTable();
         $purger = app(TrashedRowsPurger::class);
@@ -129,6 +132,18 @@ final class ModelSoftDeletesRemoveCommand extends Command
         $instance = $reflection->newInstance();
 
         return $instance instanceof Model ? $instance : null;
+    }
+
+    /**
+     * @param  ReflectionClass<object>  $reflection
+     */
+    private function assertModelWritable(ReflectionClass $reflection): void
+    {
+        $file = $reflection->getFileName();
+
+        if (is_string($file)) {
+            resolve(ModuleWriteGuard::class)->assertWritable($file);
+        }
     }
 
     private function removeSoftDeletesTrait(ReflectionClass $reflection): bool

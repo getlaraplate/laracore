@@ -14,6 +14,7 @@ use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
 use Laraplate\Core\Models\Setting;
 use Laraplate\Core\Overrides\Command;
 use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Support\ModuleWriteGuard;
 use Override;
 use ReflectionClass;
 use Symfony\Component\Console\Command\Command as BaseCommand;
@@ -91,6 +92,7 @@ class LockedAddCommand extends Command
 
         $filePath = now()->format('Y_m_d_His') . $this->generateMigrationPath($instance);
         $directory = $this->migrationDirectoryForModule($module);
+        resolve(ModuleWriteGuard::class)->assertWritable($directory);
 
         if (! $this->files->isDirectory($directory)) {
             $this->files->makeDirectory($directory, 0755, true);
