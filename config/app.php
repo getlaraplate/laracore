@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 return [
     /*
+    | Comma separated proxy addresses whose "X-Forwarded-*" headers are trusted ("*" trusts the calling address).
+    | No default: proxies are trusted only when TRUSTED_PROXIES is set. The application's own config/app.php wins.
+    */
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
+    /*
     | The default locale is the language translated content falls back to. It never changes during a
     | request, while 'locale' is the language of the request: App::setLocale() rewrites it to the
     | language of the current user. Read it through LocaleContext::getDefault().

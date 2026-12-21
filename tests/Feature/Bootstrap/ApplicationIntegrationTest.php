@@ -111,3 +111,32 @@ it('gets impersonation from package discovery', function (): void {
     expect(app()->getProviders(ImpersonateServiceProvider::class))->not->toBeEmpty()
         ->and(file_get_contents(base_path('bootstrap/providers.php')))->not->toContain('ImpersonateServiceProvider');
 });
+
+it('merges trusted_proxies from the Core config when the application config lacks it', function (): void {
+    $stock = config('app');
+    unset($stock['trusted_proxies']);
+    config(['app' => $stock]);
+
+    $provider = new class(app()) extends Laraplate\Core\Overrides\ServiceProvider
+    {
+        public string $name = 'Core';
+
+        public string $nameLower = 'core';
+
+        public function mergeApp(): void
+        {
+            $this->mergeConfigFrom(module_path('Core', 'config/app.php'), 'app');
+        }
+
+        #[Override]
+        protected function applicationConfigPath(string $file): string
+        {
+            return base_path('storage/framework/missing-' . $file);
+        }
+    };
+    app()->instance('config_loaded_from_cache', false);
+    $provider->mergeApp();
+
+    expect(config('app'))->toHaveKey('trusted_proxies')
+        ->and(config('app.trusted_proxies'))->toBe(env('TRUSTED_PROXIES'));
+});
