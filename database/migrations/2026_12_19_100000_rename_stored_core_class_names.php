@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 use Laraplate\Core\Database\StoredClassNameRewriter;
 use Laraplate\Core\Database\StoredDocumentsRewrite;
 use Laraplate\Core\Enums\CoreTables;
@@ -30,18 +29,10 @@ return new class() extends Migration
         $rewriter = app(StoredClassNameRewriter::class);
 
         foreach ($this->classNameColumns() as [$table, $column]) {
-            if (! Schema::hasTable($table)) {
-                continue;
-            }
-
             $rewriter->forward($connection, $table, $column);
         }
 
         foreach ($this->documentColumns() as [$table, $column]) {
-            if (! Schema::hasTable($table)) {
-                continue;
-            }
-
             $this->warnAboutSkippedDocuments($table, $column, $rewriter->forwardJson($connection, $table, $column));
         }
     }
@@ -56,18 +47,10 @@ return new class() extends Migration
         $rewriter = app(StoredClassNameRewriter::class);
 
         foreach ($this->classNameColumns() as [$table, $column]) {
-            if (! Schema::hasTable($table)) {
-                continue;
-            }
-
             $rewriter->backward($connection, $table, $column);
         }
 
         foreach ($this->documentColumns() as [$table, $column]) {
-            if (! Schema::hasTable($table)) {
-                continue;
-            }
-
             $this->warnAboutSkippedDocuments($table, $column, $rewriter->backwardJson($connection, $table, $column));
         }
     }

@@ -104,7 +104,7 @@ it('removes only its column on the way down and keeps the table and the rows', f
         ->and(DB::table('personal_access_tokens')->count())->toBe(1);
 });
 
-it('skips the rename of a table that does not exist', function (): void {
+it('runs the class name rewrite on an application without the tables it rewrites', function (): void {
     Schema::dropIfExists('personal_access_tokens');
     Schema::dropIfExists('notifications');
 
