@@ -97,7 +97,8 @@
     "psr-4": {
       "Laraplate\\Core\\Tests\\": "tests/",
       "Laraplate\\Core\\LegacyNamespaceProbe\\": "tests/Stubs/LegacyNamespace/Core/",
-      "Laraplate\\Shop\\LegacyNamespaceProbe\\": "tests/Stubs/LegacyNamespace/Shop/"
+      "Laraplate\\Shop\\LegacyNamespaceProbe\\": "tests/Stubs/LegacyNamespace/Shop/",
+      "Laraplate\\Probe\\": "tests/Stubs/VendorLayout/vendor/getlaraplate/laraprobe/app/"
     },
     "classmap": [
       "stubs/App/"

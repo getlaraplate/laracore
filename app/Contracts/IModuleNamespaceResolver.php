@@ -28,7 +28,7 @@ interface IModuleNamespaceResolver
     public function moduleOfClass(string $class): ?string;
 
     /**
-     * The installed module whose directory contains the path. The path need not exist.
+     * The installed module whose directory contains the path, the innermost one when directories nest. The path need not exist.
      */
     public function moduleOfPath(string $path): ?string;
 

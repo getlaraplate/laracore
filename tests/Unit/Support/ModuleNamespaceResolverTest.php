@@ -43,6 +43,22 @@ it('names the module whose directory contains a path, existing or not', function
         ->and($this->resolver->moduleOfPath('/elsewhere/X.php'))->toBeNull();
 });
 
+it('names the innermost module when one module directory nests in another', function (): void {
+    $outer = Mockery::mock(Module::class);
+    $outer->shouldReceive('getName')->andReturn('Blog');
+    $outer->shouldReceive('getPath')->andReturn($this->fixture->blogPath());
+    $inner = Mockery::mock(Module::class);
+    $inner->shouldReceive('getName')->andReturn('Gallery');
+    $inner->shouldReceive('getPath')->andReturn($this->fixture->blogPath() . '/vendor/acme/gallery');
+    $repository = Mockery::mock(RepositoryInterface::class);
+    $repository->shouldReceive('all')->andReturn(['blog' => $outer, 'gallery' => $inner]);
+    $resolver = new ModuleNamespaceResolver($repository);
+
+    expect($resolver->moduleOfPath($this->fixture->blogPath() . '/vendor/acme/gallery/app/Photo.php'))->toBe('Gallery')
+        ->and($resolver->moduleOfPath($this->fixture->blogPath() . '/vendor/acme/galleryish/X.php'))->toBe('Blog')
+        ->and($resolver->moduleOfPath($this->fixture->blogPath() . '/app/Models/Post.php'))->toBe('Blog');
+});
+
 it('reads a module composer file once per process', function (): void {
     expect($this->resolver->rootOf('Blog'))->toBe('Acme\\Blog');
 

@@ -1,0 +1,13 @@
+{
+  "name": "getlaraplate/laraprobe",
+  "vendor": "getlaraplate",
+  "description": "Test fixture: a Laraplate module installed by Composer, whose directory name differs from its module name.",
+  "version": "v0.0.7",
+  "license": "AGPL-3.0-or-later",
+  "type": "library",
+  "autoload": {
+    "psr-4": {
+      "Laraplate\\Probe\\": "app/"
+    }
+  }
+}

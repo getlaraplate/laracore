@@ -10,10 +10,11 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Laraplate\Core\Models\Module as ModuleRecord;
 use LogicException;
 use Nwidart\Modules\Contracts\ActivatorInterface;
+use Nwidart\Modules\Contracts\RepositoryInterface;
+use Nwidart\Modules\FileRepository;
 use Nwidart\Modules\Module;
 use Override;
 use ReflectionClass;
@@ -86,20 +87,34 @@ final class ModuleDatabaseActivator implements ActivatorInterface
     }
 
     /**
+     * The name every installed module declares in its `module.json`, in every scanned path, whatever its directory is called.
+     *
+     * Reads the manifests without building modules: building one resolves the activator, and this runs while the
+     * activator itself is being built. A repository that does not read manifests from disk lists none.
+     *
      * @return array<int,string>
      *
      * @psalm-return list<string>
      */
     public static function getAllModulesNames(): array
     {
-        $modules = glob(config('modules.paths.modules') . DIRECTORY_SEPARATOR . '*', GLOB_ONLYDIR);
-        $parsed_names = [];
+        $repository = app(RepositoryInterface::class);
 
-        foreach ($modules as $path) {
-            $parsed_names[] = Str::afterLast($path, DIRECTORY_SEPARATOR);
+        if (! $repository instanceof FileRepository) {
+            return [];
         }
 
-        return $parsed_names;
+        $names = [];
+
+        foreach ($repository->getModuleJsonFiles() as $file) {
+            $name = $file['json']->get('name');
+
+            if (is_string($name) && $name !== '') {
+                $names[] = $name;
+            }
+        }
+
+        return array_values(array_unique($names));
     }
 
     /**

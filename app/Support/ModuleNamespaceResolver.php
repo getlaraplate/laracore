@@ -99,14 +99,18 @@ final class ModuleNamespaceResolver implements IModuleNamespaceResolver
     {
         $real = realpath($path);
         $path = $real === false ? $path : $real;
+        $found = null;
+        $length = 0;
 
+        // The innermost directory wins: a module may sit inside another's directory, as the vendor-layout fixture does.
         foreach ($this->directories() as $name => $directory) {
-            if (str_starts_with($path, $directory . DIRECTORY_SEPARATOR)) {
-                return $name;
+            if ($length < mb_strlen($directory) && str_starts_with($path, $directory . DIRECTORY_SEPARATOR)) {
+                $found = $name;
+                $length = mb_strlen($directory);
             }
         }
 
-        return null;
+        return $found;
     }
 
     /**
