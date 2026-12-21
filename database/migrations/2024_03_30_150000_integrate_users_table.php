@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Laraplate\Core\Database\UsernameBackfill;
 use Laraplate\Core\Enums\CoreTables;
 use Laraplate\Core\Helpers\MigrateUtils;
 use Laravel\Fortify\Fortify;
@@ -17,8 +18,12 @@ return new class() extends Migration
     public function up(): void
     {
         $users_table = CoreTables::Users->value;
+
+        // The table of an existing application already has rows: the username is added nullable, filled from the
+        // names and only then made required and unique, in steps a rerun completes.
+        new UsernameBackfill(Schema::getConnection())->complete($users_table);
+
         Schema::table($users_table, function (Blueprint $table) use ($users_table): void {
-            $table->string('username')->unique("{$users_table}_username_UN")->nullable(false)->comment('The username of the user');
             $table->string('lang')->nullable(true)->comment('The language of the user');
             $table->string('timezone')->nullable(true)->comment('The IANA timezone of the user, for example Europe/Rome');
             $table->datetime('last_login_at')->nullable(true)->comment('The last login date of the user');

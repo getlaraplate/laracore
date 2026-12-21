@@ -243,6 +243,28 @@ it('authenticates social user successfully when data is valid', function (): voi
         ->and($success['user'])->toBeInstanceOf(User::class);
 });
 
+it('gives a new social user without a nickname a username from the name, never from the email', function (): void {
+    $provider = new SocialiteProvider();
+    $social_user = (new SocialiteUser)
+        ->map([
+            'id' => 'social-no-nickname',
+            'name' => 'Nick Less',
+            'nickname' => null,
+            'email' => 'mario.rossi@example.test',
+        ])
+        ->setToken('token-no-nickname')
+        ->setRefreshToken('refresh-no-nickname');
+    $driver_mock = Mockery::mock();
+    $driver_mock->shouldReceive('user')->once()->andReturn($social_user);
+    Socialite::shouldReceive('driver')->once()->with('github')->andReturn($driver_mock);
+    config(['core.auth.licenses.enabled' => false, 'core.auth.registration.enabled' => true]);
+
+    $result = $provider->authenticate(request()->duplicate(['provider' => 'github']));
+
+    expect($result['success'])->toBeTrue()
+        ->and(User::query()->where('social_id', 'social-no-nickname')->value('username'))->toBe('nick-less');
+});
+
 it('covers socialite license error and enabled-license success branches', function (): void {
     $provider = new SocialiteProvider();
 

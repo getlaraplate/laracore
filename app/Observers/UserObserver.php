@@ -4,19 +4,40 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Observers;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Str;
+use Laraplate\Core\Database\UsernameBackfill;
 use Laraplate\Core\Models\User;
 
 final class UserObserver
 {
+    private const string PENDING_PREFIX = 'pending-';
+
     /**
-     * Handle the User "created" event.
+     * Gives a new user without a username the one its name makes, never one made from its email: the username is
+     * public. The id is unknown before the insert, so a name that is taken or cannot give a slug leaves a placeholder
+     * that created() replaces.
+     *
+     * This runs on saving, not on creating: the model validates its required username in its own creating listener,
+     * which runs before any observer.
+     */
+    public function saving(User $user): void
+    {
+        if ($user->exists || ! in_array($user->getAttribute('username'), [null, ''], true)) {
+            return;
+        }
+
+        $base = $this->usernames($user)->baseOf($this->nameOf($user));
+
+        $user->setAttribute('username', $base !== null && ! $this->isTaken($user, $base) ? $base : self::PENDING_PREFIX . Str::uuid()->toString());
+    }
+
+    /**
+     * Handle the User "creating" event.
      */
     public function creating(User $user): void
     {
-        $user->username ??= $user->email;
-
         $user->lang ??= App::getLocale();
 
         $user->password ??= Str::password();
@@ -24,6 +45,8 @@ final class UserObserver
 
     public function created(User $user): void
     {
+        $this->replacePlaceholder($user);
+
         if (! $user->hasVerifiedEmail() && config('core.auth.email_verification.enabled')) {
             $user->sendEmailVerificationNotification();
         }
@@ -44,5 +67,56 @@ final class UserObserver
             $user->license_id = null;
             $user->save();
         }
+    }
+
+    /**
+     * Replaces the placeholder saving() left with the username the backfill rule gives once the id is known. The
+     * save is quiet: the user was just validated, authorized and versioned as created.
+     */
+    private function replacePlaceholder(User $user): void
+    {
+        $username = $user->getAttribute('username');
+
+        if (! is_string($username) || ! str_starts_with($username, self::PENDING_PREFIX) || ! Str::isUuid(mb_substr($username, mb_strlen(self::PENDING_PREFIX)))) {
+            return;
+        }
+
+        $id = $user->getKey();
+
+        if (! is_int($id) && ! (is_string($id) && ctype_digit($id))) {
+            return;
+        }
+
+        $user->setAttribute('username', $this->usernames($user)->candidate(
+            $this->nameOf($user),
+            (int) $id,
+            fn (string $lowercase): bool => $this->isTaken($user, $lowercase),
+        ));
+        $user->saveQuietly();
+    }
+
+    private function usernames(User $user): UsernameBackfill
+    {
+        return new UsernameBackfill($user->getConnection());
+    }
+
+    private function nameOf(User $user): ?string
+    {
+        $name = $user->getAttribute('name');
+
+        return is_string($name) ? $name : null;
+    }
+
+    /**
+     * Whether another user, soft-deleted ones included, holds the username in any letter case. The candidates are
+     * slugs, `user-{id}` and their `-{id}` suffixes, which hold no LIKE wildcard, so a case-insensitive LIKE is an
+     * equality every supported grammar compiles.
+     */
+    private function isTaken(User $user, string $lowercase): bool
+    {
+        return $user->newQueryWithoutScopes()
+            ->whereLike($user->qualifyColumn('username'), $lowercase)
+            ->when($user->exists, fn (Builder $query): Builder => $query->whereKeyNot($user->getKey()))
+            ->exists();
     }
 }

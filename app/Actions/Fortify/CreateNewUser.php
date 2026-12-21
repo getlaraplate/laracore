@@ -36,7 +36,7 @@ final class CreateNewUser implements CreatesNewUsers
 
         return $user_class::query()->create([
             'name' => $input['name'],
-            'username' => $input['username'],
+            'username' => $input['username'] ?? null,
             'email' => $input['email'],
             'password' => $input['password'],
         ]);

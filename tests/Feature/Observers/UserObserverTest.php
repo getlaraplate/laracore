@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
+use Laraplate\Core\Enums\CoreTables;
 use Laraplate\Core\Models\License;
 use Laraplate\Core\Models\User;
 use Laraplate\Core\Observers\UserObserver;
@@ -60,4 +63,56 @@ it('deleted observer skips when licenses disabled', function (): void {
     $observer->deleted($user);
 
     expect($user->license_id)->toBe($license->id);
+});
+
+it('fills username from the name of a new user', function (): void {
+    $user = User::factory()->create(['name' => 'José Núñez', 'username' => null]);
+
+    expect($user->username)->toBe('jose-nunez')
+        ->and($user->fresh()?->username)->toBe('jose-nunez');
+});
+
+it('suffixes the id when the name is taken', function (): void {
+    User::factory()->create(['name' => 'Someone', 'username' => 'Anna-Rossi']);
+
+    $user = User::factory()->create(['name' => 'Anna Rossi', 'username' => null]);
+
+    expect($user->username)->toBe('anna-rossi-' . $user->getKey())
+        ->and($user->fresh()?->username)->toBe('anna-rossi-' . $user->getKey());
+});
+
+it('uses user-id when the name holds an email', function (): void {
+    $user = User::factory()->create(['name' => 'mario.rossi@example.com', 'username' => null]);
+
+    expect($user->fresh()?->username)->toBe('user-' . $user->getKey());
+});
+
+it('keeps a username given explicitly', function (): void {
+    $user = User::factory()->create(['name' => 'Anna Rossi', 'username' => 'chosen.handle']);
+
+    expect($user->fresh()?->username)->toBe('chosen.handle');
+});
+
+it('never derives username from the email', function (): void {
+    // An application installed into may keep users.name nullable; Laraplate's own table does not.
+    Schema::table(CoreTables::Users->value, static function (Blueprint $table): void {
+        $table->string('name')->nullable()->change();
+    });
+
+    $user = new User(['email' => 'mario.rossi@example.com', 'password' => 'secret']);
+    $user->setSkipValidation();
+    $user->save();
+
+    expect($user->fresh()?->username)->toBe('user-' . $user->getKey())
+        ->and(User::query()->withoutGlobalScopes()->pluck('username')->filter(static fn (?string $username): bool => str_contains((string) $username, 'mario'))->all())->toBe([]);
+});
+
+it('sends the verification email once when the username is filled after the insert', function (): void {
+    Notification::fake();
+    config()->set('core.auth.email_verification.enabled', true);
+
+    $user = User::factory()->create(['name' => 'Anna Rossi', 'username' => null, 'email_verified_at' => null]);
+
+    Notification::assertSentToTimes($user, VerifyEmail::class, 1);
+    expect($user->fresh()?->username)->toBe('anna-rossi');
 });
