@@ -51,6 +51,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Translation\Translator;
 use Illuminate\Validation\Rules\Password;
@@ -125,6 +126,7 @@ use Laraplate\Core\Overrides\RouteListCommand;
 use Laraplate\Core\Overrides\StatusCommand;
 use Laraplate\Core\Performance\BootTime;
 use Laraplate\Core\Performance\SubprocessBootSampler;
+use Laraplate\Core\Providers\Filament\LaraplatePanelProvider;
 use Laraplate\Core\Search\Contracts\IProfileVectorIndex;
 use Laraplate\Core\Search\DeferredSearchIndexing;
 use Laraplate\Core\Search\Engines\ElasticsearchEngine;
@@ -259,6 +261,26 @@ final class CoreServiceProvider extends ModuleServiceProvider
     }
 
     /**
+     * Registers the backoffice panel provider when `laraplate.panel.enabled` is true.
+     *
+     * The provider is `laraplate.panel.provider`, so an application can replace the panel with a subclass of
+     * {@see LaraplatePanelProvider}. It runs from `register()` after the configuration merge, the first moment the
+     * flag holds the application's value, and before any provider boots, as Filament needs.
+     */
+    public function registerPanel(): void
+    {
+        if (config('laraplate.panel.enabled') !== true) {
+            return;
+        }
+
+        $provider = config('laraplate.panel.provider', LaraplatePanelProvider::class);
+
+        if (is_string($provider) && is_a($provider, ServiceProvider::class, true)) {
+            $this->app->register($provider);
+        }
+    }
+
+    /**
      * Register the service provider.
      *
      * @throws BindingResolutionException
@@ -302,6 +324,9 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->app->bind(OpenApiJsonController::class, DocsController::class);
 
         $this->app->register(FortifyServiceProvider::class);
+
+        // After parent::register(), which merged config/laraplate.php over the application's own file.
+        $this->registerPanel();
 
         // Scoped, not singleton: both services memoize hydrated models for the current
         // request only (Entity/Preset collections, DynamicEntity instances built from the
@@ -1030,7 +1055,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         // The order inside each group is load-bearing. The overlay copies dotted
         // settings onto config, app.locale included, so it has to run before the locale
         // is resolved; AddContext records the resolved locale, so it runs last.
-        // /admin declares its own stack and is wired in AdminPanelProvider instead.
+        // /admin declares its own stack and is wired in LaraplatePanelProvider instead.
         $surfaces = ['web' => 'app', 'api' => 'api'];
 
         foreach ($surfaces as $group => $scope) {

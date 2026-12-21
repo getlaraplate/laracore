@@ -27,7 +27,7 @@ it, a fresh installation is not affected.
   `FilamentTimezone::set(fn () => DisplayTimezone::current())`. Every date-time column, entry and picker
   that sets no timezone of its own uses it. Date-only fields keep `app.timezone`, so a birthday does not move.
 - `Laraplate\Core\Filament\Pages\EditProfile`: the profile page, with language and timezone. Registered with
-  `->profile(EditProfile::class)` in `AdminPanelProvider`.
+  `->profile(EditProfile::class)` in `LaraplatePanelProvider`.
 - `Laraplate\Core\Filament\Plugins\BrowserTimezonePlugin`: renders a script for a signed in user with no
   timezone. It sends the browser timezone once per session to the preferences endpoint. The browser reports
   some zones by an old alias that PHP does not list: the endpoint then answers 422 and the user picks one in

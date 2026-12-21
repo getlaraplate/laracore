@@ -304,6 +304,24 @@ SLACK_OPENID_CLIENT_SECRET=						#slack openid client secret
 SOCIALITE_REDIRECT= 							#socialite redirect
 ```
 
+### The backoffice panel (`config/laraplate.php`)
+
+Core ships the Filament backoffice panel (`Laraplate\Core\Providers\Filament\LaraplatePanelProvider`), registered only when `laraplate.panel.enabled` is true; it is off by default, so an application opts in. The application's own `config/laraplate.php` wins for every key it sets:
+
+```php
+'panel' => [
+    'enabled' => true,                       // register the panel
+    'default' => true,                       // make it the application's default Filament panel
+    'id' => 'admin',
+    'path' => 'admin',
+    'guard' => 'admin',                      // Core defines the `admin` and `api` guards
+    'vite_theme' => 'resources/css/app.css', // the application's Vite theme entry, or null
+    'provider' => App\Providers\MyPanelProvider::class, // optional: a subclass of LaraplatePanelProvider
+],
+```
+
+The panel carries the plugins of every enabled module and discovers the application's own `app/Filament/Resources` and `app/Filament/Pages`. Its stylesheet and scripts live in `resources/dist/` and are published by `php artisan filament:assets` under the package name `getlaraplate/laracore` (`public/css/getlaraplate/laracore/admin-css.css`, `public/js/getlaraplate/laracore/sidebar-*.js`); the host commits them, as it does Filament's own.
+
 ### Elasticsearch client against a server of another major (hack, testing only)
 
 The Elasticsearch client of the stack (`elasticsearch/elasticsearch` 9) writes `compatible-with=9` into the `Accept` and `Content-Type` headers of every request, and a server of major 8 refuses it with a `400 media_type_header_exception` ("Accept version must be either version 8 or 7, but found 9"). The supported setup is a server and a client of the same major.

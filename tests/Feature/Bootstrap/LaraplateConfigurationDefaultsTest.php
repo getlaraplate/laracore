@@ -57,13 +57,24 @@ it('defines the guards Laraplate signs in with', function (): void {
 });
 
 it('ships the panel settings disabled', function (): void {
-    expect(config('laraplate.panel'))->toBe([
+    expect(require module_path('Core', 'config/laraplate.php'))->toBe(['panel' => [
         'enabled' => false,
         'default' => false,
         'id' => 'admin',
         'path' => 'admin',
         'guard' => 'admin',
         'vite_theme' => null,
+    ]]);
+});
+
+it('lets the application file win for the panel keys it sets and keeps Core for the rest', function (): void {
+    expect(config('laraplate.panel'))->toEqualCanonicalizing([
+        'enabled' => true,
+        'default' => true,
+        'id' => 'admin',
+        'path' => 'admin',
+        'guard' => 'admin',
+        'vite_theme' => 'resources/css/app.css',
     ]);
 });
 
