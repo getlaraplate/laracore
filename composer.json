@@ -75,7 +75,9 @@
   },
   "extra": {
     "laravel": {
-      "providers": [],
+      "providers": [
+        "Laraplate\\Core\\Install\\LaraplateBootstrapServiceProvider"
+      ],
       "aliases": {},
       "dont-discover": [
         "yajra/laravel-oci8",
