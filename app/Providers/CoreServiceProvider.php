@@ -255,6 +255,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->registerSlowQueryLog();
         $this->registerTaxonomyOwnerCascades();
         $this->registerModuleChangeListeners();
+        $this->registerInstallConfigTemplates();
     }
 
     /**
@@ -819,6 +820,21 @@ final class CoreServiceProvider extends ModuleServiceProvider
             'isLaraplateOwned',
             fn (): bool => is_laraplate_owned_module($this->getName()),
         );
+    }
+
+    /**
+     * The configuration files an application needs before Laraplate can boot in it, published by `laraplate:install`
+     * only where the application has none: the module scan, the Filament module settings and the Horizon supervisors.
+     */
+    private function registerInstallConfigTemplates(): void
+    {
+        $templates = module_path($this->name, 'resources/install/config');
+
+        $this->publishes([
+            $templates . '/modules.php' => config_path('modules.php'),
+            $templates . '/filament-modules.php' => config_path('filament-modules.php'),
+            $templates . '/horizon.php' => config_path('horizon.php'),
+        ], 'laraplate-install-config');
     }
 
     private function configureFortifyFeatures(): void

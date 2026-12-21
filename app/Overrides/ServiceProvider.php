@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Overrides;
 
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\CachesConfiguration;
 use Illuminate\Support\ServiceProvider as BaseServiceProvider;
 use Override;
@@ -17,67 +16,87 @@ class ServiceProvider extends BaseServiceProvider
 
     protected string $nameLower;
 
+    /**
+     * Merges every file of the module's configuration folder and publishes it under the tag `<module>-config`.
+     *
+     * `config.php` is merged under the module's lowercase name, every other file under its own name, and each is
+     * published to the application file of that name, which is the file that wins over it.
+     */
     protected function registerConfig(): void
     {
-        // Check if modules config is available
-        if (! config()->has('modules.paths.generator.config.path')) {
-            // If modules config is not available, skip config registration
+        $configPath = module_path($this->name, (string) (config('modules.paths.generator.config.path') ?? 'config'));
+
+        if (! is_dir($configPath)) {
             return;
         }
 
-        $relativeConfigPath = config('modules.paths.generator.config.path');
-        $configPath = module_path($this->name, $relativeConfigPath);
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($configPath));
 
-        if (is_dir($configPath)) {
-            $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($configPath));
+        foreach ($iterator as $file) {
+            if ($file->isFile() && $file->getExtension() === 'php') {
+                $relativePath = str_replace($configPath . DIRECTORY_SEPARATOR, '', $file->getPathname());
+                $configKey = str_replace([DIRECTORY_SEPARATOR, '.php'], ['.', ''], $relativePath);
+                $key = $relativePath === 'config.php' ? $this->nameLower : $configKey;
 
-            foreach ($iterator as $file) {
-                if ($file->isFile() && $file->getExtension() === 'php') {
-                    $relativePath = str_replace($configPath . DIRECTORY_SEPARATOR, '', $file->getPathname());
-                    $configKey = str_replace([DIRECTORY_SEPARATOR, '.php'], ['.', ''], $relativePath);
-                    $key = $relativePath === 'config.php' ? $this->nameLower : $configKey;
-
-                    $this->publishes([$file->getPathname() => config_path($relativePath)], $configPath);
-                    $this->mergeConfigFrom($file->getPathname(), $key);
-                }
+                $this->publishes([$file->getPathname() => $this->applicationConfigPath($key . '.php')], $this->nameLower . '-config');
+                $this->mergeConfigFrom($file->getPathname(), $key);
             }
         }
     }
 
+    /**
+     * The path of a file in the application's configuration directory.
+     */
+    protected function applicationConfigPath(string $file): string
+    {
+        return config_path($file);
+    }
+
     #[Override]
     /**
+     * Merges a module configuration file under `$key`: the application's own file wins for every key it sets.
+     *
+     * The module's values win over what the repository holds for the key that the application file does not set:
+     * the framework defaults, and the defaults a package provider merged before the modules registered (Fortify,
+     * Scout). Then the application file `config/<key>.php`, when it exists, wins over both. A list is taken whole.
+     *
      * @param  string  $path
      * @param  string  $key
      */
     protected function mergeConfigFrom($path, $key): void // @pest-ignore-type
     {
-        if (! ($this->app instanceof CachesConfiguration && $this->app->configurationIsCached())) {
-            $config = $this->app->make(Repository::class);
-
-            $original = $config->get($key, []);
-            $current = require $path;
-
-            $merged = is_array($current) && is_array($original) ? self::mergeArrays($original, $current) : $current;
-            $config->set($key, $merged);
+        if ($this->app instanceof CachesConfiguration && $this->app->configurationIsCached()) {
+            return;
         }
+
+        $config = $this->app->make('config');
+        $merged = self::fill(require $path, $config->get($key));
+        $applicationFile = $this->applicationConfigPath($key . '.php');
+
+        if (is_file($applicationFile)) {
+            $merged = self::fill(require $applicationFile, $merged);
+        }
+
+        $config->set($key, $merged);
     }
 
-    private static function mergeArrays(array &$array1, array $array2): array
+    /**
+     * `$primary` wins for every key it sets; `$fallback` fills the keys it lacks, recursively in associative arrays.
+     * A list, or an empty array, is a value of its own: it is taken whole from `$primary`. The keys keep the order of
+     * `$fallback`, then come those only `$primary` has: guards are tried in order, and `web` stays first.
+     */
+    private static function fill(mixed $primary, mixed $fallback): mixed
     {
-        foreach ($array2 as $key => $value) {
-            if (! array_key_exists((string) $key, $array1)) {
-                $array1[$key] = $value;
-            } elseif (is_array($value)) {
-                if (! isset($array1[$key]) || ! is_array($array1[$key])) {
-                    $array1[$key] = [];
-                }
-
-                $array1[$key] = self::mergeArrays($array1[$key], $value);
-            } else {
-                $array1[$key] = $value;
-            }
+        if (! is_array($primary) || ! is_array($fallback) || array_is_list($primary) || array_is_list($fallback)) {
+            return $primary;
         }
 
-        return $array1;
+        $filled = [];
+
+        foreach ($fallback as $key => $value) {
+            $filled[$key] = array_key_exists($key, $primary) ? self::fill($primary[$key], $value) : $value;
+        }
+
+        return $filled + $primary;
     }
 }

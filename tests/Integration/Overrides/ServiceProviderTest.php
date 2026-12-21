@@ -24,16 +24,17 @@ it('can be instantiated with app and has name properties', function (): void {
     expect($provider->nameLower)->toBe('test');
 });
 
-it('registerConfig returns early when modules config path is not set', function (): void {
+it('registerConfig reads the config folder when modules config path is not set', function (): void {
     $modules = config('modules', []);
     unset($modules['paths']['generator']['config']['path']);
     config(['modules' => $modules]);
+    config()->set('core', null);
 
     $provider = new class(app()) extends ServiceProvider
     {
-        public string $name = 'Test';
+        public string $name = 'Core';
 
-        public string $nameLower = 'test';
+        public string $nameLower = 'core';
 
         public function publicRegisterConfig(): void
         {
@@ -41,7 +42,10 @@ it('registerConfig returns early when modules config path is not set', function 
         }
     };
 
-    expect(fn () => $provider->publicRegisterConfig())->not->toThrow(Throwable::class);
+    app()->instance('config_loaded_from_cache', false);
+    $provider->publicRegisterConfig();
+
+    expect(config('core'))->toBeArray()->not->toBeEmpty();
 });
 
 it('registerConfig merges php files from the module config directory', function (): void {
