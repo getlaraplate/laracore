@@ -11,6 +11,8 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\TranslationServiceProvider;
 use Laraplate\Core\Install\Console\InstallCommand;
 use Laraplate\Core\Install\Console\QueuesCommand;
+use Laraplate\Core\Install\Contracts\PlatformFacts;
+use Laraplate\Core\Install\Contracts\ProcessRunner;
 use Laraplate\Core\Providers\CoreServiceProvider;
 use Override;
 
@@ -36,6 +38,9 @@ final class LaraplateBootstrapServiceProvider extends ServiceProvider
     #[Override]
     public function register(): void
     {
+        $this->app->bind(PlatformFacts::class, RuntimePlatformFacts::class);
+        $this->app->bind(ProcessRunner::class, SymfonyProcessRunner::class);
+
         foreach ([
             RedisServiceProvider::class,
             CacheServiceProvider::class,

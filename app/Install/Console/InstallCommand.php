@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Install\Console;
 
-use Illuminate\Console\Command;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Support\Facades\Schema;
+use Laraplate\Core\Install\Contracts\PlatformFacts;
+use Laraplate\Core\Install\InstallPreflight;
+use Laraplate\Core\Install\InstallReport;
+use Laraplate\Core\Overrides\Command;
 use Override;
 
 /**
@@ -32,8 +37,28 @@ final class InstallCommand extends Command
     /**
      * Execute the console command.
      */
-    public function handle(): int
+    public function handle(Application $app, PlatformFacts $facts): int
     {
+        $reasons = new InstallPreflight($facts, Schema::connection(null), $app->basePath())->check();
+
+        if ($reasons !== []) {
+            foreach ($reasons as $reason) {
+                $this->components->error($reason);
+            }
+
+            return self::FAILURE;
+        }
+
+        $report = new InstallReport();
+
+        if ($this->option('pretend')) {
+            foreach ($report->lines() as $line) {
+                $this->line($line);
+            }
+
+            $this->components->info('Pretend run: nothing was written.');
+        }
+
         return self::SUCCESS;
     }
 }
