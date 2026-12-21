@@ -522,7 +522,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $name = $column->getName();
         $last_segment = Str::afterLast($name, '.');
 
-        if (str_contains($name, '->') || ReservedWords::contains($last_segment) || $last_segment === $instance->getKeyName()) {
+        if (str_contains($name, '->') || (class_exists(ReservedWords::class) && ReservedWords::contains($last_segment)) || $last_segment === $instance->getKeyName()) {
             return null;
         }
 
@@ -736,7 +736,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
         $this->app->alias(BaseSoftDeletes::class, SoftDeletes::class);
 
-        if ($this->app->isLocal()) {
+        if ($this->app->isLocal() && class_exists(IdeHelperServiceProvider::class)) {
             $this->app->register(IdeHelperServiceProvider::class);
         }
     }
