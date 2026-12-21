@@ -153,3 +153,22 @@ it('lets an application subclass replace the panel', function (): void {
     expect(app()->getProvider(StubPanelProvider::class))->toBeInstanceOf(StubPanelProvider::class)
         ->and(Filament::getPanel('stub-panel')?->getBrandName())->toBe('Stub');
 });
+
+it('refuses a panel provider that is not a LaraplatePanelProvider', function (mixed $provider): void {
+    Config::set('laraplate.panel.provider', $provider);
+
+    app()->getProvider(CoreServiceProvider::class)->registerPanel();
+})->with([
+    'a missing class' => ['Laraplate\\Missing\\NoSuchPanelProvider'],
+    'a non-string' => [42],
+    'a class that is not a panel provider' => [CoreServiceProvider::class],
+])->throws(InvalidArgumentException::class, 'laraplate.panel.provider');
+
+it('does not look at the panel provider when the panel is disabled', function (): void {
+    Config::set('laraplate.panel.enabled', false);
+    Config::set('laraplate.panel.provider', 42);
+
+    app()->getProvider(CoreServiceProvider::class)->registerPanel();
+
+    expect(app()->getProvider(StubPanelProvider::class))->toBeNull();
+});

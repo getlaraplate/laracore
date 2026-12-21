@@ -51,7 +51,6 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Translation\Translator;
 use Illuminate\Validation\Rules\Password;
@@ -264,7 +263,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
      * Registers the backoffice panel provider when `laraplate.panel.enabled` is true.
      *
      * The provider is `laraplate.panel.provider`, so an application can replace the panel with a subclass of
-     * {@see LaraplatePanelProvider}. It runs from `register()` after the configuration merge, the first moment the
+     * {@see LaraplatePanelProvider}; any other value throws an `InvalidArgumentException`. It runs from `register()` after the configuration merge, the first moment the
      * flag holds the application's value, and before any provider boots, as Filament needs.
      */
     public function registerPanel(): void
@@ -275,9 +274,15 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
         $provider = config('laraplate.panel.provider', LaraplatePanelProvider::class);
 
-        if (is_string($provider) && is_a($provider, ServiceProvider::class, true)) {
-            $this->app->register($provider);
+        if (! is_string($provider) || ! is_a($provider, LaraplatePanelProvider::class, true)) {
+            throw new InvalidArgumentException(sprintf(
+                'The "laraplate.panel.provider" key must name %s or a subclass of it, %s given.',
+                LaraplatePanelProvider::class,
+                is_string($provider) ? '"' . $provider . '"' : get_debug_type($provider),
+            ));
         }
+
+        $this->app->register($provider);
     }
 
     /**
