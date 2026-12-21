@@ -236,6 +236,36 @@ it('plans the counts', function (): void {
         ->and(username_backfill_usernames())->toBe([1 => null, 2 => null, 3 => null, 4 => 'luca-bianchi', 5 => null]);
 })->group('db2');
 
+it('plans the counts on a table without the column, writing nothing', function (): void {
+    Schema::table(USERNAME_BACKFILL_TABLE, static function (Blueprint $table): void {
+        $table->dropColumn('username');
+    });
+    username_backfill_connection()->table(USERNAME_BACKFILL_TABLE)->insert([
+        ['id' => 1, 'name' => 'Anna Rossi', 'deleted_at' => null],
+        ['id' => 2, 'name' => 'Anna Rossi', 'deleted_at' => '2026-01-01 00:00:00'],
+        ['id' => 3, 'name' => 'a@b.it', 'deleted_at' => null],
+        ['id' => 4, 'name' => null, 'deleted_at' => null],
+        ['id' => 5, 'name' => 'Luca Bianchi', 'deleted_at' => null],
+    ]);
+    $columns = Schema::getColumnListing(USERNAME_BACKFILL_TABLE);
+    $rows = username_backfill_connection()->table(USERNAME_BACKFILL_TABLE)->orderBy('id')->get()->map(static fn (object $row): array => (array) $row)->all();
+
+    $plan = username_backfill()->plan(USERNAME_BACKFILL_TABLE);
+
+    expect($plan)->toBe(['rows' => 5, 'suffixed' => 1])
+        ->and(Schema::getColumnListing(USERNAME_BACKFILL_TABLE))->toBe($columns)
+        ->and(username_backfill_connection()->table(USERNAME_BACKFILL_TABLE)->orderBy('id')->get()->map(static fn (object $row): array => (array) $row)->all())->toBe($rows);
+
+    // What the migration then does: the counts are the ones the fill produces.
+    $filled = username_backfill()->complete(USERNAME_BACKFILL_TABLE);
+    $names = username_backfill_connection()->table(USERNAME_BACKFILL_TABLE)->orderBy('id')->pluck('name', 'id')->all();
+    $suffixed = collect(username_backfill_usernames())
+        ->filter(static fn (?string $username, int $id): bool => $username !== (username_backfill()->baseOf(is_string($names[$id] ?? null) ? $names[$id] : null) ?? 'user-' . $id))
+        ->count();
+
+    expect(['rows' => $filled, 'suffixed' => $suffixed])->toBe($plan);
+})->group('db2');
+
 it('completes the column after an interrupted backfill', function (): void {
     // The state a run interrupted after the column was added leaves behind: username nullable, half filled.
     username_backfill_seed([

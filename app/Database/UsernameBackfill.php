@@ -6,6 +6,7 @@ namespace Laraplate\Core\Database;
 
 use Closure;
 use Illuminate\Database\Connection;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Str;
 use Laraplate\Core\Support\Db2Drivers;
@@ -80,7 +81,8 @@ final readonly class UsernameBackfill
     }
 
     /**
-     * What a run would do, without writing: the rows it would fill and how many of them would need an id suffix.
+     * What a run would do, without writing: the rows it would fill and how many of them would need an id suffix. On
+     * a table without the column, as before the migration, every row counts and no name is taken.
      *
      * @return array{rows: int, suffixed: int}
      */
@@ -155,9 +157,13 @@ final readonly class UsernameBackfill
     {
         /** @var array<string, true> $taken */
         $taken = [];
+        // Before the migration adds the column, every row is to fill and no name is taken yet.
+        $has_column = $this->connection->getSchemaBuilder()->hasColumn($table, 'username');
 
-        foreach ($this->connection->table($table)->select(['id', 'username'])->whereNotNull('username')->lazyById($chunk, 'id')->pluck('username') as $username) {
-            $taken[mb_strtolower((string) $username)] = true;
+        if ($has_column) {
+            foreach ($this->connection->table($table)->select(['id', 'username'])->whereNotNull('username')->lazyById($chunk, 'id')->pluck('username') as $username) {
+                $taken[mb_strtolower((string) $username)] = true;
+            }
         }
 
         $is_taken = static function (string $lowercase) use (&$taken): bool {
@@ -165,7 +171,7 @@ final readonly class UsernameBackfill
         };
 
         $this->connection->table($table)
-            ->whereNull('username')
+            ->when($has_column, static fn (Builder $query): Builder => $query->whereNull('username'))
             ->select(['id', 'name'])
             ->chunkById($chunk, function (iterable $rows) use ($visit, $is_taken, &$taken): void {
                 foreach ($rows as $row) {
