@@ -17,7 +17,7 @@ final class UserObserver
     /**
      * Gives a new user without a username the one its name makes, never one made from its email: the username is
      * public. The id is unknown before the insert, so a name that is taken or cannot give a slug leaves a placeholder
-     * that created() replaces.
+     * that replacePendingUsername() replaces right after the insert.
      *
      * This runs on saving, not on creating: the model validates its required username in its own creating listener,
      * which runs before any observer.
@@ -45,35 +45,19 @@ final class UserObserver
 
     public function created(User $user): void
     {
-        $this->replacePlaceholder($user);
-
         if (! $user->hasVerifiedEmail() && config('core.auth.email_verification.enabled')) {
             $user->sendEmailVerificationNotification();
         }
     }
 
-    public function deleted(User $user): void
-    {
-        // Deleted for good: the row is gone, and saving the model now would insert it again. Its tokens and
-        // notifications hang from it by a polymorphic key and go with it; the license is freed with the row.
-        if (! $user->exists) {
-            $user->tokens()->delete();
-            $user->notifications()->delete();
-
-            return;
-        }
-
-        if (config('core.auth.licenses.enabled') && $user->license_id) {
-            $user->license_id = null;
-            $user->save();
-        }
-    }
-
     /**
      * Replaces the placeholder saving() left with the username the backfill rule gives once the id is known. The
-     * save is quiet: the user was just validated, authorized and versioned as created.
+     * save is quiet: the user was just validated and authorized as created.
+     *
+     * The model calls it from a `created` listener registered before its traits boot ({@see User::boot()}), so the
+     * creation version and every later `created` listener see the final username, never the placeholder.
      */
-    private function replacePlaceholder(User $user): void
+    public function replacePendingUsername(User $user): void
     {
         $username = $user->getAttribute('username');
 
@@ -93,6 +77,23 @@ final class UserObserver
             fn (string $lowercase): bool => $this->isTaken($user, $lowercase),
         ));
         $user->saveQuietly();
+    }
+
+    public function deleted(User $user): void
+    {
+        // Deleted for good: the row is gone, and saving the model now would insert it again. Its tokens and
+        // notifications hang from it by a polymorphic key and go with it; the license is freed with the row.
+        if (! $user->exists) {
+            $user->tokens()->delete();
+            $user->notifications()->delete();
+
+            return;
+        }
+
+        if (config('core.auth.licenses.enabled') && $user->license_id) {
+            $user->license_id = null;
+            $user->save();
+        }
     }
 
     private function usernames(User $user): UsernameBackfill

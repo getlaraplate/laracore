@@ -8,20 +8,37 @@ use Illuminate\Support\Facades\Schema;
 use Laraplate\Core\Database\UsernameBackfill;
 use Laraplate\Core\Enums\CoreTables;
 use Laraplate\Core\Helpers\MigrateUtils;
+use Laraplate\Core\Models\Concerns\HasValidity;
 use Laravel\Fortify\Fortify;
 
 return new class() extends Migration
 {
+    /**
+     * The expression MigrateUtils gives the SQLite soft delete flag.
+     */
+    private const string SQLITE_IS_DELETED = 'deleted_at IS NOT NULL';
+
     /**
      * Run the migrations.
      */
     public function up(): void
     {
         $users_table = CoreTables::Users->value;
+        $connection = Schema::getConnection();
 
         // The table of an existing application already has rows: the username is added nullable, filled from the
         // names and only then made required and unique, in steps a rerun completes.
-        new UsernameBackfill(Schema::getConnection())->complete($users_table);
+        new UsernameBackfill($connection)->complete($users_table);
+
+        // SQLite adds a column to a table with rows only without a STORED expression and without a non-constant
+        // default, which is_deleted and valid_from have. On such a table they are added first in a shape it accepts,
+        // so MigrateUtils::timestamps() below finds them and skips them, and they get their final shape afterwards
+        // through a rebuild of the table. An empty table, the fresh install, takes the same SQL as always.
+        $sqlite_with_rows = $connection->getDriverName() === 'sqlite' && $connection->table($users_table)->exists();
+
+        if ($sqlite_with_rows) {
+            $this->addSqliteDeferredColumns($users_table);
+        }
 
         Schema::table($users_table, function (Blueprint $table) use ($users_table): void {
             $table->string('lang')->nullable(true)->comment('The language of the user');
@@ -56,6 +73,10 @@ return new class() extends Migration
             MigrateUtils::prefixIndex($table, 'license_id');
             $table->index('social_id', "{$users_table}_social_id_IDX");
         });
+
+        if ($sqlite_with_rows) {
+            $this->completeSqliteDeferredColumns($users_table);
+        }
     }
 
     /**
@@ -94,6 +115,63 @@ return new class() extends Migration
                 hasLocks: true,
                 hasValidity: true,
             );
+        });
+    }
+
+    /**
+     * Adds the soft delete flag as a VIRTUAL column and valid_from nullable, filled with the creation time of each
+     * row or, without one, the current time. Each step is skipped when its column exists.
+     */
+    private function addSqliteDeferredColumns(string $users_table): void
+    {
+        $valid_from = HasValidity::validFromKey();
+
+        Schema::table($users_table, function (Blueprint $table) use ($users_table, $valid_from): void {
+            if (! Schema::hasColumn($users_table, 'deleted_at')) {
+                $table->softDeletes();
+            }
+
+            if (! Schema::hasColumn($users_table, 'is_deleted')) {
+                $table->boolean('is_deleted')->virtualAs(self::SQLITE_IS_DELETED)->comment('Whether the entity is deleted');
+            }
+
+            if (! Schema::hasColumn($users_table, $valid_from)) {
+                $table->datetime($valid_from)->nullable();
+            }
+        });
+
+        $now = now();
+
+        Schema::getConnection()->table($users_table)
+            ->whereNull($valid_from)
+            ->select(['id', 'created_at'])
+            ->chunkById(500, function (iterable $rows) use ($users_table, $valid_from, $now): void {
+                foreach ($rows as $row) {
+                    /** @var object{id: int|string, created_at: ?string} $row */
+                    Schema::getConnection()->table($users_table)
+                        ->where('id', $row->id)
+                        ->update([$valid_from => $row->created_at ?? $now]);
+                }
+            });
+    }
+
+    /**
+     * Gives is_deleted and valid_from the shape a fresh install has: the flag STORED and indexed, valid_from required
+     * with the current time as default. A change rebuilds the table on SQLite, which is how both are allowed.
+     */
+    private function completeSqliteDeferredColumns(string $users_table): void
+    {
+        $valid_from = HasValidity::validFromKey();
+        $index = $users_table . '_is_deleted_idx';
+        $has_index = Schema::hasIndex($users_table, $index);
+
+        Schema::table($users_table, function (Blueprint $table) use ($valid_from, $index, $has_index): void {
+            $table->boolean('is_deleted')->storedAs(self::SQLITE_IS_DELETED)->comment('Whether the entity is deleted')->change();
+            $table->datetime($valid_from)->nullable(false)->useCurrent()->change();
+
+            if (! $has_index) {
+                $table->index('is_deleted', $index);
+            }
         });
     }
 };

@@ -7,9 +7,14 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Enums\VersionStrategy;
 use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\Setting;
 use Laraplate\Core\Models\User;
+use Laraplate\Core\Models\Version;
 use Laraplate\Core\Observers\UserObserver;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Versioning\VersionStrategyCache;
 
 it('created sends verification email when config enabled and user unverified', function (): void {
     Notification::fake();
@@ -115,4 +120,30 @@ it('sends the verification email once when the username is filled after the inse
 
     Notification::assertSentToTimes($user, VerifyEmail::class, 1);
     expect($user->fresh()?->username)->toBe('anna-rossi');
+});
+
+it('keeps the placeholder out of the version history of a new user', function (): void {
+    Setting::factory()->persistedWithoutApprovalCapture()->create([
+        'name' => 'versioning.strategy.' . (new User)->getTable(),
+        'type' => 'json',
+        'value' => VersionStrategy::DIFF->value,
+        'choices' => [false, ...VersionStrategy::cases()],
+        'group_name' => 'versioning',
+    ]);
+    app(PerModelSettingResolver::class)->flush();
+    VersionStrategyCache::flush();
+
+    try {
+        User::factory()->create(['name' => 'Anna Rossi', 'username' => 'anna-rossi']);
+        $user = User::factory()->create(['name' => 'Anna Rossi', 'username' => null]);
+
+        $versions = $user->versions()->get();
+        $stored = $versions->map(static fn (Version $version): string => (string) json_encode([$version->getAttribute('contents'), $version->getAttribute('original_contents')]))->implode(' ');
+
+        expect($versions)->not->toBeEmpty()
+            ->and($stored)->not->toContain('pending-')
+            ->and($stored)->toContain('anna-rossi-' . $user->getKey());
+    } finally {
+        VersionStrategyCache::flush();
+    }
 });

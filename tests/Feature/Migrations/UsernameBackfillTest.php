@@ -23,6 +23,8 @@ uses()->group('engines');
 
 const USERNAME_BACKFILL_TABLE = 'username_backfill_users';
 
+const USERNAME_BACKFILL_USERS_MIGRATION = 'Modules/Core/database/migrations/2024_03_30_150000_integrate_users_table.php';
+
 beforeEach(function (): void {
     Schema::dropIfExists(USERNAME_BACKFILL_TABLE);
     Schema::create(USERNAME_BACKFILL_TABLE, static function (Blueprint $table): void {
@@ -40,6 +42,69 @@ afterEach(function (): void {
 function username_backfill_connection(): Connection
 {
     return app('db')->connection();
+}
+
+/**
+ * Reverts Core's users migration, which leaves the users table a stock Laravel 13 application creates, and returns
+ * the migration.
+ */
+function username_backfill_stock_users_table(): Migration
+{
+    /** @var Migration $migration */
+    $migration = require base_path(USERNAME_BACKFILL_USERS_MIGRATION);
+    $migration->down();
+
+    expect(Schema::getColumnListing(CoreTables::Users->value))
+        ->toEqualCanonicalizing(['id', 'name', 'email', 'email_verified_at', 'password', 'remember_token', 'created_at', 'updated_at']);
+
+    return $migration;
+}
+
+/**
+ * @param  list<array<string, mixed>>  $rows
+ * @return list<int>
+ */
+function username_backfill_insert_users(array $rows): array
+{
+    $ids = [];
+
+    foreach ($rows as $index => $row) {
+        $ids[] = (int) username_backfill_connection()->table(CoreTables::Users->value)->insertGetId($row + [
+            'email' => "stock-{$index}@example.test",
+            'password' => 'secret',
+        ]);
+    }
+
+    return $ids;
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function username_backfill_users_column(string $name): array
+{
+    return collect(Schema::getColumns(CoreTables::Users->value))->firstWhere('name', $name) ?? [];
+}
+
+/**
+ * The columns the migration adds, with what each holds on a row that existed before it.
+ */
+function username_backfill_expect_integrated_users(): void
+{
+    $users = CoreTables::Users->value;
+
+    expect(username_backfill_users_column('username')['nullable'] ?? null)->toBeFalse()
+        ->and(Schema::hasIndex($users, "{$users}_username_UN", 'unique'))->toBeTrue()
+        ->and(Schema::hasColumns($users, [
+            'lang', 'timezone', 'last_login_at', 'license_id', 'two_factor_secret', 'two_factor_recovery_codes', 'is_first_login',
+            'preferences', 'is_service_account', 'social_id', 'social_service', 'social_token', 'social_refresh_token',
+            'social_token_secret', 'deleted_at', 'is_deleted', 'locked_at', 'locked_user_id', 'locked_until', 'valid_from', 'valid_to',
+        ]))->toBeTrue()
+        ->and(username_backfill_users_column('valid_from')['nullable'] ?? null)->toBeFalse()
+        ->and(Schema::hasIndex($users, "{$users}_is_deleted_idx"))->toBeTrue()
+        ->and(username_backfill_connection()->table($users)->whereNull('valid_from')->count())->toBe(0)
+        ->and(username_backfill_connection()->table($users)->where('is_first_login', '!=', 1)->count())->toBe(0)
+        ->and(username_backfill_connection()->table($users)->where('is_service_account', '!=', 0)->count())->toBe(0);
 }
 
 function username_backfill(): UsernameBackfill
@@ -171,7 +236,7 @@ it('plans the counts', function (): void {
         ->and(username_backfill_usernames())->toBe([1 => null, 2 => null, 3 => null, 4 => 'luca-bianchi', 5 => null]);
 })->group('db2');
 
-it('resumes after the column exists', function (): void {
+it('completes the column after an interrupted backfill', function (): void {
     // The state a run interrupted after the column was added leaves behind: username nullable, half filled.
     username_backfill_seed([
         ['id' => 1, 'name' => 'Anna Rossi', 'username' => 'anna-rossi'],
@@ -225,10 +290,7 @@ it('gives an empty table without the column a required, unique username in one s
 
 it('gives the users table a required, unique username through the migration', function (): void {
     $users = CoreTables::Users->value;
-
-    /** @var Migration $migration */
-    $migration = require base_path('Modules/Core/database/migrations/2024_03_30_150000_integrate_users_table.php');
-    $migration->down();
+    $migration = username_backfill_stock_users_table();
 
     expect(Schema::hasColumn($users, 'username'))->toBeFalse();
 
@@ -239,4 +301,66 @@ it('gives the users table a required, unique username through the migration', fu
     expect($column['nullable'] ?? null)->toBeFalse()
         ->and(Schema::hasIndex($users, "{$users}_username_UN", 'unique'))->toBeTrue()
         ->and(Schema::hasColumns($users, ['lang', 'timezone', 'last_login_at', 'license_id', 'two_factor_secret', 'is_first_login', 'social_id', 'deleted_at', 'is_deleted']))->toBeTrue();
+});
+
+it('completes on a stock users table with rows', function (): void {
+    $users = CoreTables::Users->value;
+    $migration = username_backfill_stock_users_table();
+
+    // An application with soft deletes and a nullable name: the rows of the review's fixture.
+    Schema::table($users, static function (Blueprint $table): void {
+        $table->string('name')->nullable()->change();
+        $table->softDeletes();
+    });
+
+    $ids = username_backfill_insert_users([
+        ['name' => 'Anna Rossi', 'created_at' => '2025-01-02 03:04:05'],
+        ['name' => 'Anna Rossi', 'deleted_at' => '2026-01-01 00:00:00', 'created_at' => '2025-02-03 04:05:06'],
+        ['name' => 'mario.rossi@example.com'],
+        ['name' => null],
+    ]);
+
+    $migration->up();
+
+    $rows = username_backfill_connection()->table($users)->orderBy('id')->get(['id', 'username', 'is_deleted', 'valid_from', 'created_at']);
+    $is_deleted = collect(Schema::getColumns($users))->firstWhere('name', 'is_deleted');
+
+    expect($rows->pluck('username')->all())->toBe(['anna-rossi', 'anna-rossi-' . $ids[1], 'user-' . $ids[2], 'user-' . $ids[3]])
+        ->and($rows->pluck('is_deleted')->map(static fn (mixed $flag): int => (int) $flag)->all())->toBe([0, 1, 0, 0])
+        ->and($rows->take(2)->map(static fn (object $row): bool => str_starts_with((string) $row->valid_from, (string) $row->created_at))->all())->toBe([true, true])
+        ->and($is_deleted['generation']['type'] ?? null)->toBe('stored')
+        ->and(implode(' ', $rows->pluck('username')->all()))->not->toContain('mario');
+    username_backfill_expect_integrated_users();
+
+    $migration->down();
+
+    expect(Schema::hasColumns($users, ['username', 'is_deleted', 'valid_from']))->toBeFalse();
+});
+
+it('resumes after the column exists', function (): void {
+    $users = CoreTables::Users->value;
+    $migration = username_backfill_stock_users_table();
+
+    // The state a run interrupted after the column was added leaves behind: username nullable, half filled.
+    Schema::table($users, static function (Blueprint $table): void {
+        $table->string('username')->nullable();
+    });
+    $ids = username_backfill_insert_users([
+        ['name' => 'Anna Rossi', 'username' => 'anna-rossi'],
+        ['name' => 'Anna Rossi'],
+        ['name' => 'Luca Bianchi', 'username' => 'luca-bianchi'],
+        ['name' => 'a@b.it'],
+    ]);
+
+    $migration->up();
+
+    expect(username_backfill_connection()->table($users)->orderBy('id')->pluck('username')->all())
+        ->toBe(['anna-rossi', 'anna-rossi-' . $ids[1], 'luca-bianchi', 'user-' . $ids[3]]);
+    username_backfill_expect_integrated_users();
+
+    $migration->down();
+
+    expect(Schema::getColumnListing($users))
+        ->toEqualCanonicalizing(['id', 'name', 'email', 'email_verified_at', 'password', 'remember_token', 'created_at', 'updated_at'])
+        ->and(username_backfill_connection()->table($users)->count())->toBe(4);
 });

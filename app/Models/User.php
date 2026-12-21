@@ -633,6 +633,21 @@ class User extends BaseUser implements FilamentUser, HasLocalePreference, HasOnc
         return resolve(ModificationVoteService::class)->cast($this, $modification, false, $reason);
     }
 
+    /**
+     * Registers the username placeholder replacement before the traits boot, so it runs ahead of every trait's
+     * `created` listener: `HasVersions` writes the creation version there, from the row as stored, and would keep the
+     * placeholder otherwise. Observers are registered after the traits and cannot run first.
+     */
+    #[Override]
+    protected static function boot(): void
+    {
+        static::created(static function (self $user): void {
+            new UserObserver()->replacePendingUsername($user);
+        });
+
+        parent::boot();
+    }
+
     protected static function newFactory(): UserFactory
     {
         UserFactory::guessModelNamesUsing(static fn (): string => static::class);
