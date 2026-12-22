@@ -100,3 +100,42 @@ it('goes on when a listener of the event throws, and names only the exception cl
     Log::shouldHaveReceived('warning', ['A listener of ' . ModuleActivatorFellBack::class . ' failed: ' . RuntimeException::class])->once();
     Log::shouldNotHaveReceived('warning', [Mockery::on(static fn (string $message): bool => str_contains($message, 'secret-listener-detail'))]);
 });
+
+it('masks the credentials of the message', function (array $configuration, string $message, string $masked): void {
+    foreach ($configuration as $key => $value) {
+        config()->set($key, $value);
+    }
+
+    Cache::shouldReceive('get')->andThrow(new RuntimeException($message));
+
+    expect(ModuleDatabaseActivator::checkModulesTable())->toBeFalse();
+
+    Event::assertDispatched(ModuleActivatorFellBack::class, static fn (ModuleActivatorFellBack $event): bool => $event->message === $masked);
+    Log::shouldHaveReceived('warning')->once()->withArgs(static fn (string $line): bool => str_ends_with($line, RuntimeException::class . ': ' . $masked));
+})->with([
+    'a configured password that holds another one, masked whole' => [
+        ['database.connections.mysql.password' => 'S3cr3t', 'database.connections.pgsql.password' => 'S3cr3t!pw'],
+        'auth failed with S3cr3t!pw',
+        'auth failed with ***',
+    ],
+    'the password pairs of a DSN, configured or not' => [
+        [],
+        'could not connect to pgsql:host=db;dbname=app;user=bob;password=hunter2 or DATABASE=app;UID=db2inst1;PWD=db2-pw',
+        'could not connect to pgsql:host=db;dbname=app;user=bob;password=*** or DATABASE=app;UID=db2inst1;PWD=***',
+    ],
+    'the nested Redis passwords' => [
+        ['database.redis.options.parameters.password' => 'nested-redis-pw', 'database.redis.clusters.default.0.password' => 'cluster-pw'],
+        'NOAUTH nested-redis-pw cluster-pw',
+        'NOAUTH *** ***',
+    ],
+    'URL user information with an unencoded slash' => [
+        [],
+        'Connection refused [redis://user:ab/cd@cache.internal:6379]',
+        'Connection refused [redis://***@cache.internal:6379]',
+    ],
+    'URL user information with an unencoded at sign' => [
+        [],
+        'Connection refused for mysql://user:p@ss@db.internal/app',
+        'Connection refused for mysql://***@db.internal/app',
+    ],
+]);

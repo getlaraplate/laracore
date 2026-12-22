@@ -357,26 +357,48 @@ final class ModuleDatabaseActivator implements ActivatorInterface
     }
 
     /**
-     * The message with every password of the database connections and the Redis connections masked, and the user
-     * information of every URL in it.
+     * The message with its credentials masked: every password of the database and Redis configuration, at any
+     * depth (`options.parameters`, `clusters`) and longest first, so a password that holds another one is masked
+     * whole; every `password=` and `pwd=` pair of a DSN; and the user information of every URL, up to the last `@`
+     * before the host, so an unencoded `/` or `@` in it is masked too. Usernames stay.
      */
     private static function withoutCredentials(string $message): string
     {
         $passwords = [];
 
         foreach (['database.connections', 'database.redis'] as $key) {
-            $connections = config($key);
+            $configuration = config($key);
+            $passwords = [...$passwords, ...self::passwordsIn(is_array($configuration) ? $configuration : [])];
+        }
 
-            foreach (is_array($connections) ? $connections : [] as $connection) {
-                $password = is_array($connection) ? ($connection['password'] ?? null) : null;
+        $passwords = array_values(array_unique($passwords));
+        usort($passwords, static fn (string $first, string $second): int => mb_strlen($second) <=> mb_strlen($first));
 
-                if (is_string($password) && $password !== '') {
-                    $passwords[] = $password;
-                }
+        $message = str_replace($passwords, '***', $message);
+        $message = (string) preg_replace('~\\b(password|pwd)=[^;\\s]*~i', '$1=***', $message);
+
+        return (string) preg_replace('~\\b([a-z][a-z0-9+.-]*://)\\S*@~i', '$1***@', $message);
+    }
+
+    /**
+     * Every non-empty string under a `password` key of the configuration, at any depth.
+     *
+     * @param  array<array-key, mixed>  $configuration
+     * @return list<string>
+     */
+    private static function passwordsIn(array $configuration): array
+    {
+        $passwords = [];
+
+        foreach ($configuration as $key => $value) {
+            if (is_array($value)) {
+                $passwords = [...$passwords, ...self::passwordsIn($value)];
+            } elseif (is_string($key) && mb_strtolower($key) === 'password' && is_string($value) && $value !== '') {
+                $passwords[] = $value;
             }
         }
 
-        return (string) preg_replace('~([a-z][a-z0-9+.-]*://)[^/\s@]+@~i', '$1***@', str_replace($passwords, '***', $message));
+        return $passwords;
     }
 
     private static function cacheKey(): string
