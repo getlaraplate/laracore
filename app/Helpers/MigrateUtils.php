@@ -348,56 +348,14 @@ final class MigrateUtils
             $index_name = $table_name . '_validity_idx';
 
             if (! $schema->hasIndex($table_name, [$valid_from_column, $valid_to_column]) && ! $schema->hasIndex($table_name, $index_name)) {
-                $connection->afterCommit(function () use ($connection, $table, $table_name, $valid_from_column, $valid_to_column, $index_name): void {
-                    $grammar = $connection->getQueryGrammar();
-                    $driver_name = $connection->getDriverName();
-                    match (true) {
-                        $driver_name === 'pgsql' => $connection->statement(sprintf(
-                            'CREATE INDEX %s ON %s (%s DESC, %s)',
-                            $grammar->wrap($index_name),
-                            $grammar->wrapTable($table_name),
-                            $grammar->wrap($valid_from_column),
-                            $grammar->wrap($valid_to_column),
-                        )),
-                        Db2Drivers::is($driver_name) => $connection->statement(sprintf(
-                            'CREATE INDEX %s ON %s (%s, %s)',
-                            $grammar->wrap($index_name),
-                            $grammar->wrapTable($table_name),
-                            $grammar->wrap($valid_from_column),
-                            $grammar->wrap($valid_to_column),
-                        )),
-                        default => $table->index([$valid_from_column, $valid_to_column], $index_name),
-                    };
-                });
+                self::createValidityIndex($table, [$valid_from_column, $valid_to_column], $index_name, $connection);
             }
         }
 
         $index_name = $table_name . '_validity_deleted_idx';
 
         if ($hasSoftDelete && $hasValidity && ! $schema->hasIndex($table_name, [$valid_from_column, $valid_to_column, 'is_deleted']) && ! $schema->hasIndex($table_name, $index_name)) {
-            $connection->afterCommit(function () use ($connection, $table, $table_name, $valid_from_column, $valid_to_column, $index_name): void {
-                $grammar = $connection->getQueryGrammar();
-                $driver_name = $connection->getDriverName();
-                match (true) {
-                    $driver_name === 'pgsql' => $connection->statement(sprintf(
-                        'CREATE INDEX %s ON %s (%s DESC, %s, %s)',
-                        $grammar->wrap($index_name),
-                        $grammar->wrapTable($table_name),
-                        $grammar->wrap($valid_from_column),
-                        $grammar->wrap($valid_to_column),
-                        $grammar->wrap('is_deleted'),
-                    )),
-                    Db2Drivers::is($driver_name) => $connection->statement(sprintf(
-                        'CREATE INDEX %s ON %s (%s, %s, %s)',
-                        $grammar->wrap($index_name),
-                        $grammar->wrapTable($table_name),
-                        $grammar->wrap($valid_from_column),
-                        $grammar->wrap($valid_to_column),
-                        $grammar->wrap('is_deleted'),
-                    )),
-                    default => $table->index([$valid_from_column, $valid_to_column, 'is_deleted'], $index_name),
-                };
-            });
+            self::createValidityIndex($table, [$valid_from_column, $valid_to_column, 'is_deleted'], $index_name, $connection);
         }
     }
 
@@ -792,23 +750,50 @@ final class MigrateUtils
             return;
         }
 
-        if ($driver_name === 'pgsql') {
-            $connection->afterCommit(function () use ($connection, $table, $column, $index_name): void {
-                $grammar = $connection->getQueryGrammar();
+        // A command of the blueprint, so it runs after the blueprint adds the column. An afterCommit() callback ran
+        // before that whenever no migration transaction deferred it, as inside a test's RefreshDatabase transaction.
+        $table->index($column, $index_name, $driver_name === 'pgsql' ? 'brin' : null);
+    }
+
+    /**
+     * Index the validity columns, as a command of the blueprint that adds them, so it runs after they exist in a
+     * migration transaction, without one, and inside a test's transaction alike.
+     *
+     * PostgreSQL leads with `valid_from DESC`, which the blueprint cannot express but as a raw index; the other engines
+     * get a plain index. Db2 keeps its statement after the commit, which runs before the blueprint when no migration
+     * transaction defers it.
+     *
+     * @param  non-empty-list<string>  $columns  `valid_from` first.
+     */
+    private static function createValidityIndex(Blueprint $table, array $columns, string $indexName, Connection $connection): void
+    {
+        $driver_name = $connection->getDriverName();
+        $grammar = $connection->getQueryGrammar();
+        $wrapped = array_map($grammar->wrap(...), $columns);
+
+        if (Db2Drivers::is($driver_name)) {
+            // Kept as the Db2 migration tests pin it: a statement after the migration commits.
+            $connection->afterCommit(static function () use ($connection, $grammar, $table, $wrapped, $indexName): void {
                 $connection->statement(sprintf(
-                    'CREATE INDEX %s ON %s USING BRIN (%s)',
-                    $grammar->wrap($index_name),
+                    'CREATE INDEX %s ON %s (%s)',
+                    $grammar->wrap($indexName),
                     $grammar->wrapTable($table->getTable()),
-                    $grammar->wrap($column),
+                    implode(', ', $wrapped),
                 ));
             });
 
             return;
         }
 
-        // MySQL and Oracle are not able to handle DESC indexes through Blueprint; to avoid
-        // race conditions during table creation we use a standard index created along with the table.
-        $table->index($column, $index_name);
+        if ($driver_name !== 'pgsql') {
+            $table->index($columns, $indexName);
+
+            return;
+        }
+
+        $wrapped[0] .= ' DESC';
+
+        $table->rawIndex(implode(', ', $wrapped), $indexName);
     }
 
     /**
