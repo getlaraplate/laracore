@@ -129,7 +129,8 @@ final class ModelMakeCommand extends BaseModelMakeCommand
             $class_code = $this->sortImports($this->buildClass($name));
             $class_code = $this->addDefaultSections($name, $class_code);
 
-            $schema = DB::connection()->getSchemaBuilder();
+            $default_connection = config('database.default');
+            $schema = DB::connection(is_string($default_connection) ? $default_connection : null)->getSchemaBuilder();
 
             if ($schema->hasTable($table_name)) {
                 $this->info('An unmapped table with the same name was found in the schema');
