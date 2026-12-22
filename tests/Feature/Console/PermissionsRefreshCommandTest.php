@@ -707,3 +707,19 @@ it('keeps a stored permission that differs from a generated one only by letter c
         expect(Permission::query()->where('name', $name)->where('guard_name', $guard)->exists())->toBeTrue();
     }
 })->group('engines');
+
+it('keeps the permission of every guard when a case variant is stored for one guard only, on the database it runs on', function (): void {
+    // On a case-insensitive collation firstOrCreate() takes the web variant and creates the exact spelling for api. A
+    // delete by name would then take both rows. The engines group runs this on every engine.
+    fakeDeclaredPermissions([]);
+    $name = permissionNameForModel(PermissionsRefreshPlainModel::class, ActionEnum::Select);
+    $variant = mb_strtoupper(mb_substr($name, 0, (int) mb_strrpos($name, '.'))) . mb_substr($name, (int) mb_strrpos($name, '.'));
+    Permission::create(['name' => $variant, 'guard_name' => 'web']);
+    HelpersCache::setModels('active', [PermissionsRefreshPlainModel::class]);
+
+    runPermissionsRefreshForCoverage(['--quiet' => true]);
+
+    foreach (['web', 'api'] as $guard) {
+        expect(Permission::query()->where('name', $name)->where('guard_name', $guard)->exists())->toBeTrue();
+    }
+})->group('engines');

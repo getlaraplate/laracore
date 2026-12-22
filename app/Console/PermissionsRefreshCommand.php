@@ -315,31 +315,41 @@ final class PermissionsRefreshCommand extends Command
         );
 
         // Compared in PHP, not with whereNotIn(): with every module on there are more names than the 2100 parameters
-        // SQL Server binds in one statement. A case-insensitive collation (MySQL and MariaDB `_ci`, SQL Server's
-        // default) let firstOrCreate() above take a stored name that differs from a kept one only by letter case or
-        // trailing blanks for that permission, and created none: such a name is the kept permission and stays. Where
-        // the kept name was stored too, as a case-sensitive engine does, the other spelling is an orphan.
+        // SQL Server binds in one statement. Each row is decided for its own guard and deleted by its key. A
+        // case-insensitive collation (MySQL and MariaDB `_ci`, SQL Server's default) let firstOrCreate() above take a
+        // stored name that differs from a kept one only by letter case or trailing blanks for that guard, and created
+        // none: such a row is the kept permission of its guard and stays. Where the kept spelling is stored for the
+        // guard too, as a case-sensitive engine stores it, the other spelling is an orphan. A delete by name would
+        // also take, on such a collation, the kept spelling of another guard.
         $kept = array_flip($all_permissions);
-
-        /** @var list<string> $stored_names the name column is a string */
-        $stored_names = $permission_class::query()->pluck('name')->all();
-        $stored = array_flip($stored_names);
         $kept_by_folded_name = [];
 
         foreach ($all_permissions as $permission_name) {
             $kept_by_folded_name[self::foldedName($permission_name)] = $permission_name;
         }
 
+        /** @var list<array{id: int|string, name: string, guard: string}> $stored_rows the name and guard columns are strings */
+        $stored_rows = $permission_class::query()->toBase()->get(['id', 'name', 'guard_name'])
+            ->map(static fn (object $row): array => ['id' => $row->id, 'name' => $row->name, 'guard' => $row->guard_name])
+            ->all();
+        $stored = [];
+
+        foreach ($stored_rows as $row) {
+            $stored[$row['guard']][$row['name']] = true;
+        }
+
         $to_be_deleted = array_values(array_filter(
-            $stored_names,
-            static function (string $name) use ($kept, $stored, $kept_by_folded_name, $managed_operations): bool {
+            $stored_rows,
+            static function (array $row) use ($kept, $stored, $kept_by_folded_name, $managed_operations): bool {
+                $name = $row['name'];
+
                 if (isset($kept[$name])) {
                     return false;
                 }
 
                 $kept_spelling = $kept_by_folded_name[self::foldedName($name)] ?? null;
 
-                if ($kept_spelling !== null && ! isset($stored[$kept_spelling])) {
+                if ($kept_spelling !== null && ! isset($stored[$row['guard']][$kept_spelling])) {
                     return false;
                 }
 
@@ -350,15 +360,15 @@ final class PermissionsRefreshCommand extends Command
         ));
 
         if ($to_be_deleted !== []) {
-            foreach (array_chunk($to_be_deleted, 500) as $chunk) {
-                $permission_class::query()->whereIn('name', $chunk)->delete();
+            foreach (array_chunk(array_column($to_be_deleted, 'id'), 500) as $chunk) {
+                $permission_class::query()->whereKey($chunk)->delete();
             }
 
             $changes = true;
 
             if (! $quiet_mode) {
-                foreach ($to_be_deleted as $permission) {
-                    $this->info(sprintf("Deleted '%s' permission", $permission));
+                foreach ($to_be_deleted as $row) {
+                    $this->info(sprintf("Deleted '%s' permission", $row['name']));
                 }
             }
         }
