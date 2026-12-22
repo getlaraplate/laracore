@@ -197,6 +197,8 @@ php artisan laraplate:install --no-interaction --modules=cms,erp --migrate --pat
    supports it. Otherwise it runs with `--no-interaction`, and the command says so first.
 4. **`User`.** `App\Models\User` is rebased on `Laraplate\Core\Models\User`, imported as `CoreUser`. A published
    `config/auth.php` whose `auth.providers.users.model` names another class is pointed at `App\Models\User`.
+   When the environment sets `AUTH_MODEL` to another class, the command stops and asks you to change it, whether
+   `config/auth.php` is published or not: Laravel's and Core's own files read it too.
    Each change is shown as a diff and written after a yes. This comes before the configuration: once the module scan
    is on, Core refuses to boot with a user model that does not extend its own. See [The user model](#the-user-model).
 5. **Application routes.** `php artisan route:list --json` lists the application's routes before Laraplate's are
@@ -214,7 +216,10 @@ php artisan laraplate:install --no-interaction --modules=cms,erp --migrate --pat
 8. **Composer scripts.** `@php artisan filament:upgrade` in `post-autoload-dump` and
    `@php artisan vendor:publish --tag=laravel-assets --ansi --force` in `post-update-cmd`, each only when missing,
    after a diff and a yes.
-9. **Caches.** `bootstrap/cache/modules.php` is deleted and `php artisan config:clear` runs.
+9. **Caches.** `bootstrap/cache/modules.php` is deleted, and `php artisan config:clear` and `php artisan route:clear`
+   run. With the panel enabled, `php artisan filament:assets` publishes its stylesheet and scripts. A failure there
+   is only a warning, and the command repeats it when the run ends, under "Laraplate is installed, with this left
+   to do".
 10. **Route clashes.** The routes are listed again, with Laraplate's. See [Route clashes](#route-clashes).
 11. **Migrations.** When migrations are pending, the command shows how many users will get a username and how many of
     them an id suffix, warns you to back up the database, and asks before `php artisan migrate --force`. The
@@ -383,7 +388,7 @@ runs behind a reverse proxy, otherwise HTTPS requests produce `http` URLs that t
   boot with an `InvalidArgumentException`.
 
 The panel carries the Filament plugin of every enabled module and discovers your own `app/Filament/Resources` and
-`app/Filament/Pages`. Run `php artisan filament:assets` to publish its stylesheet and scripts.
+`app/Filament/Pages`. The command publishes its stylesheet and scripts with `php artisan filament:assets`.
 
 An existing `config/laraplate.php` is left as it is, and no key is printed for it: Core's defaults fill what it
 lacks.
@@ -422,9 +427,13 @@ With `--patch-user` the change is applied without asking, unless the model overr
 merge. Then an interactive run asks after the warning, and a run without interaction refuses with a non-zero
 status.
 
-Your factory keeps working: Core's `User::newFactory()` uses the model's `#[UseFactory]` attribute, then the factory
-Laravel's naming gives, `Database\Factories\UserFactory`, and only then Core's. A `protected static $factory`
-property on your model is not read.
+A model that already extends Core's `User` is not changed. Each member it shares with Core's `User`, such as its own
+`$fillable` or `$hidden`, is reported with what Core loses by it, on every run, and the run goes on. Nothing silences
+the report but removing the member: keep it only if you accept the cost it names.
+
+Your factory keeps working: Core's `User::newFactory()` uses the model's `protected static $factory` property, then
+its `#[UseFactory]` attribute, then the factory Laravel's naming gives, `Database\Factories\UserFactory`, and only
+then Core's.
 
 ## Usernames
 
@@ -468,15 +477,17 @@ enabled and all routes after it. It reports an application route that is now ser
 action with the same method and URI, or that shares its name with one, for example a `login` route. Rename or remove
 the application route of each pair.
 
-Only routes whose action is a class in `Laraplate\` or `Laravel\Fortify\` count as Laraplate's. Routes Laraplate
-registers under other actions, such as the Filament pages and Horizon, are not compared. Under `--pretend` the
-command only says that clashes are checked on a real run.
+On the run that enables Laraplate, every route that appears with it counts as Laraplate's: the Filament pages, Horizon
+and Livewire routes too. On a later run those are in both lists, so only the routes whose action is a class in
+`Laraplate\` or `Laravel\Fortify\`, or a closure in a `getlaraplate` package, are compared again. The routes are read
+from your route files both times, never from a route cache. Under `--pretend` the command only says that clashes are
+checked on a real run.
 
 ## After the install
 
 - `php artisan module:seed --all --force` seeds every enabled module. Core's seeder creates the settings, the roles and the
   system users (`SUPERADMIN_USER`, `ADMIN_USER`, `GUEST_USER`) with random passwords.
-- `php artisan filament:assets` publishes the panel assets.
+- `php artisan filament:assets` publishes the panel assets again, when the command warned that it could not.
 - Start Horizon, or a worker with `php artisan laraplate:queues`, for the queues above.
 - `php artisan laravel-swagger:generate` writes the OpenAPI documents of the modules into the application's
   `resources/swagger/`, never into `vendor/`.

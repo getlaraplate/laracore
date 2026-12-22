@@ -10,6 +10,7 @@ use Laraplate\Core\Install\Contracts\ModuleDependencies;
 use Laraplate\Core\Install\Contracts\PlatformFacts;
 use Laraplate\Core\Install\Contracts\ProcessRunner;
 use Laraplate\Core\Install\ProcessResult;
+use Laraplate\Core\Install\Steps\ApplicationRoutesStep;
 use Laraplate\Core\Install\UserModelPatcher;
 use Laraplate\Core\Tests\Stubs\Install\FakeModuleDependencies;
 use Laraplate\Core\Tests\Stubs\Install\FakePlatformFacts;
@@ -195,6 +196,26 @@ it('stops when the environment points the auth model at another class', function
         ->and($this->runner->calls)->toBe([]);
 });
 
+it('stops when the environment points the auth model at another class and config/auth.php is not published', function (): void {
+    ($this->configured)();
+    $this->sandbox->write('app/Models/User.php', InstallSandbox::userModel('AlreadyCore'));
+    $before = $this->sandbox->hash();
+    putenv('AUTH_MODEL=App\\Models\\Account');
+
+    try {
+        $this->artisan('laraplate:install', [...$this->continue, '--patch-user' => true, '--no-interaction' => true])
+            ->expectsOutputToContain('The environment sets AUTH_MODEL to App\\Models\\Account, which the config/auth.php of Laravel and Core, which the application has not published, reads for auth.providers.users.model.')
+            ->expectsOutputToContain('AUTH_MODEL=App\\Models\\User')
+            ->assertExitCode(1);
+    } finally {
+        putenv('AUTH_MODEL');
+    }
+
+    expect(is_file($this->sandbox->path('config/auth.php')))->toBeFalse()
+        ->and($this->sandbox->hash())->toBe($before)
+        ->and($this->runner->calls)->toBe([]);
+});
+
 it('reports the members a model already on core user replaces, and changes nothing', function (): void {
     ($this->configured)();
     $this->runner->answers['migrate:status'] = $this->noPendingMigrations;
@@ -279,6 +300,23 @@ it('reports the application routes that laraplate routes replace or share a name
         ->and($this->runner->commandsWith('route:list'))->toBe([($this->artisanCommand)('route:list', '--json'), ($this->artisanCommand)('route:list', '--json')])
         ->and(array_search(($this->artisanCommand)('route:list', '--json'), array_column($this->runner->calls, 'command'), true))
         ->toBeLessThan(array_search(($this->artisanCommand)('config:clear'), array_column($this->runner->calls, 'command'), true));
+
+    // Both listings read the route files, never a route cache, so every closure comes with the file that defines it.
+    $listings = array_keys(array_filter(array_column($this->runner->calls, 'command'), static fn (array $command): bool => in_array('route:list', $command, true)));
+
+    expect(array_map(fn (int $call): array => $this->runner->environments[$call], $listings))
+        ->toBe([['APP_ROUTES_CACHE' => ApplicationRoutesStep::NO_ROUTES_CACHE], ['APP_ROUTES_CACHE' => ApplicationRoutesStep::NO_ROUTES_CACHE]]);
+});
+
+it('points the route listing at a route cache that does not exist', function (): void {
+    putenv('APP_ROUTES_CACHE=' . ApplicationRoutesStep::NO_ROUTES_CACHE);
+
+    try {
+        expect($this->app->getCachedRoutesPath())->toBe($this->app->basePath(ApplicationRoutesStep::NO_ROUTES_CACHE))
+            ->and(is_file($this->app->getCachedRoutesPath()))->toBeFalse();
+    } finally {
+        putenv('APP_ROUTES_CACHE');
+    }
 });
 
 it('reports no clash when laraplate routes replace none of the application routes', function (): void {
@@ -369,6 +407,14 @@ it('pairs the routes of a real route collection by uri pattern, closures and act
         ->and($described(Laraplate\Core\Install\Steps\RouteConflictsStep::conflicts($cached($after), $after)))->toBe([
             'GET|HEAD users/{user} users.show Closure / GET|HEAD users/{id} core.users.show Closure',
         ]);
+
+    // The listings never read a route cache, so an application closure that a Laraplate closure with the same method,
+    // URI and name replaces keeps its file in the first list, and the pair is reported.
+    $closure = static fn (string $path): array => ['domain' => null, 'method' => 'GET|HEAD', 'uri' => 'app/auth/reset-password', 'name' => 'password.reset', 'action' => 'Closure', 'middleware' => ['web'], 'path' => $path];
+
+    expect($described(Laraplate\Core\Install\Steps\RouteConflictsStep::conflicts([$closure('routes/web.php:9')], [$closure('vendor/getlaraplate/laracore/app/Providers/RouteServiceProvider.php:116')])))->toBe([
+        'GET|HEAD app/auth/reset-password password.reset Closure / GET|HEAD app/auth/reset-password password.reset Closure',
+    ]);
 });
 
 it('warns and goes on when the routes cannot be listed', function (array $answers, string $when): void {

@@ -398,11 +398,19 @@ it('does not publish the panel assets when the user declines the panel', functio
 it('warns and goes on when the panel assets cannot be published', function (): void {
     $this->runner->answers['filament:assets'] = new ProcessResult(1, '', 'public is not writable');
 
-    $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true])
-        ->expectsOutputToContain('The panel assets were not published: php artisan filament:assets failed with exit code 1: public is not writable. Run it again once the error is fixed.')
-        ->assertSuccessful();
+    $this->withoutMockingConsoleOutput();
 
-    expect($this->runner->commandsWith('migrate:status'))->toHaveCount(1);
+    $exitCode = $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true]);
+    $output = Artisan::output();
+    $warning = 'The panel assets were not published: php artisan filament:assets failed with exit code 1: public is not writable. Run it again once the error is fixed.';
+    $closing = 'Laraplate is installed, with this left to do:';
+
+    // The warning is printed where it happens and again when the run ends, after the output of the later steps.
+    expect($exitCode)->toBe(0)
+        ->and(mb_substr_count($output, $warning))->toBe(2)
+        ->and(mb_strpos($output, $closing))->toBeGreaterThan(mb_strpos($output, $warning))
+        ->and(mb_strrpos($output, $warning))->toBeGreaterThan(mb_strpos($output, $closing))
+        ->and($this->runner->commandsWith('migrate:status'))->toHaveCount(1);
 });
 
 it('prints the bootstrap app lines the application has not added', function (): void {

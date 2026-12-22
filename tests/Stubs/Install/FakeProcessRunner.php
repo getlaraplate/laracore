@@ -37,6 +37,13 @@ final class FakeProcessRunner implements ProcessRunner
     public array $ttys = [];
 
     /**
+     * The environment each call set on top of the inherited one, in call order.
+     *
+     * @var list<array<string, string>>
+     */
+    public array $environments = [];
+
+    /**
      * Called with each command before it is answered, to look at or change what the child would see.
      *
      * @var (Closure(list<string>): void)|null
@@ -61,9 +68,10 @@ final class FakeProcessRunner implements ProcessRunner
 
     /**
      * @param  list<string>  $command
+     * @param  array<string, string>  $environment
      */
     #[Override]
-    public function run(array $command, string $cwd, ?Closure $onOutput = null, bool $tty = false): ProcessResult
+    public function run(array $command, string $cwd, ?Closure $onOutput = null, bool $tty = false, array $environment = []): ProcessResult
     {
         if ($this->beforeRun instanceof Closure) {
             ($this->beforeRun)($command);
@@ -72,6 +80,7 @@ final class FakeProcessRunner implements ProcessRunner
         $this->calls[] = ['command' => $command, 'cwd' => $cwd];
         $this->streaming[] = $onOutput instanceof Closure;
         $this->ttys[] = $tty;
+        $this->environments[] = $environment;
 
         $key = array_keys(array_intersect_key($this->answers, array_flip($command)))[0] ?? null;
         $answer = $key === null ? null : $this->answers[$key];

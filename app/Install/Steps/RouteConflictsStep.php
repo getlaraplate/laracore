@@ -18,10 +18,12 @@ use Override;
  * application's routes.
  *
  * An application route is a route of the first list that is not Laraplate's and is not a closure defined under
- * `vendor/`. The first list is taken before the route cache is cleared, so a cached closure has no path there; a
- * route is never paired with itself. A Laraplate route is a route of the second list that the first does not hold,
+ * `vendor/`. Both lists are read from the route files, never from a route cache, which would give no closure its
+ * file (`ApplicationRoutesStep::NO_ROUTES_CACHE`); a route is never paired with itself, and a listing without a path
+ * still matches the same route with one. A Laraplate route is a route of the second list that the first does not hold,
  * whatever its action: the only change between the two lists is that Laraplate is enabled, so Filament, Horizon
- * and Livewire routes it registers count too. A route whose action is a class in `Laraplate\` or in `Laravel\Fortify\` (Core registers
+ * and Livewire routes it registers count too, on the run that enables Laraplate only: on a later run they are in both
+ * lists. A route whose action is a class in `Laraplate\` or in `Laravel\Fortify\` (Core registers
  * Fortify's routes for its sign-in), or a closure defined under `vendor/getlaraplate/`, is Laraplate's in both lists,
  * so a second run still reports its clashes.
  *

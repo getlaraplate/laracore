@@ -238,11 +238,19 @@ final class UserModelStep implements InstallStep
     /**
      * A published `config/auth.php` that points the users provider at another class gets `App\Models\User`, still
      * read through `AUTH_MODEL`. Nothing else of the file changes: Core's configuration adds its guards to the
-     * application's.
+     * application's. Without a published file, Laravel's and Core's own `config/auth.php` read `AUTH_MODEL`, so the
+     * installation stops when the environment sets it to another class.
      */
     private function planAuthConfig(InstallReport $report): void
     {
         $file = $this->basePath . '/config/auth.php';
+
+        if (! is_file($file)) {
+            $this->blockOnAuthModelVariable('the config/auth.php of Laravel and Core, which the application has not published,');
+
+            return;
+        }
+
         $providers = ConfigFile::read($file)['providers'] ?? null;
         $users = is_array($providers) ? $providers['users'] ?? null : null;
 
@@ -250,19 +258,7 @@ final class UserModelStep implements InstallStep
             return;
         }
 
-        $variable = Env::get(self::AUTH_MODEL_VARIABLE);
-
-        if (is_string($variable) && $variable !== '' && ! self::isApplicationUser($variable)) {
-            $this->blocked ??= [
-                'message' => sprintf(
-                    'The environment sets %s to %s, which config/auth.php reads for auth.providers.users.model. Set it to %s, or remove it, then run php artisan laraplate:install again.',
-                    self::AUTH_MODEL_VARIABLE,
-                    $variable,
-                    self::APPLICATION_USER,
-                ),
-                'snippet' => [self::AUTH_MODEL_VARIABLE . '=' . self::APPLICATION_USER],
-            ];
-
+        if ($this->blockOnAuthModelVariable('config/auth.php')) {
             return;
         }
 
@@ -279,6 +275,32 @@ final class UserModelStep implements InstallStep
         }
 
         $this->writes[] = $report->planFile('config/auth.php', $before, substr_replace($before, self::AUTH_MODEL_ITEM, $range[0], $range[1] - $range[0]));
+    }
+
+    /**
+     * Stops the installation when the environment sets `AUTH_MODEL` to a class other than `App\Models\User`, which
+     * the named configuration reads: no change of a file overrides it. Returns whether it stopped.
+     */
+    private function blockOnAuthModelVariable(string $readBy): bool
+    {
+        $variable = Env::get(self::AUTH_MODEL_VARIABLE);
+
+        if (! is_string($variable) || $variable === '' || self::isApplicationUser($variable)) {
+            return false;
+        }
+
+        $this->blocked ??= [
+            'message' => sprintf(
+                'The environment sets %s to %s, which %s reads for auth.providers.users.model. Set it to %s, or remove it, then run php artisan laraplate:install again.',
+                self::AUTH_MODEL_VARIABLE,
+                $variable,
+                $readBy,
+                self::APPLICATION_USER,
+            ),
+            'snippet' => [self::AUTH_MODEL_VARIABLE . '=' . self::APPLICATION_USER],
+        ];
+
+        return true;
     }
 
     /**

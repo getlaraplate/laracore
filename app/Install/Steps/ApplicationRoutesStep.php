@@ -13,9 +13,19 @@ use Override;
  * Lists the application's routes before the configuration step enables the module scan, so that
  * `RouteConflictsStep` can tell, once Laraplate is enabled, which of them Laraplate's routes replaced. It only reads:
  * `php artisan route:list --json` in a child process. `RouteConflictsStep` describes both lists in the plan.
+ *
+ * The child reads the route files, never a route cache: `APP_ROUTES_CACHE` points it at a file that does not exist.
+ * A cached route list gives no closure its file, so an application closure and a Laraplate closure with the same
+ * method, URI and name could not be told apart, and the clash check needs that file.
  */
 final class ApplicationRoutesStep implements InstallStep
 {
+    /**
+     * The route cache the listing child is pointed at, relative to the base path: the file never exists, so the child
+     * reads the route files.
+     */
+    public const string NO_ROUTES_CACHE = 'bootstrap/cache/laraplate-install-no-routes-cache.php';
+
     /**
      * @var array<array-key, mixed>|null
      */
@@ -38,7 +48,7 @@ final class ApplicationRoutesStep implements InstallStep
      */
     public static function list(ProcessRunner $runner, string $basePath): array
     {
-        $result = $runner->run([PHP_BINARY, $basePath . '/artisan', 'route:list', '--json'], $basePath);
+        $result = $runner->run([PHP_BINARY, $basePath . '/artisan', 'route:list', '--json'], $basePath, environment: ['APP_ROUTES_CACHE' => self::NO_ROUTES_CACHE]);
         $routes = $result->successful() ? json_decode(mb_trim($result->output), true) : null;
 
         return [is_array($routes) ? $routes : null, $result->successful() ? null : $result->exitCode];

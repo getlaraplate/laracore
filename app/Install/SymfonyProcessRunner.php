@@ -17,11 +17,12 @@ final readonly class SymfonyProcessRunner implements ProcessRunner
     /**
      * @param  list<string>  $command
      * @param  (Closure(string): void)|null  $onOutput
+     * @param  array<string, string>  $environment
      */
     #[Override]
-    public function run(array $command, string $cwd, ?Closure $onOutput = null, bool $tty = false): ProcessResult
+    public function run(array $command, string $cwd, ?Closure $onOutput = null, bool $tty = false, array $environment = []): ProcessResult
     {
-        $process = new Process($command, $cwd, null, null, null);
+        $process = new Process($command, $cwd, $environment === [] ? null : $environment, null, null);
         $process->setTty($tty);
         $process->run($onOutput instanceof Closure ? static fn (string $type, string $buffer) => $onOutput($buffer) : null);
 

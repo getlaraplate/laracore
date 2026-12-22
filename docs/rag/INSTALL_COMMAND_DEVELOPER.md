@@ -106,13 +106,13 @@ follow; the trace is never printed, since its arguments can hold the content of 
 
 | Step | Does |
 |---|---|
-| `UserModelStep` | Rebases `app/Models/User.php` on Core's `User` and points a published `auth.providers.users.model` at `App\Models\User`. First: once the scan is on, `CoreServiceProvider` refuses a user model that does not extend Core's. |
-| `ApplicationRoutesStep` | Lists the routes with `route:list --json` in a child process, before Laraplate's exist. |
+| `UserModelStep` | Rebases `app/Models/User.php` on Core's `User` and points a published `auth.providers.users.model` at `App\Models\User`; stops when the environment sets `AUTH_MODEL` to another class, a published `config/auth.php` or not. First: once the scan is on, `CoreServiceProvider` refuses a user model that does not extend Core's. |
+| `ApplicationRoutesStep` | Lists the routes with `route:list --json` in a child process, before Laraplate's exist. The child gets `APP_ROUTES_CACHE` pointed at `NO_ROUTES_CACHE`, a file that never exists, so it reads the route files and every closure keeps its path. |
 | `ConfigurationStep` | Publishes the missing `config/{modules,filament-modules,horizon,laraplate}.php`; changes the `MODULES_KEYS` of an existing `config/modules.php` after a yes, and throws when a change that turns the `scan` on is not applied; prints the keys an existing `horizon.php` or `filament-modules.php` lacks, the `DatabaseConnectionNotice` and `ApplicationConfigNotice` entries and the missing `bootstrap/app.php` lines. |
 | `ModuleStatusesStep` | Sets Core and the chosen modules to true in the statuses file of the file activator, keeping every other entry, with names read from each package's `module.json`; prints the diff of an existing file first. Creates `Modules/`. `statuses()` gives the map the table steps write. |
 | `ModuleTableStep` (before the caches) | When the `modules` table exists, writes `statuses()` into it with `ModuleDatabaseActivator::storeStatuses()` and prints the changed rows. |
 | `ComposerScriptsStep` | Appends `ComposerScriptsStep::SCRIPTS` to `composer.json` after a yes, in place in the text, or rewrites the file whole with `REWRITE_NOTICE`. |
-| `ClearCachesStep` | Deletes `bootstrap/cache/modules.php` and runs `config:clear` in a child process. |
+| `ClearCachesStep` | Deletes `bootstrap/cache/modules.php` and runs `config:clear` and `route:clear` in child processes; with the panel enabled in `config/laraplate.php`, `filament:assets`, whose failure is an `InstallConsole::remind()` warning that the command repeats when the run ends. |
 | `RouteConflictsStep` | Lists the routes again and reports the application routes now served by a Laraplate action, or sharing a name with one. |
 | `MigrateStep` | Shows `UsernameBackfill::plan()` and runs `migrate --force` in a child process, after a yes or under `--migrate`. The question defaults to no when `plan()` counts rows to fill. |
 | `ModuleTableStep` (after the migrations) | The same write, for a first install whose migrations created the table. |
@@ -162,7 +162,7 @@ interface PlatformFacts
 
 interface ProcessRunner
 {
-    public function run(array $command, string $cwd, ?Closure $onOutput = null, bool $tty = false): ProcessResult;
+    public function run(array $command, string $cwd, ?Closure $onOutput = null, bool $tty = false, array $environment = []): ProcessResult;
 }
 
 interface ModuleDependencies
@@ -180,7 +180,8 @@ interface ModuleDependencies
 - `InstallConsole` wraps the output and answers every `confirm()` with its default when the run is not interactive
   or pretends.
 - `ProcessRunner::run()` streams each chunk to `$onOutput` as it arrives, so `composer require` shows progress. With
-  `$tty` the child owns the terminal and its output bypasses `$onOutput`. `ProcessResult` holds `exitCode`,
+  `$tty` the child owns the terminal and its output bypasses `$onOutput`. `$environment` is set on top of the
+  inherited environment. `ProcessResult` holds `exitCode`,
   `output` and `errorOutput`.
 - `ComposerModuleDependencies` reads the package's own `composer.json` through `LocalPackages` when it is on disk,
   in Composer's install path or under `Modules/` in the host, and otherwise runs
@@ -206,10 +207,9 @@ format-preserving printer. `UserModelPatch` carries `?string $patched` (null whe
   that could not override Core's (final, static where Core's is not, less visible, a type removed or changed, fewer
   parameters or more required ones).
 
-`Laraplate\Core\Models\User::newFactory()` serves a subclass's own factory: its `#[UseFactory]` attribute, then the
-class `Factory::resolveFactoryName()` gives when it exists, `Database\Factories\UserFactory` for
-`App\Models\User`, then Core's `UserFactory` building the subclass. A subclass's `protected static $factory`
-property is not read.
+`Laraplate\Core\Models\User::newFactory()` serves a subclass's own factory: its `protected static $factory`
+property, then its `#[UseFactory]` attribute, then the class `Factory::resolveFactoryName()` gives when it exists,
+`Database\Factories\UserFactory` for `App\Models\User`, then Core's `UserFactory` building the subclass.
 
 ### Usernames
 

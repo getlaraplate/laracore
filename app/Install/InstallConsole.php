@@ -6,6 +6,7 @@ namespace Laraplate\Core\Install;
 
 use function Laravel\Prompts\confirm;
 
+use ArrayObject;
 use Illuminate\Console\OutputStyle;
 use Illuminate\Console\View\Components\Factory;
 use Symfony\Component\Console\Formatter\OutputFormatter;
@@ -18,9 +19,15 @@ final readonly class InstallConsole
 {
     private Factory $components;
 
+    /**
+     * @var ArrayObject<int, string>
+     */
+    private ArrayObject $reminders;
+
     public function __construct(private OutputStyle $output, private bool $interactive)
     {
         $this->components = new Factory($output);
+        $this->reminders = new ArrayObject();
     }
 
     /**
@@ -81,5 +88,25 @@ final readonly class InstallConsole
     public function warn(string $message): void
     {
         $this->components->warn(OutputFormatter::escape($message));
+    }
+
+    /**
+     * Print a warning about something left to do, and keep it so that the command repeats it when the run ends: a
+     * warning in the middle of the streamed output of the later steps is easy to miss.
+     */
+    public function remind(string $message): void
+    {
+        $this->warn($message);
+        $this->reminders->append($message);
+    }
+
+    /**
+     * The warnings of {@see remind()}, in the order they were given.
+     *
+     * @return list<string>
+     */
+    public function reminders(): array
+    {
+        return array_values($this->reminders->getArrayCopy());
     }
 }

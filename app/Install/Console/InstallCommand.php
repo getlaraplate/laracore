@@ -138,6 +138,16 @@ final class InstallCommand extends Command
             return $this->failWith($exception);
         }
 
+        $reminders = $console->reminders();
+
+        if ($reminders !== []) {
+            $this->components->warn('Laraplate is installed, with this left to do:');
+
+            foreach ($reminders as $reminder) {
+                $console->warn($reminder);
+            }
+        }
+
         if ($this->option('pretend')) {
             foreach ($report->lines() as $line) {
                 $this->line(OutputFormatter::escape($line));

@@ -18,7 +18,8 @@ use RuntimeException;
  * process reads the configuration, the statuses and the routes the earlier steps enabled: a cached route list would
  * hide Laraplate's routes from the clash check and keep serving the old ones. With the Laraplate panel enabled in the
  * application's `config/laraplate.php`, it then publishes the panel assets with `php artisan filament:assets`; a
- * failure there is only a warning, because the panel works once the assets are published.
+ * failure there is only a warning, because the panel works once the assets are published, and the command repeats it
+ * when the run ends.
  */
 final class ClearCachesStep implements InstallStep
 {
@@ -110,7 +111,7 @@ final class ClearCachesStep implements InstallStep
 
         $detail = mb_trim($result->errorOutput !== '' ? $result->errorOutput : $result->output);
 
-        $this->console->warn(sprintf(
+        $this->console->remind(sprintf(
             'The panel assets were not published: php artisan filament:assets failed with exit code %d%s. Run it again once the error is fixed.',
             $result->exitCode,
             $detail === '' ? '' : ': ' . $detail,
