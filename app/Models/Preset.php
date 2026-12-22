@@ -17,6 +17,7 @@ use Laraplate\Core\Contracts\IDynamicEntityTypable;
 use Laraplate\Core\Enums\CoreTables;
 use Laraplate\Core\Models\Concerns\HasActivation;
 use Laraplate\Core\Models\Concerns\HasApprovals;
+use Laraplate\Core\Models\Concerns\HasInsertTrigger;
 use Laraplate\Core\Models\Pivot\Fieldable;
 use Laraplate\Core\Models\Pivot\Presettable;
 use Laraplate\Core\Observers\DynamicContentMetadataObserver;
@@ -46,6 +47,7 @@ abstract class Preset extends Model implements IActivatableModel
     }
     use HasApprovals;
     use HasCache;
+    use HasInsertTrigger;
 
     #[Override]
     final protected $table = CoreTables::Presets->value;
