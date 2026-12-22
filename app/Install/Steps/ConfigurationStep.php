@@ -7,6 +7,7 @@ namespace Laraplate\Core\Install\Steps;
 use Illuminate\Contracts\Config\Repository;
 use Laraplate\Core\Install\ConfigFile;
 use Laraplate\Core\Install\Contracts\InstallStep;
+use Laraplate\Core\Install\Contracts\PlatformFacts;
 use Laraplate\Core\Install\DatabaseConnectionNotice;
 use Laraplate\Core\Install\InstallConsole;
 use Laraplate\Core\Install\InstallReport;
@@ -26,8 +27,8 @@ use SplFileInfo;
  * A missing `config/modules.php`, `config/filament-modules.php`, `config/horizon.php` or `config/laraplate.php`
  * is published from Core's templates. An existing `config/modules.php` gets the template's `scan`, `activator`,
  * `activators` and `stubs` after a shown diff and a yes. Every other existing file is left alone: the step prints
- * what Laraplate needs from it, and the same for `config/database.php` and `bootstrap/app.php`, as instructions in
- * the report, which the command prints after `apply()`.
+ * what Laraplate needs from it, and the same for `config/database.php`, `bootstrap/app.php` and the
+ * `dont-discover` entries of `composer.json`, as instructions in the report, which the command prints after `apply()`.
  */
 final class ConfigurationStep implements InstallStep
 {
@@ -59,6 +60,7 @@ final class ConfigurationStep implements InstallStep
         private readonly InstallConsole $console,
         private readonly string $basePath,
         private readonly Repository $config,
+        private readonly PlatformFacts $facts,
     ) {
         $this->core = dirname(__DIR__, 3);
     }
@@ -90,6 +92,7 @@ final class ConfigurationStep implements InstallStep
         }
 
         $this->planBootstrapLines($report);
+        $this->planDontDiscover($report);
     }
 
     /**
@@ -339,6 +342,42 @@ final class ConfigurationStep implements InstallStep
         if ($missing !== []) {
             $report->instruct('Add these lines to bootstrap/app.php, inside ->withMiddleware(function (Middleware $middleware): void { ... }): Laraplate counts its rate limits in Redis and signs a session out when its password changes.', $missing);
         }
+    }
+
+    /**
+     * The packages of Core's `extra.laravel.dont-discover` that the application has installed and does not list in
+     * its own. Laravel reads that list from the application's `composer.json` only, and Core registers the providers
+     * of these drivers itself, when their database extension is loaded.
+     */
+    private function planDontDiscover(InstallReport $report): void
+    {
+        $core = $this->composerJson($this->core . '/composer.json');
+        $application = $this->composerJson($this->basePath . '/composer.json');
+        $listed = $application['extra']['laravel']['dont-discover'] ?? [];
+        $listed = is_array($listed) ? $listed : [];
+        $missing = [];
+
+        foreach (is_array($core['extra']['laravel']['dont-discover'] ?? null) ? $core['extra']['laravel']['dont-discover'] : [] as $package) {
+            if (is_string($package) && ! in_array($package, $listed, true) && $this->facts->isInstalled($package)) {
+                $missing[] = '    "' . $package . '",';
+            }
+        }
+
+        if ($missing !== []) {
+            $report->instruct('Add these packages to "extra.laravel.dont-discover" in composer.json, then run php artisan package:discover: Laraplate registers their providers itself, only when their database extension is loaded.', $missing);
+        }
+    }
+
+    /**
+     * A `composer.json` decoded, or an empty array when it is missing or invalid.
+     *
+     * @return array<mixed>
+     */
+    private function composerJson(string $file): array
+    {
+        $decoded = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+
+        return is_array($decoded) ? $decoded : [];
     }
 
     private function withoutComments(string $code): string
