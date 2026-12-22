@@ -142,6 +142,7 @@ it('asks approval of a revert on a model whose approval operations predate it an
         ->and($this->document->fresh()->title)->toBe('Second');
 });
 
+
 it('keeps a different revert of the same revision as a request of its own', function (): void {
     revert_as_writer($this);
     $this->document->revertToRevision($this->target, $this->expected, RevertMode::Scalar, force: true);
