@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Auth\Concerns;
 
+use Closure;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Validation\ValidationException;
 use Laraplate\Core\Database\UsernameBackfill;
 use Laraplate\Core\Observers\UserObserver;
 use Laravel\Socialite\Contracts\User as SocialUser;
@@ -29,5 +32,35 @@ trait ChoosesSocialUsername
         }
 
         return new UsernameBackfill($users->getConnection())->isFree($users->getTable(), $nickname) ? $nickname : null;
+    }
+
+    /**
+     * Runs the upsert of a social login once, and once more without the nickname when a concurrent first login took
+     * it after the check of {@see socialUsername()}: the model's validation then finds it taken, or, a moment later,
+     * the insert breaks the unique index. {@see UserObserver} derives the username of the retry from the name. A
+     * retry that fails again, a clash with no username in the attributes, and any other invalid field are reported
+     * as they are.
+     *
+     * @template TUser of Model
+     *
+     * @param  Closure(array<string, mixed>): TUser  $upsert
+     * @param  array<string, mixed>  $attributes
+     * @return TUser
+     */
+    private function upsertWithSocialUsername(Closure $upsert, array $attributes): Model
+    {
+        try {
+            return $upsert($attributes);
+        } catch (UniqueConstraintViolationException|ValidationException $exception) {
+            $onlyUsername = ! $exception instanceof ValidationException || ['username'] === array_keys($exception->errors());
+
+            if (! $onlyUsername || ! array_key_exists('username', $attributes)) {
+                throw $exception;
+            }
+
+            unset($attributes['username']);
+
+            return $upsert($attributes);
+        }
     }
 }

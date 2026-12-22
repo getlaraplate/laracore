@@ -81,10 +81,10 @@ final class SocialiteProvider implements IAuthenticationProvider
                 }
             }
 
-            /** @var User $user */
-            $user = User::query()->updateOrCreate([
-                'social_id' => $socialUser->getId(),
-            ], $defaults);
+            $user = $this->upsertWithSocialUsername(
+                static fn (array $attributes): User => User::query()->updateOrCreate(['social_id' => $socialUser->getId()], $attributes),
+                $defaults,
+            );
 
             $error = $this->accountValidityError($user);
 

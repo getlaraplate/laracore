@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 use Laraplate\Core\Auth\Concerns\ChoosesSocialUsername;
 use Laraplate\Core\Auth\Concerns\ReadsSocialiteTokens;
 use Laraplate\Core\Events\SocialLoginCompleted;
+use Laraplate\Core\Models\User;
 use Laravel\Socialite\Contracts\Factory as SocialiteFactory;
 use Laravel\Socialite\Contracts\User as SocialUser;
 
@@ -45,9 +46,10 @@ final readonly class HandleSocialLoginAction
 
         $user = $this->userUpserter
             ? ($this->userUpserter)($socialUser, $service)
-            : user_class()::query()->updateOrCreate([
-                'social_id' => $socialUser->getId(),
-            ], $this->userAttributes($socialUser, $service));
+            : $this->upsertWithSocialUsername(
+                static fn (array $attributes): User => user_class()::query()->updateOrCreate(['social_id' => $socialUser->getId()], $attributes),
+                $this->userAttributes($socialUser, $service),
+            );
 
         Auth::login($user);
 

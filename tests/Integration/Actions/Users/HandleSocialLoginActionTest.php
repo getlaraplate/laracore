@@ -373,3 +373,31 @@ it('gives a new social user whose nickname is taken a username from the name', f
 
     expect(user_class()::query()->where('social_id', 'social-taken-nick')->value('username'))->toBe('fresh-face');
 });
+
+it('derives the username from the name when a concurrent first login takes the free nickname before the insert', function (bool $afterValidation): void {
+    $socialUser = (new SocialiteTwoUser)
+        ->map(['id' => 'social-race', 'name' => 'Racing Face', 'nickname' => 'race_nick', 'email' => 'racing-face@example.test'])
+        ->setToken('token-race');
+    config(['core.auth.registration.enabled' => true]);
+    $taken = false;
+
+    // The nickname is free when the action checks it; another login inserts it before the model validates it, or
+    // after, right before the insert. A model booted first runs its own creating listener, the validation, first.
+    if ($afterValidation) {
+        new (user_class())();
+    }
+
+    user_class()::creating(static function (User $user) use (&$taken): void {
+        if (! $taken && $user->getAttribute('username') === 'race_nick') {
+            $taken = true;
+            User::factory()->create(['name' => 'Other Racer', 'username' => 'race_nick']);
+        }
+    });
+    Event::fake([SocialLoginCompleted::class]);
+
+    (new HandleSocialLoginAction(socialite: handle_social_login_socialite($socialUser)))('github');
+
+    // The save of the first attempt rolls the competing row back with it: a real concurrent login commits its own.
+    expect($taken)->toBeTrue()
+        ->and(user_class()::query()->where('social_id', 'social-race')->value('username'))->toBe('racing-face');
+})->with(['before the validation' => [false], 'between the validation and the insert' => [true]]);
