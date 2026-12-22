@@ -95,12 +95,9 @@ final class MigrateStep implements InstallStep
         };
         $result = $this->runner->run([PHP_BINARY, $this->basePath . '/artisan', 'migrate', '--force'], $this->basePath, $stream);
 
+        // Both streams were already printed as the child wrote them: the message only names the exit code.
         if (! $result->successful()) {
-            throw new RuntimeException(sprintf(
-                'php artisan migrate --force failed with exit code %d: %s',
-                $result->exitCode,
-                mb_trim($result->errorOutput !== '' ? $result->errorOutput : $result->output),
-            ));
+            throw new RuntimeException(sprintf('php artisan migrate --force failed with exit code %d. Its output is above.', $result->exitCode));
         }
 
         $this->console->info('Ran the migrations');

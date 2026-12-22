@@ -325,11 +325,17 @@ it('migrates without interaction only with the migrate flag', function (): void 
 it('stops when the migrations fail', function (): void {
     ($this->configured)();
     $this->sandbox->write('app/Models/User.php', InstallSandbox::userModel('AlreadyCore'));
-    $this->runner->answers['migrate'] = new ProcessResult(1, '', 'SQLSTATE: table exists');
+    $this->runner->answers['migrate'] = new ProcessResult(1, "Running migrations.\n", "SQLSTATE: table exists\n");
+    $output = new BufferedOutput();
 
-    $this->artisan('laraplate:install', [...$this->continue, '--migrate' => true, '--no-interaction' => true])
-        ->expectsOutputToContain('php artisan migrate --force failed with exit code 1: SQLSTATE: table exists')
-        ->assertExitCode(1);
+    $exitCode = Artisan::call('laraplate:install', [...$this->continue, '--migrate' => true, '--no-interaction' => true], $output);
+    $printed = $output->fetch();
+
+    // The child's error output was streamed as it came: the failure names the exit code and does not repeat it.
+    expect($exitCode)->toBe(1)
+        ->and($printed)->toContain('php artisan migrate --force failed with exit code 1. Its output is above.')
+        ->and(mb_substr_count($printed, 'SQLSTATE: table exists'))->toBe(1)
+        ->and(mb_strpos($printed, 'SQLSTATE: table exists'))->toBeLessThan(mb_strpos($printed, 'failed with exit code 1'));
 });
 
 it('needs the patch user flag without interaction', function (): void {
