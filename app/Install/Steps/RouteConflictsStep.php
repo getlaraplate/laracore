@@ -18,9 +18,10 @@ use Override;
  * application's routes.
  *
  * An application route is a route of the first list that is not Laraplate's and is not a closure defined under
- * `vendor/`. A Laraplate route is a route of the second list that the first does not hold, whatever its action: the
- * only change between the two lists is that Laraplate is enabled, so Filament, Horizon and Livewire routes it
- * registers count too. A route whose action is a class in `Laraplate\` or in `Laravel\Fortify\` (Core registers
+ * `vendor/`. The first list is taken before the route cache is cleared, so a cached closure has no path there; a
+ * route is never paired with itself. A Laraplate route is a route of the second list that the first does not hold,
+ * whatever its action: the only change between the two lists is that Laraplate is enabled, so Filament, Horizon
+ * and Livewire routes it registers count too. A route whose action is a class in `Laraplate\` or in `Laravel\Fortify\` (Core registers
  * Fortify's routes for its sign-in), or a closure defined under `vendor/getlaraplate/`, is Laraplate's in both lists,
  * so a second run still reports its clashes.
  *
@@ -59,19 +60,23 @@ final readonly class RouteConflictsStep implements InstallStep
     public static function conflicts(array $before, array $after): array
     {
         $listed = self::entries($before);
-        $known = array_flip(array_map(self::identity(...), $listed));
         $application = array_values(array_filter(
             $listed,
             static fn (array $route): bool => ! self::laraplate($route) && ! str_starts_with($route['path'], 'vendor/'),
         ));
         $laraplate = array_values(array_filter(
             self::entries($after),
-            static fn (array $route): bool => ! isset($known[self::identity($route)]) || self::laraplate($route),
+            static fn (array $route): bool => self::laraplate($route)
+                || array_filter($listed, static fn (array $known): bool => self::same($known, $route)) === [],
         ));
         $pairs = [];
 
         foreach ($application as $ours) {
             foreach ($laraplate as $theirs) {
+                if (self::same($ours, $theirs)) {
+                    continue;
+                }
+
                 $samePath = self::pattern($ours['domain']) === self::pattern($theirs['domain'])
                     && self::pattern($ours['uri']) === self::pattern($theirs['uri'])
                     && array_intersect(explode('|', $ours['method']), explode('|', $theirs['method'])) !== [];
@@ -140,13 +145,22 @@ final readonly class RouteConflictsStep implements InstallStep
     }
 
     /**
-     * What tells a listed route from another: the middleware is left out, since Laraplate adds to the groups.
+     * Whether two listed routes are the same route: the same domain, method, URI, name and action, and the same path
+     * or no path in one of them. A route cache lists a closure without its path, which the next listing gives it once
+     * the cache is cleared. The middleware is left out, since Laraplate adds to the groups.
      *
-     * @param  array{domain: string, method: string, uri: string, name: string, action: string, path: string}  $route
+     * @param  array{domain: string, method: string, uri: string, name: string, action: string, path: string}  $first
+     * @param  array{domain: string, method: string, uri: string, name: string, action: string, path: string}  $second
      */
-    private static function identity(array $route): string
+    private static function same(array $first, array $second): bool
     {
-        return implode("\n", [$route['domain'], $route['method'], $route['uri'], $route['name'], $route['action'], $route['path']]);
+        foreach (['domain', 'method', 'uri', 'name', 'action'] as $field) {
+            if ($first[$field] !== $second[$field]) {
+                return false;
+            }
+        }
+
+        return $first['path'] === $second['path'] || $first['path'] === '' || $second['path'] === '';
     }
 
     /**

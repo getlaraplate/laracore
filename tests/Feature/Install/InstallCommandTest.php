@@ -354,6 +354,21 @@ it('pairs the routes of a real route collection by uri pattern, closures and act
         ->and($described(Laraplate\Core\Install\Steps\RouteConflictsStep::conflicts($after, $after)))->toBe([
             'GET|HEAD users/{user} users.show Closure / GET|HEAD users/{id} core.users.show Closure',
         ]);
+
+    // With a route cache the first list gives a closure no path, which the second list, after route:clear, gives it:
+    // the same route, never paired with itself.
+    $cached = static fn (array $routes): array => array_map(static fn (array $route): array => [...$route, 'path' => null], $routes);
+
+    expect(array_filter(array_column($cached($before), 'path')))->toBe([])
+        ->and($described(Laraplate\Core\Install\Steps\RouteConflictsStep::conflicts($cached($before), $before)))->toBe([])
+        ->and($described(Laraplate\Core\Install\Steps\RouteConflictsStep::conflicts($cached($before), $after)))->toEqualCanonicalizing([
+            'GET|HEAD users/{user} users.show Closure / GET|HEAD users/{id} core.users.show Closure',
+            'GET|HEAD admin admin Closure / GET|HEAD admin filament.admin.pages.dashboard Filament\Pages\Dashboard',
+            'GET|HEAD horizon horizon.index Closure / GET|HEAD horizon/{view?} horizon.index Laravel\Horizon\Http\Controllers\HomeController@index',
+        ])
+        ->and($described(Laraplate\Core\Install\Steps\RouteConflictsStep::conflicts($cached($after), $after)))->toBe([
+            'GET|HEAD users/{user} users.show Closure / GET|HEAD users/{id} core.users.show Closure',
+        ]);
 });
 
 it('warns and goes on when the routes cannot be listed', function (array $answers, string $when): void {
