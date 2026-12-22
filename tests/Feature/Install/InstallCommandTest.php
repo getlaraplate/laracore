@@ -488,6 +488,26 @@ it('fails and repeats the consequence at the end when the migrations are decline
     expect($this->runner->commandsWith('migrate'))->toBe([]);
 });
 
+it('masks the connection details of a database error that stops the run, as the preflight does', function (): void {
+    $database = (string) DB::connection()->getConfig('database');
+    $this->app->instance(ModuleDependencies::class, new Laraplate\Core\Tests\Stubs\Install\ThrowingModuleDependencies(new Illuminate\Database\QueryException(
+        'sqlite',
+        'select * from core_modules',
+        [],
+        new PDOException("SQLSTATE[HY000]: General error: database {$database} is locked"),
+    )));
+    $output = new BufferedOutput();
+
+    $exitCode = Artisan::call('laraplate:install', ['--modules' => 'cms', '--no-interaction' => true], $output);
+    $printed = $output->fetch();
+
+    expect($database)->not->toBe('')
+        ->and($exitCode)->toBe(1)
+        ->and($printed)->toContain('SQLSTATE[HY000]: General error: database *** is locked')
+        ->and($printed)->not->toContain('Connection: sqlite')
+        ->and($printed)->not->toContain('select * from core_modules');
+});
+
 it('stops when the migrations fail', function (): void {
     ($this->configured)();
     $this->sandbox->write('app/Models/User.php', InstallSandbox::userModel('AlreadyCore'));

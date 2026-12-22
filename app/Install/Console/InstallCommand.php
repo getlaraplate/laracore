@@ -12,6 +12,8 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\LostConnectionException;
+use Illuminate\Database\QueryException;
 use InvalidArgumentException;
 use JsonException;
 use Laraplate\Core\Install\Contracts\InstallStep;
@@ -35,6 +37,7 @@ use Laraplate\Core\Install\Steps\UserModelStep;
 use Laraplate\Core\Install\UserModelPatcher;
 use Laraplate\Core\Overrides\Command;
 use Override;
+use PDOException;
 use RuntimeException;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Throwable;
@@ -99,7 +102,7 @@ final class InstallCommand extends Command
                 ? $this->requestedPackages($catalog)
                 : $this->resolveWithRequirements($dependencies, $catalog, $this->chooseModules($catalog, $facts));
         } catch (ErrorException|InvalidArgumentException|JsonException|RuntimeException $exception) {
-            return $this->failWith($exception);
+            return $this->failWith($exception, $connection);
         }
 
         $missing = [];
@@ -139,7 +142,7 @@ final class InstallCommand extends Command
                 }
             }
         } catch (ErrorException|JsonException|RuntimeException $exception) {
-            return $this->failWith($exception);
+            return $this->failWith($exception, $connection);
         }
 
         $reminders = $console->reminders();
@@ -176,11 +179,14 @@ final class InstallCommand extends Command
     /**
      * Prints the message of an error that stops the run, and fails. Every PHP warning raised in a step reaches here as
      * an `ErrorException`, a programming error included, so with `-v` the file and line it was raised at follow. The
-     * trace is not printed: its arguments can hold the content of a file the run writes.
+     * trace is not printed: its arguments can hold the content of a file the run writes. A database error is printed
+     * as the preflight prints one, with the host, database, user and password of the connection masked.
      */
-    private function failWith(Throwable $exception): int
+    private function failWith(Throwable $exception, Connection $connection): int
     {
-        $this->components->error($exception->getMessage());
+        $this->components->error($exception instanceof LostConnectionException || $exception instanceof PDOException || $exception instanceof QueryException
+            ? InstallPreflight::maskedDriverMessage($exception, (array) $connection->getConfig())
+            : $exception->getMessage());
 
         if ($this->output->isVerbose()) {
             $this->line(OutputFormatter::escape(sprintf('Raised at %s:%d (%s)', $exception->getFile(), $exception->getLine(), $exception::class)));

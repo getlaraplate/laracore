@@ -85,6 +85,46 @@ final readonly class InstallPreflight
     }
 
     /**
+     * The message of the driver on one line, without the connection details Laravel appends to a query exception
+     * and without any host, database, user name or password of the connection's configuration the driver repeats.
+     *
+     * A password or URL is masked wherever it stands, however short. A host, database or user name is masked only
+     * where it stands alone, not inside a longer name: a database `a` or a host `db` leaves `db.internal` and the
+     * rest of the words alone.
+     *
+     * @param  array<array-key, mixed>  $config  The configuration of the connection the exception came from.
+     */
+    public static function maskedDriverMessage(LostConnectionException|PDOException|QueryException $exception, array $config): string
+    {
+        $message = $exception instanceof QueryException && $exception->getPrevious() !== null
+            ? $exception->getPrevious()->getMessage()
+            : $exception->getMessage();
+
+        /** @var list<array{value: string, anywhere: bool}> $values */
+        $values = [];
+
+        foreach (['host' => false, 'database' => false, 'username' => false, 'password' => true, 'url' => true] as $key => $anywhere) {
+            foreach ((array) ($config[$key] ?? []) as $value) {
+                if ((is_string($value) || is_int($value)) && (string) $value !== '') {
+                    $values[] = ['value' => (string) $value, 'anywhere' => $anywhere];
+                }
+            }
+        }
+
+        usort($values, static fn (array $a, array $b): int => mb_strlen($b['value']) <=> mb_strlen($a['value']));
+
+        foreach ($values as $value) {
+            // A message that is not valid UTF-8 cannot be matched by word: it is masked wherever the value stands.
+            $alone = $value['anywhere']
+                ? null
+                : preg_replace('/(?<![\p{L}\p{N}_.-])' . preg_quote($value['value'], '/') . '(?![\p{L}\p{N}_-]|\.[\p{L}\p{N}_-])/u', '***', $message);
+            $message = $alone ?? str_replace($value['value'], '***', $message);
+        }
+
+        return mb_trim((string) preg_replace('/\s+/', ' ', $message));
+    }
+
+    /**
      * Check the application and return the reasons it is refused. An empty list means it passes.
      *
      * @return list<string>
@@ -164,48 +204,9 @@ final readonly class InstallPreflight
                 'The database connection "%s" (%s) could not be reached, so the "users" table was not checked: %s',
                 (string) $connection->getName(),
                 $connection->getDriverName(),
-                $this->driverMessage($exception),
+                self::maskedDriverMessage($exception, (array) $connection->getConfig()),
             )];
         }
-    }
-
-    /**
-     * The message of the driver on one line, without the connection details Laravel appends to a query exception
-     * and without any host, database, user name or password of the connection's configuration the driver repeats.
-     *
-     * A password or URL is masked wherever it stands, however short. A host, database or user name is masked only
-     * where it stands alone, not inside a longer name: a database `a` or a host `db` leaves `db.internal` and the
-     * rest of the words alone.
-     */
-    private function driverMessage(LostConnectionException|PDOException|QueryException $exception): string
-    {
-        $message = $exception instanceof QueryException && $exception->getPrevious() !== null
-            ? $exception->getPrevious()->getMessage()
-            : $exception->getMessage();
-        $config = $this->schema->getConnection()->getConfig();
-
-        /** @var list<array{value: string, anywhere: bool}> $values */
-        $values = [];
-
-        foreach (['host' => false, 'database' => false, 'username' => false, 'password' => true, 'url' => true] as $key => $anywhere) {
-            foreach ((array) (is_array($config) ? ($config[$key] ?? []) : []) as $value) {
-                if ((is_string($value) || is_int($value)) && (string) $value !== '') {
-                    $values[] = ['value' => (string) $value, 'anywhere' => $anywhere];
-                }
-            }
-        }
-
-        usort($values, static fn (array $a, array $b): int => mb_strlen($b['value']) <=> mb_strlen($a['value']));
-
-        foreach ($values as $value) {
-            // A message that is not valid UTF-8 cannot be matched by word: it is masked wherever the value stands.
-            $alone = $value['anywhere']
-                ? null
-                : preg_replace('/(?<![\p{L}\p{N}_.-])' . preg_quote($value['value'], '/') . '(?![\p{L}\p{N}_-]|\.[\p{L}\p{N}_-])/u', '***', $message);
-            $message = $alone ?? str_replace($value['value'], '***', $message);
-        }
-
-        return mb_trim((string) preg_replace('/\s+/', ' ', $message));
     }
 
     /**
