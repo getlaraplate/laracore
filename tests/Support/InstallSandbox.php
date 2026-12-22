@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Laraplate\Core\Tests\Support;
 
 use FilesystemIterator;
+use Illuminate\Support\Facades\File;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
@@ -130,6 +131,6 @@ final class InstallSandbox
     public function destroy(): void
     {
         app()->setBasePath($this->originalBasePath);
-        exec('rm -rf ' . escapeshellarg($this->path));
+        File::deleteDirectory($this->path);
     }
 }
