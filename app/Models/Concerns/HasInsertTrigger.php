@@ -27,7 +27,7 @@ trait HasInsertTrigger
     #[Override]
     protected function insertAndSetId(Builder $query, $attributes): void // @pest-ignore-type: Eloquent declares $attributes untyped, and an override cannot narrow it
     {
-        $connection = $query->getConnection();
+        $connection = $this->getConnection();
 
         if ($connection->getDriverName() !== 'sqlsrv') {
             parent::insertAndSetId($query, $attributes);
@@ -36,6 +36,8 @@ trait HasInsertTrigger
         }
 
         $base = $query->toBase();
+
+        /** @var object{id: int|numeric-string} $row */
         $row = $connection->selectOne(
             'SET NOCOUNT ON; ' . $base->getGrammar()->compileInsert($base, $attributes) . '; SELECT CAST(SCOPE_IDENTITY() AS BIGINT) AS id',
             $base->cleanBindings(Arr::flatten($attributes, 1)),
