@@ -15,7 +15,7 @@ use Symfony\Component\Process\Process;
  */
 final readonly class RuntimePlatformFacts implements PlatformFacts
 {
-    public function __construct(private Application $app) {}
+    public function __construct(private Application $app, private LocalPackages $local) {}
 
     #[Override]
     public function phpVersion(): string
@@ -41,7 +41,7 @@ final readonly class RuntimePlatformFacts implements PlatformFacts
     #[Override]
     public function isInstalled(string $package): bool
     {
-        return InstalledVersions::isInstalled($package);
+        return InstalledVersions::isInstalled($package) || $this->local->composerJson($package) !== null;
     }
 
     #[Override]

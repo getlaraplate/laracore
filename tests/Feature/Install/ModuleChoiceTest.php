@@ -6,6 +6,7 @@ use Laraplate\Core\Install\ComposerModuleDependencies;
 use Laraplate\Core\Install\Contracts\ModuleDependencies;
 use Laraplate\Core\Install\Contracts\PlatformFacts;
 use Laraplate\Core\Install\Contracts\ProcessRunner;
+use Laraplate\Core\Install\LocalPackages;
 use Laraplate\Core\Install\ModuleCatalog;
 use Laraplate\Core\Install\ProcessResult;
 use Laraplate\Core\Install\SymfonyProcessRunner;
@@ -218,7 +219,7 @@ it('only reads requirements from composer under pretend', function (): void {
     $show = static fn (string $requires): ProcessResult => new ProcessResult(0, '{"requires":' . $requires . '}');
     $this->runner = new FakeProcessRunner([$show('{"getlaraplate/laraerp":"^1.0"}'), $show('{"getlaraplate/laracore":"^1.0","getlaraplate/laracrm":"^1.0"}'), $show('{"getlaraplate/laracore":"^1.0"}')]);
     $this->app->instance(ProcessRunner::class, $this->runner);
-    $this->app->instance(ModuleDependencies::class, new ComposerModuleDependencies($this->runner, $this->app));
+    $this->app->instance(ModuleDependencies::class, new ComposerModuleDependencies($this->runner, $this->app, new LocalPackages($this->app)));
 
     $this->artisan('laraplate:install', ['--modules' => 'mes', '--pretend' => true])->assertSuccessful();
 
@@ -273,20 +274,66 @@ it('reads the module catalogue from a given composer file', function (): void {
 it('reads the direct getlaraplate requirements from composer show', function (): void {
     $runner = new FakeProcessRunner([new ProcessResult(0, '{"requires":{"php":"^8.5","getlaraplate/laraerp":"^1.0","laravel/framework":"^13"}}')]);
 
-    $requires = (new ComposerModuleDependencies($runner, $this->app))->requires('getlaraplate/larames');
+    $requires = (new ComposerModuleDependencies($runner, $this->app, new LocalPackages($this->app)))->requires('getlaraplate/larames');
 
     expect($requires)->toBe(['getlaraplate/laraerp'])
         ->and($runner->calls[0])->toBe(['command' => ['composer', 'show', '--all', '--format=json', 'getlaraplate/larames'], 'cwd' => $this->sandbox->path()]);
 });
 
+it('reads a checked-out module from Modules without any process, as on the development host', function (): void {
+    $this->sandbox->write('Modules/Mes/composer.json', '{"name":"getlaraplate/larames","require":{"php":"^8.5","getlaraplate/laraerp":"^1.0"}}');
+    $runner = new FakeProcessRunner();
+
+    $requires = (new ComposerModuleDependencies($runner, $this->app, new LocalPackages($this->app)))->requires('getlaraplate/larames');
+
+    expect($requires)->toBe(['getlaraplate/laraerp'])
+        ->and($runner->calls)->toBe([]);
+});
+
+it('reads an installed package from its install path without any process', function (): void {
+    $json = (new LocalPackages($this->app))->composerJson('laravel/prompts');
+
+    expect($json['require'])->toHaveKey('php')
+        ->and((new LocalPackages($this->app))->composerJson('getlaraplate/not-here'))->toBeNull();
+});
+
+it('does not take a module checkout for another package', function (): void {
+    $this->sandbox->write('Modules/Mes/composer.json', '{"name":"getlaraplate/larames"}');
+
+    expect((new LocalPackages($this->app))->composerJson('getlaraplate/laraerp'))->toBeNull();
+});
+
+it('counts a checked-out module as installed', function (): void {
+    $this->sandbox->write('Modules/Mes/composer.json', '{"name":"getlaraplate/larames"}');
+    $facts = new Laraplate\Core\Install\RuntimePlatformFacts($this->app, new LocalPackages($this->app));
+
+    expect($facts->isInstalled('getlaraplate/larames'))->toBeTrue()
+        ->and($facts->isInstalled('getlaraplate/laraerp'))->toBeFalse();
+});
+
+it('chooses a checked-out module on the host with no composer call at all', function (): void {
+    foreach (['Mes' => ['larames', ['getlaraplate/laraerp']], 'Erp' => ['laraerp', ['getlaraplate/laracore', 'getlaraplate/laracrm']], 'Crm' => ['laracrm', ['getlaraplate/laracore']], 'Core' => ['laracore', []]] as $dir => [$name, $requires]) {
+        $this->sandbox->write("Modules/{$dir}/composer.json", json_encode(['name' => 'getlaraplate/' . $name, 'require' => array_fill_keys($requires, '^1.0')], JSON_THROW_ON_ERROR));
+    }
+
+    $this->app->instance(PlatformFacts::class, new Laraplate\Core\Install\RuntimePlatformFacts($this->app, new LocalPackages($this->app)));
+    $this->app->instance(ModuleDependencies::class, new ComposerModuleDependencies($this->runner, $this->app, new LocalPackages($this->app)));
+
+    $this->artisan('laraplate:install', ['--modules' => 'mes', '--no-interaction' => true])
+        ->expectsOutputToContain('Adding getlaraplate/laraerp: required by getlaraplate/larames.')
+        ->assertSuccessful();
+
+    expect($this->runner->calls)->toBe([]);
+});
+
 it('treats a package with no requires as having none', function (string $json): void {
     $runner = new FakeProcessRunner([new ProcessResult(0, $json)]);
 
-    expect((new ComposerModuleDependencies($runner, $this->app))->requires('getlaraplate/laraai'))->toBe([]);
+    expect((new ComposerModuleDependencies($runner, $this->app, new LocalPackages($this->app)))->requires('getlaraplate/laraai'))->toBe([]);
 })->with(['empty object' => '{"requires":{}}', 'missing key' => '{"name":"x"}']);
 
 it('explains a failed or unreadable composer show', function (ProcessResult $result, string $message): void {
-    $dependencies = new ComposerModuleDependencies(new FakeProcessRunner([$result]), $this->app);
+    $dependencies = new ComposerModuleDependencies(new FakeProcessRunner([$result]), $this->app, new LocalPackages($this->app));
 
     expect(fn (): array => $dependencies->requires('getlaraplate/larames'))->toThrow(RuntimeException::class, $message);
 })->with([
@@ -297,7 +344,7 @@ it('explains a failed or unreadable composer show', function (ProcessResult $res
 it('reports a composer failure while resolving as a command failure', function (): void {
     $this->runner = new FakeProcessRunner([new ProcessResult(1, '', 'no network')]);
     $this->app->instance(ProcessRunner::class, $this->runner);
-    $this->app->instance(ModuleDependencies::class, new ComposerModuleDependencies($this->runner, $this->app));
+    $this->app->instance(ModuleDependencies::class, new ComposerModuleDependencies($this->runner, $this->app, new LocalPackages($this->app)));
 
     $this->artisan('laraplate:install', ['--modules' => 'mes', '--no-interaction' => true])
         ->expectsOutputToContain('Composer could not describe getlaraplate/larames')
