@@ -291,6 +291,68 @@ it('reports no clash when laraplate routes replace none of the application route
     expect(Laraplate\Core\Install\Steps\RouteConflictsStep::conflicts($routes, $enabled))->toBe([]);
 });
 
+it('pairs the routes of a real route collection by uri pattern, closures and actions laraplate registers included', function (): void {
+    $this->sandbox->write('routes/web.php', <<<'PHP'
+        <?php
+
+        use Illuminate\Routing\Router;
+
+        return static function (Router $router): void {
+            $router->get('users/{user}', static fn (): string => 'user')->name('users.show');
+            $router->get('admin', static fn (): string => 'admin')->name('admin');
+            $router->get('horizon', static fn (): string => 'horizon')->name('horizon.index');
+            $router->get('blog/{post}', static fn (): string => 'blog')->name('blog.show');
+        };
+
+        PHP);
+    $this->sandbox->write('vendor/getlaraplate/laracore/routes/web.php', <<<'PHP'
+        <?php
+
+        use Illuminate\Routing\Router;
+
+        return static function (Router $router): void {
+            $router->get('users/{id}', static fn (): string => 'core user')->name('core.users.show');
+        };
+
+        PHP);
+    // What php artisan route:list --json prints for a route collection: Laravel's own command on a router of its own.
+    $listed = function (bool $laraplate): array {
+        $router = new Illuminate\Routing\Router(new Illuminate\Events\Dispatcher($this->app), $this->app);
+        (require $this->sandbox->path('routes/web.php'))($router);
+
+        if ($laraplate) {
+            (require $this->sandbox->path('vendor/getlaraplate/laracore/routes/web.php'))($router);
+            $router->get('admin', Filament\Pages\Dashboard::class)->name('filament.admin.pages.dashboard');
+            $router->get('horizon/{view?}', 'Laravel\Horizon\Http\Controllers\HomeController@index')->name('horizon.index');
+        }
+
+        $command = new Illuminate\Foundation\Console\RouteListCommand($router);
+        $command->setLaravel($this->app);
+        $output = new BufferedOutput();
+        $command->run(new Symfony\Component\Console\Input\ArrayInput(['--json' => true]), $output);
+
+        return json_decode($output->fetch(), true, flags: JSON_THROW_ON_ERROR);
+    };
+    $before = $listed(false);
+    $after = $listed(true);
+    $described = static fn (array $pairs): array => array_map(
+        static fn (array $pair): string => implode(' / ', [implode(' ', $pair['application']), implode(' ', $pair['laraplate'])]),
+        $pairs,
+    );
+
+    expect(array_column($before, 'path', 'uri'))->toMatchArray(['users/{user}' => 'routes/web.php:6'])
+        ->and(array_column($after, 'path', 'uri'))->toMatchArray(['users/{id}' => 'vendor/getlaraplate/laracore/routes/web.php:6'])
+        ->and($described(Laraplate\Core\Install\Steps\RouteConflictsStep::conflicts($before, $after)))->toEqualCanonicalizing([
+            'GET|HEAD users/{user} users.show Closure / GET|HEAD users/{id} core.users.show Closure',
+            'GET|HEAD admin admin Closure / GET|HEAD admin filament.admin.pages.dashboard Filament\Pages\Dashboard',
+            'GET|HEAD horizon horizon.index Closure / GET|HEAD horizon/{view?} horizon.index Laravel\Horizon\Http\Controllers\HomeController@index',
+        ])
+        // A second run lists Laraplate's routes both times: those its closures and classes register are still paired.
+        ->and($described(Laraplate\Core\Install\Steps\RouteConflictsStep::conflicts($after, $after)))->toBe([
+            'GET|HEAD users/{user} users.show Closure / GET|HEAD users/{id} core.users.show Closure',
+        ]);
+});
+
 it('warns and goes on when the routes cannot be listed', function (array $answers, string $when): void {
     ($this->configured)();
     $this->sandbox->write('app/Models/User.php', InstallSandbox::userModel('AlreadyCore'));

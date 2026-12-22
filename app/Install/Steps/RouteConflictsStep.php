@@ -17,11 +17,16 @@ use Override;
  * Laraplate's are registered too. The step only reports: neither Core nor the install command touches the
  * application's routes.
  *
- * An application route is a route of the first list whose action is not Laraplate's and is not a closure defined
- * under `vendor/`. It clashes when its method and URI now resolve, in the second list, to a Laraplate action, which
- * replaced it, or when a Laraplate route of the second list carries its name, which `route()` then resolves to one
- * of the two. A Laraplate action is a class in `Laraplate\`, or in `Laravel\Fortify\`, whose routes Core registers for
- * its sign-in.
+ * An application route is a route of the first list that is not Laraplate's and is not a closure defined under
+ * `vendor/`. A Laraplate route is a route of the second list that the first does not hold, whatever its action: the
+ * only change between the two lists is that Laraplate is enabled, so Filament, Horizon and Livewire routes it
+ * registers count too. A route whose action is a class in `Laraplate\` or in `Laravel\Fortify\` (Core registers
+ * Fortify's routes for its sign-in), or a closure defined under `vendor/getlaraplate/`, is Laraplate's in both lists,
+ * so a second run still reports its clashes.
+ *
+ * An application route clashes when a Laraplate route has its method and URI, which replaced it or now competes with
+ * it, or carries its name, which `route()` then resolves to one of the two. URIs are compared with their parameter
+ * names left out: `users/{user}` and `users/{id}` match the same requests.
  */
 final readonly class RouteConflictsStep implements InstallStep
 {
@@ -29,6 +34,11 @@ final readonly class RouteConflictsStep implements InstallStep
      * The action prefix of the Fortify routes Core registers.
      */
     public const string FORTIFY_ACTIONS = 'Laravel\\Fortify\\';
+
+    /**
+     * Where Laraplate's packages live in an application: a closure defined there is Laraplate's.
+     */
+    public const string PACKAGES_PATH = 'vendor/getlaraplate/';
 
     public function __construct(
         private InstallConsole $console,
@@ -48,17 +58,22 @@ final readonly class RouteConflictsStep implements InstallStep
      */
     public static function conflicts(array $before, array $after): array
     {
+        $listed = self::entries($before);
+        $known = array_flip(array_map(self::identity(...), $listed));
         $application = array_values(array_filter(
-            self::entries($before),
-            static fn (array $route): bool => ! self::laraplate($route['action']) && ! str_starts_with($route['path'], 'vendor/'),
+            $listed,
+            static fn (array $route): bool => ! self::laraplate($route) && ! str_starts_with($route['path'], 'vendor/'),
         ));
-        $laraplate = array_values(array_filter(self::entries($after), static fn (array $route): bool => self::laraplate($route['action'])));
+        $laraplate = array_values(array_filter(
+            self::entries($after),
+            static fn (array $route): bool => ! isset($known[self::identity($route)]) || self::laraplate($route),
+        ));
         $pairs = [];
 
         foreach ($application as $ours) {
             foreach ($laraplate as $theirs) {
-                $samePath = $ours['domain'] === $theirs['domain']
-                    && mb_trim($ours['uri'], '/') === mb_trim($theirs['uri'], '/')
+                $samePath = self::pattern($ours['domain']) === self::pattern($theirs['domain'])
+                    && self::pattern($ours['uri']) === self::pattern($theirs['uri'])
                     && array_intersect(explode('|', $ours['method']), explode('|', $theirs['method'])) !== [];
                 $sameName = $ours['name'] !== '' && $ours['name'] === $theirs['name'];
 
@@ -110,14 +125,36 @@ final readonly class RouteConflictsStep implements InstallStep
     }
 
     /**
-     * Whether an action is Laraplate's.
+     * Whether a route is Laraplate's by its action, or by where its closure is defined.
+     *
+     * @param  array{domain: string, method: string, uri: string, name: string, action: string, path: string}  $route
      */
-    private static function laraplate(string $action): bool
+    private static function laraplate(array $route): bool
     {
         // The root namespace of Laraplate's classes, read from this class rather than spelled.
         $root = mb_substr(self::class, 0, (int) mb_strpos(self::class, '\\') + 1);
 
-        return str_starts_with($action, $root) || str_starts_with($action, self::FORTIFY_ACTIONS);
+        return str_starts_with($route['action'], $root)
+            || str_starts_with($route['action'], self::FORTIFY_ACTIONS)
+            || str_starts_with($route['path'], self::PACKAGES_PATH);
+    }
+
+    /**
+     * What tells a listed route from another: the middleware is left out, since Laraplate adds to the groups.
+     *
+     * @param  array{domain: string, method: string, uri: string, name: string, action: string, path: string}  $route
+     */
+    private static function identity(array $route): string
+    {
+        return implode("\n", [$route['domain'], $route['method'], $route['uri'], $route['name'], $route['action'], $route['path']]);
+    }
+
+    /**
+     * A URI or a domain without its surrounding slashes and its parameter names: `{user}` and `{id?}` become `{}`.
+     */
+    private static function pattern(string $uri): string
+    {
+        return (string) preg_replace('/\{[^}]*\}/', '{}', mb_trim($uri, '/'));
     }
 
     /**
