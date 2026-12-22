@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Laraplate\Core\Install\Console;
 
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Database\ConnectionResolverInterface;
 use Laraplate\Core\Install\Contracts\PlatformFacts;
 use Laraplate\Core\Install\InstallPreflight;
 use Laraplate\Core\Install\InstallReport;
@@ -37,9 +37,9 @@ final class InstallCommand extends Command
     /**
      * Execute the console command.
      */
-    public function handle(Application $app, PlatformFacts $facts): int
+    public function handle(Application $app, PlatformFacts $facts, ConnectionResolverInterface $connections): int
     {
-        $reasons = new InstallPreflight($facts, Schema::connection(null), $app->basePath())->check();
+        $reasons = new InstallPreflight($facts, $connections->connection()->getSchemaBuilder(), $app->basePath())->check();
 
         if ($reasons !== []) {
             foreach ($reasons as $reason) {

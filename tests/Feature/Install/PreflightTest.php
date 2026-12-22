@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Laraplate\Core\Install\Contracts\PlatformFacts;
 use Laraplate\Core\Install\Contracts\ProcessRunner;
@@ -28,20 +29,18 @@ afterEach(function (): void {
 /**
  * Run the command against the sandbox and assert it refused with the reason, writing nothing.
  */
-function expectRefusal(object $test, string $reason): void
-{
+$expectRefusal = function (object $test, string $reason): void {
     $before = $test->sandbox->hash();
 
     $test->artisan('laraplate:install')->expectsOutputToContain($reason)->assertExitCode(1);
 
     expect($test->sandbox->hash())->toBe($before);
-}
+};
 
 /**
  * Replace the users table with one whose key is built by the callback.
  */
-function replaceUsersTable(Closure $key): void
-{
+$replaceUsersTable = function (Closure $key): void {
     Schema::disableForeignKeyConstraints();
     Schema::dropIfExists('users');
     Schema::create('users', function (Blueprint $table) use ($key): void {
@@ -49,70 +48,70 @@ function replaceUsersTable(Closure $key): void
         $table->string('name');
     });
     Schema::enableForeignKeyConstraints();
-}
+};
 
-it('stops on PHP older than 8.5', function (): void {
+it('stops on PHP older than 8.5', function () use ($expectRefusal): void {
     $this->sandbox = InstallSandbox::create();
     $this->facts->php = '8.4.9';
 
-    expectRefusal($this, 'PHP 8.5.0 or newer is required, this is PHP 8.4.9.');
+    $expectRefusal($this, 'PHP 8.5.0 or newer is required, this is PHP 8.4.9.');
 });
 
-it('stops on another Laravel major', function (): void {
+it('stops on another Laravel major', function () use ($expectRefusal): void {
     $this->sandbox = InstallSandbox::create();
     $this->facts->laravel = '12.40.0';
 
-    expectRefusal($this, 'Laravel ^13 is required, this is Laravel 12.40.0.');
+    $expectRefusal($this, 'Laravel ^13 is required, this is Laravel 12.40.0.');
 });
 
-it('stops on a missing extension', function (): void {
+it('stops on a missing extension', function () use ($expectRefusal): void {
     $this->sandbox = InstallSandbox::create();
     $this->facts->extensions = ['pcntl', 'posix', 'sockets', 'intl'];
 
-    expectRefusal($this, 'The PHP extension "redis" is required and is not loaded.');
+    $expectRefusal($this, 'The PHP extension "redis" is required and is not loaded.');
 });
 
-it('stops when Breeze is installed', function (): void {
+it('stops when Breeze is installed', function () use ($expectRefusal): void {
     $this->sandbox = InstallSandbox::create();
     $this->facts->installedPackages = ['laravel/breeze'];
 
-    expectRefusal($this, 'laravel/breeze is installed.');
+    $expectRefusal($this, 'laravel/breeze is installed.');
 });
 
-it('stops when Jetstream is installed', function (): void {
+it('stops when Jetstream is installed', function () use ($expectRefusal): void {
     $this->sandbox = InstallSandbox::create();
     $this->facts->installedPackages = ['laravel/jetstream'];
 
-    expectRefusal($this, 'laravel/jetstream is installed.');
+    $expectRefusal($this, 'laravel/jetstream is installed.');
 });
 
-it('stops on UUID user keys', function (): void {
+it('stops on UUID user keys', function () use ($expectRefusal, $replaceUsersTable): void {
     $this->sandbox = InstallSandbox::create();
-    replaceUsersTable(fn (Blueprint $table): mixed => $table->uuid('id')->primary());
+    $replaceUsersTable(fn (Blueprint $table): mixed => $table->uuid('id')->primary());
 
-    expectRefusal($this, 'UUID and ULID keys are not supported.');
+    $expectRefusal($this, 'UUID and ULID keys are not supported.');
 });
 
-it('stops on ULID user keys', function (): void {
+it('stops on ULID user keys', function () use ($expectRefusal, $replaceUsersTable): void {
     $this->sandbox = InstallSandbox::create();
-    replaceUsersTable(fn (Blueprint $table): mixed => $table->ulid('id')->primary());
+    $replaceUsersTable(fn (Blueprint $table): mixed => $table->ulid('id')->primary());
 
-    expectRefusal($this, 'UUID and ULID keys are not supported.');
+    $expectRefusal($this, 'UUID and ULID keys are not supported.');
 });
 
-it('stops on a users table without an id column', function (): void {
+it('stops on a users table without an id column', function () use ($expectRefusal, $replaceUsersTable): void {
     $this->sandbox = InstallSandbox::create();
-    replaceUsersTable(fn (Blueprint $table): mixed => $table->string('handle')->primary());
+    $replaceUsersTable(fn (Blueprint $table): mixed => $table->string('handle')->primary());
 
-    expectRefusal($this, 'The "users" table has no "id" column.');
+    $expectRefusal($this, 'The "users" table has no "id" column.');
 });
 
-it('stops when no users migration exists', function (): void {
+it('stops when no users migration exists', function () use ($expectRefusal): void {
     $this->sandbox = InstallSandbox::create(usersMigration: false);
     Schema::disableForeignKeyConstraints();
     Schema::dropIfExists('users');
 
-    expectRefusal($this, 'There is no "users" table and no migration in database/migrations creates it.');
+    $expectRefusal($this, 'There is no "users" table and no migration in database/migrations creates it.');
 });
 
 it('passes without a users table when a migration creates it, by file name or by content', function (string $file, string $body): void {
@@ -127,13 +126,39 @@ it('passes without a users table when a migration creates it, by file name or by
     'by content' => ['2020_01_01_000000_people.php', "<?php\nSchema::create(\"users\", function () {});\n"],
 ]);
 
-it('does not take another table for a users migration', function (): void {
+it('does not take another table for a users migration', function () use ($expectRefusal): void {
     $this->sandbox = InstallSandbox::create(usersMigration: false);
     Schema::disableForeignKeyConstraints();
     Schema::dropIfExists('users');
     $this->sandbox->write('database/migrations/2020_01_01_000000_create_user_roles_table.php', "<?php\nSchema::create('user_roles', fn () => 1);\n");
 
-    expectRefusal($this, 'There is no "users" table');
+    $expectRefusal($this, 'There is no "users" table');
+});
+
+it('refuses with a reason when the database cannot be reached, keeping the earlier reasons', function (): void {
+    $this->sandbox = InstallSandbox::create();
+    $this->facts->php = '8.4.9';
+    config()->set('database.connections.unreachable', ['driver' => 'mysql', 'host' => '192.0.2.1', 'port' => 1, 'database' => 'secretdb', 'username' => 'secretuser', 'password' => 'secretpass', 'options' => [PDO::ATTR_TIMEOUT => 1]]);
+    $default = config('database.default');
+    config()->set('database.default', 'unreachable');
+    DB::purge('unreachable');
+
+    try {
+        $before = $this->sandbox->hash();
+
+        $this->artisan('laraplate:install')
+            ->expectsOutputToContain('PHP 8.5.0 or newer is required')
+            ->expectsOutputToContain('The database connection "unreachable" (mysql) could not be reached')
+            ->doesntExpectOutputToContain('secretpass')
+            ->doesntExpectOutputToContain('secretuser')
+            ->doesntExpectOutputToContain('192.0.2.1')
+            ->assertExitCode(1);
+
+        expect($this->sandbox->hash())->toBe($before);
+    } finally {
+        config()->set('database.default', $default);
+        DB::purge('unreachable');
+    }
 });
 
 it('passes a default Laravel application and writes nothing', function (): void {

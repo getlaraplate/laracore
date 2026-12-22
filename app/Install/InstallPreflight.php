@@ -6,6 +6,7 @@ namespace Laraplate\Core\Install;
 
 use Illuminate\Database\Schema\Builder;
 use Laraplate\Core\Install\Contracts\PlatformFacts;
+use Throwable;
 
 /**
  * Refuses an application Laraplate cannot run in, before anything is written.
@@ -141,6 +142,24 @@ final readonly class InstallPreflight
      * @return list<string>
      */
     private function checkUsersTable(): array
+    {
+        try {
+            return $this->inspectUsersTable();
+        } catch (Throwable) {
+            $connection = $this->schema->getConnection();
+
+            return [sprintf(
+                'The database connection "%s" (%s) could not be reached, so the "users" table was not checked.',
+                (string) $connection->getName(),
+                $connection->getDriverName(),
+            )];
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function inspectUsersTable(): array
     {
         if (! $this->schema->hasTable('users')) {
             return $this->hasUsersMigration() ? [] : ['There is no "users" table and no migration in database/migrations creates it.'];
