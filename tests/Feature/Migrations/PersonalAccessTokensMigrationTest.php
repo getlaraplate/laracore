@@ -16,11 +16,9 @@ use Illuminate\Support\Facades\Schema;
  * down() removes only the column Laraplate added, never a table Sanctum or the application may own.
  */
 
-const CORE_PERSONAL_ACCESS_TOKENS_MIGRATION = 'Modules/Core/database/migrations/2025_03_06_214617_create_personal_access_tokens_table.php';
-
 function core_personal_access_tokens_migration(): Migration
 {
-    return require base_path(CORE_PERSONAL_ACCESS_TOKENS_MIGRATION);
+    return require dirname(__DIR__, 3) . '/database/migrations/2025_03_06_214617_create_personal_access_tokens_table.php';
 }
 
 /**
@@ -108,7 +106,7 @@ it('runs the class name rewrite on an application without the tables it rewrites
     Schema::dropIfExists('personal_access_tokens');
     Schema::dropIfExists('notifications');
 
-    $migration = require base_path('Modules/Core/database/migrations/2026_12_19_100000_rename_stored_core_class_names.php');
+    $migration = require dirname(__DIR__, 3) . '/database/migrations/2026_12_19_100000_rename_stored_core_class_names.php';
     $migration->up();
     $migration->down();
 

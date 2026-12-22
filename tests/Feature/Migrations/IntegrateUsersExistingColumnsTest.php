@@ -14,8 +14,6 @@ use Laraplate\Core\Enums\CoreTables;
  * changes anything when one exists with another type.
  */
 
-const INTEGRATE_USERS_MIGRATION = 'Modules/Core/database/migrations/2024_03_30_150000_integrate_users_table.php';
-
 /**
  * Reverts Core's users migration, which leaves the users table of a stock Laravel 13 application, adds the columns
  * of the callback and two users, and returns the migration.
@@ -23,7 +21,7 @@ const INTEGRATE_USERS_MIGRATION = 'Modules/Core/database/migrations/2024_03_30_1
 function integrate_users_application_table(Closure $columns): Migration
 {
     /** @var Migration $migration */
-    $migration = require base_path(INTEGRATE_USERS_MIGRATION);
+    $migration = require dirname(__DIR__, 3) . '/database/migrations/2024_03_30_150000_integrate_users_table.php';
     $migration->down();
 
     Schema::table(CoreTables::Users->value, static function (Blueprint $table) use ($columns): void {
@@ -65,4 +63,75 @@ it('stops before changing anything when a column it adds exists with another typ
     expect(fn () => $migration->up())->toThrow(RuntimeException::class, 'The "users.preferences" column is "integer", and Laraplate adds it as json.')
         ->and(Schema::hasColumn(CoreTables::Users->value, 'username'))->toBeFalse()
         ->and(Schema::hasColumn(CoreTables::Users->value, 'lang'))->toBeFalse();
+});
+
+it('keeps through a rollback the Fortify columns a users table already had, with their data', function (): void {
+    $users = CoreTables::Users->value;
+    $migration = integrate_users_application_table(static function (Blueprint $table): void {
+        $table->text('two_factor_secret')->after('password')->nullable();
+        $table->text('two_factor_recovery_codes')->after('two_factor_secret')->nullable();
+        $table->timestamp('two_factor_confirmed_at')->after('two_factor_recovery_codes')->nullable();
+    });
+    $before = Schema::getColumnListing($users);
+    DB::table($users)->where('email', 'ada@example.test')->update([
+        'two_factor_secret' => 'encrypted-secret',
+        'two_factor_recovery_codes' => 'encrypted-codes',
+        'two_factor_confirmed_at' => '2026-12-01 10:00:00',
+    ]);
+
+    $migration->up();
+    $migration->down();
+
+    $ada = DB::table($users)->where('email', 'ada@example.test')->first();
+
+    expect(Schema::getColumnListing($users))->toEqualCanonicalizing($before)
+        ->and($ada?->two_factor_secret)->toBe('encrypted-secret')
+        ->and($ada?->two_factor_recovery_codes)->toBe('encrypted-codes')
+        ->and($ada?->two_factor_confirmed_at)->toBe('2026-12-01 10:00:00')
+        ->and(Schema::hasTable(CoreTables::AddedColumns->value))->toBeFalse();
+
+    // The table is back as the application had it, so the install can run again.
+    $migration->up();
+
+    expect(Schema::hasColumns($users, ['username', 'lang', 'two_factor_secret']))->toBeTrue();
+});
+
+it('rolls back a users table that already had license_id and social_id, keeping both with their keys and data', function (): void {
+    $users = CoreTables::Users->value;
+    $migration = integrate_users_application_table(static function (Blueprint $table): void {
+        $table->unsignedBigInteger('license_id')->nullable();
+        $table->string('social_id')->nullable()->index('users_social_id_index');
+    });
+    DB::table($users)->where('email', 'ada@example.test')->update(['license_id' => 7, 'social_id' => 'github-ada']);
+
+    $migration->up();
+
+    // Keys go only on the columns the migration added: these two keep the ones they had, and get none of Laraplate's.
+    expect(Schema::hasIndex($users, "{$users}_social_id_IDX"))->toBeFalse()
+        ->and(Schema::getForeignKeys($users))->toBe([]);
+
+    $migration->down();
+
+    $ada = DB::table($users)->where('email', 'ada@example.test')->first();
+
+    expect(Schema::hasColumns($users, ['license_id', 'social_id']))->toBeTrue()
+        ->and(Schema::hasColumns($users, ['username', 'lang', 'social_service']))->toBeFalse()
+        ->and(Schema::hasIndex($users, 'users_social_id_index'))->toBeTrue()
+        ->and((int) $ada?->license_id)->toBe(7)
+        ->and($ada?->social_id)->toBe('github-ada');
+});
+
+it('drops every column it knows on a database migrated before the added columns were recorded', function (): void {
+    $users = CoreTables::Users->value;
+
+    // The users table of the test database went through up(): without the record, down() falls back to the columns
+    // a run could only add before the record existed.
+    Schema::drop(CoreTables::AddedColumns->value);
+
+    /** @var Migration $migration */
+    $migration = require dirname(__DIR__, 3) . '/database/migrations/2024_03_30_150000_integrate_users_table.php';
+    $migration->down();
+
+    expect(Schema::getColumnListing($users))
+        ->toEqualCanonicalizing(['id', 'name', 'email', 'email_verified_at', 'password', 'remember_token', 'created_at', 'updated_at']);
 });

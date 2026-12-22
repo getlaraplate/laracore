@@ -71,4 +71,7 @@ enum CoreTables: string
 
     // one lock row per closure table, serializing its writers ({@see \Laraplate\Core\Helpers\MigrateUtils::hierarchyLocksTable()})
     case HierarchyLocks = 'core_hierarchy_locks';
+
+    // the columns a Laraplate migration added to a table it shares with the application ({@see \Laraplate\Core\Database\AddedColumns})
+    case AddedColumns = 'core_added_columns';
 }

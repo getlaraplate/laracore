@@ -7,8 +7,10 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Laraplate\Core\Database\AddedColumns;
 use Laraplate\Core\Database\UsernameBackfill;
 use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Helpers\MigrateUtils;
 use Laraplate\Core\Support\Db2Drivers;
 
 /*
@@ -21,13 +23,17 @@ use Laraplate\Core\Support\Db2Drivers;
 
 uses()->group('engines');
 
-const USERNAME_BACKFILL_TABLE = 'username_backfill_users';
-
-const USERNAME_BACKFILL_USERS_MIGRATION = 'Modules/Core/database/migrations/2024_03_30_150000_integrate_users_table.php';
+/**
+ * The scratch table the backfill runs on.
+ */
+function username_backfill_table(): string
+{
+    return 'username_backfill_users';
+}
 
 beforeEach(function (): void {
-    Schema::dropIfExists(USERNAME_BACKFILL_TABLE);
-    Schema::create(USERNAME_BACKFILL_TABLE, static function (Blueprint $table): void {
+    Schema::dropIfExists(username_backfill_table());
+    Schema::create(username_backfill_table(), static function (Blueprint $table): void {
         $table->id();
         $table->string('name')->nullable();
         $table->string('username')->nullable();
@@ -36,7 +42,7 @@ beforeEach(function (): void {
 });
 
 afterEach(function (): void {
-    Schema::dropIfExists(USERNAME_BACKFILL_TABLE);
+    Schema::dropIfExists(username_backfill_table());
 });
 
 function username_backfill_connection(): Connection
@@ -51,7 +57,7 @@ function username_backfill_connection(): Connection
 function username_backfill_stock_users_table(): Migration
 {
     /** @var Migration $migration */
-    $migration = require base_path(USERNAME_BACKFILL_USERS_MIGRATION);
+    $migration = require dirname(__DIR__, 3) . '/database/migrations/2024_03_30_150000_integrate_users_table.php';
     $migration->down();
 
     expect(Schema::getColumnListing(CoreTables::Users->value))
@@ -118,7 +124,7 @@ function username_backfill(): UsernameBackfill
 function username_backfill_seed(array $rows): void
 {
     foreach ($rows as $row) {
-        username_backfill_connection()->table(USERNAME_BACKFILL_TABLE)->insert($row + ['username' => null, 'deleted_at' => null]);
+        username_backfill_connection()->table(username_backfill_table())->insert($row + ['username' => null, 'deleted_at' => null]);
     }
 }
 
@@ -127,13 +133,13 @@ function username_backfill_seed(array $rows): void
  */
 function username_backfill_usernames(): array
 {
-    return username_backfill_connection()->table(USERNAME_BACKFILL_TABLE)->orderBy('id')->pluck('username', 'id')->all();
+    return username_backfill_connection()->table(username_backfill_table())->orderBy('id')->pluck('username', 'id')->all();
 }
 
 it('slugs the name', function (): void {
     username_backfill_seed([['id' => 1, 'name' => 'José Núñez']]);
 
-    $filled = username_backfill()->run(USERNAME_BACKFILL_TABLE);
+    $filled = username_backfill()->run(username_backfill_table());
 
     expect($filled)->toBe(1)
         ->and(username_backfill_usernames())->toBe([1 => 'jose-nunez']);
@@ -145,7 +151,7 @@ it('lets the lowest id keep a shared name', function (): void {
         ['id' => 1, 'name' => 'Anna Rossi'],
     ]);
 
-    username_backfill()->run(USERNAME_BACKFILL_TABLE, chunk: 1);
+    username_backfill()->run(username_backfill_table(), chunk: 1);
 
     expect(username_backfill_usernames())->toBe([1 => 'anna-rossi', 2 => 'anna-rossi-2']);
 })->group('db2');
@@ -158,7 +164,7 @@ it('counts soft-deleted rows as taken', function (): void {
         ['id' => 4, 'name' => 'Luca Bianchi'],
     ]);
 
-    username_backfill()->run(USERNAME_BACKFILL_TABLE);
+    username_backfill()->run(username_backfill_table());
 
     expect(username_backfill_usernames())->toBe([
         1 => 'anna-rossi',
@@ -176,7 +182,7 @@ it('uses user-id for a null, empty or email-like name', function (): void {
         ['id' => 4, 'name' => 'mario.rossi@example.com'],
     ]);
 
-    username_backfill()->run(USERNAME_BACKFILL_TABLE);
+    username_backfill()->run(username_backfill_table());
 
     expect(username_backfill_usernames())->toBe([1 => 'user-1', 2 => 'user-2', 3 => 'user-3', 4 => 'user-4'])
         ->and(implode(' ', username_backfill_usernames()))->not->toContain('mario');
@@ -189,7 +195,7 @@ it('suffixes again when the suffixed name is taken', function (): void {
         ['id' => 3, 'name' => 'Someone Else', 'username' => 'anna-rossi-2'],
     ]);
 
-    username_backfill()->run(USERNAME_BACKFILL_TABLE);
+    username_backfill()->run(username_backfill_table());
 
     expect(username_backfill_usernames())->toBe([1 => 'anna-rossi', 2 => 'anna-rossi-2-2', 3 => 'anna-rossi-2']);
 })->group('db2');
@@ -200,7 +206,7 @@ it('compares taken names lowercase', function (): void {
         ['id' => 2, 'name' => 'Anna Rossi'],
     ]);
 
-    username_backfill()->run(USERNAME_BACKFILL_TABLE);
+    username_backfill()->run(username_backfill_table());
 
     expect(username_backfill_usernames())->toBe([1 => 'Anna-Rossi', 2 => 'anna-rossi-2']);
 })->group('db2');
@@ -241,7 +247,7 @@ it('fills a long name into the column', function (): void {
         ['id' => 2, 'name' => str_repeat('Anna ', 80)],
     ]);
 
-    username_backfill()->run(USERNAME_BACKFILL_TABLE);
+    username_backfill()->run(username_backfill_table());
 
     expect(array_map(mb_strlen(...), username_backfill_usernames()))->toBe([1 => 254, 2 => 255]);
 })->group('db2');
@@ -255,35 +261,35 @@ it('plans the counts', function (): void {
         ['id' => 5, 'name' => 'Luca Bianchi', 'deleted_at' => '2026-01-01 00:00:00'],
     ]);
 
-    $plan = username_backfill()->plan(USERNAME_BACKFILL_TABLE);
+    $plan = username_backfill()->plan(username_backfill_table());
 
     expect($plan)->toBe(['rows' => 4, 'suffixed' => 2])
         ->and(username_backfill_usernames())->toBe([1 => null, 2 => null, 3 => null, 4 => 'luca-bianchi', 5 => null]);
 })->group('db2');
 
 it('plans the counts on a table without the column, writing nothing', function (): void {
-    Schema::table(USERNAME_BACKFILL_TABLE, static function (Blueprint $table): void {
+    Schema::table(username_backfill_table(), static function (Blueprint $table): void {
         $table->dropColumn('username');
     });
-    username_backfill_connection()->table(USERNAME_BACKFILL_TABLE)->insert([
+    username_backfill_connection()->table(username_backfill_table())->insert([
         ['id' => 1, 'name' => 'Anna Rossi', 'deleted_at' => null],
         ['id' => 2, 'name' => 'Anna Rossi', 'deleted_at' => '2026-01-01 00:00:00'],
         ['id' => 3, 'name' => 'a@b.it', 'deleted_at' => null],
         ['id' => 4, 'name' => null, 'deleted_at' => null],
         ['id' => 5, 'name' => 'Luca Bianchi', 'deleted_at' => null],
     ]);
-    $columns = Schema::getColumnListing(USERNAME_BACKFILL_TABLE);
-    $rows = username_backfill_connection()->table(USERNAME_BACKFILL_TABLE)->orderBy('id')->get()->map(static fn (object $row): array => (array) $row)->all();
+    $columns = Schema::getColumnListing(username_backfill_table());
+    $rows = username_backfill_connection()->table(username_backfill_table())->orderBy('id')->get()->map(static fn (object $row): array => (array) $row)->all();
 
-    $plan = username_backfill()->plan(USERNAME_BACKFILL_TABLE);
+    $plan = username_backfill()->plan(username_backfill_table());
 
     expect($plan)->toBe(['rows' => 5, 'suffixed' => 1])
-        ->and(Schema::getColumnListing(USERNAME_BACKFILL_TABLE))->toBe($columns)
-        ->and(username_backfill_connection()->table(USERNAME_BACKFILL_TABLE)->orderBy('id')->get()->map(static fn (object $row): array => (array) $row)->all())->toBe($rows);
+        ->and(Schema::getColumnListing(username_backfill_table()))->toBe($columns)
+        ->and(username_backfill_connection()->table(username_backfill_table())->orderBy('id')->get()->map(static fn (object $row): array => (array) $row)->all())->toBe($rows);
 
     // What the migration then does: the counts are the ones the fill produces.
-    $filled = username_backfill()->complete(USERNAME_BACKFILL_TABLE);
-    $names = username_backfill_connection()->table(USERNAME_BACKFILL_TABLE)->orderBy('id')->pluck('name', 'id')->all();
+    $filled = username_backfill()->complete(username_backfill_table());
+    $names = username_backfill_connection()->table(username_backfill_table())->orderBy('id')->pluck('name', 'id')->all();
     $suffixed = collect(username_backfill_usernames())
         ->filter(static fn (?string $username, int $id): bool => $username !== (username_backfill()->baseOf(is_string($names[$id] ?? null) ? $names[$id] : null) ?? 'user-' . $id))
         ->count();
@@ -300,47 +306,47 @@ it('completes the column after an interrupted backfill', function (): void {
         ['id' => 4, 'name' => 'a@b.it'],
     ]);
 
-    $filled = username_backfill()->complete(USERNAME_BACKFILL_TABLE, chunk: 1);
-    $refilled = username_backfill()->complete(USERNAME_BACKFILL_TABLE);
-    $column = collect(Schema::getColumns(USERNAME_BACKFILL_TABLE))->firstWhere('name', 'username');
+    $filled = username_backfill()->complete(username_backfill_table(), chunk: 1);
+    $refilled = username_backfill()->complete(username_backfill_table());
+    $column = collect(Schema::getColumns(username_backfill_table()))->firstWhere('name', 'username');
     // Db2 cannot change a column: there the unique index holds the username, and the column stays nullable.
     $can_change = ! Db2Drivers::is(username_backfill_connection()->getDriverName());
 
     if ($can_change) {
-        expect(fn () => username_backfill_connection()->table(USERNAME_BACKFILL_TABLE)->insert(['name' => 'No Username']))->toThrow(QueryException::class);
+        expect(fn () => username_backfill_connection()->table(username_backfill_table())->insert(['name' => 'No Username']))->toThrow(QueryException::class);
     }
 
     expect($filled)->toBe(2)
         ->and($refilled)->toBe(0)
         ->and(username_backfill_usernames())->toBe([1 => 'anna-rossi', 2 => 'anna-rossi-2', 3 => 'luca-bianchi', 4 => 'user-4'])
         ->and($column['nullable'] ?? null)->toBe(! $can_change)
-        ->and(Schema::hasIndex(USERNAME_BACKFILL_TABLE, USERNAME_BACKFILL_TABLE . '_username_UN', 'unique'))->toBeTrue()
-        ->and(Schema::hasColumns(USERNAME_BACKFILL_TABLE, ['id', 'name', 'deleted_at']))->toBeTrue()
-        ->and(fn () => username_backfill_connection()->table(USERNAME_BACKFILL_TABLE)->insert(['name' => 'Twin', 'username' => 'anna-rossi']))->toThrow(QueryException::class);
+        ->and(Schema::hasIndex(username_backfill_table(), username_backfill_table() . '_username_UN', 'unique'))->toBeTrue()
+        ->and(Schema::hasColumns(username_backfill_table(), ['id', 'name', 'deleted_at']))->toBeTrue()
+        ->and(fn () => username_backfill_connection()->table(username_backfill_table())->insert(['name' => 'Twin', 'username' => 'anna-rossi']))->toThrow(QueryException::class);
 })->group('db2');
 
 it('adds the column to a table without it, filled from the names', function (): void {
-    Schema::table(USERNAME_BACKFILL_TABLE, static function (Blueprint $table): void {
+    Schema::table(username_backfill_table(), static function (Blueprint $table): void {
         $table->dropColumn('username');
     });
-    username_backfill_connection()->table(USERNAME_BACKFILL_TABLE)->insert([['id' => 1, 'name' => 'Anna Rossi'], ['id' => 2, 'name' => null]]);
+    username_backfill_connection()->table(username_backfill_table())->insert([['id' => 1, 'name' => 'Anna Rossi'], ['id' => 2, 'name' => null]]);
 
-    username_backfill()->complete(USERNAME_BACKFILL_TABLE);
+    username_backfill()->complete(username_backfill_table());
 
     expect(username_backfill_usernames())->toBe([1 => 'anna-rossi', 2 => 'user-2']);
 })->group('db2');
 
 it('gives an empty table without the column a required, unique username in one step', function (): void {
-    Schema::table(USERNAME_BACKFILL_TABLE, static function (Blueprint $table): void {
+    Schema::table(username_backfill_table(), static function (Blueprint $table): void {
         $table->dropColumn('username');
     });
 
-    $filled = username_backfill()->complete(USERNAME_BACKFILL_TABLE);
-    $column = collect(Schema::getColumns(USERNAME_BACKFILL_TABLE))->firstWhere('name', 'username');
+    $filled = username_backfill()->complete(username_backfill_table());
+    $column = collect(Schema::getColumns(username_backfill_table()))->firstWhere('name', 'username');
 
     expect($filled)->toBe(0)
         ->and($column['nullable'] ?? null)->toBeFalse()
-        ->and(Schema::hasIndex(USERNAME_BACKFILL_TABLE, USERNAME_BACKFILL_TABLE . '_username_UN', 'unique'))->toBeTrue();
+        ->and(Schema::hasIndex(username_backfill_table(), username_backfill_table() . '_username_UN', 'unique'))->toBeTrue();
 })->group('db2');
 
 it('gives the users table a required, unique username through the migration', function (): void {
@@ -384,19 +390,26 @@ it('completes on a stock users table with rows', function (): void {
         ->and($rows->pluck('is_deleted')->map(static fn (mixed $flag): int => (int) $flag)->all())->toBe([0, 1, 0, 0])
         ->and($rows->take(2)->map(static fn (object $row): bool => str_starts_with((string) $row->valid_from, (string) $row->created_at))->all())->toBe([true, true])
         ->and($is_deleted['generation']['type'] ?? null)->toBe('stored')
+        ->and($is_deleted['generation']['expression'] ?? null)->toBe(MigrateUtils::IS_DELETED_EXPRESSION)
         ->and(implode(' ', $rows->pluck('username')->all()))->not->toContain('mario');
     username_backfill_expect_integrated_users();
 
     $migration->down();
 
-    expect(Schema::hasColumns($users, ['username', 'is_deleted', 'valid_from']))->toBeFalse();
+    // The application's soft deletes were there before: the rollback keeps deleted_at and what it holds.
+    expect(Schema::hasColumn($users, 'username'))->toBeFalse()
+        ->and(Schema::hasColumn($users, 'is_deleted'))->toBeFalse()
+        ->and(Schema::hasColumn($users, 'valid_from'))->toBeFalse()
+        ->and(username_backfill_connection()->table($users)->orderBy('id')->pluck('deleted_at')->all())->toBe([null, '2026-01-01 00:00:00', null, null]);
 });
 
 it('resumes after the column exists', function (): void {
     $users = CoreTables::Users->value;
     $migration = username_backfill_stock_users_table();
 
-    // The state a run interrupted after the column was added leaves behind: username nullable, half filled.
+    // The state a run interrupted after the column was added leaves behind: username claimed, nullable, half filled.
+    // The claim comes before the column, as up() makes it, so the rollback knows the column as Laraplate's.
+    new AddedColumns(username_backfill_connection())->claim($users, ['username']);
     Schema::table($users, static function (Blueprint $table): void {
         $table->string('username')->nullable();
     });

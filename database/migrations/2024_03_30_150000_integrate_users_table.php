@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\Connection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Laraplate\Core\Database\AddedColumns;
 use Laraplate\Core\Database\UsernameBackfill;
 use Laraplate\Core\Database\UsersTableColumns;
 use Laraplate\Core\Enums\CoreTables;
@@ -14,11 +17,6 @@ use Laravel\Fortify\Fortify;
 
 return new class() extends Migration
 {
-    /**
-     * The expression MigrateUtils gives the SQLite soft delete flag.
-     */
-    private const string SQLITE_IS_DELETED = 'deleted_at IS NOT NULL';
-
     /**
      * Run the migrations.
      */
@@ -38,6 +36,10 @@ return new class() extends Migration
 
         $existing = UsersTableColumns::existing($connection->getSchemaBuilder(), $users_table);
         $adds = static fn (string $column): bool => ! array_key_exists($column, $existing);
+
+        // Each column this run adds is claimed before it is added, so that down() drops it and only it: the columns
+        // the application had keep their data through a rollback.
+        new AddedColumns($connection)->claim($users_table, $this->columns(Fortify::confirmsTwoFactorAuthentication()));
 
         // The table of an existing application already has rows: the username is added nullable, filled from the
         // names and only then made required and unique, in steps a rerun completes.
@@ -139,42 +141,103 @@ return new class() extends Migration
     }
 
     /**
-     * Reverse the migrations.
+     * Reverse the migrations: drops the columns up() added, with the keys it gave them, and keeps every column the
+     * application had before, with its data.
      */
     public function down(): void
     {
         $users_table = CoreTables::Users->value;
+        $connection = Schema::getConnection();
+        $added_columns = new AddedColumns($connection);
+
+        // Without claims the migration ran before they were kept, when it added every column it knows but the
+        // creation and update times, and an older version also is_locked.
+        $claimed = $added_columns->claimed($users_table)
+            ?? [...array_values(array_diff($this->columns(true), [Model::CREATED_AT, Model::UPDATED_AT])), 'is_locked'];
+        $present = array_map(mb_strtolower(...), Schema::getColumnListing($users_table));
+        $ours = array_values(array_filter($claimed, static fn (string $column): bool => in_array(mb_strtolower($column), $present, true)));
+        $drops = static fn (string $column): bool => in_array($column, $ours, true);
 
         // The keys go first: a column under a foreign key or an index cannot be dropped on every driver,
         // and the license foreign key would keep the licenses table from being dropped after this.
-        Schema::table($users_table, function (Blueprint $table) use ($users_table): void {
-            // SQLite drops a foreign key by its columns only; the other drivers need the name it was given.
-            $table->dropForeign(Schema::getConnection()->getDriverName() === 'sqlite' ? ['license_id'] : "{$users_table}_licenses_FK");
-            MigrateUtils::dropPrefixIndex($table, 'license_id');
-            $table->dropIndex("{$users_table}_social_id_IDX");
-            $table->dropUnique("{$users_table}_username_UN");
-        });
+        // A kept column keeps its keys: up() gave keys only to the columns it added.
+        $license_foreign_key = $drops('license_id') && $this->hasLicenseForeignKey($connection, $users_table);
+        $license_index = $drops('license_id') && Schema::hasIndex($users_table, MigrateUtils::prefixIndexName($users_table, 'license_id'));
+        $social_index = $drops('social_id') && Schema::hasIndex($users_table, "{$users_table}_social_id_IDX");
+        $username_unique = Schema::hasIndex($users_table, "{$users_table}_username_UN");
 
-        Schema::table($users_table, function (Blueprint $table): void {
-            $columns = ['username', 'lang', 'timezone', 'last_login_at', 'license_id', 'two_factor_secret', 'two_factor_recovery_codes',
-                'is_first_login', 'preferences', 'is_service_account', 'social_id', 'social_service', 'social_token',
-                'social_refresh_token', 'social_token_secret'];
-
-            if (Schema::hasColumn($table->getTable(), 'two_factor_confirmed_at')) {
-                $columns[] = 'two_factor_confirmed_at';
+        Schema::table($users_table, function (Blueprint $table) use ($connection, $users_table, $license_foreign_key, $license_index, $social_index, $username_unique): void {
+            if ($license_foreign_key) {
+                // SQLite drops a foreign key by its columns only; the other drivers need the name it was given.
+                $table->dropForeign($connection->getDriverName() === 'sqlite' ? ['license_id'] : "{$users_table}_licenses_FK");
             }
 
-            $table->dropColumn($columns);
+            if ($license_index) {
+                MigrateUtils::dropPrefixIndex($table, 'license_id');
+            }
 
-            // created_at and updated_at belong to the users table itself, not to this migration.
+            if ($social_index) {
+                $table->dropIndex("{$users_table}_social_id_IDX");
+            }
+
+            if ($username_unique) {
+                $table->dropUnique("{$users_table}_username_UN");
+            }
+        });
+
+        Schema::table($users_table, function (Blueprint $table) use ($drops, $ours): void {
+            $columns = array_values(array_filter(['username', ...array_keys(UsersTableColumns::COLUMNS)], $drops));
+
+            if ($columns !== []) {
+                $table->dropColumn($columns);
+            }
+
             MigrateUtils::dropTimestamps(
                 $table,
-                hasCreateUpdate: false,
+                hasCreateUpdate: true,
                 hasSoftDelete: true,
                 hasLocks: true,
                 hasValidity: true,
+                only: $ours,
             );
         });
+
+        $added_columns->forget($users_table);
+    }
+
+    /**
+     * Every column this migration can add to the users table, the two-factor confirmation time only when Fortify
+     * confirms two-factor authentication.
+     *
+     * @return list<string>
+     */
+    private function columns(bool $confirmsTwoFactor): array
+    {
+        $columns = array_keys(UsersTableColumns::COLUMNS);
+
+        if (! $confirmsTwoFactor) {
+            $columns = array_values(array_diff($columns, ['two_factor_confirmed_at']));
+        }
+
+        return [
+            'username',
+            ...$columns,
+            ...MigrateUtils::timestampColumns(hasCreateUpdate: true, hasSoftDelete: true, hasLocks: true, hasValidity: true),
+        ];
+    }
+
+    /**
+     * Whether the license foreign key up() adds is on the table: SQLite gives it no name, so it is found by column.
+     */
+    private function hasLicenseForeignKey(Connection $connection, string $users_table): bool
+    {
+        foreach ($connection->getSchemaBuilder()->getForeignKeys($users_table) as $foreign_key) {
+            if (['license_id'] === array_map(mb_strtolower(...), $foreign_key['columns'])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -191,7 +254,7 @@ return new class() extends Migration
             }
 
             if (! Schema::hasColumn($users_table, 'is_deleted')) {
-                $table->boolean('is_deleted')->virtualAs(self::SQLITE_IS_DELETED)->comment('Whether the entity is deleted');
+                $table->boolean('is_deleted')->virtualAs(MigrateUtils::IS_DELETED_EXPRESSION)->comment('Whether the entity is deleted');
             }
 
             if (! Schema::hasColumn($users_table, $valid_from)) {
@@ -225,7 +288,7 @@ return new class() extends Migration
         $has_index = Schema::hasIndex($users_table, $index);
 
         Schema::table($users_table, function (Blueprint $table) use ($valid_from, $index, $has_index): void {
-            $table->boolean('is_deleted')->storedAs(self::SQLITE_IS_DELETED)->comment('Whether the entity is deleted')->change();
+            $table->boolean('is_deleted')->storedAs(MigrateUtils::IS_DELETED_EXPRESSION)->comment('Whether the entity is deleted')->change();
             $table->datetime($valid_from)->nullable(false)->useCurrent()->change();
 
             if (! $has_index) {
