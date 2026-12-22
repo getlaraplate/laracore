@@ -37,12 +37,6 @@ final readonly class VersionCounterLabelIndex implements ICacheLabelIndex, IReso
      */
     private const int COUNTER_TTL = 315_360_000;
 
-    /**
-     * The memcached result codes of a call that was served: a success, a missing key, an add refused because the key
-     * exists, a compare-and-swap conflict, a write buffered by the client (`OPT_BUFFER_WRITES`).
-     */
-    private const array MEMCACHED_SERVED = [Memcached::RES_SUCCESS, Memcached::RES_NOTFOUND, Memcached::RES_NOTSTORED, Memcached::RES_DATA_EXISTS, Memcached::RES_BUFFERED];
-
     public function __construct(private CacheRepository $cache) {}
 
     #[Override]
@@ -146,6 +140,24 @@ final readonly class VersionCounterLabelIndex implements ICacheLabelIndex, IReso
     }
 
     /**
+     * The memcached result codes of a call that was served: a success, a missing key, an add refused because the key
+     * exists, a compare-and-swap conflict, a write buffered by the client (`OPT_BUFFER_WRITES`).
+     *
+     * A method, not a class constant: PHP resolves the constants of a class when it is first used, so a constant
+     * naming `Memcached` would break this index on every store of an application without ext-memcached.
+     *
+     * @return list<int>
+     */
+    private static function servedMemcachedResultCodes(): array
+    {
+        if (! extension_loaded('memcached')) {
+            return [];
+        }
+
+        return [Memcached::RES_SUCCESS, Memcached::RES_NOTFOUND, Memcached::RES_NOTSTORED, Memcached::RES_DATA_EXISTS, Memcached::RES_BUFFERED];
+    }
+
+    /**
      * The value of each counter, a missing one created at a seed taken from the clock and read again, so a lookup
      * never resolves a version a lost counter held. A counter the store still does not hold gets a seed of its own,
      * never stored: a key no other lookup builds, so the value is computed and its entry is never read.
@@ -208,7 +220,7 @@ final readonly class VersionCounterLabelIndex implements ICacheLabelIndex, IReso
         $client = $store->getMemcached();
         $code = $client->getResultCode();
 
-        if (in_array($code, self::MEMCACHED_SERVED, true)) {
+        if (in_array($code, self::servedMemcachedResultCodes(), true)) {
             return;
         }
 

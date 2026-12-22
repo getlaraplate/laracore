@@ -7,6 +7,7 @@ use Laraplate\Core\Cache\Labels\CacheDependencies;
 use Laraplate\Core\Cache\Labels\FailoverLabelIndex;
 use Laraplate\Core\Cache\Labels\LabelIndexUnavailableException;
 use Laraplate\Core\Cache\Labels\VersionCounterLabelIndex;
+use Symfony\Component\Process\Process;
 
 it('throws when the store can neither create nor increment a counter, as a memcached server that is down', function (): void {
     $cache = Mockery::mock(Repository::class);
@@ -128,4 +129,20 @@ it('accepts a write memcached buffers, with OPT_BUFFER_WRITES on', function (): 
     $index->flush('table:core_users');
 
     expect($index->store(new Laraplate\Core\Cache\Labels\CacheLookup('k', false, null, 1, new CacheDependencies(['t'])), 'v', 60))->toBeTrue();
+});
+
+it('loads and flushes on a store other than memcached in a PHP without ext-memcached', function (): void {
+    $script = <<<'PHP'
+        require $argv[1];
+        $index = new Laraplate\Core\Cache\Labels\VersionCounterLabelIndex(new Illuminate\Cache\Repository(new Illuminate\Cache\ArrayStore()));
+        $index->flush('table:core_users');
+        echo extension_loaded('memcached') ? 'memcached loaded' : $index->lookup('k', new Laraplate\Core\Cache\Labels\CacheDependencies(['table:core_users']))->key;
+        PHP;
+    // `-n` reads no php.ini, so no shared extension is loaded: an application without ext-memcached.
+    $process = new Process([PHP_BINARY, '-n', '-r', $script, base_path('vendor/autoload.php')]);
+
+    $process->run();
+
+    expect($process->getErrorOutput())->toBe('')
+        ->and($process->getOutput())->toStartWith('k|table:core_users=');
 });
