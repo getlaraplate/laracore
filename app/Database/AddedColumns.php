@@ -72,14 +72,13 @@ final readonly class AddedColumns
             return null;
         }
 
-        /** @var list<string> $columns */
-        $columns = $this->connection->table(CoreTables::AddedColumns->value)
-            ->where('table_name', $table)
-            ->orderBy('id')
-            ->pluck('column_name')
-            ->map(static fn (mixed $column): string => (string) $column)
-            ->values()
-            ->all();
+        $columns = [];
+
+        foreach ($this->connection->table(CoreTables::AddedColumns->value)->where('table_name', $table)->orderBy('id')->pluck('column_name') as $column) {
+            if (is_string($column)) {
+                $columns[] = $column;
+            }
+        }
 
         return $columns;
     }

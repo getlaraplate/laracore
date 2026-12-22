@@ -60,6 +60,7 @@ use Laravel\Sanctum\HasApiTokens;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
 use Override;
+use ReflectionProperty;
 use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 use Spatie\Permission\PermissionRegistrar;
 use Spatie\Permission\Traits\HasRoles;
@@ -679,8 +680,10 @@ class User extends BaseUser implements FilamentUser, HasLocalePreference, HasOnc
     protected static function newFactory(): Factory
     {
         if (static::class !== self::class) {
-            if (isset(static::$factory)) {
-                return static::$factory::new();
+            $property = property_exists(static::class, 'factory') ? new ReflectionProperty(static::class, 'factory')->getValue() : null;
+
+            if (is_string($property) && is_a($property, Factory::class, true)) {
+                return $property::new();
             }
 
             $own = static::getUseFactoryAttribute();
