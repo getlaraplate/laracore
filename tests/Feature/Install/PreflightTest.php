@@ -212,6 +212,8 @@ it('passes without a users table when a migration creates it, by file name or by
     'by file name' => ['2020_01_01_000000_create_users_table.php', "<?php\n"],
     'by content' => ['2020_01_01_000000_people.php', "<?php\nSchema::create(\"users\", function () {});\n"],
     'by content on a named connection' => ['2020_01_01_000000_people.php', "<?php\nSchema::connection('tenant')->create('users', function () {});\n"],
+    'by content on the migration\'s own connection' => ['2020_01_01_000000_people.php', "<?php\nSchema::connection(\$this->getConnection())->create('users', function () {});\n"],
+    'by content on a configured connection' => ['2020_01_01_000000_people.php', "<?php\nSchema::connection(config('database.default'))->create('users', function () {});\n"],
 ]);
 
 it('looks for the users migration in the configured database path', function (): void {
@@ -402,6 +404,19 @@ it('reports a query error with the driver message and none of the connection det
         ->and($reasons[0])->not->toContain('secretpass')
         ->and($reasons[0])->not->toContain('secretdb')
         ->and($reasons[0])->not->toContain('SQL: select 1');
+});
+
+it('masks a short host, database or user name only where it stands alone, and a short password wherever it stands', function (): void {
+    $this->sandbox = InstallSandbox::create();
+    $pdo = new PDOException('SQLSTATE[08006] connection to server at "db" (10.9.8.7), port 5433 failed: database "a" does not exist for user u1 at db.internal, see the manual and pw7x');
+    $connection = new PostgresConnection(static fn (): PDO => throw new LogicException('The stub schema never connects.'), 'a', '', ['name' => 'tenant', 'driver' => 'pgsql', 'host' => ['db', '10.9.8.7'], 'port' => 5433, 'database' => 'a', 'username' => 'u1', 'password' => 'pw']);
+    $schema = new ThrowingSchemaBuilder($connection, new QueryException('tenant', 'select 1', [], $pdo));
+
+    $reasons = new InstallPreflight($this->facts, $schema, $this->sandbox->path())->check();
+
+    expect($reasons)->toBe([
+        'The database connection "tenant" (pgsql) could not be reached, so the "users" table was not checked: SQLSTATE[08006] connection to server at "***" (***), port 5433 failed: database "***" does not exist for user *** at db.internal, see the manual and ***7x',
+    ]);
 });
 
 it('lets an error that is not a database error surface', function (): void {
