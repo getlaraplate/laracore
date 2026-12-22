@@ -43,6 +43,13 @@ dataset('writing commands', [
 
         VendorLayoutTestKit::expectRefusal($test->artisan('make:translation')->expectsChoice('Select from available models', Gadget::class, [Gadget::class]));
     }],
+    'make:translation, a translation model listed first' => [static function (LaravelTestCase $test): void {
+        VendorLayoutTestKit::offerOnlyTheProbeModel();
+        // The filter drops the translation model and leaves the key of Gadget at 1: the prompt must still get a list.
+        HelpersCache::setModels('all', ['App\\Models\\Translations\\NoteTranslation', Gadget::class]);
+
+        VendorLayoutTestKit::expectRefusal($test->artisan('make:translation')->expectsChoice('Select from available models', Gadget::class, [Gadget::class]));
+    }],
     'make:model-translatable' => [static function (LaravelTestCase $test): void {
         VendorLayoutTestKit::offerOnlyTheProbeModel();
 
