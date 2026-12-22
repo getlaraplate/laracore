@@ -19,7 +19,8 @@ How the command is built, for developers: `Modules/Core/docs/rag/INSTALL_COMMAND
 - No column of the `users` table that Laraplate adds with another type. A column already there with a compatible
   type is kept, with its data: the two-factor columns of Laravel 13's Fortify starter, `two_factor_secret`,
   `two_factor_recovery_codes` and `two_factor_confirmed_at`, for example. A `preferences` integer where Laraplate
-  adds json is refused with the column, its type and Laraplate's.
+  adds json is refused with the column, its type and Laraplate's. On Oracle a `date` counts as a date and time and a
+  `char(1)` as a boolean, the types yajra/laravel-oci8 creates for them.
 - Neither `laravel/breeze` nor `laravel/jetstream`. Laraplate brings its own authentication, through Fortify.
 - A reachable default database connection. The install command reads the `users` table through it.
 - A Redis server for the cache, the queues, the sessions and the rate limits, as the development host uses it.
