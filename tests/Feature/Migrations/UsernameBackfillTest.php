@@ -112,6 +112,29 @@ function username_backfill_expect_integrated_users(): void
         ->and(username_backfill_connection()->table($users)->where('is_service_account', '!=', 0)->count())->toBe(0);
 }
 
+/**
+ * How this database generates the is_deleted column MigrateUtils gives a new table: the shape the users migration
+ * must leave on a table with rows too. Each engine reports its own expression (MySQL and SQL Server build another one,
+ * Oracle a virtual column, Db2 none), so the users column is compared with a fresh one.
+ *
+ * @return array{type: string, expression: string|null}|null
+ */
+function username_backfill_fresh_is_deleted_generation(): ?array
+{
+    $table = 'username_backfill_fresh';
+
+    Schema::dropIfExists($table);
+    Schema::create($table, static function (Blueprint $blueprint): void {
+        $blueprint->id();
+        MigrateUtils::timestamps($blueprint, hasCreateUpdate: false, hasSoftDelete: true);
+    });
+
+    $generation = collect(Schema::getColumns($table))->firstWhere('name', 'is_deleted')['generation'] ?? null;
+    Schema::dropIfExists($table);
+
+    return $generation;
+}
+
 function username_backfill(): UsernameBackfill
 {
     return new UsernameBackfill(username_backfill_connection());
@@ -122,9 +145,50 @@ function username_backfill(): UsernameBackfill
  */
 function username_backfill_seed(array $rows): void
 {
-    foreach ($rows as $row) {
-        username_backfill_connection()->table(username_backfill_table())->insert($row + ['username' => null, 'deleted_at' => null]);
+    username_backfill_insert_rows(array_map(static fn (array $row): array => $row + ['username' => null, 'deleted_at' => null], $rows));
+}
+
+/**
+ * Insert rows with the ids they give into the scratch table. SQL Server refuses an explicit value for an identity
+ * column unless IDENTITY_INSERT is on for the table, so it is on for these inserts alone.
+ *
+ * @param  list<array<string, mixed>>  $rows
+ */
+function username_backfill_insert_rows(array $rows): void
+{
+    $connection = username_backfill_connection();
+    $sqlsrv = $connection->getDriverName() === 'sqlsrv';
+    $table = $connection->getQueryGrammar()->wrapTable(username_backfill_table());
+
+    if ($sqlsrv) {
+        $connection->unprepared("SET IDENTITY_INSERT {$table} ON");
     }
+
+    try {
+        foreach ($rows as $row) {
+            $connection->table(username_backfill_table())->insert($row);
+        }
+    } finally {
+        if ($sqlsrv) {
+            $connection->unprepared("SET IDENTITY_INSERT {$table} OFF");
+        }
+    }
+}
+
+/**
+ * Insert one row into the scratch table. On PostgreSQL in a savepoint, so that a refused insert leaves the test
+ * transaction usable: it aborts the whole transaction on a failed statement otherwise. The other engines carry on
+ * after a refused statement, and on MySQL, MariaDB and Oracle the backfill's DDL has already committed the test
+ * transaction, so there is none left to set a savepoint in.
+ *
+ * @param  array<string, mixed>  $row
+ */
+function username_backfill_insert_alone(array $row): void
+{
+    $connection = username_backfill_connection();
+    $insert = static fn (): bool => $connection->table(username_backfill_table())->insert($row);
+
+    $connection->getDriverName() === 'pgsql' ? $connection->transaction($insert) : $insert();
 }
 
 /**
@@ -242,8 +306,9 @@ it('cuts a long name so that the username and its suffixes fit the column', func
 
 it('fills a long name into the column', function (): void {
     username_backfill_seed([
-        ['id' => 1, 'name' => str_repeat('Anna ', 80)],
-        ['id' => 2, 'name' => str_repeat('Anna ', 80)],
+        // 255 characters, as many as the name column holds: the strict engines refuse a longer one.
+        ['id' => 1, 'name' => str_repeat('Anna ', 51)],
+        ['id' => 2, 'name' => str_repeat('Anna ', 51)],
     ]);
 
     username_backfill()->run(username_backfill_table());
@@ -270,7 +335,7 @@ it('plans the counts on a table without the column, writing nothing', function (
     Schema::table(username_backfill_table(), static function (Blueprint $table): void {
         $table->dropColumn('username');
     });
-    username_backfill_connection()->table(username_backfill_table())->insert([
+    username_backfill_insert_rows([
         ['id' => 1, 'name' => 'Anna Rossi', 'deleted_at' => null],
         ['id' => 2, 'name' => 'Anna Rossi', 'deleted_at' => '2026-01-01 00:00:00'],
         ['id' => 3, 'name' => 'a@b.it', 'deleted_at' => null],
@@ -310,14 +375,14 @@ it('completes the column after an interrupted backfill', function (): void {
     $column = collect(Schema::getColumns(username_backfill_table()))->firstWhere('name', 'username');
 
     // Db2 too: its grammar cannot change a column, and the backfill alters it with SQL.
-    expect(fn () => username_backfill_connection()->table(username_backfill_table())->insert(['name' => 'No Username']))->toThrow(QueryException::class)
+    expect(fn () => username_backfill_insert_alone(['name' => 'No Username']))->toThrow(QueryException::class)
         ->and($filled)->toBe(2)
         ->and($refilled)->toBe(0)
         ->and(username_backfill_usernames())->toBe([1 => 'anna-rossi', 2 => 'anna-rossi-2', 3 => 'luca-bianchi', 4 => 'user-4'])
         ->and($column['nullable'] ?? null)->toBeFalse()
         ->and(Schema::hasIndex(username_backfill_table(), username_backfill_table() . '_username_UN', 'unique'))->toBeTrue()
         ->and(Schema::hasColumns(username_backfill_table(), ['id', 'name', 'deleted_at']))->toBeTrue()
-        ->and(fn () => username_backfill_connection()->table(username_backfill_table())->insert(['name' => 'Twin', 'username' => 'anna-rossi']))->toThrow(QueryException::class);
+        ->and(fn () => username_backfill_insert_alone(['name' => 'Twin', 'username' => 'anna-rossi']))->toThrow(QueryException::class);
 })->group('db2');
 
 it('makes the column required on Db2 after a backfill of a table with rows', function (): void {
@@ -335,14 +400,14 @@ it('makes the column required on Db2 after a backfill of a table with rows', fun
         ->and($column['nullable'] ?? null)->toBeFalse()
         ->and(Schema::hasIndex(username_backfill_table(), username_backfill_table() . '_username_UN', 'unique'))->toBeTrue()
         ->and(username_backfill_usernames())->toBe([1 => 'anna-rossi', 2 => 'anna-rossi-2'])
-        ->and(fn () => username_backfill_connection()->table(username_backfill_table())->insert(['id' => 3, 'name' => 'No Username']))->toThrow(QueryException::class);
+        ->and(fn () => username_backfill_insert_alone(['id' => 3, 'name' => 'No Username']))->toThrow(QueryException::class);
 })->skip(! extension_loaded('pdo_odbc'), 'The Db2 connection needs pdo_odbc; the Db2 workflow loads it.')->group('db2');
 
 it('adds the column to a table without it, filled from the names', function (): void {
     Schema::table(username_backfill_table(), static function (Blueprint $table): void {
         $table->dropColumn('username');
     });
-    username_backfill_connection()->table(username_backfill_table())->insert([['id' => 1, 'name' => 'Anna Rossi'], ['id' => 2, 'name' => null]]);
+    username_backfill_insert_rows([['id' => 1, 'name' => 'Anna Rossi'], ['id' => 2, 'name' => null]]);
 
     username_backfill()->complete(username_backfill_table());
 
@@ -402,18 +467,20 @@ it('completes on a stock users table with rows', function (): void {
     expect($rows->pluck('username')->all())->toBe(['anna-rossi', 'anna-rossi-' . $ids[1], 'user-' . $ids[2], 'user-' . $ids[3]])
         ->and($rows->pluck('is_deleted')->map(static fn (mixed $flag): int => (int) $flag)->all())->toBe([0, 1, 0, 0])
         ->and($rows->take(2)->map(static fn (object $row): bool => str_starts_with((string) $row->valid_from, (string) $row->created_at))->all())->toBe([true, true])
-        ->and($is_deleted['generation']['type'] ?? null)->toBe('stored')
-        ->and($is_deleted['generation']['expression'] ?? null)->toBe(MigrateUtils::IS_DELETED_EXPRESSION)
+        ->and($is_deleted['generation'] ?? null)->toBe(username_backfill_fresh_is_deleted_generation())
         ->and(implode(' ', $rows->pluck('username')->all()))->not->toContain('mario');
     username_backfill_expect_integrated_users();
 
     $migration->down();
 
-    // The application's soft deletes were there before: the rollback keeps deleted_at and what it holds.
+    // The application's soft deletes were there before: the rollback keeps deleted_at and what it holds, to the second
+    // (SQL Server's datetime reads back with milliseconds).
     expect(Schema::hasColumn($users, 'username'))->toBeFalse()
         ->and(Schema::hasColumn($users, 'is_deleted'))->toBeFalse()
         ->and(Schema::hasColumn($users, 'valid_from'))->toBeFalse()
-        ->and(username_backfill_connection()->table($users)->orderBy('id')->pluck('deleted_at')->all())->toBe([null, '2026-01-01 00:00:00', null, null]);
+        ->and(username_backfill_connection()->table($users)->orderBy('id')->pluck('deleted_at')
+            ->map(static fn (mixed $deleted_at): ?string => $deleted_at === null ? null : mb_substr((string) $deleted_at, 0, 19))->all())
+        ->toBe([null, '2026-01-01 00:00:00', null, null]);
 });
 
 it('resumes after the column exists', function (): void {
