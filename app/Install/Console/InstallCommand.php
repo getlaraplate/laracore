@@ -79,7 +79,7 @@ final class InstallCommand extends Command
             return self::FAILURE;
         }
 
-        $reasons = new InstallPreflight($facts, $connection->getSchemaBuilder(), $app->basePath())->check();
+        $reasons = new InstallPreflight($facts, $connection->getSchemaBuilder(), $app->basePath(), $app->databasePath('migrations'))->check();
 
         if ($reasons !== []) {
             foreach ($reasons as $reason) {

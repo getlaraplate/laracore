@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Install;
 
+use Illuminate\Database\LostConnectionException;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Builder;
 use Laraplate\Core\Database\UsersTableColumns;
 use Laraplate\Core\Install\Contracts\PlatformFacts;
-use Throwable;
+use PDOException;
 
 /**
  * Refuses an application Laraplate cannot run in, before anything is written.
@@ -38,10 +40,15 @@ final readonly class InstallPreflight
      */
     public const array STARTER_KITS = ['laravel/breeze', 'laravel/jetstream'];
 
+    /**
+     * @param  string  $basePath  The application root, which the reasons name paths relative to.
+     * @param  string|null  $migrationsPath  The application's migrations directory, `database/migrations` under `$basePath` by default.
+     */
     public function __construct(
         private PlatformFacts $facts,
         private Builder $schema,
         private string $basePath,
+        private ?string $migrationsPath = null,
     ) {}
 
     /**
@@ -49,9 +56,9 @@ final readonly class InstallPreflight
      * an auto-incrementing big integer, unsigned where the engine has that notion.
      *
      * @param  array{name?: string, type_name?: string, type?: string, collation?: string|null, nullable?: bool, default?: mixed, auto_increment?: bool, comment?: string|null, generation?: array{type: string, expression: string|null}|null}  $column
-     * @param  bool  $primary  Whether the column is the whole primary key of the table.
+     * @param  bool  $sequence  On pgsql, whether `pg_get_serial_sequence()` names a sequence behind the column.
      */
-    public static function isIdentityKey(array $column, string $driver, bool $primary = true): bool
+    public static function isIdentityKey(array $column, string $driver, bool $sequence = false): bool
     {
         $typeName = mb_strtolower($column['type_name'] ?? '');
         $type = mb_strtolower($column['type'] ?? '');
@@ -63,10 +70,9 @@ final readonly class InstallPreflight
             // `bigint unsigned auto_increment`; `type` is the full `column_type`, `bigint(20) unsigned` on old servers.
             'mysql', 'mariadb' => $typeName === 'bigint' && preg_match('/^bigint(\(\d+\))? unsigned/', $type) === 1 && $autoIncrement,
             // `bigserial` has a `nextval` default, which the processor reports as auto-increment. An identity
-            // column has no default and cannot be told apart by `getColumns()`: a non-null big integer that is
-            // the whole primary key is accepted.
-            'pgsql' => in_array($typeName, ['int8', 'bigint'], true)
-                && ($autoIncrement || ($primary && ! ($column['nullable'] ?? true) && ($column['default'] ?? null) === null)),
+            // column has no default, so `getColumns()` cannot tell it from a manually assigned key: the sequence
+            // that both own decides.
+            'pgsql' => in_array($typeName, ['int8', 'bigint'], true) && ($autoIncrement || $sequence),
             // `bigint identity(1,1)`: `is_identity` is reported as auto-increment.
             'sqlsrv' => $typeName === 'bigint' && $autoIncrement,
             default => in_array($typeName, ['bigint', 'int8', 'integer'], true) && $autoIncrement,
@@ -146,15 +152,45 @@ final readonly class InstallPreflight
     {
         try {
             return $this->inspectUsersTable();
-        } catch (Throwable) {
+        } catch (LostConnectionException|PDOException|QueryException $exception) {
             $connection = $this->schema->getConnection();
 
             return [sprintf(
-                'The database connection "%s" (%s) could not be reached, so the "users" table was not checked.',
+                'The database connection "%s" (%s) could not be reached, so the "users" table was not checked: %s',
                 (string) $connection->getName(),
                 $connection->getDriverName(),
+                $this->driverMessage($exception),
             )];
         }
+    }
+
+    /**
+     * The message of the driver on one line, without the connection details Laravel appends to a query exception
+     * and without any host, database, user name or password of the connection's configuration the driver repeats.
+     */
+    private function driverMessage(LostConnectionException|PDOException|QueryException $exception): string
+    {
+        $message = $exception instanceof QueryException && $exception->getPrevious() !== null
+            ? $exception->getPrevious()->getMessage()
+            : $exception->getMessage();
+        $config = $this->schema->getConnection()->getConfig();
+        $secrets = [];
+
+        foreach (['host', 'database', 'username', 'password', 'url'] as $key) {
+            foreach ((array) (is_array($config) ? ($config[$key] ?? []) : []) as $value) {
+                if ((is_string($value) || is_int($value)) && (string) $value !== '') {
+                    $secrets[] = (string) $value;
+                }
+            }
+        }
+
+        usort($secrets, static fn (string $a, string $b): int => mb_strlen($b) <=> mb_strlen($a));
+
+        foreach ($secrets as $secret) {
+            $message = str_replace($secret, '***', $message);
+        }
+
+        return mb_trim((string) preg_replace('/\s+/', ' ', $message));
     }
 
     /**
@@ -163,7 +199,7 @@ final readonly class InstallPreflight
     private function inspectUsersTable(): array
     {
         if (! $this->schema->hasTable('users')) {
-            return $this->hasUsersMigration() ? [] : ['There is no "users" table and no migration in database/migrations creates it.'];
+            return $this->hasUsersMigration() ? [] : [sprintf('There is no "users" table and no migration in %s creates it.', $this->relativeMigrationsPath())];
         }
 
         $column = null;
@@ -183,7 +219,7 @@ final readonly class InstallPreflight
         $driver = $this->schema->getConnection()->getDriverName();
         $reasons = [];
 
-        if (! self::isIdentityKey($column, $driver, $this->isOnlyPrimaryKey())) {
+        if (! self::isIdentityKey($column, $driver, $driver === 'pgsql' && $this->hasSerialSequence())) {
             $reasons[] = sprintf(
                 'The "users.id" column is "%s". Laraplate needs an auto-incrementing unsigned big integer, as $table->id() creates; UUID and ULID keys are not supported.',
                 $column['type'],
@@ -193,30 +229,50 @@ final readonly class InstallPreflight
         return [...$reasons, ...UsersTableColumns::conflicts($this->schema, 'users')];
     }
 
-    private function isOnlyPrimaryKey(): bool
+    /**
+     * On pgsql, whether a sequence feeds `users.id`: `pg_get_serial_sequence()` names one for `bigserial` and for an
+     * identity column alike, and none for a key the application assigns itself.
+     */
+    private function hasSerialSequence(): bool
     {
-        foreach ($this->schema->getIndexes('users') as $index) {
-            if ($index['primary'] && $index['columns'] === ['id']) {
-                return true;
-            }
-        }
+        $connection = $this->schema->getConnection();
+        $row = $connection->selectOne("select pg_get_serial_sequence(?, 'id') as sequence", [$connection->getTablePrefix() . 'users']);
 
-        return false;
+        return is_object($row) && isset($row->sequence) && is_string($row->sequence) && $row->sequence !== '';
     }
 
     /**
-     * A users migration is a file whose name holds `create_users_table` or whose body creates the `users` table.
+     * The migrations directory as the reasons name it: relative to the application when it lies inside it.
+     */
+    private function relativeMigrationsPath(): string
+    {
+        $path = mb_rtrim($this->migrationsPath(), '/');
+
+        return str_starts_with($path, $this->basePath . '/') ? mb_substr($path, mb_strlen($this->basePath) + 1) : $path;
+    }
+
+    /**
+     * The migrations directory of the application, absolute.
+     */
+    private function migrationsPath(): string
+    {
+        return $this->migrationsPath ?? $this->basePath . '/database/migrations';
+    }
+
+    /**
+     * A users migration is a file whose name holds `create_users_table` or whose body creates the `users` table,
+     * on the default connection or on a named one.
      */
     private function hasUsersMigration(): bool
     {
-        $files = glob($this->basePath . '/database/migrations/*.php');
+        $files = glob($this->migrationsPath() . '/*.php');
 
         foreach ($files === false ? [] : $files as $file) {
             if (str_contains(basename($file), 'create_users_table')) {
                 return true;
             }
 
-            if (preg_match('/Schema::create\(\s*[\'"]users[\'"]/', (string) file_get_contents($file)) === 1) {
+            if (preg_match('/Schema::(?:connection\([^)]*\)\s*->\s*)?create\(\s*[\'"]users[\'"]/', (string) file_get_contents($file)) === 1) {
                 return true;
             }
         }

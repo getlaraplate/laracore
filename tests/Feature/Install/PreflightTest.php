@@ -2,9 +2,13 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\PostgresConnection;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Laraplate\Core\Install\ComposerModuleDependencies;
+use Laraplate\Core\Install\Contracts\ModuleDependencies;
 use Laraplate\Core\Install\Contracts\PlatformFacts;
 use Laraplate\Core\Install\Contracts\ProcessRunner;
 use Laraplate\Core\Install\InstallPreflight;
@@ -14,6 +18,7 @@ use Laraplate\Core\Install\RuntimePlatformFacts;
 use Laraplate\Core\Install\SymfonyProcessRunner;
 use Laraplate\Core\Tests\Stubs\Install\FakePlatformFacts;
 use Laraplate\Core\Tests\Stubs\Install\FakeProcessRunner;
+use Laraplate\Core\Tests\Stubs\Install\ThrowingSchemaBuilder;
 use Laraplate\Core\Tests\Support\InstallSandbox;
 
 beforeEach(function (): void {
@@ -165,7 +170,32 @@ it('passes without a users table when a migration creates it, by file name or by
 })->with([
     'by file name' => ['2020_01_01_000000_create_users_table.php', "<?php\n"],
     'by content' => ['2020_01_01_000000_people.php', "<?php\nSchema::create(\"users\", function () {});\n"],
+    'by content on a named connection' => ['2020_01_01_000000_people.php', "<?php\nSchema::connection('tenant')->create('users', function () {});\n"],
 ]);
+
+it('looks for the users migration in the configured database path', function (): void {
+    $this->sandbox = InstallSandbox::create(usersMigration: false);
+    Schema::disableForeignKeyConstraints();
+    Schema::dropIfExists('users');
+    $original = $this->app->databasePath();
+    $this->app->useDatabasePath($this->sandbox->path('storage/db'));
+
+    try {
+        $before = $this->sandbox->hash();
+
+        $this->artisan('laraplate:install', ['--no-interaction' => true])
+            ->expectsOutputToContain('There is no "users" table and no migration in storage/db/migrations creates it.')
+            ->assertExitCode(1);
+
+        expect($this->sandbox->hash())->toBe($before);
+
+        $this->sandbox->write('storage/db/migrations/2020_01_01_000000_create_users_table.php', "<?php\n");
+
+        $this->artisan('laraplate:install', ['--patch-user' => true, '--no-interaction' => true])->assertSuccessful();
+    } finally {
+        $this->app->useDatabasePath($original);
+    }
+});
 
 it('does not take another table for a users migration', function () use ($expectRefusal): void {
     $this->sandbox = InstallSandbox::create(usersMigration: false);
@@ -239,7 +269,7 @@ it('accepts the id column each engine reports for $table->id()', function (array
     'mysql char(36)' => [['type_name' => 'char', 'type' => 'char(36)', 'auto_increment' => false, 'nullable' => false], 'mysql', false],
     'mysql char(26)' => [['type_name' => 'char', 'type' => 'char(26)', 'auto_increment' => false, 'nullable' => false], 'mariadb', false],
     'pgsql bigserial' => [['type_name' => 'int8', 'type' => 'bigint', 'auto_increment' => true, 'nullable' => false, 'default' => "nextval('users_id_seq'::regclass)"], 'pgsql', true],
-    'pgsql identity' => [['type_name' => 'int8', 'type' => 'bigint', 'auto_increment' => false, 'nullable' => false, 'default' => null], 'pgsql', true],
+    'pgsql bigint without a sequence' => [['type_name' => 'int8', 'type' => 'bigint', 'auto_increment' => false, 'nullable' => false, 'default' => null], 'pgsql', false],
     'pgsql plain bigint with a default' => [['type_name' => 'int8', 'type' => 'bigint', 'auto_increment' => false, 'nullable' => false, 'default' => '0'], 'pgsql', false],
     'pgsql uuid' => [['type_name' => 'uuid', 'type' => 'uuid', 'auto_increment' => false, 'nullable' => false, 'default' => null], 'pgsql', false],
     'pgsql char(26)' => [['type_name' => 'bpchar', 'type' => 'character(26)', 'auto_increment' => false, 'nullable' => false, 'default' => null], 'pgsql', false],
@@ -249,19 +279,85 @@ it('accepts the id column each engine reports for $table->id()', function (array
     'unknown driver bigint' => [['type_name' => 'bigint', 'type' => 'bigint', 'auto_increment' => true, 'nullable' => false], 'db2', true],
 ]);
 
-it('does not accept a pgsql identity guess when the id is not the whole primary key', function (): void {
+it('accepts a pgsql identity column by the sequence behind it', function (): void {
     $column = ['type_name' => 'int8', 'type' => 'bigint', 'auto_increment' => false, 'nullable' => false, 'default' => null];
 
-    expect(InstallPreflight::isIdentityKey($column, 'pgsql', primary: false))->toBeFalse();
+    expect(InstallPreflight::isIdentityKey($column, 'pgsql', sequence: true))->toBeTrue()
+        ->and(InstallPreflight::isIdentityKey($column, 'pgsql'))->toBeFalse()
+        ->and(InstallPreflight::isIdentityKey(['type_name' => 'uuid', 'type' => 'uuid'], 'pgsql', sequence: true))->toBeFalse();
 });
 
-it('binds the runtime contracts', function (): void {
-    $this->app->forgetInstance(PlatformFacts::class);
-    $this->app->offsetUnset(PlatformFacts::class);
-    $this->app->register(Laraplate\Core\Install\LaraplateBootstrapServiceProvider::class, true);
+it('accepts the key $table->id() creates on the database it runs on', function () use ($replaceUsersTable): void {
+    $this->sandbox = InstallSandbox::create();
+    $replaceUsersTable(static fn (Blueprint $table): mixed => $table->id());
+
+    expect(new InstallPreflight($this->facts, Schema::getConnection()->getSchemaBuilder(), $this->sandbox->path())->check())->toBe([]);
+})->group('engines');
+
+it('refuses a big integer key the application assigns itself, on the database it runs on', function () use ($replaceUsersTable): void {
+    $driver = Schema::getConnection()->getDriverName();
+
+    if ($driver === 'sqlite') {
+        $this->markTestSkipped('On SQLite an integer primary key is the rowid, which the engine assigns.');
+    }
+
+    $this->sandbox = InstallSandbox::create();
+    $replaceUsersTable(static fn (Blueprint $table): mixed => $table->unsignedBigInteger('id')->primary());
+
+    expect(new InstallPreflight($this->facts, Schema::getConnection()->getSchemaBuilder(), $this->sandbox->path())->check())
+        ->toContain('The "users.id" column is "' . collect(Schema::getColumns('users'))->firstWhere('name', 'id')['type'] . '". Laraplate needs an auto-incrementing unsigned big integer, as $table->id() creates; UUID and ULID keys are not supported.');
+})->group('engines');
+
+it('accepts a pgsql identity column', function () use ($replaceUsersTable): void {
+    if (Schema::getConnection()->getDriverName() !== 'pgsql') {
+        $this->markTestSkipped('An identity column is checked by its sequence on pgsql only.');
+    }
+
+    $this->sandbox = InstallSandbox::create();
+    $replaceUsersTable(static fn (Blueprint $table): mixed => $table->bigIncrements('id')->generatedAs()->always());
+
+    expect(new InstallPreflight($this->facts, Schema::getConnection()->getSchemaBuilder(), $this->sandbox->path())->check())->toBe([]);
+})->group('engines');
+
+it('binds the runtime contracts without registering the bootstrap provider again', function (): void {
+    foreach ([PlatformFacts::class, ProcessRunner::class, ModuleDependencies::class] as $contract) {
+        $this->app->offsetUnset($contract);
+    }
+
+    $providers = count($this->app->getLoadedProviders());
+
+    (new Laraplate\Core\Install\LaraplateBootstrapServiceProvider($this->app))->register();
 
     expect(app(PlatformFacts::class))->toBeInstanceOf(RuntimePlatformFacts::class)
-        ->and(app(ProcessRunner::class))->toBeInstanceOf(SymfonyProcessRunner::class);
+        ->and(app(ProcessRunner::class))->toBeInstanceOf(SymfonyProcessRunner::class)
+        ->and(app(ModuleDependencies::class))->toBeInstanceOf(ComposerModuleDependencies::class)
+        ->and(count($this->app->getLoadedProviders()))->toBe($providers);
+});
+
+it('reports a query error with the driver message and none of the connection details', function (): void {
+    $this->sandbox = InstallSandbox::create();
+    $pdo = new PDOException('SQLSTATE[08006] [7] connection to server at "db.internal" (10.9.8.7), port 5433 failed: FATAL: password authentication failed for user "secretuser" (secretpass) on secretdb');
+    $connection = new PostgresConnection(static fn (): PDO => throw new LogicException('The stub schema never connects.'), 'secretdb', '', ['name' => 'tenant', 'driver' => 'pgsql', 'host' => ['db.internal', '10.9.8.7'], 'port' => 5433, 'database' => 'secretdb', 'username' => 'secretuser', 'password' => 'secretpass']);
+    $schema = new ThrowingSchemaBuilder($connection, new QueryException('tenant', 'select 1', [], $pdo));
+
+    $reasons = new InstallPreflight($this->facts, $schema, $this->sandbox->path())->check();
+
+    expect($reasons)->toHaveCount(1)
+        ->and($reasons[0])->toStartWith('The database connection "tenant" (pgsql) could not be reached, so the "users" table was not checked: SQLSTATE[08006] [7] connection to server at')
+        ->and($reasons[0])->toContain('password authentication failed')
+        ->and($reasons[0])->not->toContain('db.internal')
+        ->and($reasons[0])->not->toContain('10.9.8.7')
+        ->and($reasons[0])->not->toContain('secretuser')
+        ->and($reasons[0])->not->toContain('secretpass')
+        ->and($reasons[0])->not->toContain('secretdb')
+        ->and($reasons[0])->not->toContain('SQL: select 1');
+});
+
+it('lets an error that is not a database error surface', function (): void {
+    $this->sandbox = InstallSandbox::create();
+    $schema = new ThrowingSchemaBuilder(Schema::getConnection(), new LogicException('a bug in the inspection'));
+
+    expect(fn (): array => new InstallPreflight($this->facts, $schema, $this->sandbox->path())->check())->toThrow(LogicException::class, 'a bug in the inspection');
 });
 
 it('reads the real platform', function (): void {
