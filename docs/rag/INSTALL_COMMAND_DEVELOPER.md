@@ -140,7 +140,7 @@ follow; the trace is never printed, since its arguments can hold the content of 
 | `ComposerScriptsStep` | Appends `ComposerScriptsStep::SCRIPTS` to `composer.json` after a yes, in place in the text, or rewrites the file whole with `REWRITE_NOTICE`. |
 | `ClearCachesStep` | Deletes `bootstrap/cache/modules.php` and runs `config:clear` and `route:clear` in child processes; with the panel enabled in `config/laraplate.php`, `filament:assets`, whose failure is an `InstallConsole::remind()` warning that the command repeats when the run ends. |
 | `RouteConflictsStep` | Lists the routes again, with the same `APP_ROUTES_CACHE`, and reports the application routes now served by a Laraplate action, or sharing a name with one. URIs and domains are compared without parameter names. A route of the second list is Laraplate's when no route of the first is `same()` as it (domain, method, URI, name and action equal, paths equal or one missing), or when its action is in `Laraplate\` or `Laravel\Fortify\` or it is a closure under `vendor/getlaraplate/`. |
-| `MigrateStep` | Reads pending migrations from the exit code of `migrate:status --pending=1` (1 pending or no migration table, 0 none). Shows `UsernameBackfill::plan()` and runs `migrate --force` in a child process, after a yes or under `--migrate`. The question defaults to no when `plan()` counts rows to fill. A failed migrate throws with its exit code only: its output was streamed. |
+| `MigrateStep` | Reads pending migrations from the exit code of `migrate:status --pending=1` (1 pending or no migration table, 0 none). Shows `UsernameBackfill::plan()` and runs `migrate --force` in a child process, after a yes or under `--migrate`. The question defaults to no when `plan()` counts rows to fill. A failed migrate throws with its exit code only: its output was streamed. Pending migrations left unrun are an `InstallConsole::block()` reminder: the command repeats it under "Laraplate is not ready" and exits 1, because the rebased `User` cannot load before Core's columns exist. |
 | `ModuleTableStep` (after the migrations) | The same write, for a first install whose migrations created the table. |
 
 The order of the writes is safe for a crash: `composer require`, then the user model, then configuration and scan,
@@ -312,6 +312,10 @@ transaction stays usable (`UserInsertRetryEnginesTest`). An explicit username is
   Laraplate: on a later run that route is in both lists.
 - A failed `filament:assets` is a warning, repeated under "Laraplate is installed, with this left to do:", not a
   stop: the panel works once the assets are published.
+- Pending migrations that were declined or skipped do not stop the later steps, but the run exits 1 and the closing
+  block reads "Laraplate is not ready". The `User` model and the scan are already changed by then: the scan needs the
+  migrations to run with the modules on, so neither can wait for them. The command warns to `php artisan down` first
+  when the users table has rows.
 
 ## Testing
 

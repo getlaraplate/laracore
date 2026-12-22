@@ -253,7 +253,8 @@ A run with `--no-interaction`, or without a terminal, asks no question:
 - Without `--patch-user` it prints the change to `app/Models/User.php` and exits with a non-zero status. With it, a
   model whose `casts()`, `$fillable`, `$hidden` or `$guarded` the change cannot merge is still refused: see
   [The user model](#the-user-model).
-- Without `--migrate` it prints that the migrations were not run and exits with status 0.
+- Without `--migrate`, when migrations are pending, it prints that they were not run and exits with a non-zero
+  status. The application cannot load its users until they ran: see step 11 below.
 
 A starter or a deployment script that installs without a terminal passes both flags:
 
@@ -262,6 +263,10 @@ php artisan laraplate:install --no-interaction --modules=cms,erp --migrate --pat
 ```
 
 ## What the command does, in order
+
+On an application that already has users, run `php artisan down` first, and `php artisan up` once the migrations
+ran. From the change to `App\Models\User` in step 4 to the migrations in step 11, the application cannot load its
+users. The command says so when the users table has rows.
 
 1. **Preflight.** The checks of the requirements above.
 2. **Module choice.** A multiple-select prompt built from Core's `suggest`, with the installed modules preselected.
@@ -307,7 +312,10 @@ php artisan laraplate:install --no-interaction --modules=cms,erp --migrate --pat
     the command shows how many users will get a username and how many of them an id suffix, warns you to back up
     the database, and asks before `php artisan migrate --force`. The question defaults to no when users get a
     username, so that Enter does not change a production database, and to yes otherwise. With nothing pending it
-    prints `Nothing to migrate`.
+    prints `Nothing to migrate`. Migrations declined or skipped while pending end the run with a non-zero status and
+    repeat, under "Laraplate is not ready", that the application cannot load its users until you run
+    `php artisan migrate`: step 4 already rebased `App\Models\User` on Core's User, which reads the columns the
+    migrations add.
 12. **Modules table.** After the migrations the choice of step 7 is written into the `modules` table, which the
     first migration creates. See [The modules table](#the-modules-table).
 

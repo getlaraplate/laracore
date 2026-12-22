@@ -118,6 +118,10 @@ final class InstallCommand extends Command
 
         $console = new InstallConsole($this->output, $this->input->isInteractive() && ! $this->option('pretend'));
 
+        if (! $this->option('pretend') && $this->hasUsers($connection)) {
+            $console->warn('The users table has rows. Put the application down (php artisan down) before you go on: from the change to App\\Models\\User until the migrations ran, it cannot load its users.');
+        }
+
         try {
             foreach ($this->steps($app, $runner, $local, $catalog, $config, $console, $packages, $missing, $connection) as $step) {
                 $mark = $report->mark();
@@ -141,7 +145,9 @@ final class InstallCommand extends Command
         $reminders = $console->reminders();
 
         if ($reminders !== []) {
-            $this->components->warn('Laraplate is installed, with this left to do:');
+            $this->components->warn($console->blocked()
+                ? 'Laraplate is not ready: the application does not work until this is done:'
+                : 'Laraplate is installed, with this left to do:');
 
             foreach ($reminders as $reminder) {
                 $console->warn($reminder);
@@ -156,7 +162,15 @@ final class InstallCommand extends Command
             $this->components->info('Pretend run: nothing was written.');
         }
 
-        return self::SUCCESS;
+        return $console->blocked() ? self::FAILURE : self::SUCCESS;
+    }
+
+    /**
+     * Whether the application already has users, whom the run leaves unable to sign in until the migrations ran.
+     */
+    private function hasUsers(Connection $connection): bool
+    {
+        return $connection->getSchemaBuilder()->hasTable(MigrateStep::USERS) && $connection->table(MigrateStep::USERS)->exists();
     }
 
     /**

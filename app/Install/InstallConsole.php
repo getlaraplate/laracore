@@ -24,10 +24,16 @@ final readonly class InstallConsole
      */
     private ArrayObject $reminders;
 
+    /**
+     * @var ArrayObject<int, string>
+     */
+    private ArrayObject $blockers;
+
     public function __construct(private OutputStyle $output, private bool $interactive)
     {
         $this->components = new Factory($output);
         $this->reminders = new ArrayObject();
+        $this->blockers = new ArrayObject();
     }
 
     /**
@@ -98,6 +104,24 @@ final readonly class InstallConsole
     {
         $this->warn($message);
         $this->reminders->append($message);
+    }
+
+    /**
+     * Like {@see remind()}, for something left to do without which the application does not work: the command then
+     * ends with a failure status, so that a script or a deploy does not take the run for a finished install.
+     */
+    public function block(string $message): void
+    {
+        $this->remind($message);
+        $this->blockers->append($message);
+    }
+
+    /**
+     * Whether a step left something undone without which the application does not work, see {@see block()}.
+     */
+    public function blocked(): bool
+    {
+        return $this->blockers->count() > 0;
     }
 
     /**

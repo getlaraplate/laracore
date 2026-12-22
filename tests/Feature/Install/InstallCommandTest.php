@@ -435,9 +435,11 @@ it('migrates without interaction only with the migrate flag', function (): void 
     ($this->configured)();
     $this->sandbox->write('app/Models/User.php', InstallSandbox::userModel('AlreadyCore'));
 
+    // Pending migrations left unrun fail the run: the application cannot load its users until they ran.
     $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true])
         ->expectsOutputToContain('The migrations were not run: the run is not interactive. Run php artisan laraplate:install --migrate, or php artisan migrate.')
-        ->assertSuccessful();
+        ->expectsOutputToContain('Laraplate is not ready: the application does not work until this is done:')
+        ->assertExitCode(1);
 
     expect($this->runner->commandsWith('migrate'))->toBe([]);
 
@@ -446,6 +448,21 @@ it('migrates without interaction only with the migrate flag', function (): void 
         ->assertSuccessful();
 
     expect($this->runner->commandsWith('migrate'))->toBe([($this->artisanCommand)('migrate', '--force')]);
+});
+
+it('fails and repeats the consequence at the end when the migrations are declined on an application with users', function (): void {
+    ($this->configured)();
+    ($this->stockUsersTable)(['Ada Lovelace']);
+    $this->sandbox->write('app/Models/User.php', InstallSandbox::userModel('AlreadyCore'));
+
+    $this->artisan('laraplate:install', $this->continue)
+        ->expectsOutputToContain('The users table has rows. Put the application down (php artisan down) before you go on')
+        ->expectsConfirmation('Run php artisan migrate --force now?', 'no')
+        ->expectsOutputToContain('Laraplate is not ready: the application does not work until this is done:')
+        ->expectsOutputToContain('Until then the application cannot load its users')
+        ->assertExitCode(1);
+
+    expect($this->runner->commandsWith('migrate'))->toBe([]);
 });
 
 it('stops when the migrations fail', function (): void {
@@ -483,6 +500,7 @@ it('reads the pending migrations from the exit code of migrate status', function
 
 it('needs the patch user flag without interaction', function (): void {
     ($this->configured)();
+    $this->runner->answers['migrate:status'] = $this->noPendingMigrations;
     $before = $this->sandbox->hash();
 
     $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true])
