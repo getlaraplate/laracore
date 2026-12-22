@@ -105,6 +105,37 @@ it('enables an added module in the modules table before the child processes run,
         ->and(json_decode((string) file_get_contents($this->sandbox->path('modules_statuses.json')), true))->toBe(['Blog' => false, 'Core' => true, 'CMS' => true, 'MES' => true]);
 });
 
+it('keeps every live row on a later run: an application module, a module switched on or off since', function (): void {
+    // Since the first install the application made Wiki with module:make, enabled Blog with module:enable and
+    // disabled CMS in the backoffice. Each went only to the table: the statuses file still holds the first choice.
+    $this->sandbox->write('Modules/Wiki/module.json', '{"name":"Wiki"}');
+    Module::query()->whereIn('name', ['CMS', 'MES', 'Blog', 'Wiki'])->delete();
+    Module::query()->forceCreate(['name' => 'CMS', 'is_active' => false]);
+    Module::query()->forceCreate(['name' => 'MES', 'is_active' => false]);
+    Module::query()->forceCreate(['name' => 'Blog', 'is_active' => true]);
+    Module::query()->forceCreate(['name' => 'Wiki', 'is_active' => true]);
+    $this->sandbox->write('modules_statuses.json', "{\n    \"Blog\": false,\n    \"Core\": true,\n    \"CMS\": true\n}");
+    ($this->statusesCache)()->put($this->cacheKey, ['Core', 'Blog', 'Wiki'], 3600);
+
+    $this->artisan('laraplate:install', ['--continue' => true, '--modules' => 'getlaraplate/laracore,getlaraplate/larames', '--migrate' => true, '--no-interaction' => true])
+        ->expectsOutputToContain('Set in the modules table: MES on')
+        ->doesntExpectOutputToContain('Set in the modules table: MES on,')
+        ->assertSuccessful();
+
+    expect(($this->active)())->toMatchArray(['Blog' => true, 'CMS' => false, 'Core' => true, 'MES' => true, 'Wiki' => true])
+        ->and(($this->statusesCache)()->has($this->cacheKey))->toBeFalse();
+});
+
+it('turns a chosen module on again on a later run, even one disabled since', function (): void {
+    Module::query()->where('name', 'CMS')->update(['is_active' => false]);
+
+    $this->artisan('laraplate:install', ['--continue' => true, '--modules' => 'getlaraplate/laracore,getlaraplate/laracms', '--no-interaction' => true])
+        ->expectsOutputToContain('Set in the modules table: CMS on')
+        ->assertSuccessful();
+
+    expect(Module::query()->where('name', 'CMS')->value('is_active'))->toBeTrue();
+});
+
 it('writes nothing into the modules table under pretend', function (): void {
     $before = ($this->active)();
 
@@ -138,21 +169,22 @@ it('makes every new row active without a statuses file', function (): void {
     expect(array_filter(($this->active)(), static fn (bool $active): bool => ! $active))->toBe([]);
 });
 
-it('stores statuses: only what differs, the missing rows created, Core kept active', function (): void {
+it('stores statuses: the enabled rows switched on, the missing rows created, every other row kept, Core active', function (): void {
     Module::query()->where('name', 'CMS')->update(['is_active' => true]);
-    Module::query()->where('name', 'Ghost')->delete();
+    Module::query()->where('name', 'MES')->update(['is_active' => false]);
+    Module::query()->where('name', 'ERP')->update(['is_active' => false]);
+    Module::query()->whereIn('name', ['Ghost', 'Spook'])->delete();
     ($this->statusesCache)()->put($this->cacheKey, ['stale'], 3600);
 
-    $changed = ModuleDatabaseActivator::storeStatuses(['Core' => false, 'CMS' => true, 'Ghost' => false]);
+    $changed = ModuleDatabaseActivator::storeStatuses(['Core' => false, 'CMS' => false, 'ERP' => true, 'Ghost' => false], ['MES', 'Spook']);
 
-    expect($changed)->toBe(['Ghost' => false])
-        ->and(Module::query()->where('name', 'Core')->value('is_active'))->toBeTrue()
-        ->and(Module::query()->where('name', 'Ghost')->value('is_active'))->toBeFalse()
+    expect($changed)->toBe(['Ghost' => false, 'MES' => true, 'Spook' => true])
+        ->and(($this->active)())->toMatchArray(['CMS' => true, 'Core' => true, 'ERP' => false, 'Ghost' => false, 'MES' => true, 'Spook' => true])
         ->and(($this->statusesCache)()->has($this->cacheKey))->toBeFalse();
 });
 
 it('stores nothing without the modules table', function (): void {
     Schema::drop(CoreTables::Modules->value);
 
-    expect(ModuleDatabaseActivator::storeStatuses(['CMS' => true]))->toBeNull();
+    expect(ModuleDatabaseActivator::storeStatuses(['CMS' => true], ['CMS']))->toBeNull();
 });

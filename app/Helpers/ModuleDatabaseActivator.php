@@ -156,14 +156,18 @@ final class ModuleDatabaseActivator implements ActivatorInterface
     }
 
     /**
-     * Writes the statuses into the modules table: each existing row whose status differs is updated, each missing
-     * row is created. Other rows are left alone, Core stays active whatever it is given, and the cached statuses are
-     * flushed. Returns the statuses it changed, or null when the modules table does not exist.
+     * Writes the module choice of an install run into the modules table and flushes the cached statuses.
      *
-     * @param  array<string, bool>  $statuses
+     * Core and the `$enabled` modules are switched on, whether their rows exist or not. A module of `$statuses` with
+     * no row gets one, with its status there. Every other existing row is left alone: once the table exists it holds
+     * what `module:make`, `module:enable`, `module:disable` and the backoffice set, which the statuses file never
+     * learns. Returns the statuses it changed, or null when the modules table does not exist.
+     *
+     * @param  array<string, bool>  $statuses  The status of a new row, by module name.
+     * @param  list<string>  $enabled  The modules to switch on.
      * @return array<string, bool>|null
      */
-    public static function storeStatuses(array $statuses): ?array
+    public static function storeStatuses(array $statuses, array $enabled): ?array
     {
         [$modules_table, $connection] = self::modulesTableAndConnection();
 
@@ -177,23 +181,30 @@ final class ModuleDatabaseActivator implements ActivatorInterface
             $current[(string) $name] = (bool) $active;
         }
 
+        $switch_on = [ModuleRecord::CORE, ...$enabled];
+        $wanted = $statuses;
+
+        foreach ($switch_on as $name) {
+            $wanted[$name] = true;
+        }
+
         $changed = [];
         $now = now();
 
-        foreach ($statuses as $name => $active) {
-            $active = $active || $name === ModuleRecord::CORE;
+        foreach ($wanted as $name => $active) {
+            if (! array_key_exists($name, $current)) {
+                $connection->table($modules_table)->insertOrIgnore(['name' => $name, 'is_active' => $active, 'created_at' => $now, 'updated_at' => $now]);
+                $changed[$name] = $active;
 
-            if (($current[$name] ?? null) === $active) {
                 continue;
             }
 
-            if (array_key_exists($name, $current)) {
-                $connection->table($modules_table)->where('name', $name)->update(['is_active' => $active, 'updated_at' => $now]);
-            } else {
-                $connection->table($modules_table)->insertOrIgnore(['name' => $name, 'is_active' => $active, 'created_at' => $now, 'updated_at' => $now]);
+            if ($current[$name] || ! in_array($name, $switch_on, true)) {
+                continue;
             }
 
-            $changed[$name] = $active;
+            $connection->table($modules_table)->where('name', $name)->update(['is_active' => true, 'updated_at' => $now]);
+            $changed[$name] = true;
         }
 
         self::flushStatusesCache();

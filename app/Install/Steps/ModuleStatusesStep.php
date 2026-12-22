@@ -21,9 +21,8 @@ use RuntimeException;
  * `module.json`, never from its directory. A change to an existing file is shown as a diff: the module choice is
  * the consent to it.
  *
- * The statuses it plans are the install's choice for the `modules` table too, which {@see ModuleTableStep} writes:
- * a Laraplate module on disk is active only when the file enables it, and an application module keeps what the
- * file says.
+ * What it plans is the install's choice for the `modules` table too, which {@see ModuleTableStep} writes: Core and
+ * the chosen modules are switched on, and a module on disk with no row gets one with its status in the file.
  */
 final class ModuleStatusesStep implements InstallStep
 {
@@ -39,6 +38,11 @@ final class ModuleStatusesStep implements InstallStep
      * @var array<string, bool>
      */
     private array $statuses = [];
+
+    /**
+     * @var list<string>
+     */
+    private array $enabled = [];
 
     /**
      * Core's directory, found from this class: in an application Core lives under `vendor/getlaraplate/laracore`.
@@ -66,6 +70,7 @@ final class ModuleStatusesStep implements InstallStep
     {
         $this->write = null;
         $this->statuses = [];
+        $this->enabled = [];
         $this->createModules = ! is_dir($this->basePath . '/Modules');
         $file = $this->statusesFile();
         $path = $this->relative($file);
@@ -90,6 +95,7 @@ final class ModuleStatusesStep implements InstallStep
                 $report->instruct(sprintf('%s has no module.json on disk, so its module is not enabled in %s. Install the package, then run php artisan laraplate:install again.', $package, $path));
             } else {
                 $statuses[$name] = true;
+                $this->enabled[] = $name;
             }
         }
 
@@ -101,14 +107,25 @@ final class ModuleStatusesStep implements InstallStep
     }
 
     /**
-     * What the last `plan()` chose for every module on disk, by module name: each Laraplate module, active only when
-     * the statuses file enables it, and each application module under `Modules/`, as the file says. Core is active.
+     * The status the last `plan()` gives a module on disk once the statuses file is written, by module name: each
+     * Laraplate module and each application module under `Modules/`. It is what the activator seeds a missing row
+     * with: active only when the file enables it, and Core always.
      *
      * @return array<string, bool>
      */
     public function statuses(): array
     {
         return $this->statuses;
+    }
+
+    /**
+     * The names of Core and the chosen modules the last `plan()` found on disk: the modules this run switches on.
+     *
+     * @return list<string>
+     */
+    public function enabled(): array
+    {
+        return $this->enabled;
     }
 
     /**
@@ -135,7 +152,8 @@ final class ModuleStatusesStep implements InstallStep
     }
 
     /**
-     * The status of every module on disk once the file holds these statuses.
+     * The status of every module on disk once the file holds these statuses. The file then lists Core, so the
+     * activator reads it, and a module it does not list is off.
      *
      * @param  array<array-key, mixed>  $file
      * @return array<string, bool>

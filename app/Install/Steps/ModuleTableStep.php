@@ -13,10 +13,11 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Writes the module statuses the install chose into the `modules` table, when it exists, and flushes the cached
- * statuses. Once that table exists the multi activator reads it instead of `modules_statuses.json`, so the choice
- * must be there too: the chosen modules on, the Laraplate modules not chosen off, the application's own modules as
- * the statuses file has them. The statuses come from {@see ModuleStatusesStep}.
+ * Writes the module choice of the install into the `modules` table, when it exists, and flushes the cached statuses.
+ * Once that table exists the multi activator reads it instead of `modules_statuses.json`, so the choice must be there
+ * too: Core and the chosen modules on, and a row with its status in the statuses file for each module that has none.
+ * Every other row is kept: the table, not the file, holds what `module:make`, `module:enable`, `module:disable` and
+ * the backoffice set since. The choice comes from {@see ModuleStatusesStep}.
  *
  * The command runs it twice. Before the caches are cleared, so that on a later run that adds a module the child
  * processes that list the routes and migrate already load it; and after the migrations, which create the table on
@@ -45,7 +46,7 @@ final readonly class ModuleTableStep implements InstallStep
     public function apply(): void
     {
         try {
-            $changed = ModuleDatabaseActivator::storeStatuses($this->statuses->statuses());
+            $changed = ModuleDatabaseActivator::storeStatuses($this->statuses->statuses(), $this->statuses->enabled());
         } catch (Throwable $exception) {
             throw new RuntimeException(sprintf('Could not write the module statuses into the modules table: %s', $exception->getMessage()), 0, $exception);
         }
