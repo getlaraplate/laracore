@@ -51,6 +51,16 @@ function username_backfill_connection(): Connection
 }
 
 /**
+ * Whether a raw users row starts its validity at its creation, to the second. The engines print the two columns
+ * differently: on Oracle valid_from is a DATE and created_at a TIMESTAMP(0), which the session prints with three
+ * zero fraction digits; SQL Server prints both with milliseconds.
+ */
+function username_backfill_valid_from_is_creation(object $row): bool
+{
+    return $row->valid_from !== null && mb_substr((string) $row->valid_from, 0, 19) === mb_substr((string) $row->created_at, 0, 19);
+}
+
+/**
  * Reverts Core's users migration, which leaves the users table a stock Laravel 13 application creates, and returns
  * the migration.
  *
@@ -484,7 +494,7 @@ it('completes on a stock users table with rows', function (): void {
 
     expect($rows->pluck('username')->all())->toBe(['anna-rossi', 'anna-rossi-' . $ids[1], 'user-' . $ids[2], 'user-' . $ids[3]])
         ->and($rows->pluck('is_deleted')->map(static fn (mixed $flag): int => (int) $flag)->all())->toBe([0, 1, 0, 0])
-        ->and($rows->take(2)->map(static fn (object $row): bool => str_starts_with((string) $row->valid_from, (string) $row->created_at))->all())->toBe([true, true])
+        ->and($rows->take(2)->map(username_backfill_valid_from_is_creation(...))->all())->toBe([true, true])
         ->and($is_deleted['generation'] ?? null)->toBe(username_backfill_fresh_is_deleted_generation())
         ->and(implode(' ', $rows->pluck('username')->all()))->not->toContain('mario');
 
@@ -526,7 +536,7 @@ it('starts the validity of the existing rows at their creation on a rerun after 
 
     $armed = true;
     username_backfill_connection()->beforeExecuting(static function (string $query) use (&$armed): void {
-        if ($armed && str_starts_with(mb_strtolower($query), 'update') && str_contains($query, 'valid_from')) {
+        if ($armed && str_starts_with(mb_strtolower($query), 'update') && str_contains(mb_strtolower($query), 'valid_from')) {
             $armed = false;
 
             throw new RuntimeException('stopped before valid_from was filled');
@@ -540,7 +550,7 @@ it('starts the validity of the existing rows at their creation on a rerun after 
 
     $rows = username_backfill_connection()->table($users)->orderBy('id')->get(['valid_from', 'created_at']);
 
-    expect($rows->map(static fn (object $row): bool => str_starts_with((string) $row->valid_from, (string) $row->created_at))->all())
+    expect($rows->map(username_backfill_valid_from_is_creation(...))->all())
         ->toBe([true, true]);
     username_backfill_expect_integrated_users();
 });
