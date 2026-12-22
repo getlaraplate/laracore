@@ -72,7 +72,7 @@ final readonly class ModuleFilamentPlugins
         }
 
         if ($reflection->hasMethod('make') && $reflection->getMethod('make')->isStatic()) {
-            $made = $class::make();
+            $made = $reflection->getMethod('make')->invoke(null);
 
             return $made instanceof Plugin ? $made : null;
         }

@@ -9,6 +9,7 @@ use Illuminate\Support\ServiceProvider as BaseServiceProvider;
 use Override;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use SplFileInfo;
 
 class ServiceProvider extends BaseServiceProvider
 {
@@ -24,7 +25,8 @@ class ServiceProvider extends BaseServiceProvider
      */
     protected function registerConfig(): void
     {
-        $configPath = module_path($this->name, (string) (config('modules.paths.generator.config.path') ?? 'config'));
+        $folder = config('modules.paths.generator.config.path');
+        $configPath = module_path($this->name, is_string($folder) && $folder !== '' ? $folder : 'config');
 
         if (! is_dir($configPath)) {
             return;
@@ -33,7 +35,7 @@ class ServiceProvider extends BaseServiceProvider
         $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($configPath));
 
         foreach ($iterator as $file) {
-            if ($file->isFile() && $file->getExtension() === 'php') {
+            if ($file instanceof SplFileInfo && $file->isFile() && $file->getExtension() === 'php') {
                 $relativePath = str_replace($configPath . DIRECTORY_SEPARATOR, '', $file->getPathname());
                 $configKey = str_replace([DIRECTORY_SEPARATOR, '.php'], ['.', ''], $relativePath);
                 $key = $relativePath === 'config.php' ? $this->nameLower : $configKey;

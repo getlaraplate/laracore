@@ -35,7 +35,7 @@ final readonly class RuntimePlatformFacts implements PlatformFacts
     #[Override]
     public function loadedExtensions(): array
     {
-        return array_values(array_map(strtolower(...), get_loaded_extensions()));
+        return array_map(strtolower(...), get_loaded_extensions());
     }
 
     #[Override]

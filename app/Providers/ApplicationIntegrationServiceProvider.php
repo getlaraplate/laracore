@@ -132,7 +132,8 @@ final class ApplicationIntegrationServiceProvider extends ServiceProvider
             return;
         }
 
-        $retry_after = (int) config('queue.connections.' . $event->connectionName . '.retry_after');
+        $configured = config('queue.connections.' . $event->connectionName . '.retry_after');
+        $retry_after = is_numeric($configured) ? (int) $configured : 0;
         $longest_timeout = $this->longestHorizonTimeout();
 
         if ($retry_after > $longest_timeout) {
@@ -151,7 +152,7 @@ final class ApplicationIntegrationServiceProvider extends ServiceProvider
     {
         $supervisors = array_merge(
             array_values((array) config('horizon.defaults')),
-            ...array_values(array_map(array_values(...), (array) config('horizon.environments'))),
+            ...array_values(array_map(static fn (mixed $environment): array => is_array($environment) ? array_values($environment) : [], (array) config('horizon.environments'))),
         );
 
         return (int) max([0, ...array_map(
@@ -174,10 +175,6 @@ final class ApplicationIntegrationServiceProvider extends ServiceProvider
         }
 
         $request = $this->app->make('request');
-
-        if (! $request instanceof Request) {
-            return;
-        }
 
         (new TrustProxies)->handle($request, static fn (Request $trusted_request): Request => $trusted_request);
 

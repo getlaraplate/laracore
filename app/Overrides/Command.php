@@ -40,7 +40,12 @@ class Command extends BaseCommand
     {
         try {
             return parent::execute($input, $output);
-        } catch (ModuleNotWritableException $exception) {
+        } catch (Throwable $exception) {
+            // The guard throws from inside handle(), which the parent's execute() declares nothing about.
+            if (! $exception instanceof ModuleNotWritableException) {
+                throw $exception;
+            }
+
             $this->error($exception->getMessage());
 
             return self::FAILURE;

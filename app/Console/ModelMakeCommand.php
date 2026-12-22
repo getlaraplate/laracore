@@ -35,6 +35,7 @@ use ReflectionType;
 use ReflectionUnionType;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Throwable;
 
 /**
  * @psalm-suppress PropertyNotSetInConstructor
@@ -128,7 +129,7 @@ final class ModelMakeCommand extends BaseModelMakeCommand
             $class_code = $this->sortImports($this->buildClass($name));
             $class_code = $this->addDefaultSections($name, $class_code);
 
-            $schema = DB::connection((string) config('database.default'))->getSchemaBuilder();
+            $schema = DB::connection()->getSchemaBuilder();
 
             if ($schema->hasTable($table_name)) {
                 $this->info('An unmapped table with the same name was found in the schema');
@@ -262,7 +263,12 @@ final class ModelMakeCommand extends BaseModelMakeCommand
 
         try {
             return parent::execute($input, $output);
-        } catch (ModuleNotWritableException $exception) {
+        } catch (Throwable $exception) {
+            // The guard throws from inside handle(), which the parent's execute() declares nothing about.
+            if (! $exception instanceof ModuleNotWritableException) {
+                throw $exception;
+            }
+
             $this->error($exception->getMessage());
 
             return self::FAILURE;

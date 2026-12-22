@@ -8,6 +8,7 @@ use Illuminate\Container\Container;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Laraplate\Core\Models\Module as ModuleRecord;
@@ -23,7 +24,7 @@ use Throwable;
 final class ModuleDatabaseActivator implements ActivatorInterface
 {
     /**
-     * @var class-string
+     * @var class-string<Model>
      */
     public static string $MODEL_NAME = ModuleRecord::class;
 
@@ -42,7 +43,8 @@ final class ModuleDatabaseActivator implements ActivatorInterface
     {
         $this->configs = $app->make(Repository::class);
         $this->cacheKey = self::cacheKey();
-        $this->cacheLifetime = (int) $this->config('cache-lifetime', 3600);
+        $lifetime = $this->config('cache-lifetime', 3600);
+        $this->cacheLifetime = is_numeric($lifetime) ? (int) $lifetime : 3600;
         $this->modulesStatuses = $this->getModulesStatuses();
     }
 
