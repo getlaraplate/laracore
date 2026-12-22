@@ -293,7 +293,10 @@ final readonly class ApplicationConfigNotice
                 [$set, $value] = self::at($framework, $path);
             }
 
-            if (! $set || ! self::same($value, self::at($needed, $path)[1])) {
+            $expected = self::at($needed, $path)[1];
+
+            // Laravel reads a missing key as null, so a key Laraplate needs as null is met when nothing sets it.
+            if ($set ? ! self::same($value, $expected) : $expected !== null) {
                 $keys[] = $path;
             }
         }
@@ -334,7 +337,7 @@ final readonly class ApplicationConfigNotice
             $value = self::at($values, $key)[1];
 
             if (is_string($code) && ! str_contains($code, '(') && (is_scalar($value) || $value === null)) {
-                $code = var_export($value, true);
+                $code = $value === null ? 'null' : var_export($value, true);
             }
 
             $lines[] = '    ' . self::dotted($key) . ' => ' . (is_string($code) && ! str_contains($code, "\n") ? $code : sprintf('see %s', $this->relative($file)));

@@ -112,6 +112,16 @@ it('lists the Laraplate keys of the stock queue, cache and session configuration
         ->and(($this->noticeFor)('cache.php')['snippet'])->toContain("    stores.sessions.driver => 'redis'");
 });
 
+it('asks for serializable_classes null in place of the false of the Laravel 13 skeleton, and accepts the key missing', function (): void {
+    $host = (string) file_get_contents(base_path('config/cache.php'));
+    $this->sandbox->write('config/cache.php', preg_replace('/^return \[$/m', "return [\n    'serializable_classes' => false,", $host, 1));
+    $notice = ($this->noticeFor)('cache.php');
+
+    expect($host)->not->toContain('serializable_classes')
+        ->and($notice['message'])->toContain('otherwise or not at all: serializable_classes.')
+        ->and($notice['snippet'])->toBe(['    serializable_classes => null']);
+});
+
 it('compares an application file with the entries Laravel merges in from its defaults', function (): void {
     $this->sandbox->write('config/queue.php', "<?php\n\nreturn ['default' => 'redis', 'connections' => ['sync' => ['driver' => 'sync']]];\n");
 
