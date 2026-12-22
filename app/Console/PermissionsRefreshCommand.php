@@ -315,12 +315,29 @@ final class PermissionsRefreshCommand extends Command
         );
 
         // Compared in PHP, not with whereNotIn(): with every module on there are more names than the 2100 parameters
-        // SQL Server binds in one statement.
+        // SQL Server binds in one statement. A case-insensitive collation (MySQL and MariaDB `_ci`, SQL Server's
+        // default) let firstOrCreate() above take a stored name that differs from a kept one only by letter case or
+        // trailing blanks for that permission, and created none: such a name is the kept permission and stays. Where
+        // the kept name was stored too, as a case-sensitive engine does, the other spelling is an orphan.
         $kept = array_flip($all_permissions);
+        $stored_names = $permission_class::query()->pluck('name')->toArray();
+        $stored = array_flip($stored_names);
+        $kept_by_folded_name = [];
+
+        foreach ($all_permissions as $permission_name) {
+            $kept_by_folded_name[self::foldedName($permission_name)] = $permission_name;
+        }
+
         $to_be_deleted = array_values(array_filter(
-            $permission_class::query()->pluck('name')->toArray(),
-            static function (string $name) use ($kept, $managed_operations): bool {
+            $stored_names,
+            static function (string $name) use ($kept, $stored, $kept_by_folded_name, $managed_operations): bool {
                 if (isset($kept[$name])) {
+                    return false;
+                }
+
+                $kept_spelling = $kept_by_folded_name[self::foldedName($name)] ?? null;
+
+                if ($kept_spelling !== null && ! isset($stored[$kept_spelling])) {
                     return false;
                 }
 
@@ -354,6 +371,14 @@ final class PermissionsRefreshCommand extends Command
         } else {
             $connection->rollBack();
         }
+    }
+
+    /**
+     * A permission name as a case-insensitive, PAD SPACE collation compares it.
+     */
+    private static function foldedName(string $name): string
+    {
+        return mb_strtolower(mb_rtrim($name, ' '));
     }
 
     /**

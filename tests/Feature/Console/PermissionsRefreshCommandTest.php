@@ -684,3 +684,26 @@ it('binds no more than 2100 parameters in a statement however many permissions t
         ->and(Permission::query()->where('name', $orphan_name)->exists())->toBeFalse()
         ->and(Permission::query()->where('name', PermissionName::forClass(PermissionsRefreshPlainModel::class, 'step2200'))->exists())->toBeTrue();
 });
+
+it('keeps a stored permission that differs from a generated one only by letter case, on the database it runs on', function (): void {
+    // A case-insensitive collation (MySQL, MariaDB, SQL Server) matches the variant in firstOrCreate() and creates no
+    // exact spelling, so deleting the variant would leave the permission missing until the next refresh. A
+    // case-sensitive engine creates the exact spelling, and the variant is an orphan. The engines group runs this on
+    // every engine.
+    fakeDeclaredPermissions([]);
+    $name = permissionNameForModel(PermissionsRefreshPlainModel::class, ActionEnum::Select);
+    $variant = mb_strtoupper(mb_substr($name, 0, (int) mb_strrpos($name, '.'))) . mb_substr($name, (int) mb_strrpos($name, '.'));
+    expect($variant)->not->toBe($name);
+
+    foreach (['web', 'api'] as $guard) {
+        Permission::create(['name' => $variant, 'guard_name' => $guard]);
+    }
+
+    HelpersCache::setModels('active', [PermissionsRefreshPlainModel::class]);
+
+    runPermissionsRefreshForCoverage(['--quiet' => true]);
+
+    foreach (['web', 'api'] as $guard) {
+        expect(Permission::query()->where('name', $name)->where('guard_name', $guard)->exists())->toBeTrue();
+    }
+})->group('engines');
