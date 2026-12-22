@@ -16,7 +16,8 @@ use RuntimeException;
 /**
  * Runs the migrations in a child process, `php artisan migrate --force`, which boots with the modules the earlier
  * steps enabled. It runs after a yes, or without asking under `--migrate`; without interaction it runs only with
- * `--migrate`. When nothing is pending it does nothing and asks nothing.
+ * `--migrate`. The question defaults to yes, and to no when existing users get a username. When nothing is pending
+ * it does nothing and asks nothing.
  *
  * Before asking it shows what Core's users migration will do to the existing users: how many rows get a username
  * and how many of them an id suffix, from `UsernameBackfill::plan()`, which writes nothing. The migrations run as
@@ -82,7 +83,8 @@ final class MigrateStep implements InstallStep
             return;
         }
 
-        if (! $this->migrate && ! $this->console->confirm('Run php artisan migrate --force now?', true)) {
+        // With rows to fill, Enter must not change the tables of a production database: the answer defaults to no.
+        if (! $this->migrate && ! $this->console->confirm('Run php artisan migrate --force now?', $this->backfill['rows'] === 0)) {
             $this->console->warn('The migrations were not run. Run php artisan migrate when you are ready.');
 
             return;

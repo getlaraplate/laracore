@@ -429,3 +429,28 @@ it('leaves files and database unchanged under pretend', function (): void {
         ->and($snapshot())->toBe($database)
         ->and($this->runner->calls)->toBe([]);
 });
+
+it('asks to migrate with no as the default when existing users get a username, else yes', function (array $names, bool $default): void {
+    if ($names !== []) {
+        ($this->stockUsersTable)($names);
+    }
+
+    $asked = [];
+    Laravel\Prompts\Prompt::fallbackWhen(true);
+    Laravel\Prompts\ConfirmPrompt::fallbackUsing(static function (Laravel\Prompts\ConfirmPrompt $prompt) use (&$asked): bool {
+        $asked[$prompt->label] = $prompt->default;
+
+        return $prompt->default;
+    });
+    $output = new Illuminate\Console\OutputStyle(new Symfony\Component\Console\Input\ArrayInput([]), new BufferedOutput());
+    $step = new Laraplate\Core\Install\Steps\MigrateStep(new Laraplate\Core\Install\InstallConsole($output, true), $this->runner, $this->sandbox->path(), DB::connection(), false);
+
+    $step->plan(new Laraplate\Core\Install\InstallReport());
+    $step->apply();
+
+    expect($asked)->toBe(['Run php artisan migrate --force now?' => $default])
+        ->and($this->runner->commandsWith('migrate') !== [])->toBe($default);
+})->with([
+    'users to fill' => [['Ada Lovelace'], false],
+    'no user to fill' => [[], true],
+]);
