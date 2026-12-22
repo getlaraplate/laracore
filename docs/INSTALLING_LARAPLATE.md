@@ -513,6 +513,12 @@ $middleware->web(append: ['auth.session']);
 Core registers the rest itself: the `auth` and `info` middleware groups, the validation context of the exception
 handler and the early framework providers.
 
+The `auth` group shadows Laravel's `auth` alias. A route of yours with a bare `->middleware('auth')` therefore also
+gets the session stack: `EncryptCookies`, `StartSession`, `PreventRequestForgery`, `SubstituteBindings` and
+`auth.session`. Inside the `web` group nothing changes. Outside it, a stateless route, such as a POST of an API that
+authenticates with a token, now answers 419 for want of a CSRF token. Give such routes the guard explicitly,
+`auth:sanctum` or `auth:<guard>`, which the group does not catch.
+
 ### Trusted proxies
 
 Core trusts proxies only when `TRUSTED_PROXIES` is set, a comma-separated list of proxy IPs, or `*` for the calling
