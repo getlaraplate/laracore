@@ -13,6 +13,7 @@ use Override;
  * Records each command, after handing it to `$beforeRun` when one is set, and answers it: with the standing answer
  * for one of its arguments when there is one, such as `route:list`, else with the next queued result, then with
  * success. A standing answer that is a list answers the calls in order, and its last result answers every later call.
+ * Like the real runner, it hands the output callback both streams of the result: its output, then its error output.
  */
 final class FakeProcessRunner implements ProcessRunner
 {
@@ -81,8 +82,12 @@ final class FakeProcessRunner implements ProcessRunner
 
         $result = $answer ?? array_shift($this->results) ?? new ProcessResult(0);
 
-        if ($onOutput instanceof Closure && $result->output !== '') {
-            $onOutput($result->output);
+        if ($onOutput instanceof Closure) {
+            foreach ([$result->output, $result->errorOutput] as $chunk) {
+                if ($chunk !== '') {
+                    $onOutput($chunk);
+                }
+            }
         }
 
         return $result;

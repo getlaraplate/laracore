@@ -7,11 +7,13 @@ namespace Laraplate\Core\Install\Console;
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\multiselect;
 
+use ErrorException;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 use InvalidArgumentException;
+use JsonException;
 use Laraplate\Core\Install\Contracts\InstallStep;
 use Laraplate\Core\Install\Contracts\ModuleDependencies;
 use Laraplate\Core\Install\Contracts\PlatformFacts;
@@ -94,8 +96,8 @@ final class InstallCommand extends Command
         try {
             $packages = $this->option('continue')
                 ? $this->requestedPackages($catalog)
-                : $this->resolveWithRequirements($dependencies, $this->chooseModules($catalog, $facts));
-        } catch (InvalidArgumentException|RuntimeException $exception) {
+                : $this->resolveWithRequirements($dependencies, $catalog, $this->chooseModules($catalog, $facts));
+        } catch (ErrorException|InvalidArgumentException|JsonException|RuntimeException $exception) {
             $this->components->error($exception->getMessage());
 
             return self::FAILURE;
@@ -131,7 +133,7 @@ final class InstallCommand extends Command
                     $console->lines($instruction['snippet']);
                 }
             }
-        } catch (RuntimeException $exception) {
+        } catch (ErrorException|JsonException|RuntimeException $exception) {
             $this->components->error($exception->getMessage());
 
             return self::FAILURE;
@@ -185,7 +187,6 @@ final class InstallCommand extends Command
     /**
      * The optional modules named by `--modules`, or chosen in the prompt, or none when the command is not interactive.
      *
-     *
      * @throws InvalidArgumentException
      *
      * @return list<string>
@@ -221,7 +222,6 @@ final class InstallCommand extends Command
     /**
      * The packages named by `--modules`, resolved to full names, Core first. Without the option only Core.
      *
-     *
      * @throws InvalidArgumentException
      *
      * @return list<string>
@@ -242,15 +242,21 @@ final class InstallCommand extends Command
 
     /**
      * Core, the chosen modules in the order given, then every module they require, directly or not. Each added
-     * module is announced with the chosen modules that pulled it in.
+     * module is announced with the chosen modules that pulled it in and, when it came through other modules, the
+     * chain: `required by getlaraplate/larames through getlaraplate/laraerp`.
+     *
+     * Only the modules of the catalog may be pulled in: every name goes to `composer require` and then to the
+     * `--continue` process, which accepts nothing else. Another `getlaraplate/*` requirement stops the run first.
      *
      * @param  list<string>  $chosen
      *
+     * @throws InvalidArgumentException when a module requires a `getlaraplate/*` package the catalog does not offer
+     * @throws JsonException when Core's `composer.json` cannot be read
      * @throws RuntimeException when Composer cannot describe a package
      *
      * @return list<string>
      */
-    private function resolveWithRequirements(ModuleDependencies $dependencies, array $chosen): array
+    private function resolveWithRequirements(ModuleDependencies $dependencies, ModuleCatalog $catalog, array $chosen): array
     {
         $chosen = array_values(array_unique(array_filter($chosen, static fn (string $package): bool => $package !== ModuleCatalog::CORE)));
         $direct = [];
@@ -258,32 +264,54 @@ final class InstallCommand extends Command
 
         foreach ($chosen as $root) {
             $queue = [$root];
-            $seen = [$root => true];
+            $through = [$root => []];
 
             while ($queue !== []) {
                 $package = array_shift($queue);
                 $direct[$package] ??= array_values(array_filter($dependencies->requires($package), static fn (string $name): bool => $name !== ModuleCatalog::CORE));
 
                 foreach ($direct[$package] as $required) {
-                    if (isset($seen[$required])) {
+                    if (array_key_exists($required, $through)) {
                         continue;
                     }
 
-                    $seen[$required] = true;
+                    $this->assertModule($catalog, $required, $package);
+                    $through[$required] = $package === $root ? [] : [...$through[$package], $package];
                     $queue[] = $required;
 
                     if (! in_array($required, $chosen, true)) {
-                        $pulledBy[$required][] = $root;
+                        $pulledBy[$required][] = implode(' through ', [$root, ...$through[$required]]);
                     }
                 }
             }
         }
 
-        foreach ($pulledBy as $package => $roots) {
-            $this->components->info(sprintf('Adding %s: required by %s.', $package, implode(', ', $roots)));
+        foreach ($pulledBy as $package => $chains) {
+            $this->components->info(sprintf('Adding %s: required by %s.', $package, implode(', ', $chains)));
         }
 
         return [ModuleCatalog::CORE, ...$chosen, ...array_keys($pulledBy)];
+    }
+
+    /**
+     * Refuse a required `getlaraplate/*` package that is not a module of the catalog, naming the module that requires it.
+     *
+     * @throws InvalidArgumentException
+     * @throws JsonException when Core's `composer.json` cannot be read
+     */
+    private function assertModule(ModuleCatalog $catalog, string $package, string $requiredBy): void
+    {
+        try {
+            $catalog->resolve($package);
+        } catch (InvalidArgumentException) {
+            throw new InvalidArgumentException(sprintf(
+                '%s requires %s, which is not a module this version of %s offers (%s). Nothing was installed.',
+                $requiredBy,
+                $package,
+                ModuleCatalog::CORE,
+                implode(', ', array_keys($catalog->optional())),
+            ));
+        }
     }
 
     /**
@@ -310,8 +338,8 @@ final class InstallCommand extends Command
         $result = $runner->run($command, $app->basePath(), $stream);
 
         if (! $result->successful()) {
-            $this->components->error(sprintf('composer require failed with exit code %d.', $result->exitCode));
-            $this->line(mb_trim($result->errorOutput !== '' ? $result->errorOutput : $result->output));
+            // The output, stderr included, was streamed as it came: printing it again would show it twice.
+            $this->components->error(sprintf('composer require failed with exit code %d. Its output is above.', $result->exitCode));
 
             return self::FAILURE;
         }

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Artisan;
 use Laraplate\Core\Install\ComposerModuleDependencies;
 use Laraplate\Core\Install\Contracts\ModuleDependencies;
 use Laraplate\Core\Install\Contracts\PlatformFacts;
@@ -62,7 +63,7 @@ it('adds required modules and says why', function (): void {
 
     $this->artisan('laraplate:install', ['--modules' => 'mes', '--no-interaction' => true])
         ->expectsOutputToContain('Adding getlaraplate/laraerp: required by getlaraplate/larames.')
-        ->expectsOutputToContain('Adding getlaraplate/laracrm: required by getlaraplate/larames.')
+        ->expectsOutputToContain('Adding getlaraplate/laracrm: required by getlaraplate/larames through getlaraplate/laraerp.')
         ->doesntExpectOutputToContain('Adding getlaraplate/laracore')
         ->assertSuccessful();
 
@@ -75,7 +76,41 @@ it('names every chosen module that pulls a package in', function (): void {
     $this->artisan('laraplate:install', ['--modules' => 'mes,shop', '--no-interaction' => true])
         ->expectsOutputToContain('Adding getlaraplate/laraerp: required by getlaraplate/larames, getlaraplate/larashop.')
         ->expectsOutputToContain('Adding getlaraplate/laracms: required by getlaraplate/larashop.')
+        ->expectsOutputToContain('Adding getlaraplate/laracrm: required by getlaraplate/larames through getlaraplate/laraerp, getlaraplate/larashop through getlaraplate/laraerp.')
         ->assertSuccessful();
+});
+
+it('names every module of a longer chain', function (): void {
+    $this->facts->installedPackages = ['getlaraplate/laracore'];
+    $this->app->instance(ModuleDependencies::class, new FakeModuleDependencies([
+        'getlaraplate/larashop' => ['getlaraplate/larames'],
+        'getlaraplate/larames' => ['getlaraplate/laraerp'],
+        'getlaraplate/laraerp' => ['getlaraplate/laracrm'],
+    ]));
+
+    $this->artisan('laraplate:install', ['--modules' => 'shop', '--no-interaction' => true])
+        ->expectsOutputToContain('Adding getlaraplate/larames: required by getlaraplate/larashop.')
+        ->expectsOutputToContain('Adding getlaraplate/laraerp: required by getlaraplate/larashop through getlaraplate/larames.')
+        ->expectsOutputToContain('Adding getlaraplate/laracrm: required by getlaraplate/larashop through getlaraplate/larames through getlaraplate/laraerp.')
+        ->assertSuccessful();
+});
+
+it('refuses a required getlaraplate package that is not a module of the catalog before composer runs', function (): void {
+    $before = $this->sandbox->hash();
+    $dependencies = new FakeModuleDependencies([
+        'getlaraplate/larames' => ['getlaraplate/laraerp'],
+        'getlaraplate/laraerp' => ['getlaraplate/laracore', 'getlaraplate/brand'],
+    ]);
+    $this->app->instance(ModuleDependencies::class, $dependencies);
+
+    $this->artisan('laraplate:install', ['--modules' => 'mes', '--no-interaction' => true])
+        ->expectsOutputToContain('getlaraplate/laraerp requires getlaraplate/brand, which is not a module this version of getlaraplate/laracore offers')
+        ->expectsOutputToContain('Nothing was installed.')
+        ->assertExitCode(1);
+
+    expect($this->runner->calls)->toBe([])
+        ->and($dependencies->asked)->not->toContain('getlaraplate/brand')
+        ->and($this->sandbox->hash())->toBe($before);
 });
 
 it('takes short and full names without interaction', function (): void {
@@ -185,6 +220,41 @@ it('fails with the composer output when composer require fails', function (): vo
         ->assertExitCode(1);
 
     expect($this->runner->calls)->toHaveCount(1);
+});
+
+it('prints the streamed error output of a failed composer require once', function (): void {
+    $this->runner = new FakeProcessRunner([new ProcessResult(2, '', 'Your requirements could not be resolved')]);
+    $this->app->instance(ProcessRunner::class, $this->runner);
+    $this->withoutMockingConsoleOutput();
+
+    $exitCode = $this->artisan('laraplate:install', ['--modules' => 'cms', '--no-interaction' => true]);
+    $output = Artisan::output();
+
+    expect($exitCode)->toBe(1)
+        ->and(mb_substr_count($output, 'Your requirements could not be resolved'))->toBe(1)
+        ->and($output)->toContain('composer require failed with exit code 2');
+});
+
+it('fails cleanly when the module catalogue cannot be read', function (): void {
+    $file = $this->sandbox->path('core.json');
+    file_put_contents($file, '{"suggest":');
+    $this->app->instance(ModuleCatalog::class, new ModuleCatalog($file));
+
+    $this->artisan('laraplate:install', ['--modules' => 'cms', '--no-interaction' => true])
+        ->expectsOutputToContain('Syntax error')
+        ->assertExitCode(1);
+
+    expect($this->runner->calls)->toBe([]);
+});
+
+it('fails cleanly when a step cannot write to the application', function (): void {
+    $this->facts->installedPackages = ['getlaraplate/laracore', 'getlaraplate/laracms'];
+    // A file where the step creates the Modules directory: mkdir() warns, and Laravel raises the warning.
+    $this->sandbox->write('Modules', '');
+
+    $this->artisan('laraplate:install', ['--modules' => 'cms', '--no-interaction' => true])
+        ->expectsOutputToContain('mkdir(): File exists')
+        ->assertExitCode(1);
 });
 
 it('returns the exit code of the fresh process', function (): void {
@@ -300,9 +370,14 @@ it('reads a checked-out module from Modules without any process, as on the devel
 });
 
 it('reads an installed package from its install path without any process', function (): void {
+    $runner = new FakeProcessRunner();
     $json = (new LocalPackages($this->app))->composerJson('laravel/prompts');
 
+    $requires = (new ComposerModuleDependencies($runner, $this->app, new LocalPackages($this->app)))->requires('laravel/prompts');
+
     expect($json['require'])->toHaveKey('php')
+        ->and($requires)->toBe([])
+        ->and($runner->calls)->toBe([])
         ->and((new LocalPackages($this->app))->composerJson('getlaraplate/not-here'))->toBeNull();
 });
 
@@ -379,4 +454,27 @@ it('lets the fake runner replay its output to the callback', function (): void {
     });
 
     expect($seen)->toBe('hello');
+});
+
+it('lets the fake runner replay its error output to the callback after its output, as the real runner streams both', function (): void {
+    $chunks = [];
+
+    (new FakeProcessRunner([new ProcessResult(1, 'out', 'err')]))->run(['x'], '/', function (string $chunk) use (&$chunks): void {
+        $chunks[] = $chunk;
+    });
+
+    expect($chunks)->toBe(['out', 'err']);
+});
+
+it('reads the catalogue file once', function (): void {
+    $file = $this->sandbox->path('core.json');
+    file_put_contents($file, '{"suggest":{"getlaraplate/laraxyz":"Xyz things"}}');
+    $catalog = new ModuleCatalog($file);
+
+    expect($catalog->resolve('xyz'))->toBe('getlaraplate/laraxyz');
+
+    unlink($file);
+
+    expect($catalog->resolve('getlaraplate/laraxyz'))->toBe('getlaraplate/laraxyz')
+        ->and($catalog->optional())->toBe(['getlaraplate/laraxyz' => 'Xyz things']);
 });
