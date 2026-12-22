@@ -79,17 +79,29 @@ final class TranslationsCheckCommand extends Command
     }
 
     /**
-     * Whether sorting rewrites the file: it has keys out of order and does not import another language.
+     * Whether sorting rewrites the file: it does not import another language and has keys out of order.
      */
     private function isRewritten(string $file): bool
     {
-        if (Str::contains((string) file_get_contents($file), 'require(__DIR__')) {
-            return false;
-        }
+        return ! $this->importsAnotherLanguage($file) && ! $this->isSorted(require $file);
+    }
 
-        $labels = require $file;
+    /**
+     * Whether the file builds its labels from another language's file. Such a file is never sorted.
+     */
+    private function importsAnotherLanguage(string $file): bool
+    {
+        return Str::contains((string) file_get_contents($file), 'require(__DIR__');
+    }
 
-        return var_export($labels, true) !== var_export(array_sort_keys($labels), true);
+    /**
+     * Whether the labels already are in the order sorting writes.
+     *
+     * @param  array<array-key, mixed>  $labels
+     */
+    private function isSorted(array $labels): bool
+    {
+        return var_export($labels, true) === var_export(array_sort_keys($labels), true);
     }
 
     private function compactTranslations(array $label_groups, ?string $subgroup = null): array
@@ -114,7 +126,7 @@ final class TranslationsCheckCommand extends Command
         $langname = basename($lang);
         $lang_directory = mb_rtrim($lang, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
 
-        $contains_requires = Str::contains(file_get_contents($file), 'require(__DIR__');
+        $contains_requires = $this->importsAnotherLanguage($file);
         $labels = require $file;
         $file_identifier = $this->buildTranslationFileIdentifier($lang_directory, $file);
 
@@ -131,10 +143,7 @@ final class TranslationsCheckCommand extends Command
             return;
         }
 
-        $stringified = var_export($labels, true);
-        $imported = var_export(array_sort_keys($labels), true);
-
-        if ($stringified === $imported) {
+        if ($this->isSorted($labels)) {
             $this->output->writeln(sprintf('<info>%s is ok</info>', $file));
 
             return;
