@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Laraplate\Core\Enums\CoreTables;
@@ -146,4 +147,27 @@ it('keeps the placeholder out of the version history of a new user', function ()
     } finally {
         VersionStrategyCache::flush();
     }
+});
+
+it('writes only the username when it replaces the placeholder', function (): void {
+    User::factory()->create(['name' => 'Anna Rossi', 'username' => 'anna-rossi']);
+    $changes = null;
+    User::saved(static function (User $user) use (&$changes): void {
+        $changes = $user->getChanges();
+    });
+    DB::enableQueryLog();
+
+    $user = User::factory()->create(['name' => 'Anna Rossi', 'username' => null]);
+
+    $updates = collect(DB::getQueryLog())
+        ->pluck('query')
+        ->filter(static fn (string $query): bool => str_starts_with(mb_strtolower($query), 'update "users"'))
+        ->values()
+        ->all();
+
+    expect($updates)->toBe(['update "users" set "username" = ? where "users"."id" = ?'])
+        ->and(array_diff(array_keys($changes ?? []), ['username']))->toBe([])
+        ->and($user->isDirty())->toBeFalse()
+        ->and($user->username)->toBe('anna-rossi-' . $user->getKey())
+        ->and($user->fresh()?->username)->toBe('anna-rossi-' . $user->getKey());
 });

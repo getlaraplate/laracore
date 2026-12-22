@@ -52,7 +52,8 @@ final class UserObserver
 
     /**
      * Replaces the placeholder saving() left with the username the backfill rule gives once the id is known. The
-     * save is quiet: the user was just validated and authorized as created.
+     * write is a query on the username alone, and the model takes it as original: the user was just validated and
+     * authorized as created, and the listeners of the creating save see no other attribute as changed.
      *
      * The model calls it from a `created` listener registered before its traits boot ({@see User::boot()}), so the
      * creation version and every later `created` listener see the final username, never the placeholder.
@@ -71,12 +72,15 @@ final class UserObserver
             return;
         }
 
-        $user->setAttribute('username', $this->usernames($user)->candidate(
+        $username = $this->usernames($user)->candidate(
             $this->nameOf($user),
             (int) $id,
             fn (string $lowercase): bool => $this->isTaken($user, $lowercase),
-        ));
-        $user->saveQuietly();
+        );
+
+        $user->newQueryWithoutScopes()->whereKey($id)->toBase()->update(['username' => $username]);
+        $user->setAttribute('username', $username);
+        $user->syncOriginalAttribute('username');
     }
 
     public function deleted(User $user): void
