@@ -478,6 +478,22 @@ it('streams the output of a real child process to the callback', function (): vo
         ->and($result->output)->toBe('out');
 });
 
+it('sets the given environment on a real child process, on top of the inherited one', function (): void {
+    putenv('LARAPLATE_INHERITED_PROBE=inherited');
+
+    try {
+        $result = (new SymfonyProcessRunner())->run(
+            [PHP_BINARY, '-r', 'echo getenv("LARAPLATE_INHERITED_PROBE"), "|", getenv("APP_ROUTES_CACHE");'],
+            sys_get_temp_dir(),
+            environment: ['APP_ROUTES_CACHE' => 'bootstrap/cache/none.php'],
+        );
+    } finally {
+        putenv('LARAPLATE_INHERITED_PROBE');
+    }
+
+    expect($result->output)->toBe('inherited|bootstrap/cache/none.php');
+});
+
 it('lets the fake runner replay its output to the callback', function (): void {
     $seen = '';
 

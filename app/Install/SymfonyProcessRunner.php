@@ -22,7 +22,9 @@ final readonly class SymfonyProcessRunner implements ProcessRunner
     #[Override]
     public function run(array $command, string $cwd, ?Closure $onOutput = null, bool $tty = false, array $environment = []): ProcessResult
     {
-        $process = new Process($command, $cwd, $environment === [] ? null : $environment, null, null);
+        // Symfony keeps only the variables of the process that are also in $_SERVER once an environment is given, so
+        // the whole environment, putenv() included, goes with it.
+        $process = new Process($command, $cwd, $environment === [] ? null : [...getenv(), ...$environment], null, null);
         $process->setTty($tty);
         $process->run($onOutput instanceof Closure ? static fn (string $type, string $buffer) => $onOutput($buffer) : null);
 
