@@ -14,11 +14,27 @@ use ReflectionClass;
  * The module activator opens the default database connection and the default cache store before Core's
  * configuration is merged, so a default database connection, cache store, queue or session on `oracle`, `db2`,
  * `db2_luw` or one of Laraplate's Redis connections must be declared in the application's `config/database.php`.
- * The uses are read from the configuration of the running process; the declarations from the application's file,
- * or from the framework's when the application has none.
+ * The uses are read from the configuration of the running process, and from the keys Laraplate prescribes for
+ * `config/queue.php`, `config/cache.php` and `config/session.php`, so that the first run names every connection the
+ * printed keys need. The declarations are read from the application's file, or from the framework's when the
+ * application has none.
  */
 final readonly class DatabaseConnectionNotice
 {
+    /**
+     * The keys of Laraplate's `config/queue.php`, `config/cache.php` and `config/session.php` that name a Redis
+     * connection, by file under Core's `resources/install/config/keys` and path. The install prints these keys for the
+     * application to set, so the connections they name are needed on the same run, before the application uses them.
+     *
+     * @var list<array{0: string, 1: list<string>}>
+     */
+    public const array PRESCRIBED_REDIS = [
+        ['cache.php', ['stores', 'redis', 'connection']],
+        ['queue.php', ['connections', 'redis', 'connection']],
+        ['cache.php', ['stores', 'sessions', 'connection']],
+        ['session.php', ['connection']],
+    ];
+
     public function __construct(
         private Repository $config,
         private string $basePath,
@@ -26,7 +42,8 @@ final readonly class DatabaseConnectionNotice
     ) {}
 
     /**
-     * One message per missing connection, with the entry to copy from Core's `config/database.php`.
+     * One message per missing connection, with the entry to copy from Core's `config/database.php`: first those the
+     * running configuration uses, then those Laraplate's keys name, which the application uses once it sets them.
      *
      * @return list<array{message: string, snippet: list<string>}>
      */
@@ -37,7 +54,7 @@ final readonly class DatabaseConnectionNotice
         $source = new PhpArraySource((string) file_get_contents($this->coreDatabaseConfig));
         $notices = [];
 
-        foreach ($this->uses() as [$what, $section, $name]) {
+        foreach ([...$this->uses(), ...$this->prescribed()] as [$what, $section, $name]) {
             $defined = is_array($core[$section] ?? null) && array_key_exists($name, $core[$section]);
 
             if (! $defined || isset($notices[$section . '.' . $name]) || array_key_exists($name, $declared[$section])) {
@@ -80,6 +97,32 @@ final readonly class DatabaseConnectionNotice
         $uses[] = $this->usage('The session', $this->string('session.driver'), $this->config->get('session.connection'), $database);
 
         return array_values(array_filter($uses));
+    }
+
+    /**
+     * The Redis connections that Laraplate's keys of `config/queue.php`, `config/cache.php` and `config/session.php`
+     * name, as {@see uses()} describes them.
+     *
+     * @return list<array{0: string, 1: string, 2: string}>
+     */
+    private function prescribed(): array
+    {
+        $keys = dirname($this->coreDatabaseConfig, 2) . '/resources/install/config/keys/';
+        $uses = [];
+
+        foreach (self::PRESCRIBED_REDIS as [$file, $path]) {
+            $value = ConfigFile::read($keys . $file);
+
+            foreach ($path as $key) {
+                $value = is_array($value) ? $value[$key] ?? null : null;
+            }
+
+            if (is_string($value) && $value !== '') {
+                $uses[] = [sprintf('Laraplate\'s %s.%s', basename($file, '.php'), implode('.', $path)), 'redis', $value];
+            }
+        }
+
+        return $uses;
     }
 
     /**

@@ -491,6 +491,19 @@ it('names each default use of a laraplate connection the application does not de
 
     $notices = new DatabaseConnectionNotice($repository, $this->sandbox->path(), $this->core . '/config/database.php')->notices();
 
+    // The Redis connections Laraplate's queue, cache and session keys name follow, unless a use above named them.
+    $prescribed = [
+        'cache' => 'Laraplate\'s cache.stores.redis.connection uses the Redis connection "cache", which Laraplate defines.',
+        'queues' => 'Laraplate\'s queue.connections.redis.connection uses the Redis connection "queues", which Laraplate defines.',
+        'sessions' => 'Laraplate\'s cache.stores.sessions.connection uses the Redis connection "sessions", which Laraplate defines.',
+    ];
+
+    foreach ($prescribed as $name => $use) {
+        if (array_filter($expected, static fn (string $named): bool => str_contains($named, 'Redis connection "' . $name . '"')) === []) {
+            $expected[] = $use;
+        }
+    }
+
     expect(array_column($notices, 'message'))->toBe(array_map(
         static fn (string $use): string => $use . ' The module activator reads it before Laraplate\'s configuration is merged: copy this entry into the "' . (str_contains($use, 'Redis') ? 'redis' : 'connections') . '" section of config/database.php.',
         $expected,
@@ -531,6 +544,44 @@ it('names each default use of a laraplate connection the application does not de
         [],
     ],
 ]);
+
+it('names on the first run every redis connection the printed queue, cache and session keys need', function (): void {
+    // A stock Laravel 13 config/database.php declares the Redis connections default and cache only, and the running
+    // queue and session do not use Laraplate's connections yet: the printed keys will.
+    $this->sandbox->write('config/database.php', "<?php\n\nreturn ['connections' => [], 'redis' => ['default' => [], 'cache' => []]];\n");
+    $repository = new Repository([
+        'database' => ['default' => 'sqlite'],
+        'cache' => ['default' => 'database', 'stores' => ['database' => ['driver' => 'database']]],
+        'queue' => ['default' => 'database', 'connections' => ['database' => ['driver' => 'database'], 'redis' => ['driver' => 'redis', 'connection' => 'default']]],
+        'session' => ['driver' => 'database', 'connection' => null],
+    ]);
+
+    $notices = new DatabaseConnectionNotice($repository, $this->sandbox->path(), $this->core . '/config/database.php')->notices();
+    $core = (string) file_get_contents($this->core . '/config/database.php');
+
+    expect(array_column($notices, 'message'))->toBe([
+        'Laraplate\'s queue.connections.redis.connection uses the Redis connection "queues", which Laraplate defines. The module activator reads it before Laraplate\'s configuration is merged: copy this entry into the "redis" section of config/database.php.',
+        'Laraplate\'s cache.stores.sessions.connection uses the Redis connection "sessions", which Laraplate defines. The module activator reads it before Laraplate\'s configuration is merged: copy this entry into the "redis" section of config/database.php.',
+    ]);
+
+    foreach (['queues' => 0, 'sessions' => 1] as $name => $index) {
+        $snippet = $notices[$index]['snippet'];
+
+        expect($snippet[0])->toBe("        '{$name}' => [")
+            ->and(end($snippet))->toBe('        ],')
+            ->and($core)->toContain(mb_trim($snippet[1]));
+    }
+});
+
+it('prints the queues and sessions entries on the first install run', function (): void {
+    $this->sandbox->write('config/database.php', "<?php\n\nreturn ['connections' => [], 'redis' => ['default' => [], 'cache' => []]];\n");
+
+    $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true])
+        ->expectsOutputToContain('uses the Redis connection "queues", which Laraplate defines.')
+        ->expectsOutputToContain('uses the Redis connection "sessions", which Laraplate defines.')
+        ->expectsOutputToContain("        'queues' => [")
+        ->expectsOutputToContain("        'sessions' => [");
+});
 
 it('shows each change in its own hunk with context lines', function (): void {
     $lines = array_map(strval(...), range(1, 20));
