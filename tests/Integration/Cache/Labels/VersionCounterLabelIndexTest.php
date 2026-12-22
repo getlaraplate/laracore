@@ -7,6 +7,7 @@ use Laraplate\Core\Cache\Labels\CacheDependencies;
 use Laraplate\Core\Cache\Labels\FailoverLabelIndex;
 use Laraplate\Core\Cache\Labels\LabelIndexUnavailableException;
 use Laraplate\Core\Cache\Labels\VersionCounterLabelIndex;
+use Laraplate\Core\Tests\Stubs\Cache\FailingMemcachedStore;
 use Symfony\Component\Process\Process;
 
 it('throws when the store can neither create nor increment a counter, as a memcached server that is down', function (): void {
@@ -51,26 +52,9 @@ it('lets a lookup on a store that answers misses go on as a miss', function (): 
     expect(new VersionCounterLabelIndex($cache)->lookup('k', new CacheDependencies(['t']))->hit)->toBeFalse();
 });
 
-/**
- * A memcached store on a client double that answers every call with the result code given, as a pool with a node down.
- */
-function versionCounterMemcachedStore(int $result_code): Illuminate\Cache\MemcachedStore
-{
-    $memcached = Mockery::mock(Memcached::class);
-    $memcached->shouldReceive('getMulti')->andReturn(false);
-    $memcached->shouldReceive('get')->andReturn(false);
-    $memcached->shouldReceive('set')->andReturn(false);
-    $memcached->shouldReceive('add')->andReturn(false);
-    $memcached->shouldReceive('increment')->andReturn(false);
-    $memcached->shouldReceive('getResultCode')->andReturn($result_code);
-    $memcached->shouldReceive('getResultMessage')->andReturn('SOME ERRORS WERE REPORTED');
-
-    return new Illuminate\Cache\MemcachedStore($memcached);
-}
-
 it('degrades the failover index on a memcached read that fails, instead of resolving every counter to one value', function (): void {
     $index = new FailoverLabelIndex(
-        new VersionCounterLabelIndex(new Laraplate\Core\Cache\Repository(versionCounterMemcachedStore(Memcached::RES_SOME_ERRORS))),
+        new VersionCounterLabelIndex(new Laraplate\Core\Cache\Repository(FailingMemcachedStore::answering(Memcached::RES_SOME_ERRORS))),
         new Laraplate\Core\Cache\Repository(new Illuminate\Cache\ArrayStore()),
     );
 
@@ -82,7 +66,7 @@ it('degrades the failover index on a memcached read that fails, instead of resol
 });
 
 it('throws on a memcached write that fails, whatever the call', function (Closure $call): void {
-    $index = new VersionCounterLabelIndex(new Laraplate\Core\Cache\Repository(versionCounterMemcachedStore(Memcached::RES_SERVER_MARKED_DEAD)));
+    $index = new VersionCounterLabelIndex(new Laraplate\Core\Cache\Repository(FailingMemcachedStore::answering(Memcached::RES_SERVER_MARKED_DEAD)));
 
     $call($index);
 })->with([

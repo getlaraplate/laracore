@@ -143,6 +143,19 @@ describe('the retry_after warning', function (): void {
 
         Log::shouldNotHaveReceived('warning');
     });
+
+    it('takes the timeout of a supervisor of an environment when it is the longest', function (): void {
+        config([
+            'horizon.environments' => ['production' => ['supervisor-long' => ['timeout' => 900]]],
+            'queue.connections.redis' => ['driver' => 'redis', 'retry_after' => 601],
+        ]);
+
+        event(new WorkerStarting('redis', 'default', new WorkerOptions));
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(
+            static fn (string $message): bool => str_contains($message, 'retry_after 601, not above the longest Horizon supervisor timeout 900'),
+        );
+    });
 });
 
 it('trusts proxies only when TRUSTED_PROXIES is set and lists the address', function (?string $trusted, bool $expected_secure): void {
