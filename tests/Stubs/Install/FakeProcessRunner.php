@@ -10,9 +10,9 @@ use Laraplate\Core\Install\ProcessResult;
 use Override;
 
 /**
- * Records each command and answers it: with the standing answer for one of its arguments when there is one, such as
- * `route:list`, else with the next queued result, then with success. A standing answer that is a list answers the
- * calls in order, and its last result answers every later call.
+ * Records each command, after handing it to `$beforeRun` when one is set, and answers it: with the standing answer
+ * for one of its arguments when there is one, such as `route:list`, else with the next queued result, then with
+ * success. A standing answer that is a list answers the calls in order, and its last result answers every later call.
  */
 final class FakeProcessRunner implements ProcessRunner
 {
@@ -36,6 +36,13 @@ final class FakeProcessRunner implements ProcessRunner
     public array $ttys = [];
 
     /**
+     * Called with each command before it is answered, to look at or change what the child would see.
+     *
+     * @var (Closure(list<string>): void)|null
+     */
+    public ?Closure $beforeRun = null;
+
+    /**
      * @param  list<ProcessResult>  $results
      * @param  array<string, ProcessResult|list<ProcessResult>>  $answers  The result of every command that has the key among its arguments.
      */
@@ -57,6 +64,10 @@ final class FakeProcessRunner implements ProcessRunner
     #[Override]
     public function run(array $command, string $cwd, ?Closure $onOutput = null, bool $tty = false): ProcessResult
     {
+        if ($this->beforeRun instanceof Closure) {
+            ($this->beforeRun)($command);
+        }
+
         $this->calls[] = ['command' => $command, 'cwd' => $cwd];
         $this->streaming[] = $onOutput instanceof Closure;
         $this->ttys[] = $tty;

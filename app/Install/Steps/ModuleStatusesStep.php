@@ -18,7 +18,12 @@ use RuntimeException;
 /**
  * Enables Core and the chosen modules in the statuses file of Nwidart's file activator, and creates `Modules/`
  * for the application's own modules. Every other entry of the file is kept. A module's name is read from its
- * `module.json`, never from its directory.
+ * `module.json`, never from its directory. A change to an existing file is shown as a diff: the module choice is
+ * the consent to it.
+ *
+ * The statuses it plans are the install's choice for the `modules` table too, which {@see ModuleTableStep} writes:
+ * a Laraplate module on disk is active only when the file enables it, and an application module keeps what the
+ * file says.
  */
 final class ModuleStatusesStep implements InstallStep
 {
@@ -27,6 +32,13 @@ final class ModuleStatusesStep implements InstallStep
     private ?PlannedWrite $write = null;
 
     private bool $createModules = false;
+
+    private bool $fileExisted = false;
+
+    /**
+     * @var array<string, bool>
+     */
+    private array $statuses = [];
 
     /**
      * Core's directory, found from this class: in an application Core lives under `vendor/getlaraplate/laracore`.
@@ -41,6 +53,7 @@ final class ModuleStatusesStep implements InstallStep
         private readonly string $basePath,
         private readonly LocalPackages $local,
         private readonly array $packages,
+        private readonly ModuleCatalog $catalog,
     ) {
         $this->core = dirname(__DIR__, 3);
     }
@@ -52,10 +65,12 @@ final class ModuleStatusesStep implements InstallStep
     public function plan(InstallReport $report): void
     {
         $this->write = null;
+        $this->statuses = [];
         $this->createModules = ! is_dir($this->basePath . '/Modules');
         $file = $this->statusesFile();
         $path = $this->relative($file);
-        $before = is_file($file) ? (string) file_get_contents($file) : '';
+        $this->fileExisted = is_file($file);
+        $before = $this->fileExisted ? (string) file_get_contents($file) : '';
         $current = $before === '' ? [] : json_decode($before, true);
 
         if ($this->createModules) {
@@ -81,6 +96,19 @@ final class ModuleStatusesStep implements InstallStep
         if ($statuses !== $current) {
             $this->write = $report->planFile($path, $before, json_encode($statuses, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
         }
+
+        $this->statuses = $this->tableStatuses($statuses);
+    }
+
+    /**
+     * What the last `plan()` chose for every module on disk, by module name: each Laraplate module, active only when
+     * the statuses file enables it, and each application module under `Modules/`, as the file says. Core is active.
+     *
+     * @return array<string, bool>
+     */
+    public function statuses(): array
+    {
+        return $this->statuses;
     }
 
     /**
@@ -90,6 +118,10 @@ final class ModuleStatusesStep implements InstallStep
     public function apply(): void
     {
         if ($this->write instanceof PlannedWrite) {
+            if ($this->fileExisted) {
+                $this->console->lines(explode("\n", mb_rtrim($this->write->diff, "\n")));
+            }
+
             $this->writePlanned($this->write, 'Enabled the chosen modules in');
         }
 
@@ -100,6 +132,35 @@ final class ModuleStatusesStep implements InstallStep
 
             $this->console->info('Created Modules/ for the application\'s own modules');
         }
+    }
+
+    /**
+     * The status of every module on disk once the file holds these statuses.
+     *
+     * @param  array<array-key, mixed>  $file
+     * @return array<string, bool>
+     */
+    private function tableStatuses(array $file): array
+    {
+        $statuses = [];
+
+        foreach ([ModuleCatalog::CORE, ...array_keys($this->catalog->optional())] as $package) {
+            $name = $this->moduleName($package);
+
+            if ($name !== null) {
+                $statuses[$name] = $package === ModuleCatalog::CORE || ($file[$name] ?? false) === true;
+            }
+        }
+
+        foreach (glob($this->basePath . '/Modules/*/module.json') ?: [] as $manifest) {
+            $name = $this->nameIn($manifest);
+
+            if ($name !== null && ! array_key_exists($name, $statuses)) {
+                $statuses[$name] = ($file[$name] ?? false) === true;
+            }
+        }
+
+        return $statuses;
     }
 
     /**
@@ -119,7 +180,16 @@ final class ModuleStatusesStep implements InstallStep
     private function moduleName(string $package): ?string
     {
         $directory = $package === ModuleCatalog::CORE ? $this->core : $this->local->directory($package);
-        $module = $directory === null || ! is_file($directory . '/module.json') ? null : json_decode((string) file_get_contents($directory . '/module.json'), true);
+
+        return $directory === null ? null : $this->nameIn($directory . '/module.json');
+    }
+
+    /**
+     * The name a `module.json` declares, or null when the file is missing or declares none.
+     */
+    private function nameIn(string $manifest): ?string
+    {
+        $module = is_file($manifest) ? json_decode((string) file_get_contents($manifest), true) : null;
 
         return is_array($module) && is_string($module['name'] ?? null) && $module['name'] !== '' ? $module['name'] : null;
     }

@@ -52,7 +52,8 @@ trait UsesVendorLayoutFixture
      * that knows it, and enables `Probe`.
      *
      * The activator is a {@see ModuleDatabaseActivator}, as the multi activator picks once the modules table
-     * exists: the file activator would write the tracked `modules_statuses.json` of the host.
+     * exists: the file activator would write the tracked `modules_statuses.json` of the host. The statuses file the
+     * activator seeds new rows from is the fixture's, which does not exist.
      */
     protected function useVendorLayoutFixture(): void
     {
@@ -61,6 +62,7 @@ trait UsesVendorLayoutFixture
             'modules.scan.enabled' => $config->get('modules.scan.enabled'),
             'modules.scan.paths' => $config->get('modules.scan.paths'),
             'modules.cache.enabled' => $config->get('modules.cache.enabled'),
+            'modules.activators.file.statuses-file' => $config->get('modules.activators.file.statuses-file'),
         ];
         $saved_repository = $this->app->make(RepositoryInterface::class);
         $saved_activator = $this->app->make(ActivatorInterface::class);
@@ -81,6 +83,9 @@ trait UsesVendorLayoutFixture
         $config->set('modules.scan.enabled', true);
         $config->set('modules.scan.paths', [$this->vendorLayoutScanPath()]);
         $config->set('modules.cache.enabled', false);
+        // The fixture's root has no statuses file, so the rows the activator creates are active, as they are in an
+        // installation without one; the host's tracked file does not list Probe.
+        $config->set('modules.activators.file.statuses-file', $this->vendorLayoutRoot() . '/modules_statuses.json');
 
         // `modules` is an alias of the interface, so the facade and the helpers see this instance too.
         $this->app->instance(RepositoryInterface::class, new LaravelFileRepository($this->app));

@@ -98,7 +98,7 @@ final class ModuleDatabaseActivator implements ActivatorInterface
      */
     public static function getAllModulesNames(): array
     {
-        $repository = app(RepositoryInterface::class);
+        $repository = self::repository();
 
         if (! $repository instanceof FileRepository) {
             return [];
@@ -118,26 +118,32 @@ final class ModuleDatabaseActivator implements ActivatorInterface
     }
 
     /**
-     * Creates a row, active, for every module on disk that has none. Existing rows are left alone.
+     * Creates a row for every module on disk that has none. Existing rows are left alone.
      * Query builder only, no Eloquent, so it is safe while the app is still booting.
+     *
+     * A new row takes its status from the statuses file of Nwidart's file activator when that file exists: a module
+     * the file does not enable, or does not list, is inactive. The file is what `laraplate:install` writes, so the
+     * module choice survives the switch from the file activator to this one. Without the file every new row is
+     * active. Core is always active.
      */
     public static function syncModules(): void
     {
         [$modules_table, $connection] = self::modulesTableAndConnection();
 
-        $known = $connection->table($modules_table)->pluck('name')->all();
+        $known = self::strings($connection->table($modules_table)->pluck('name'));
         $missing = array_values(array_diff(self::getAllModulesNames(), $known));
 
         if ($missing === []) {
             return;
         }
 
+        $statuses = self::fileStatuses();
         $now = now();
 
         $connection->table($modules_table)->insertOrIgnore(array_map(
             static fn (string $name): array => [
                 'name' => $name,
-                'is_active' => true,
+                'is_active' => $statuses === null || $name === ModuleRecord::CORE || ($statuses[$name] ?? false) === true,
                 'created_at' => $now,
                 'updated_at' => $now,
             ],
@@ -147,9 +153,57 @@ final class ModuleDatabaseActivator implements ActivatorInterface
         Log::info("Created module records '{names}'", ['names' => implode(', ', $missing)]);
     }
 
+    /**
+     * Writes the statuses into the modules table: each existing row whose status differs is updated, each missing
+     * row is created. Other rows are left alone, Core stays active whatever it is given, and the cached statuses are
+     * flushed. Returns the statuses it changed, or null when the modules table does not exist.
+     *
+     * @param  array<string, bool>  $statuses
+     * @return array<string, bool>|null
+     */
+    public static function storeStatuses(array $statuses): ?array
+    {
+        [$modules_table, $connection] = self::modulesTableAndConnection();
+
+        if (! $connection->getSchemaBuilder()->hasTable($modules_table)) {
+            return null;
+        }
+
+        $current = [];
+
+        foreach ($connection->table($modules_table)->pluck('is_active', 'name') as $name => $active) {
+            $current[(string) $name] = (bool) $active;
+        }
+
+        $changed = [];
+        $now = now();
+
+        foreach ($statuses as $name => $active) {
+            $active = $active || $name === ModuleRecord::CORE;
+
+            if (($current[$name] ?? null) === $active) {
+                continue;
+            }
+
+            if (array_key_exists($name, $current)) {
+                $connection->table($modules_table)->where('name', $name)->update(['is_active' => $active, 'updated_at' => $now]);
+            } else {
+                $connection->table($modules_table)->insertOrIgnore(['name' => $name, 'is_active' => $active, 'created_at' => $now, 'updated_at' => $now]);
+            }
+
+            $changed[$name] = $active;
+        }
+
+        self::flushStatusesCache();
+
+        return $changed;
+    }
+
     public static function flushStatusesCache(): void
     {
-        Cache::store(config('modules.cache.driver'))->forget(self::cacheKey());
+        $driver = config('modules.cache.driver');
+
+        Cache::store(is_string($driver) ? $driver : null)->forget(self::cacheKey());
     }
 
     #[Override]
@@ -249,7 +303,56 @@ final class ModuleDatabaseActivator implements ActivatorInterface
 
     private static function cacheKey(): string
     {
-        return (string) config('modules.activators.database.cache-key', 'modules_db_activator_statuses');
+        $key = config('modules.activators.database.cache-key', 'modules_db_activator_statuses');
+
+        return is_string($key) ? $key : 'modules_db_activator_statuses';
+    }
+
+    /**
+     * The module repository the application binds, whichever implementation it is.
+     */
+    private static function repository(): RepositoryInterface
+    {
+        return app(RepositoryInterface::class);
+    }
+
+    /**
+     * The strings among the values, in order.
+     *
+     * @param  iterable<mixed>  $values
+     * @return list<string>
+     */
+    private static function strings(iterable $values): array
+    {
+        $strings = [];
+
+        foreach ($values as $value) {
+            if (is_string($value)) {
+                $strings[] = $value;
+            }
+        }
+
+        return $strings;
+    }
+
+    /**
+     * What the statuses file of Nwidart's file activator holds, or null when there is no such file or it is not a
+     * JSON object.
+     *
+     * @return array<array-key, mixed>|null
+     */
+    private static function fileStatuses(): ?array
+    {
+        $file = config('modules.activators.file.statuses-file');
+        $file = is_string($file) && $file !== '' ? $file : base_path('modules_statuses.json');
+
+        if (! is_file($file)) {
+            return null;
+        }
+
+        $statuses = json_decode((string) file_get_contents($file), true);
+
+        return is_array($statuses) ? $statuses : null;
     }
 
     /**
@@ -287,10 +390,7 @@ final class ModuleDatabaseActivator implements ActivatorInterface
 
         self::syncModules();
 
-        return $connection->table($modules_table)
-            ->where('is_active', true)
-            ->pluck('name')
-            ->all();
+        return self::strings($connection->table($modules_table)->where('is_active', true)->pluck('name'));
     }
 
     /**
@@ -304,7 +404,7 @@ final class ModuleDatabaseActivator implements ActivatorInterface
 
         $driver = $this->configs->get('modules.cache.driver');
 
-        return Cache::store($driver)->remember($this->cacheKey, $this->cacheLifetime, $this->readStatuses(...));
+        return Cache::store(is_string($driver) ? $driver : null)->remember($this->cacheKey, $this->cacheLifetime, $this->readStatuses(...));
     }
 
     private function config(string $key, mixed $default = null): mixed

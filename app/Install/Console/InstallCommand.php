@@ -10,7 +10,6 @@ use function Laravel\Prompts\multiselect;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Connection;
-use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
 use InvalidArgumentException;
 use Laraplate\Core\Install\Contracts\InstallStep;
@@ -28,6 +27,7 @@ use Laraplate\Core\Install\Steps\ComposerScriptsStep;
 use Laraplate\Core\Install\Steps\ConfigurationStep;
 use Laraplate\Core\Install\Steps\MigrateStep;
 use Laraplate\Core\Install\Steps\ModuleStatusesStep;
+use Laraplate\Core\Install\Steps\ModuleTableStep;
 use Laraplate\Core\Install\Steps\RouteConflictsStep;
 use Laraplate\Core\Install\Steps\UserModelStep;
 use Laraplate\Core\Install\UserModelPatcher;
@@ -71,7 +71,15 @@ final class InstallCommand extends Command
         LocalPackages $local,
         Repository $config,
     ): int {
-        $reasons = new InstallPreflight($facts, $connections->connection()->getSchemaBuilder(), $app->basePath())->check();
+        $connection = $connections->connection();
+
+        if (! $connection instanceof Connection) {
+            $this->components->error('The default database connection is not a Laravel database connection.');
+
+            return self::FAILURE;
+        }
+
+        $reasons = new InstallPreflight($facts, $connection->getSchemaBuilder(), $app->basePath())->check();
 
         if ($reasons !== []) {
             foreach ($reasons as $reason) {
@@ -86,7 +94,7 @@ final class InstallCommand extends Command
         try {
             $packages = $this->option('continue')
                 ? $this->requestedPackages($catalog)
-                : $this->resolveWithRequirements($catalog, $dependencies, $this->chooseModules($catalog, $facts));
+                : $this->resolveWithRequirements($dependencies, $this->chooseModules($catalog, $facts));
         } catch (InvalidArgumentException|RuntimeException $exception) {
             $this->components->error($exception->getMessage());
 
@@ -99,11 +107,7 @@ final class InstallCommand extends Command
             if ($this->option('pretend')) {
                 $this->planRequire($report, $facts, $app, $packages, $missing);
             } elseif ($missing !== []) {
-                $outcome = $this->requirePackages($runner, $facts, $app, $packages, $missing);
-
-                if ($outcome !== null) {
-                    return $outcome;
-                }
+                return $this->requirePackages($runner, $facts, $app, $packages, $missing);
             } else {
                 $this->components->info('Every chosen package is already installed.');
             }
@@ -112,7 +116,7 @@ final class InstallCommand extends Command
         $console = new InstallConsole($this->output, $this->input->isInteractive() && ! $this->option('pretend'));
 
         try {
-            foreach ($this->steps($app, $runner, $local, $config, $console, $packages, $connections->connection()) as $step) {
+            foreach ($this->steps($app, $runner, $local, $catalog, $config, $console, $packages, $connection) as $step) {
                 $mark = $report->mark();
                 $step->plan($report);
 
@@ -150,34 +154,31 @@ final class InstallCommand extends Command
      * On a real run the instructions a step records are printed after its `apply()`.
      *
      * The writes go in a safe order. The `User` model comes first: once the scan is on, Core refuses to register
-     * with a model that does not extend its own. Then the configuration and the scan, then the caches, so that the
-     * child processes that list the routes and run the migrations see the enabled modules.
+     * with a model that does not extend its own. Then the configuration and the scan, the statuses file and, when it
+     * exists, the modules table, then the caches, so that the child processes that list the routes and run the
+     * migrations see the enabled modules. After the migrations the statuses go into the modules table they created.
      *
      * @param  list<string>  $packages
-     *
-     * @throws RuntimeException when the default database connection is not a Laravel connection
-     *
      * @return list<InstallStep>
      */
-    private function steps(Application $app, ProcessRunner $runner, LocalPackages $local, Repository $config, InstallConsole $console, array $packages, ConnectionInterface $connection): array
+    private function steps(Application $app, ProcessRunner $runner, LocalPackages $local, ModuleCatalog $catalog, Repository $config, InstallConsole $console, array $packages, Connection $connection): array
     {
         $basePath = $app->basePath();
 
-        if (! $connection instanceof Connection) {
-            throw new RuntimeException('The default database connection is not a Laravel database connection.');
-        }
-
         $applicationRoutes = new ApplicationRoutesStep($runner, $basePath);
+        $statuses = new ModuleStatusesStep($console, $basePath, $local, $packages, $catalog);
 
         return [
             new UserModelStep($console, $basePath, new UserModelPatcher(), (bool) $this->option('patch-user')),
             $applicationRoutes,
             new ConfigurationStep($console, $basePath, $config),
-            new ModuleStatusesStep($console, $basePath, $local, $packages),
+            $statuses,
+            new ModuleTableStep($console, $statuses, false),
             new ComposerScriptsStep($console, $basePath),
             new ClearCachesStep($console, $runner, $basePath),
             new RouteConflictsStep($console, $runner, $basePath, $applicationRoutes),
             new MigrateStep($console, $runner, $basePath, $connection, (bool) $this->option('migrate')),
+            new ModuleTableStep($console, $statuses, true),
         ];
     }
 
@@ -249,7 +250,7 @@ final class InstallCommand extends Command
      *
      * @return list<string>
      */
-    private function resolveWithRequirements(ModuleCatalog $catalog, ModuleDependencies $dependencies, array $chosen): array
+    private function resolveWithRequirements(ModuleDependencies $dependencies, array $chosen): array
     {
         $chosen = array_values(array_unique(array_filter($chosen, static fn (string $package): bool => $package !== ModuleCatalog::CORE)));
         $direct = [];
@@ -287,12 +288,12 @@ final class InstallCommand extends Command
 
     /**
      * Print the composer command, ask when interactive, run it and then continue in a fresh PHP process.
-     * Returns the exit code to stop with, or null when the run goes on in this process.
+     * Returns the exit code to stop with: the run never goes on in this process, whose autoloader is stale.
      *
      * @param  list<string>  $packages
      * @param  list<string>  $missing
      */
-    private function requirePackages(ProcessRunner $runner, PlatformFacts $facts, Application $app, array $packages, array $missing): ?int
+    private function requirePackages(ProcessRunner $runner, PlatformFacts $facts, Application $app, array $packages, array $missing): int
     {
         $command = ['composer', 'require', ...$missing];
         $this->line('  ' . implode(' ', $command));
