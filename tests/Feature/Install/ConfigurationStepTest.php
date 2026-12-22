@@ -21,9 +21,14 @@ beforeEach(function (): void {
     // These tests are about the configuration: the user model is already rebased and no migration is pending.
     $this->sandbox->write('app/Models/User.php', InstallSandbox::userModel('AlreadyCore'));
     $this->core = dirname(__DIR__, 3);
-    $this->runner = new FakeProcessRunner(answers: ['migrate:status' => new ProcessResult(0, "\n   INFO  No pending migrations.\n\n")]);
-    // The child processes of a run that changes nothing but the configuration: no migration is pending.
+    $this->runner = new FakeProcessRunner(answers: [
+        'migrate:status' => new ProcessResult(0, "\n   INFO  No pending migrations.\n\n"),
+        'route:list' => new ProcessResult(0, '[]'),
+    ]);
+    // The child processes of a run that changes nothing but the configuration: the routes listed before and after
+    // the module scan is enabled, and no migration is pending.
     $this->childCommands = [
+        [PHP_BINARY, $this->sandbox->path('artisan'), 'route:list', '--json'],
         [PHP_BINARY, $this->sandbox->path('artisan'), 'config:clear'],
         [PHP_BINARY, $this->sandbox->path('artisan'), 'route:list', '--json'],
         [PHP_BINARY, $this->sandbox->path('artisan'), 'migrate:status', '--pending', '--no-ansi'],
@@ -282,7 +287,7 @@ it('creates Modules, deletes the modules cache and clears the configuration in a
 });
 
 it('fails when the configuration cannot be cleared', function (): void {
-    $this->runner = new FakeProcessRunner([new ProcessResult(1, '', 'broken config')]);
+    $this->runner = new FakeProcessRunner(answers: ['config:clear' => new ProcessResult(1, '', 'broken config'), 'route:list' => new ProcessResult(0, '[]')]);
     $this->app->instance(ProcessRunner::class, $this->runner);
 
     $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true])
@@ -402,8 +407,9 @@ it('stops on an invalid statuses file and leaves it untouched', function (): voi
         ->expectsOutputToContain('modules_statuses.json is not valid JSON, so no module can be enabled.')
         ->assertExitCode(1);
 
+    // Only the routes were listed, before the scan was enabled: nothing ran after the failure.
     expect(file_get_contents($this->sandbox->path('modules_statuses.json')))->toBe('{"Blog": true,')
-        ->and($this->runner->calls)->toBe([]);
+        ->and(array_column($this->runner->calls, 'command'))->toBe([[PHP_BINARY, $this->sandbox->path('artisan'), 'route:list', '--json']]);
 });
 
 it('says on a real run that a module without module.json is not enabled', function (): void {

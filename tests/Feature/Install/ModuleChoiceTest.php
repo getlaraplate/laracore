@@ -18,14 +18,16 @@ use Laraplate\Core\Tests\Support\InstallSandbox;
 beforeEach(function (): void {
     $this->sandbox = InstallSandbox::create();
     $this->sandbox->write('app/Models/User.php', InstallSandbox::userModel('AlreadyCore'));
-    // The child processes of a run that changes nothing but the configuration: no migration is pending.
+    // The child processes of a run that changes nothing but the configuration: the routes listed before and after
+    // the module scan is enabled, and no migration is pending.
     $this->childCommands = [
+        [PHP_BINARY, $this->sandbox->path('artisan'), 'route:list', '--json'],
         [PHP_BINARY, $this->sandbox->path('artisan'), 'config:clear'],
         [PHP_BINARY, $this->sandbox->path('artisan'), 'route:list', '--json'],
         [PHP_BINARY, $this->sandbox->path('artisan'), 'migrate:status', '--pending', '--no-ansi'],
     ];
     $this->facts = new FakePlatformFacts();
-    $this->runner = new FakeProcessRunner();
+    $this->runner = new FakeProcessRunner(answers: ['route:list' => new ProcessResult(0, '[]')]);
     $this->app->instance(PlatformFacts::class, $this->facts);
     $this->app->instance(ProcessRunner::class, $this->runner);
     $this->app->instance(ModuleDependencies::class, new FakeModuleDependencies());

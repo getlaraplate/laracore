@@ -12,6 +12,7 @@ use PhpParser\Node;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\IntersectionType;
 use PhpParser\Node\Name;
+use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\NullableType;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Class_;
@@ -30,7 +31,6 @@ use PhpParser\NodeVisitor\CloningVisitor;
 use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\Parser;
 use PhpParser\ParserFactory;
-use PhpParser\PrettyPrinter\Standard;
 use ReflectionClass;
 use ReflectionIntersectionType;
 use ReflectionMethod;
@@ -74,10 +74,13 @@ final readonly class UserModelPatcher
 
     private NodeFinder $finder;
 
+    private UserModelMerger $merger;
+
     public function __construct()
     {
         $this->parser = new ParserFactory()->createForHostVersion();
         $this->finder = new NodeFinder();
+        $this->merger = new UserModelMerger();
     }
 
     /**
@@ -118,13 +121,16 @@ final readonly class UserModelPatcher
         $core = new ReflectionClass(CoreUser::class);
         $coreTraits = array_change_key_case(array_flip(array_values(class_uses_recursive(CoreUser::class))));
         $check = $this->members($class, $core, $coreTraits);
+        $resolvesTo = self::resolvesTo(...);
+        $merged = $this->merger->mergeable($class, $resolvesTo);
+        $overlaps = array_values(array_diff($check['overlaps'], $merged));
 
         if ($parent !== null && strcasecmp($parent, CoreUser::class) === 0) {
-            return new UserModelPatch(null, $check['overlaps'], true);
+            return new UserModelPatch(null, $overlaps, true);
         }
 
         if ($parent === null || strcasecmp($parent, self::LARAVEL_USER) !== 0) {
-            return self::refused($check['overlaps'], $parent === null
+            return self::refused($overlaps, $parent === null
                 ? sprintf('the class extends no class, not %s', self::LARAVEL_USER)
                 : sprintf('the class extends %s, not %s', $parent, self::LARAVEL_USER));
         }
@@ -132,26 +138,25 @@ final readonly class UserModelPatcher
         $refusal = $check['refusal'] ?? $this->aliasRefusal($old, $class);
 
         if ($refusal !== null) {
-            return self::refused($check['overlaps'], $refusal);
+            return self::refused($overlaps, $refusal);
         }
 
         $new = new NodeTraverser(new CloningVisitor())->traverse($old);
-        [$patched, $inserted] = $this->rebase($old, $new, $class, $coreTraits);
-        $printed = new Standard()->printFormatPreserving($patched, $old, $tokens);
+        [$patched, $inserted] = $this->rebase($old, $new, $class, $coreTraits, $merged);
+        $printed = new UserModelPrinter()->printFormatPreserving($patched, $old, $tokens);
 
-        if ($inserted) {
-            // The printer adds the import on its own line; a blank line keeps it apart from the code that follows.
-            $import = preg_quote('use ' . CoreUser::class . ' as ' . self::ALIAS . ';', '/');
-            $printed = preg_replace('/^(' . $import . '\n)(?=[^\n]*\S)(?!use )/m', "$1\n", $printed, 1) ?? $printed;
+        foreach ($inserted as $line) {
+            // The printer adds an import on its own line; a blank line keeps it apart from the code that follows.
+            $printed = preg_replace('/^(' . preg_quote($line, '/') . '\n)(?=[^\n]*\S)(?!use )/m', "$1\n", $printed, 1) ?? $printed;
         }
 
         try {
             $this->parser->parse($printed);
         } catch (Error $error) {
-            return self::refused($check['overlaps'], sprintf('the patched model does not parse: %s', $error->getMessage()));
+            return self::refused($overlaps, sprintf('the patched model does not parse: %s', $error->getMessage()));
         }
 
-        return new UserModelPatch($printed, $check['overlaps'], true);
+        return new UserModelPatch($printed, $overlaps, true, merged: $merged);
     }
 
     /**
@@ -160,6 +165,14 @@ final readonly class UserModelPatcher
     private static function refused(array $overlaps, string $reason): UserModelPatch
     {
         return new UserModelPatch(null, $overlaps, false, $reason);
+    }
+
+    /**
+     * Whether a name in the source stands for the given class.
+     */
+    private static function resolvesTo(Name $name, string $class): bool
+    {
+        return strcasecmp(self::resolved($name), $class) === 0;
     }
 
     /**
@@ -402,15 +415,15 @@ final readonly class UserModelPatcher
     }
 
     /**
-     * The statements with `use Laraplate\Core\Models\User as CoreUser;` among the imports, in alphabetical order
-     * when they are, else after the last one; before the first other statement when there is no import.
+     * The statements with the import of a class among the imports, in alphabetical order when they are, else after
+     * the last one; before the first other statement when there is no import.
      *
      * @param  list<Stmt>  $statements
      * @return list<Stmt>
      */
-    private static function withImport(array $statements): array
+    private static function withImport(array $statements, string $imported, ?string $alias = null): array
     {
-        $import = new Use_([new UseItem(new Name(CoreUser::class), self::ALIAS)]);
+        $import = new Use_([new UseItem(new Name($imported), $alias)]);
         $position = null;
         $lastImport = null;
 
@@ -419,7 +432,7 @@ final readonly class UserModelPatcher
                 $lastImport = $index;
                 $name = $statement instanceof Use_ ? $statement->uses[0]->name->toString() : $statement->prefix->toString();
 
-                if ($position === null && strcasecmp($name, CoreUser::class) > 0) {
+                if ($position === null && strcasecmp($name, $imported) > 0) {
                     $position = $index;
                 }
             }
@@ -480,7 +493,10 @@ final readonly class UserModelPatcher
 
         foreach ($class->stmts as $statement) {
             if ($statement instanceof ClassMethod && isset($methods[$statement->name->toLowerString()])) {
-                $overlaps[] = $statement->name->toString();
+                if ($statement->name->toLowerString() !== 'casts' || ! UserModelMerger::startsFromParent($statement)) {
+                    $overlaps[] = $statement->name->toString();
+                }
+
                 $refusals[] = self::methodRefusal($statement->name->toString(), self::astMethod($statement), $methods[$statement->name->toLowerString()]);
             } elseif ($statement instanceof Property) {
                 foreach ($statement->props as $item) {
@@ -607,15 +623,17 @@ final readonly class UserModelPatcher
     }
 
     /**
-     * The new statements: the class extends `CoreUser`, the traits Core's `User` uses are dropped, `CoreUser` is
-     * imported and the imports nothing references any more are removed.
+     * The new statements: the class extends `CoreUser`, the traits Core's `User` uses are dropped, the members the
+     * merger can merge are merged, `CoreUser` and the attributes the merge adds are imported and the imports nothing
+     * references any more are removed.
      *
      * @param  array<Node>  $old
      * @param  array<Node>  $new
      * @param  array<string, int>  $coreTraits
-     * @return array{0: array<Node>, 1: bool} The statements, and whether the import of `CoreUser` was added.
+     * @param  list<string>  $merged
+     * @return array{0: array<Node>, 1: list<string>} The statements, and the import lines added.
      */
-    private function rebase(array $old, array $new, Class_ $original, array $coreTraits): array
+    private function rebase(array $old, array $new, Class_ $original, array $coreTraits, array $merged): array
     {
         $class = $this->finder->findFirst($new, static fn (Node $node): bool => $node instanceof Class_ && $node->getStartTokenPos() === $original->getStartTokenPos());
 
@@ -639,6 +657,8 @@ final readonly class UserModelPatcher
         }
 
         $class->stmts = $body;
+        [$names, $imports] = $this->attributeNames($old, $class, $merged);
+        $this->merger->merge($class, $merged, $names, self::resolvesTo(...));
         $referencedBefore = $this->referenced($old);
         $referencedAfter = $this->referenced($new);
         $namespace = $this->finder->findFirst($new, static fn (Node $node): bool => $node instanceof Namespace_ && $node->stmts !== [] && in_array($class, (new NodeFinder())->findInstanceOf($node->stmts, Class_::class), true));
@@ -646,6 +666,9 @@ final readonly class UserModelPatcher
         $statements = array_values(array_filter($namespace instanceof Namespace_ ? $namespace->stmts : $new, static fn (Node $node): bool => $node instanceof Stmt));
         $kept = [];
         $orphaned = [];
+        // Comments of removed imports that open the import block stay at its top.
+        $leading = [];
+        $keptImport = false;
         $imported = false;
 
         foreach ($statements as $statement) {
@@ -658,11 +681,17 @@ final readonly class UserModelPatcher
                 $imported = $imported || array_filter($statement->uses, static fn (UseItem $item): bool => strcasecmp($item->name->toString(), CoreUser::class) === 0 && $item->getAlias()->toString() === self::ALIAS) !== [];
 
                 if ($statement->uses === []) {
-                    $orphaned = [...$orphaned, ...$statement->getComments()];
+                    if ($keptImport) {
+                        $orphaned = [...$orphaned, ...$statement->getComments()];
+                    } else {
+                        $leading = [...$leading, ...$statement->getComments()];
+                    }
 
                     continue;
                 }
             }
+
+            $keptImport = $keptImport || $statement instanceof Use_ || $statement instanceof GroupUse;
 
             if ($orphaned !== []) {
                 $statement->setAttribute('comments', [...$orphaned, ...$statement->getComments()]);
@@ -672,17 +701,75 @@ final readonly class UserModelPatcher
             $kept[] = $statement;
         }
 
+        $inserted = [];
+
         if (! $imported) {
-            $kept = self::withImport($kept);
+            $kept = self::withImport($kept, CoreUser::class, self::ALIAS);
+            $inserted[] = 'use ' . CoreUser::class . ' as ' . self::ALIAS . ';';
+        }
+
+        foreach ($imports as $import) {
+            $kept = self::withImport($kept, $import);
+            $inserted[] = 'use ' . $import . ';';
+        }
+
+        foreach ($kept as $statement) {
+            if ($leading !== [] && ($statement instanceof Use_ || $statement instanceof GroupUse)) {
+                $statement->setAttribute('comments', [...$leading, ...$statement->getComments()]);
+                $leading = [];
+            }
         }
 
         if ($namespace instanceof Namespace_) {
             $namespace->stmts = $kept;
 
-            return [$new, ! $imported];
+            return [$new, $inserted];
         }
 
-        return [$kept, ! $imported];
+        return [$kept, $inserted];
+    }
+
+    /**
+     * The name to write for each attribute the merge adds to the class, and the attribute classes to import: the
+     * alias an import already gives the class, else its short name when nothing in the file takes it, else its
+     * fully qualified name.
+     *
+     * @param  array<Node>  $old
+     * @param  list<string>  $merged
+     * @return array{0: array<string, Name>, 1: list<string>}
+     */
+    private function attributeNames(array $old, Class_ $class, array $merged): array
+    {
+        $aliases = [];
+
+        foreach ($this->imports($old) as [$item, $prefix]) {
+            $aliases[$item->getAlias()->toLowerString()] = mb_ltrim($prefix . '\\' . $item->name->toString(), '\\');
+        }
+
+        $names = [];
+        $imports = [];
+
+        foreach (UserModelMerger::ATTRIBUTES as $member => $attribute) {
+            $present = array_filter($class->attrGroups, static fn (Node\AttributeGroup $group): bool => array_filter($group->attrs, static fn (Node\Attribute $item): bool => self::resolvesTo($item->name, $attribute)) !== []);
+
+            if (! in_array($member, $merged, true) || $present !== []) {
+                continue;
+            }
+
+            $alias = array_search(mb_strtolower($attribute), array_map(mb_strtolower(...), $aliases), true);
+            $short = class_basename($attribute);
+
+            if (is_string($alias)) {
+                $names[$attribute] = new Name($alias);
+            } elseif (! isset($aliases[mb_strtolower($short)]) && strcasecmp((string) $class->name, $short) !== 0) {
+                $names[$attribute] = new Name($short);
+                $imports[] = $attribute;
+            } else {
+                $names[$attribute] = new FullyQualified($attribute);
+            }
+        }
+
+        return [$names, $imports];
     }
 
     /**

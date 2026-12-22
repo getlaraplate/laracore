@@ -50,11 +50,38 @@ final class InstallSandbox
 
     /**
      * A user model of `tests/Stubs/Install/users`: `Plain` is the stock Laravel 13 `app/Models/User.php`, `Final` the
-     * same model final, `AlreadyCore` one that extends Core's `User`, `OwnCasts` one with its own casts and fillable.
+     * same model final, `AlreadyCore` one that extends Core's `User`, `OwnCasts` one with its own casts and fillable,
+     * `Properties` the stock Laravel 10 model with its fillable, hidden and casts properties and columns of its own,
+     * `AttributeAndProperty` one with both a `#[Hidden]` attribute and a `$hidden` property, `BuiltCasts` one whose
+     * `casts()` builds its array before returning it.
      */
     public static function userModel(string $name): string
     {
         return (string) file_get_contents(dirname(__DIR__) . '/Stubs/Install/users/' . $name . '.php.txt');
+    }
+
+    /**
+     * Load a patched `App\Models\User` under a namespace of its own, so that it can be built and inspected next to
+     * the application's model, and return its class name.
+     *
+     * @return class-string
+     */
+    public static function loadPatchedModel(string $source): string
+    {
+        $namespace = 'Laraplate\\Core\\Tests\\Stubs\\Install\\Patched' . bin2hex(random_bytes(6));
+        $file = sys_get_temp_dir() . '/laraplate-patched-user-' . bin2hex(random_bytes(6)) . '.php';
+        file_put_contents($file, str_replace('namespace App\\Models;', 'namespace ' . $namespace . ';', $source));
+
+        try {
+            require $file;
+        } finally {
+            unlink($file);
+        }
+
+        /** @var class-string $class */
+        $class = $namespace . '\\User';
+
+        return $class;
     }
 
     /**

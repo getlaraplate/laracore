@@ -11,7 +11,8 @@ use Override;
 
 /**
  * Records each command and answers it: with the standing answer for one of its arguments when there is one, such as
- * `route:list`, else with the next queued result, then with success.
+ * `route:list`, else with the next queued result, then with success. A standing answer that is a list answers the
+ * calls in order, and its last result answers every later call.
  */
 final class FakeProcessRunner implements ProcessRunner
 {
@@ -36,7 +37,7 @@ final class FakeProcessRunner implements ProcessRunner
 
     /**
      * @param  list<ProcessResult>  $results
-     * @param  array<string, ProcessResult>  $answers  The result of every command that has the key among its arguments.
+     * @param  array<string, ProcessResult|list<ProcessResult>>  $answers  The result of every command that has the key among its arguments.
      */
     public function __construct(private array $results = [], public array $answers = []) {}
 
@@ -60,7 +61,13 @@ final class FakeProcessRunner implements ProcessRunner
         $this->streaming[] = $onOutput instanceof Closure;
         $this->ttys[] = $tty;
 
-        $answer = array_values(array_intersect_key($this->answers, array_flip($command)))[0] ?? null;
+        $key = array_keys(array_intersect_key($this->answers, array_flip($command)))[0] ?? null;
+        $answer = $key === null ? null : $this->answers[$key];
+
+        if (is_array($answer)) {
+            $answer = count($answer) > 1 ? array_shift($this->answers[$key]) : ($answer[0] ?? null);
+        }
+
         $result = $answer ?? array_shift($this->results) ?? new ProcessResult(0);
 
         if ($onOutput instanceof Closure && $result->output !== '') {

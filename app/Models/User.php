@@ -14,6 +14,7 @@ use Illuminate\Contracts\Support\HasOnceHash;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -648,8 +649,30 @@ class User extends BaseUser implements FilamentUser, HasLocalePreference, HasOnc
         parent::boot();
     }
 
-    protected static function newFactory(): UserFactory
+    /**
+     * The factory of the model. A subclass, such as the application's `App\Models\User`, keeps its own factory: the
+     * one its `#[UseFactory]` attribute names, else the one Laravel's naming convention gives for it when that class
+     * exists, `Database\Factories\UserFactory` for `App\Models\User`. Otherwise, and for this class, Core's factory,
+     * building the class it is called on.
+     *
+     * @return Factory<self>
+     */
+    protected static function newFactory(): Factory
     {
+        if (static::class !== self::class) {
+            $own = static::getUseFactoryAttribute();
+
+            if ($own instanceof Factory) {
+                return $own;
+            }
+
+            $conventional = Factory::resolveFactoryName(static::class);
+
+            if (class_exists($conventional)) {
+                return $conventional::new();
+            }
+        }
+
         UserFactory::guessModelNamesUsing(static fn (): string => static::class);
 
         return UserFactory::new();

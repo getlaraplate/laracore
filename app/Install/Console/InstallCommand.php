@@ -22,6 +22,7 @@ use Laraplate\Core\Install\InstallPreflight;
 use Laraplate\Core\Install\InstallReport;
 use Laraplate\Core\Install\LocalPackages;
 use Laraplate\Core\Install\ModuleCatalog;
+use Laraplate\Core\Install\Steps\ApplicationRoutesStep;
 use Laraplate\Core\Install\Steps\ClearCachesStep;
 use Laraplate\Core\Install\Steps\ComposerScriptsStep;
 use Laraplate\Core\Install\Steps\ConfigurationStep;
@@ -48,7 +49,7 @@ final class InstallCommand extends Command
         {--modules= : Comma-separated module names to enable}
         {--pretend : Show what would change without writing anything}
         {--migrate : Run the migrations without asking, also without interaction}
-        {--patch-user : Rebase App\\Models\\User on Core\'s User and point the auth provider at it without asking}
+        {--patch-user : Rebase App\\Models\\User on Core\'s User and point the auth provider at it without asking, unless the model overrides something of Core\'s User the change cannot merge}
         {--continue : Resume an interrupted installation}';
 
     /**
@@ -166,13 +167,16 @@ final class InstallCommand extends Command
             throw new RuntimeException('The default database connection is not a Laravel database connection.');
         }
 
+        $applicationRoutes = new ApplicationRoutesStep($runner, $basePath);
+
         return [
             new UserModelStep($console, $basePath, new UserModelPatcher(), (bool) $this->option('patch-user')),
+            $applicationRoutes,
             new ConfigurationStep($console, $basePath, $config),
             new ModuleStatusesStep($console, $basePath, $local, $packages),
             new ComposerScriptsStep($console, $basePath),
             new ClearCachesStep($console, $runner, $basePath),
-            new RouteConflictsStep($console, $runner, $basePath),
+            new RouteConflictsStep($console, $runner, $basePath, $applicationRoutes),
             new MigrateStep($console, $runner, $basePath, $connection, (bool) $this->option('migrate')),
         ];
     }

@@ -24,14 +24,15 @@ it('rebases a plain model on core user', function (): void {
                 "use Illuminate\\Database\\Eloquent\\Factories\\HasFactory;\nuse Illuminate\\Foundation\\Auth\\User as Authenticatable;\nuse Illuminate\\Notifications\\Notifiable;\n",
                 'class User extends Authenticatable',
                 "    /** @use HasFactory<UserFactory> */\n    use HasFactory, Notifiable;\n\n",
+                "        return [\n            'email_verified_at'",
             ],
-            ['', "use Laraplate\\Core\\Models\\User as CoreUser;\n", 'class User extends CoreUser', ''],
+            ['', "use Laraplate\\Core\\Models\\User as CoreUser;\n", 'class User extends CoreUser', '', "        return [\n            ...parent::casts(),\n            'email_verified_at'"],
             $plain,
         ))
         ->and($patch->patched)->toContain("#[Fillable(['name', 'email', 'password'])]")
         ->and($patch->patched)->toContain("// use Illuminate\\Contracts\\Auth\\MustVerifyEmail;\n")
-        ->and($patch->patched)->toContain('protected function casts(): array')
-        ->and($patch->overlaps)->toBe(['casts']);
+        ->and($patch->merged)->toBe(['casts'])
+        ->and($patch->overlaps)->toBe([]);
 });
 
 it('keeps the traits and members of its own', function (): void {
@@ -88,15 +89,163 @@ it('leaves a model that already extends core user unchanged', function (string $
     'fully qualified' => "<?php\n\nnamespace App\\Models;\n\nclass User extends \\Laraplate\\Core\\Models\\User\n{\n}\n",
 ]);
 
-it('lists members core user also defines', function (): void {
+it('merges its casts method and fillable property with core user', function (): void {
     $patch = new UserModelPatcher()->patch(InstallSandbox::userModel('OwnCasts'));
 
-    expect($patch->overlaps)->toBe(['casts', 'fillable'])
+    expect($patch->merged)->toBe(['casts', 'fillable'])
+        ->and($patch->overlaps)->toBe([])
         ->and($patch->safe)->toBeTrue()
-        ->and($patch->patched)->toContain("    protected \$fillable = [\n        'name',")
-        ->and($patch->patched)->toContain("            'nickname' => 'string',")
-        ->and($patch->patched)->toContain('public function orders(): HasMany');
+        ->and($patch->patched)->toBe(<<<'PHP'
+            <?php
+
+            namespace App\Models;
+
+            use Illuminate\Database\Eloquent\Attributes\Fillable;
+            use Illuminate\Database\Eloquent\Relations\HasMany;
+            use Laraplate\Core\Models\User as CoreUser;
+
+            #[Fillable(['name', 'email', 'password', 'nickname'])]
+            class User extends CoreUser
+            {
+                /**
+                 * The orders the user placed.
+                 *
+                 * @return HasMany<Order, $this>
+                 */
+                public function orders(): HasMany
+                {
+                    return $this->hasMany(Order::class);
+                }
+
+                /**
+                 * Get the attributes that should be cast.
+                 *
+                 * @return array<string, string>
+                 */
+                protected function casts(): array
+                {
+                    return [
+                        ...parent::casts(),
+                        'email_verified_at' => 'datetime',
+                        'password' => 'hashed',
+                        'nickname' => 'string',
+                    ];
+                }
+            }
+
+            PHP);
 });
+
+it('turns the fillable hidden and casts properties into attributes and a casts method on core user', function (): void {
+    $patch = new UserModelPatcher()->patch(InstallSandbox::userModel('Properties'));
+
+    expect($patch->merged)->toBe(['casts', 'fillable', 'hidden'])
+        ->and($patch->overlaps)->toBe([])
+        ->and($patch->patched)->toBe(<<<'PHP'
+            <?php
+
+            namespace App\Models;
+
+            // use Illuminate\Contracts\Auth\MustVerifyEmail;
+            use Illuminate\Database\Eloquent\Attributes\Fillable;
+            use Illuminate\Database\Eloquent\Attributes\Hidden;
+            use Laraplate\Core\Models\User as CoreUser;
+
+            #[Fillable(['name', 'email', 'password', 'nickname'])]
+            #[Hidden(['password', 'remember_token', 'api_secret'])]
+            class User extends CoreUser
+            {
+                /**
+                 * Get the attributes that should be cast, Core's first.
+                 *
+                 * @return array<string, string>
+                 */
+                protected function casts(): array
+                {
+                    return [
+                        ...parent::casts(),
+                        'email_verified_at' => 'datetime',
+                        'password' => 'hashed',
+                        'nickname' => 'string',
+                    ];
+                }
+            }
+
+            PHP);
+});
+
+it('keeps the hidden fillable columns and casts of core user and of the model once patched', function (): void {
+    $class = InstallSandbox::loadPatchedModel((string) new UserModelPatcher()->patch(InstallSandbox::userModel('Properties'))->patched);
+
+    /** @var Laraplate\Core\Models\User $user */
+    $user = new $class();
+    $user->setRawAttributes([
+        'name' => 'Ada',
+        'email' => 'ada@example.test',
+        'password' => 'hashed-secret',
+        'remember_token' => 'remembered',
+        'social_token' => 'token',
+        'social_refresh_token' => 'refresh',
+        'two_factor_secret' => 'second factor',
+        'api_secret' => 'the application secret',
+    ]);
+
+    expect(array_keys($user->toArray()))->toContain('name', 'email')
+        ->not->toContain('password', 'remember_token', 'social_token', 'social_refresh_token', 'two_factor_secret', 'api_secret')
+        ->and($user->getCasts())->toMatchArray([
+            'social_token' => 'encrypted',
+            'social_refresh_token' => 'encrypted',
+            'social_token_secret' => 'encrypted',
+            'preferences' => 'array',
+            'is_service_account' => 'boolean',
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'nickname' => 'string',
+        ])
+        ->and($user->getFillable())->toContain('social_id', 'preferences', 'name', 'nickname')
+        ->and($user->getHidden())->toContain('social_token', 'two_factor_secret', 'remember_token', 'api_secret');
+});
+
+it('keeps the hidden fillable columns and casts of core user for the stock model once patched', function (): void {
+    $class = InstallSandbox::loadPatchedModel((string) new UserModelPatcher()->patch(InstallSandbox::userModel('Plain'))->patched);
+
+    /** @var Laraplate\Core\Models\User $user */
+    $user = new $class();
+
+    expect($user->getCasts())->toMatchArray(['social_token' => 'encrypted', 'preferences' => 'array', 'email_verified_at' => 'datetime', 'password' => 'hashed'])
+        ->and($user->getHidden())->toContain('social_token', 'two_factor_secret', 'remember_token')
+        ->and($user->getFillable())->toContain('social_id', 'preferences', 'email');
+});
+
+it('merges a hidden property into the hidden attribute of the model', function (): void {
+    $patch = new UserModelPatcher()->patch(InstallSandbox::userModel('AttributeAndProperty'));
+
+    expect($patch->merged)->toBe(['hidden'])
+        ->and($patch->patched)->toContain("#[Hidden(['password', 'remember_token', 'api_secret'])]\nclass User extends CoreUser\n{\n}")
+        ->and($patch->patched)->not->toContain('protected $hidden');
+});
+
+it('leaves a casts method that already starts from the parent casts as it is', function (): void {
+    $source = str_replace("        return [\n", "        return [\n            ...parent::casts(),\n", InstallSandbox::userModel('Plain'));
+
+    $patch = new UserModelPatcher()->patch($source);
+
+    expect($patch->merged)->toBe([])
+        ->and($patch->overlaps)->toBe([])
+        ->and(mb_substr_count((string) $patch->patched, '...parent::casts()'))->toBe(1);
+});
+
+it('lists the members core user also defines that it cannot merge', function (string $stub, array $overlaps): void {
+    $patch = new UserModelPatcher()->patch(InstallSandbox::userModel($stub));
+
+    expect($patch->safe)->toBeTrue()
+        ->and($patch->overlaps)->toBe($overlaps)
+        ->and($patch->merged)->toBe([])
+        ->and($patch->patched)->toContain('extends CoreUser')
+        ->and($patch->patched)->toContain('return $casts;');
+})->with([
+    'a casts method that builds its array' => ['BuiltCasts', ['casts']],
+]);
 
 it('refuses a model it cannot parse safely', function (string $source, string $reason): void {
     $patch = new UserModelPatcher()->patch($source);

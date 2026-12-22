@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 use Filament\Panel;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Lab404\Impersonate\Services\ImpersonateManager;
 use Laraplate\Core\Approvals\Operation;
 use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Database\Factories\UserFactory;
 use Laraplate\Core\Models\License;
 use Laraplate\Core\Models\Modification;
 use Laraplate\Core\Models\Permission;
@@ -17,6 +19,10 @@ use Laraplate\Core\Models\Role;
 use Laraplate\Core\Models\User;
 use Laraplate\Core\Notifications\PendingApprovalsNotification;
 use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Stubs\Install\ApplicationUsers\AttributedUser;
+use Laraplate\Core\Tests\Stubs\Install\ApplicationUsers\ConventionalUser;
+use Laraplate\Core\Tests\Stubs\Install\ApplicationUsers\ConventionalUserFactory;
+use Laraplate\Core\Tests\Stubs\Install\ApplicationUsers\FactorylessUser;
 use Spatie\Permission\Guard;
 
 beforeEach(function (): void {
@@ -26,6 +32,42 @@ beforeEach(function (): void {
 it('can be created with factory', function (): void {
     expect($this->user)->toBeInstanceOf(User::class);
     expect($this->user->id)->not->toBeNull();
+});
+
+it('builds core user with core factory', function (): void {
+    $made = User::factory()->make();
+
+    expect(User::factory())->toBeInstanceOf(UserFactory::class)
+        ->and($made)->toBeInstanceOf(User::class)
+        ->and($made::class)->toBe(User::class);
+});
+
+it('builds an application user with the factory its use factory attribute names', function (): void {
+    $made = AttributedUser::factory()->make();
+
+    expect($made)->toBeInstanceOf(AttributedUser::class)
+        ->and($made->name)->toBe('Made by the application factory')
+        ->and($made->email)->toBe('application-factory@example.test');
+});
+
+it('builds an application user with the factory laravel naming finds for it', function (): void {
+    Factory::guessFactoryNamesUsing(static fn (string $model): string => $model === ConventionalUser::class
+        ? ConventionalUserFactory::class
+        : 'Database\\Factories\\' . class_basename($model) . 'Factory');
+
+    $made = ConventionalUser::factory()->make();
+
+    expect($made)->toBeInstanceOf(ConventionalUser::class)
+        ->and($made->name)->toBe('Made by the conventional factory')
+        ->and($made->email)->toBe('conventional-factory@example.test');
+});
+
+it('builds an application user without a factory of its own with core factory', function (): void {
+    $made = FactorylessUser::factory()->make();
+
+    expect(FactorylessUser::factory())->toBeInstanceOf(UserFactory::class)
+        ->and($made)->toBeInstanceOf(FactorylessUser::class)
+        ->and($made->name)->not->toBe('Made by the application factory');
 });
 
 it('has fillable attributes', function (): void {

@@ -21,9 +21,12 @@ use RuntimeException;
  * at it. It runs before the configuration step: once the module scan is on, Core refuses to register with a user
  * model that does not extend its own.
  *
- * Each change is shown as a diff and written after a yes, or without asking under `--patch-user`. The installation
- * stops when a change is declined, when the run is not interactive and `--patch-user` is not given, and when the
- * model cannot be patched safely: Laraplate cannot be enabled until the model extends Core's `User`.
+ * The model's `fillable`, `hidden` and `casts` that Core's `User` also defines are merged with Core's inside the change,
+ * so the shown diff is the whole of it. Each change is shown as a diff and written after a yes, or without asking
+ * under `--patch-user`. A model that overrides something else of Core's `User` is listed with a warning, and its
+ * change needs a yes in an interactive run even under `--patch-user`. The installation stops when a change is
+ * declined, when the run is not interactive and a change needs a yes, and when the model cannot be patched safely:
+ * Laraplate cannot be enabled until the model extends Core's `User`.
  */
 final class UserModelStep implements InstallStep
 {
@@ -55,6 +58,11 @@ final class UserModelStep implements InstallStep
     private array $overlaps = [];
 
     /**
+     * @var list<string>
+     */
+    private array $merged = [];
+
+    /**
      * Why the installation cannot go on, with the lines to change by hand, or null.
      *
      * @var array{message: string, snippet: list<string>}|null
@@ -73,10 +81,19 @@ final class UserModelStep implements InstallStep
     {
         $this->writes = [];
         $this->overlaps = [];
+        $this->merged = [];
         $this->blocked = null;
 
         $this->planModel($report);
         $this->planAuthConfig($report);
+
+        if ($this->merged !== []) {
+            $report->describe(sprintf(
+                'The change merges the %s of %s with those of Core\'s User, which the model would otherwise replace.',
+                implode(', ', $this->merged),
+                self::APPLICATION_USER,
+            ));
+        }
 
         if ($this->overlaps !== []) {
             $report->describe($this->overlapsMessage());
@@ -107,21 +124,29 @@ final class UserModelStep implements InstallStep
             $this->console->warn($this->overlapsMessage());
         }
 
-        if (! $this->patchUser && ! $this->console->interactive()) {
+        if (! $this->console->interactive() && (! $this->patchUser || $this->overlaps !== [])) {
             foreach ($this->writes as $write) {
                 $this->console->lines(explode("\n", mb_rtrim($write->diff, "\n")));
             }
 
-            throw new RuntimeException(sprintf(
-                '%s was not changed: the run is not interactive. Run php artisan laraplate:install --patch-user to apply the change above, or apply it yourself, then run the command again.',
-                implode(' and ', array_map(static fn (PlannedWrite $write): string => $write->path, $this->writes)),
-            ));
+            throw new RuntimeException($this->patchUser
+                ? sprintf(
+                    '%s was not changed: %s overrides %s of Core\'s User, which the change cannot merge, so it needs a yes in an interactive run. Run php artisan laraplate:install interactively, or apply the change above yourself, then run the command again.',
+                    implode(' and ', array_map(static fn (PlannedWrite $write): string => $write->path, $this->writes)),
+                    self::APPLICATION_USER,
+                    implode(', ', $this->overlaps),
+                )
+                : sprintf(
+                    '%s was not changed: the run is not interactive. Run php artisan laraplate:install --patch-user to apply the change above, or apply it yourself, then run the command again.',
+                    implode(' and ', array_map(static fn (PlannedWrite $write): string => $write->path, $this->writes)),
+                ));
         }
 
         foreach ($this->writes as $write) {
             $this->console->lines(explode("\n", mb_rtrim($write->diff, "\n")));
+            $ask = ! $this->patchUser || ($write->path === self::MODEL && $this->overlaps !== []);
 
-            if (! $this->patchUser && ! $this->console->confirm(sprintf('Apply this change to %s?', $write->path), true)) {
+            if ($ask && ! $this->console->confirm(sprintf('Apply this change to %s?', $write->path), true)) {
                 throw new RuntimeException(sprintf(
                     '%s was not changed. Laraplate cannot be enabled until %s extends %s and the auth provider uses it: apply the change above, then run php artisan laraplate:install again.',
                     $write->path,
@@ -181,6 +206,7 @@ final class UserModelStep implements InstallStep
 
         if ($patch->patched !== null) {
             $this->overlaps = $patch->overlaps;
+            $this->merged = $patch->merged;
             $this->writes[] = $report->planFile(self::MODEL, $source, $patch->patched);
         }
     }
@@ -218,7 +244,7 @@ final class UserModelStep implements InstallStep
     private function overlapsMessage(): string
     {
         return sprintf(
-            '%s defines %s, which Core\'s User defines too: the model\'s own replaces Core\'s. Merge Core\'s values into each of them, for example return [...parent::casts(), ...] in casts(), or Core\'s casts, fillable and hidden attributes are lost.',
+            '%s overrides %s of Core\'s User, which the change cannot merge: the model\'s own replaces Core\'s. Check that each still does what Core\'s does, for example by calling the parent, before you apply the change.',
             self::APPLICATION_USER,
             implode(', ', $this->overlaps),
         );

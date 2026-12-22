@@ -26,7 +26,8 @@ beforeEach(function (): void {
     $this->sandbox = InstallSandbox::create();
     $this->core = dirname(__DIR__, 3);
     $this->facts = new FakePlatformFacts(installedPackages: ['getlaraplate/laracore', 'getlaraplate/laracms']);
-    $this->runner = new FakeProcessRunner();
+    // An application without routes, before and after Laraplate is enabled.
+    $this->runner = new FakeProcessRunner(answers: ['route:list' => new ProcessResult(0, '[]')]);
     $this->app->instance(PlatformFacts::class, $this->facts);
     $this->app->instance(ProcessRunner::class, $this->runner);
     $this->app->instance(ModuleDependencies::class, new FakeModuleDependencies());
@@ -85,7 +86,7 @@ it('installs into a clean application', function (): void {
     $this->artisan('laraplate:install', $this->continue)
         ->expectsOutputToContain('-class User extends Authenticatable')
         ->expectsOutputToContain('+class User extends CoreUser')
-        ->expectsOutputToContain('App\Models\User defines casts, which Core\'s User defines too')
+        ->expectsOutputToContain('+            ...parent::casts(),')
         ->expectsConfirmation('Apply this change to app/Models/User.php?', 'yes')
         ->expectsConfirmation('Enable the Laraplate backoffice panel?', 'yes')
         ->expectsConfirmation('Apply this change to composer.json?', 'yes')
@@ -99,6 +100,7 @@ it('installs into a clean application', function (): void {
         ->and(json_decode((string) file_get_contents($this->sandbox->path('modules_statuses.json')), true))->toBe(['Core' => true, 'CMS' => true])
         ->and(file_exists($this->sandbox->path('config/auth.php')))->toBeFalse()
         ->and(array_column($this->runner->calls, 'command'))->toBe([
+            ($this->artisanCommand)('route:list', '--json'),
             ($this->artisanCommand)('config:clear'),
             ($this->artisanCommand)('route:list', '--json'),
             ($this->artisanCommand)('migrate:status', '--pending', '--no-ansi'),
@@ -114,7 +116,9 @@ it('installs into an application with its own user and published auth config', f
     $this->sandbox->write('config/auth.php', $auth);
 
     $command = $this->artisan('laraplate:install', $this->continue)
-        ->expectsOutputToContain('App\Models\User defines casts, fillable, which Core\'s User defines too')
+        ->expectsOutputToContain("+#[Fillable(['name', 'email', 'password', 'nickname'])]")
+        ->expectsOutputToContain('+            ...parent::casts(),')
+        ->doesntExpectOutputToContain('which the change cannot merge')
         ->expectsConfirmation('Apply this change to app/Models/User.php?', 'yes');
 
     if ($auth !== $expected) {
@@ -186,42 +190,80 @@ it('shows backfill counts before migrating existing users', function (): void {
         ->and(Schema::hasColumn('users', 'username'))->toBeFalse();
 });
 
-it('reports routes that clash with laraplate routes', function (): void {
+it('reports the application routes that laraplate routes replace or share a name with', function (): void {
     ($this->configured)();
     $this->sandbox->write('app/Models/User.php', InstallSandbox::userModel('AlreadyCore'));
     $this->runner->answers['migrate:status'] = $this->noPendingMigrations;
-    $this->runner->answers['route:list'] = new ProcessResult(0, json_encode([
+    $route = static fn (string $method, string $uri, ?string $name, string $action, ?string $path = null): array => [
+        'domain' => null, 'method' => $method, 'uri' => $uri, 'name' => $name, 'action' => $action, 'middleware' => ['web'], 'path' => $path,
+    ];
+    $application = [
+        $route('GET|HEAD', '/', null, 'Closure', 'routes/web.php:7'),
+        $route('GET|HEAD', 'dashboard', 'dashboard', 'Closure', 'routes/web.php:11'),
+        $route('GET|HEAD', 'login', 'login', 'App\Http\Controllers\Auth\LoginController@show'),
+        $route('POST', 'logout', 'logout', 'App\Http\Controllers\Auth\LoginController@logout'),
+        $route('GET|HEAD', 'storage/{path}', 'storage.local', 'Closure', 'vendor/laravel/framework/src/Illuminate/Filesystem/FilesystemServiceProvider.php:98'),
+        $route('GET|HEAD', 'up', null, 'Illuminate\Foundation\Http\HealthCheck'),
+    ];
+    // Once Laraplate is enabled: Fortify's login replaced the application's, which the list no longer shows, and
+    // Fortify's logout carries the name of the application's.
+    $enabled = [
+        $route('GET|HEAD', '/', null, 'Closure', 'routes/web.php:7'),
+        $route('GET|HEAD', 'admin', 'filament.admin.pages.dashboard', 'Filament\Pages\Dashboard'),
+        $route('POST', 'app/auth/logout', 'logout', 'Laravel\Fortify\Http\Controllers\AuthenticatedSessionController@destroy'),
+        $route('GET|HEAD', 'app/crud/{entity}', 'core.crud.list', 'Laraplate\Core\Http\Controllers\CrudController@list'),
+        $route('GET|HEAD', 'dashboard', 'dashboard', 'Closure', 'routes/web.php:11'),
+        $route('GET|HEAD', 'login', 'login', 'Laravel\Fortify\Http\Controllers\AuthenticatedSessionController@create'),
+        $route('POST', 'logout', 'logout', 'App\Http\Controllers\Auth\LoginController@logout'),
+        $route('GET|HEAD', 'storage/{path}', 'storage.local', 'Closure', 'vendor/laravel/framework/src/Illuminate/Filesystem/FilesystemServiceProvider.php:98'),
+        $route('GET|HEAD', 'up', null, 'Illuminate\Foundation\Http\HealthCheck'),
+    ];
+    $this->runner->answers['route:list'] = [
+        new ProcessResult(0, json_encode($application, JSON_THROW_ON_ERROR)),
+        new ProcessResult(0, json_encode($enabled, JSON_THROW_ON_ERROR)),
+    ];
+    $output = new BufferedOutput();
+
+    $exitCode = Artisan::call('laraplate:install', [...$this->continue, '--no-interaction' => true], $output);
+    $printed = $output->fetch();
+
+    expect($exitCode)->toBe(0)
+        ->and($printed)->toContain('These application routes are replaced by a Laraplate route with the same method and URI, or share their name with one.')
+        ->and($printed)->toContain('GET|HEAD login name login (App\Http\Controllers\Auth\LoginController@show)  clashes with  GET|HEAD login name login (Laravel\Fortify\Http\Controllers\AuthenticatedSessionController@create)')
+        ->and($printed)->toContain('POST logout name logout (App\Http\Controllers\Auth\LoginController@logout)  clashes with  POST app/auth/logout name logout (Laravel\Fortify\Http\Controllers\AuthenticatedSessionController@destroy)')
+        ->and(mb_substr_count($printed, 'clashes with'))->toBe(2)
+        ->and(mb_strpos($printed, 'clashes with'))->toBeLessThan(mb_strpos($printed, 'Nothing to migrate'))
+        ->and($this->runner->commandsWith('route:list'))->toBe([($this->artisanCommand)('route:list', '--json'), ($this->artisanCommand)('route:list', '--json')])
+        ->and(array_search(($this->artisanCommand)('route:list', '--json'), array_column($this->runner->calls, 'command'), true))
+        ->toBeLessThan(array_search(($this->artisanCommand)('config:clear'), array_column($this->runner->calls, 'command'), true));
+});
+
+it('reports no clash when laraplate routes replace none of the application routes', function (): void {
+    $routes = [
         ['domain' => null, 'method' => 'GET|HEAD', 'uri' => 'login', 'name' => 'login', 'action' => 'App\Http\Controllers\Auth\LoginController@show', 'middleware' => ['web'], 'path' => null],
-        ['domain' => null, 'method' => 'POST', 'uri' => 'logout', 'name' => 'logout', 'action' => 'App\Http\Controllers\Auth\LoginController@logout', 'middleware' => ['web'], 'path' => null],
-        ['domain' => null, 'method' => 'GET|HEAD', 'uri' => 'dashboard', 'name' => 'dashboard', 'action' => 'Closure', 'middleware' => ['web'], 'path' => 'routes/web.php:5'],
-        ['domain' => null, 'method' => 'GET|HEAD', 'uri' => 'livewire/livewire.js', 'name' => null, 'action' => 'Closure', 'middleware' => [], 'path' => 'vendor/livewire/livewire/src/LivewireServiceProvider.php:40'],
-        ['domain' => null, 'method' => 'GET|HEAD', 'uri' => 'login', 'name' => 'login', 'action' => 'Laraplate\Core\Http\Controllers\AuthController@login', 'middleware' => ['web'], 'path' => null],
-        ['domain' => null, 'method' => 'POST', 'uri' => 'app/auth/logout', 'name' => 'logout', 'action' => 'Laravel\Fortify\Http\Controllers\AuthenticatedSessionController@destroy', 'middleware' => ['web'], 'path' => null],
-        ['domain' => null, 'method' => 'POST', 'uri' => 'dashboard', 'name' => 'core.dashboard', 'action' => 'Laraplate\Core\Http\Controllers\DashboardController@store', 'middleware' => ['web'], 'path' => null],
-        ['domain' => null, 'method' => 'GET|HEAD', 'uri' => 'livewire/livewire.js', 'name' => null, 'action' => 'Laraplate\Core\Http\Controllers\AssetController@show', 'middleware' => [], 'path' => null],
-    ], JSON_THROW_ON_ERROR));
+    ];
+    $enabled = [
+        ...$routes,
+        ['domain' => null, 'method' => 'POST', 'uri' => 'login', 'name' => 'core.login', 'action' => 'Laravel\Fortify\Http\Controllers\AuthenticatedSessionController@store', 'middleware' => ['web'], 'path' => null],
+        ['domain' => 'admin.example.test', 'method' => 'GET|HEAD', 'uri' => 'login', 'name' => 'admin.login', 'action' => 'Laraplate\Core\Http\Controllers\AuthController@login', 'middleware' => ['web'], 'path' => null],
+    ];
 
-    $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true])
-        ->expectsOutputToContain('These application routes share a method and URI, or a name, with a Laraplate route')
-        ->expectsOutputToContain('GET|HEAD login name login (App\Http\Controllers\Auth\LoginController@show)  clashes with  GET|HEAD login name login (Laraplate\Core\Http\Controllers\AuthController@login)')
-        ->expectsOutputToContain('POST logout name logout (App\Http\Controllers\Auth\LoginController@logout)  clashes with  POST app/auth/logout name logout (Laravel\Fortify\Http\Controllers\AuthenticatedSessionController@destroy)')
-        ->doesntExpectOutputToContain('GET|HEAD dashboard name dashboard (Closure)  clashes with')
-        ->doesntExpectOutputToContain('livewire/livewire.js (Closure)')
-        ->assertSuccessful();
-
-    expect($this->runner->commandsWith('route:list'))->toBe([($this->artisanCommand)('route:list', '--json')]);
+    expect(Laraplate\Core\Install\Steps\RouteConflictsStep::conflicts($routes, $enabled))->toBe([]);
 });
 
-it('warns and goes on when the routes cannot be listed', function (): void {
+it('warns and goes on when the routes cannot be listed', function (array $answers, string $when): void {
     ($this->configured)();
     $this->sandbox->write('app/Models/User.php', InstallSandbox::userModel('AlreadyCore'));
     $this->runner->answers['migrate:status'] = $this->noPendingMigrations;
-    $this->runner->answers['route:list'] = new ProcessResult(1, '', 'boom');
+    $this->runner->answers['route:list'] = $answers;
 
     $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true])
-        ->expectsOutputToContain('The routes could not be listed, so the clashes with Laraplate\'s routes were not checked.')
+        ->expectsOutputToContain(sprintf('The routes could not be listed %s, so the clashes with Laraplate\'s routes were not checked. Run php artisan route:list to see them: it failed with exit code 1.', $when))
         ->assertSuccessful();
-});
+})->with([
+    'before laraplate is enabled' => [[new ProcessResult(1, '', 'boom')], 'before Laraplate was enabled'],
+    'after laraplate is enabled' => [[new ProcessResult(0, '[]'), new ProcessResult(1, '', 'boom')], 'after Laraplate was enabled'],
+]);
 
 it('migrates without interaction only with the migrate flag', function (): void {
     ($this->configured)();
@@ -268,6 +310,30 @@ it('needs the patch user flag without interaction', function (): void {
         ->assertSuccessful();
 
     expect(file_get_contents($this->sandbox->path('app/Models/User.php')))->toContain('class User extends CoreUser');
+});
+
+it('needs an interactive yes for a model change it cannot merge, also with the patch user flag', function (): void {
+    ($this->configured)();
+    $this->runner->answers['migrate:status'] = $this->noPendingMigrations;
+    $this->sandbox->write('app/Models/User.php', InstallSandbox::userModel('BuiltCasts'));
+    $before = $this->sandbox->hash();
+
+    $this->artisan('laraplate:install', [...$this->continue, '--patch-user' => true, '--no-interaction' => true])
+        ->expectsOutputToContain('App\Models\User overrides casts of Core\'s User, which the change cannot merge')
+        ->expectsOutputToContain('+class User extends CoreUser')
+        ->expectsOutputToContain('app/Models/User.php was not changed: App\Models\User overrides casts of Core\'s User, which the change cannot merge, so it needs a yes in an interactive run.')
+        ->assertExitCode(1);
+
+    expect($this->sandbox->hash())->toBe($before)
+        ->and($this->runner->calls)->toBe([]);
+
+    $this->artisan('laraplate:install', [...$this->continue, '--patch-user' => true])
+        ->expectsOutputToContain('App\Models\User overrides casts of Core\'s User, which the change cannot merge')
+        ->expectsConfirmation('Apply this change to app/Models/User.php?', 'yes')
+        ->assertSuccessful();
+
+    expect(file_get_contents($this->sandbox->path('app/Models/User.php')))->toContain('class User extends CoreUser')
+        ->and(file_get_contents($this->sandbox->path('app/Models/User.php')))->toContain('return $casts;');
 });
 
 it('stops on a model it cannot patch safely and prints the change to make', function (array $options): void {
@@ -330,6 +396,7 @@ it('changes nothing on a second run', function (): void {
     expect($this->sandbox->hash())->toBe($before)
         ->and($this->runner->commandsWith('composer'))->toBe([])
         ->and(array_column($this->runner->calls, 'command'))->toBe([
+            ($this->artisanCommand)('route:list', '--json'),
             ($this->artisanCommand)('config:clear'),
             ($this->artisanCommand)('route:list', '--json'),
             ($this->artisanCommand)('migrate:status', '--pending', '--no-ansi'),
@@ -353,7 +420,7 @@ it('leaves files and database unchanged under pretend', function (): void {
         ->expectsOutputToContain('+class User extends CoreUser')
         ->expectsOutputToContain('+++ b/config/modules.php')
         ->expectsOutputToContain('The users table has 3 rows without a username')
-        ->expectsOutputToContain('Would run: php artisan route:list --json')
+        ->expectsOutputToContain('The clashes between the application\'s routes and Laraplate\'s are checked on a real run')
         ->expectsOutputToContain('Would run, when migrations are pending: php artisan migrate --force')
         ->expectsOutputToContain('Pretend run: nothing was written.')
         ->assertSuccessful();
