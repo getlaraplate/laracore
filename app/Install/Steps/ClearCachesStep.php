@@ -19,7 +19,8 @@ use RuntimeException;
  * hide Laraplate's routes from the clash check and keep serving the old ones. With the Laraplate panel enabled in the
  * application's `config/laraplate.php`, it then publishes the panel assets with `php artisan filament:assets`; a
  * failure there is only a warning, because the panel works once the assets are published, and the command repeats it
- * when the run ends.
+ * when the run ends. So it repeats, when the application had a cached configuration or route list, that
+ * `php artisan optimize` has to run again: a rerun on production, to add a module, leaves it uncached otherwise.
  */
 final class ClearCachesStep implements InstallStep
 {
@@ -31,7 +32,17 @@ final class ClearCachesStep implements InstallStep
         'route:clear' => 'Cleared the route cache',
     ];
 
+    /**
+     * The caches `php artisan optimize` writes that the run clears, relative to the base path.
+     */
+    private const array OPTIMIZED = ['bootstrap/cache/config.php', 'bootstrap/cache/routes-v7.php'];
+
     private bool $deleteModulesCache = false;
+
+    /**
+     * Whether the application ran with a cached configuration or route list, which the run clears.
+     */
+    private bool $wasOptimized = false;
 
     public function __construct(
         private readonly InstallConsole $console,
@@ -43,6 +54,7 @@ final class ClearCachesStep implements InstallStep
     public function plan(InstallReport $report): void
     {
         $this->deleteModulesCache = is_file($this->modulesCache());
+        $this->wasOptimized = array_filter(self::OPTIMIZED, fn (string $file): bool => is_file($this->basePath . '/' . $file)) !== [];
 
         if ($this->deleteModulesCache) {
             $report->describe('Would delete bootstrap/cache/modules.php.');
@@ -82,6 +94,10 @@ final class ClearCachesStep implements InstallStep
             }
 
             $this->console->info($done);
+        }
+
+        if ($this->wasOptimized) {
+            $this->console->remind('The application ran with a cached configuration or route list, which this run cleared. Run php artisan optimize again once the install is done, as your deploy does.');
         }
 
         if ($this->panelEnabled()) {

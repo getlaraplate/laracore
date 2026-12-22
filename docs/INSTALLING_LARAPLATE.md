@@ -329,6 +329,9 @@ The command is idempotent. A second run changes no file, asks nothing that is al
 `composer require` for installed packages. Run it again after a crash, after you applied a printed change by hand,
 or to add a module later with `--modules=`.
 
+Every run clears the configuration and route caches. When it found one, as on a production server after
+`php artisan optimize`, it says so and repeats at the end to run `php artisan optimize` again.
+
 A later run never overwrites a live row of the `modules` table. It switches Core and the modules it is given on, and
 leaves every other row as it is. A module is never switched off by the command: one you leave out stays as the table
 has it.

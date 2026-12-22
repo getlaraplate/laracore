@@ -341,6 +341,26 @@ it('creates Modules, deletes the modules cache and clears the configuration in a
         ->and($this->runner->calls)->toBe(array_map(fn (array $command): array => ['command' => $command, 'cwd' => $this->sandbox->path()], $this->childCommands));
 });
 
+it('asks for php artisan optimize again when it clears a cached configuration or route list', function (?string $cached): void {
+    if ($cached !== null) {
+        $this->sandbox->write($cached, "<?php\n\nreturn [];\n");
+    }
+
+    $output = new BufferedOutput();
+    $exitCode = Artisan::call('laraplate:install', [...$this->continue, '--no-interaction' => true], $output);
+    $printed = $output->fetch();
+    $reminder = 'The application ran with a cached configuration or route list, which this run cleared. Run php artisan optimize again once the install is done';
+
+    // Printed when the caches are cleared, and repeated when the run ends.
+    expect($exitCode)->toBe(0)
+        ->and(mb_substr_count($printed, $reminder))->toBe($cached === null ? 0 : 2)
+        ->and(str_contains($printed, 'Laraplate is installed, with this left to do:'))->toBe($cached !== null);
+})->with([
+    'a cached configuration' => ['bootstrap/cache/config.php'],
+    'a cached route list' => ['bootstrap/cache/routes-v7.php'],
+    'no cache' => [null],
+]);
+
 it('fails when the configuration cannot be cleared', function (): void {
     $this->runner = new FakeProcessRunner(answers: ['config:clear' => new ProcessResult(1, '', 'broken config'), 'route:list' => new ProcessResult(0, '[]')]);
     $this->app->instance(ProcessRunner::class, $this->runner);
