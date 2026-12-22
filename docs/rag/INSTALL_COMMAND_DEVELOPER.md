@@ -309,6 +309,8 @@ transaction stays usable (`UserInsertRetryEnginesTest`). An explicit username is
 - The `throttleWithRedis()` lines the command prints carry the host's `runningUnitTests()` guard.
 - A later run never overwrites a live row of the `modules` table and never switches a module off: deselecting a
   module in the prompt does not disable it.
+- A route of the first list whose controller action, method and name come back at another URI is taken as moved,
+  not as a clash (`RouteConflictsStep::moved()`): Horizon's routes under the published `config/horizon.php`.
 - A clash with a route of another package (Filament, Horizon, Livewire) is reported only on the run that enables
   Laraplate: on a later run that route is in both lists.
 - A failed `filament:assets` is a warning, repeated under "Laraplate is installed, with this left to do:", not a

@@ -430,13 +430,66 @@ The `retry_after` of the Redis queue must stay above the longest Horizon supervi
 template. Otherwise a long job is handed to a second worker while the first still runs. Core logs a warning when a
 worker starts on a Redis queue whose `retry_after` is not above it.
 
+`cache.serializable_classes` must stay `null`, or be removed. Laravel 13's skeleton sets it to `false`, and the
+command prints it:
+
+```text
+config/cache.php stays the application's. ... sets them otherwise or not at all: serializable_classes. ...
+    serializable_classes => null
+```
+
+Laraplate caches models, collections of models, enums and dates: the MES device map, the dynamic entities, the
+settings and others. With `false`, a store that serializes (Redis, database, file) reads each of them back in the
+next process as `__PHP_Incomplete_Class`, and the code that reads it fails. The `array` store does not serialize,
+which is why tests on it do not see this. An allow-list of classes is not offered: it would have to name every model
+of every module and of the application, and every class a model may hold, such as its relations, dates, enums and
+cast values, and one missed class breaks a read without an error at write time. `null` lets every class be
+unserialized, as Laravel did before 13. Only what can write to the cache store can plant a payload there: keep the
+store private to the application, with its own Redis database and password.
+
+`session.serialization` stays yours. The skeleton sets `json`, the development host reads Laravel's default, `php`.
+A clean install works with either. On a move from the development host, `json` cannot read the sessions the old
+application wrote, so every user is signed out once at the cutover. To keep them signed in, set
+`'serialization' => 'php'` in `config/session.php`; otherwise accept the one sign-out.
+
 ### `config/database.php`
 
 Core's `config/database.php` adds the connections `oracle`, `db2` and `db2_luw`, and the Redis connections `cache`
 (database 1), `queues` (2) and `sessions` (3). The module activator opens the default database connection and the
-default cache store before Core's configuration is merged. So when your default database connection, cache store,
-queue or session uses one of these connections, it must be declared in your own `config/database.php`. The command
-prints each such entry, ready to copy.
+default cache store before Core's configuration is merged, and the Redis manager keeps the connections it read then.
+So a connection that your default database connection, cache store, queue or session uses, or that a key the
+command prints for `config/queue.php`, `config/cache.php` or `config/session.php` names, must be declared in your own
+`config/database.php`. A connection Laraplate defines but you do not declare fails at its first use, for example
+`Redis connection [queues] not configured` when a job is dispatched, or a 500 on the panel for `sessions`.
+
+The command prints each such entry, ready to copy, already on the first run. On a stock Laravel 13 application,
+which declares the Redis connections `default` and `cache`, that is `queues` and `sessions`. Add them to the `redis`
+section, as the development host has them:
+
+```php
+        'queues' => [
+            'url' => env('REDIS_URL'),
+            'host' => env('REDIS_HOST', '127.0.0.1'),
+            'username' => env('REDIS_USERNAME'),
+            'password' => env('REDIS_PASSWORD'),
+            'port' => env('REDIS_PORT', '6379'),
+            'database' => env('REDIS_QUEUE_DB', '2'),
+            'prefix' => env('REDIS_PREFIX', \Illuminate\Support\Str::slug((string) env('APP_NAME', 'laraplate')) . ':queues:'),
+        ],
+
+        'sessions' => [
+            'url' => env('REDIS_URL'),
+            'host' => env('REDIS_HOST', '127.0.0.1'),
+            'username' => env('REDIS_USERNAME'),
+            'password' => env('REDIS_PASSWORD'),
+            'port' => env('REDIS_PORT', '6379'),
+            'database' => env('REDIS_SESSION_DB', '3'),
+            'prefix' => env('REDIS_PREFIX', \Illuminate\Support\Str::slug((string) env('APP_NAME', 'laraplate')) . ':sessions:'),
+        ],
+```
+
+The development host's `cache` entry also sets `'prefix' => env('REDIS_PREFIX', ... . ':cache:')`, which the
+skeleton's lacks: copy that line too when you move an application whose cache must survive.
 
 ### `bootstrap/app.php`
 
@@ -612,7 +665,9 @@ and Livewire routes too. On a later run those are in both lists, so only the rou
 `Laraplate\` or `Laravel\Fortify\`, or a closure in a `getlaraplate` package, are compared again. A clash with a
 route of another package, such as Filament or Horizon, is therefore reported only on the run that enables Laraplate:
 fix it then, or list the routes yourself with `php artisan route:list`. URIs are compared without their parameter
-names, so `users/{user}` and `users/{id}` clash. The routes are read
+names, so `users/{user}` and `users/{id}` clash. A route that Laraplate only moves is not a clash: the published
+`config/horizon.php` moves Horizon's routes from `horizon/...` to `admin/health/horizon/...` with the same names and
+controllers, and the old `/horizon` URIs are gone once the install ran. The routes are read
 from your route files both times, never from a route cache. Under `--pretend` the command only says that clashes are
 checked on a real run.
 
@@ -684,9 +739,10 @@ Replace the new `.env` with the old one, then run `php artisan config:clear`. Th
   `DB_PREFIX` and `DB_SCHEMA` where set. On Oracle keep `ORA_MAX_NAME_LEN` and `DB_SERVER_VERSION` at the values the
   database was migrated with.
 - The `REDIS_*` keys, `CACHE_STORE`, `CACHE_PREFIX`, `QUEUE_CONNECTION`, `SESSION_DRIVER` and `SESSION_CONNECTION`.
-  Keep `REDIS_PREFIX` as it was: unset, the `cache`, `queues` and `sessions` connections use
-  `<slug of APP_NAME>:cache:`, `:queues:` and `:sessions:` in both applications. Only the prefix of the `default`
-  Redis connection differs, the skeleton's `<slug of APP_NAME>-database-`, so what is kept there starts empty.
+  Keep `REDIS_PREFIX` as it was: unset, the `queues` and `sessions` connections use `<slug of APP_NAME>:queues:` and
+  `:sessions:` in both applications, once step 8 declares them as the development host does. The skeleton's own
+  `default` and `cache` connections fall back to `<slug of APP_NAME>-database-`, so what is kept there starts empty,
+  unless you copy the host's `prefix` line of `cache`.
 - `SESSION_COOKIE`, set to the name step 2 printed. Unset, the skeleton names the cookie
   `<slug of APP_NAME>-session` and the development host `<slug of APP_NAME, joined with _>_session`: with another
   name every user is signed out.
@@ -729,22 +785,43 @@ The install changes `app/Models/User.php`, which now extends `Laraplate\Core\Mod
 
 The install prints these, and the development host has them set. Apply each one as the old application had it:
 
-- `config/queue.php`: `after_commit` true on the `database`, `beanstalkd`, `sqs` and `redis` connections, the
-  `redis` connection on `queues`, and `retry_after` 1000. The skeleton has `false`, `default` and 90. See
+- `config/database.php`: the Redis connections `queues` and `sessions`, which the skeleton does not declare, and
+  `cache` when yours lacks it. The install prints each entry, and
+  [`config/database.php`](#configdatabasephp) shows them. Without `queues` every job dispatch fails with
+  `Redis connection [queues] not configured`; without `sessions` the panel answers 500.
+- `config/queue.php`: `after_commit` true on the `database`, `beanstalkd`, `sqs` and `redis` connections, and the
+  `redis` connection on `queues`. The skeleton has `false` and `default`. Its `retry_after` reads
+  `REDIS_QUEUE_RETRY_AFTER`, which the old `.env` sets to 1000: keep that key. See
   [`config/queue.php`, `config/cache.php`, `config/session.php`](#configqueuephp-configcachephp-configsessionphp).
-- `config/cache.php`: the `sessions` store on Redis.
-- `config/session.php`: `connection` and `store` set to `sessions`. The skeleton has null.
+- `config/cache.php`: the `sessions` store on Redis, and `serializable_classes` set to `null` in place of the
+  skeleton's `false`, or Laraplate's cached models read back broken.
+- `config/session.php`: `connection` and `store` set to `sessions`. The skeleton has null. Set `serialization` to
+  `php`, as the old application read it, or every user is signed out once: the skeleton's `json` cannot read the
+  old sessions, even with the same cookie and `APP_KEY`.
 - `bootstrap/app.php`: `throttleWithRedis()` outside the tests, and `web(append: ['auth.session'])`. See
   [`bootstrap/app.php`](#bootstrapappphp).
 - `composer.json`: `@php artisan filament:upgrade` in `post-autoload-dump`. A run without interaction prints it and
   does not write it.
-- `config/laraplate.php`: `panel.vite_theme`, when the old panel had a theme. The development host sets
-  `resources/css/app.css`; the published file has null.
+- `config/laraplate.php`: `panel.vite_theme` only once the theme is built. The development host sets
+  `resources/css/app.css`; the published file has null, and null is the safe value: the panel then uses Filament's
+  own styles. A theme set before it is built makes the panel answer 500 with `Vite manifest not found`. To carry the
+  theme over: copy `resources/css/app.css`, and `vite.config.js` when yours differs from the skeleton's. Change each
+  `@source` path of the CSS from `../../Modules/<Name>/...` to `../../vendor/getlaraplate/lara<name>/...`, for
+  example `../../Modules/Cms/resources/views` to `../../vendor/getlaraplate/laracms/resources/views`. Run
+  `npm install && npm run build`, check that `public/build/manifest.json` exists, then set `vite_theme`.
 
 Then copy the files of your own the old application had and a stock one lacks. On the development host these are
 `routes/api.php`, `lang/en`, `resources/lang/modules`, `resources/views/modules`, `resources/views/vendor`,
 `public/flags`, `resources/swagger/App-swagger.json`, `config/cors.php` and `config/sanctum.php`: copy the ones you
 use.
+
+Copy the stored files, backed up in step 1: `storage/app` with `media`, `public` and the imports, into the new
+application's `storage/app`. The `media-library` disk is `storage/app/media` in both applications, so without them
+every media URL answers 404. When the old application had a `public/storage` link, run `php artisan storage:link`.
+
+Copy your own modules, the ones of the application and not the eight Laraplate ones, from the old `Modules/` into
+the new `Modules/`, with their entries of `modules_statuses.json`, then run `composer dump-autoload`. Their rows of
+the modules table are kept, on or off, but without their code they load nothing.
 
 ### The stock migrations count as run
 
@@ -781,7 +858,15 @@ diff usernames-before.json usernames-after.json
   else.
 - Open the panel at `/admin`, or the path of `laraplate.panel.path`, and sign in as before.
 
-Then point the web server at the new application and start Horizon or the workers.
+Then switch over:
+
+- Point the web server at the new application.
+- Point the `schedule:run` cron entry at the new application's `artisan`. Core schedules jobs of its own, which
+  stop without a warning while the cron runs the old path.
+- Point the supervisor programs of Horizon or of the workers at the new application, and start them.
+- Run `php artisan optimize` as a production deploy does: it caches the configuration, the routes, the events and
+  the views, and Filament's components. Run it again after each change to `config/` or the routes.
+- Run `php artisan up` in the new application if you put it down. The old application stays down.
 
 ### How the result is proven
 
