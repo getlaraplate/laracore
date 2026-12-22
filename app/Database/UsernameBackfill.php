@@ -27,7 +27,7 @@ use Laraplate\Core\Support\Db2Drivers;
  * filled, and the next run fills the rest.
  *
  * complete() is the whole step Core's users migration takes: the table of an existing application already has rows,
- * so the column is added nullable, filled and only then made required and unique.
+ * so the column is added nullable, filled and only then made required and unique, on every supported database.
  */
 final readonly class UsernameBackfill
 {
@@ -44,10 +44,9 @@ final readonly class UsernameBackfill
      * Gives the table a required, unique username and returns the rows filled.
      *
      * An empty table without the column takes it required and unique in one step, as a fresh install always has. A
-     * table with rows gets it nullable, filled, then made required, and the unique index `{table}_username_UN` is
-     * added when it is absent. Every step checks what is done already, so a run that stopped after the column was
-     * added completes on the next one. Db2 cannot change a column, so there the column stays nullable once it was
-     * added to a table with rows, and only the unique index and the model's validation hold it.
+     * table with rows gets it nullable, filled, then made required through {@see makeRequired()}, on every engine
+     * Db2 included, and the unique index `{table}_username_UN` is added when it is absent. Every step checks what is
+     * done already, so a run that stopped after the column was added completes on the next one.
      */
     public function complete(string $table, int $chunk = 500): int
     {
@@ -70,20 +69,42 @@ final readonly class UsernameBackfill
 
         $filled = $this->run($table, $chunk);
 
-        $has_unique = $schema->hasIndex($table, $index, 'unique');
-        $can_change = ! Db2Drivers::is($this->connection->getDriverName());
+        $this->makeRequired($table);
 
-        $schema->table($table, static function (Blueprint $blueprint) use ($index, $has_unique, $can_change): void {
-            if ($can_change) {
-                $blueprint->string('username')->nullable(false)->comment(self::COLUMN_COMMENT)->change();
-            }
-
-            if (! $has_unique) {
+        if (! $schema->hasIndex($table, $index, 'unique')) {
+            $schema->table($table, static function (Blueprint $blueprint) use ($index): void {
                 $blueprint->unique('username', $index);
-            }
-        });
+            });
+        }
 
         return $filled;
+    }
+
+    /**
+     * Makes the filled username column required.
+     *
+     * Every engine but Db2 changes the column through the schema builder. The Db2 grammar of easi-power/laravel-db2
+     * has no `compileChange()`, so on Db2 the column is altered with SQL, and only when it is still nullable. On Db2
+     * for LUW that alter leaves the table reorg-pending, which refuses the unique index added next and most other
+     * access, so a REORG follows it. Db2 for i needs none.
+     */
+    public function makeRequired(string $table): void
+    {
+        if (! Db2Drivers::is($this->connection->getDriverName())) {
+            $this->connection->getSchemaBuilder()->table($table, static function (Blueprint $blueprint): void {
+                $blueprint->string('username')->nullable(false)->comment(self::COLUMN_COMMENT)->change();
+            });
+
+            return;
+        }
+
+        if (! $this->isNullable($table)) {
+            return;
+        }
+
+        foreach ($this->db2RequiredStatements($table) as $statement) {
+            $this->connection->statement($statement);
+        }
     }
 
     /**
@@ -162,6 +183,42 @@ final readonly class UsernameBackfill
     private static function fitted(string $slug, int $length): string
     {
         return $length >= mb_strlen($slug) ? $slug : mb_rtrim(mb_substr($slug, 0, max(0, $length)), '-');
+    }
+
+    /**
+     * The SQL that makes the username of a Db2 table required: the alter, and on Db2 for LUW the REORG it calls for.
+     * The table is quoted as the connection's grammar quotes it, prefix included, and qualified with the schema of
+     * the connection when it has one, which REORG reads as text.
+     *
+     * @return list<string>
+     */
+    private function db2RequiredStatements(string $table): array
+    {
+        $grammar = $this->connection->getQueryGrammar();
+        $schema = $this->connection->getConfig('schema');
+        $qualified = $grammar->wrapTable(is_string($schema) && $schema !== '' ? mb_strtoupper($schema) . '.' . $table : $table);
+        $statements = [sprintf('ALTER TABLE %s ALTER COLUMN %s SET NOT NULL', $qualified, $grammar->wrap('username'))];
+
+        if (Db2Drivers::isLuw($this->connection->getDriverName())) {
+            $statements[] = sprintf("CALL SYSPROC.ADMIN_CMD('REORG TABLE %s')", str_replace("'", "''", $qualified));
+        }
+
+        return $statements;
+    }
+
+    /**
+     * Whether the username column of the table accepts null; a column the catalog does not report counts as
+     * nullable.
+     */
+    private function isNullable(string $table): bool
+    {
+        foreach ($this->connection->getSchemaBuilder()->getColumns($table) as $column) {
+            if (mb_strtolower($column['name']) === 'username') {
+                return $column['nullable'];
+            }
+        }
+
+        return true;
     }
 
     /**

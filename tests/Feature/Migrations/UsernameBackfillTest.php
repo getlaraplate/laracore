@@ -11,7 +11,6 @@ use Laraplate\Core\Database\AddedColumns;
 use Laraplate\Core\Database\UsernameBackfill;
 use Laraplate\Core\Enums\CoreTables;
 use Laraplate\Core\Helpers\MigrateUtils;
-use Laraplate\Core\Support\Db2Drivers;
 
 /*
  * When Laraplate is installed into an existing application, its users table already has rows and no username. The
@@ -309,21 +308,35 @@ it('completes the column after an interrupted backfill', function (): void {
     $filled = username_backfill()->complete(username_backfill_table(), chunk: 1);
     $refilled = username_backfill()->complete(username_backfill_table());
     $column = collect(Schema::getColumns(username_backfill_table()))->firstWhere('name', 'username');
-    // Db2 cannot change a column: there the unique index holds the username, and the column stays nullable.
-    $can_change = ! Db2Drivers::is(username_backfill_connection()->getDriverName());
 
-    if ($can_change) {
-        expect(fn () => username_backfill_connection()->table(username_backfill_table())->insert(['name' => 'No Username']))->toThrow(QueryException::class);
-    }
-
-    expect($filled)->toBe(2)
+    // Db2 too: its grammar cannot change a column, and the backfill alters it with SQL.
+    expect(fn () => username_backfill_connection()->table(username_backfill_table())->insert(['name' => 'No Username']))->toThrow(QueryException::class)
+        ->and($filled)->toBe(2)
         ->and($refilled)->toBe(0)
         ->and(username_backfill_usernames())->toBe([1 => 'anna-rossi', 2 => 'anna-rossi-2', 3 => 'luca-bianchi', 4 => 'user-4'])
-        ->and($column['nullable'] ?? null)->toBe(! $can_change)
+        ->and($column['nullable'] ?? null)->toBeFalse()
         ->and(Schema::hasIndex(username_backfill_table(), username_backfill_table() . '_username_UN', 'unique'))->toBeTrue()
         ->and(Schema::hasColumns(username_backfill_table(), ['id', 'name', 'deleted_at']))->toBeTrue()
         ->and(fn () => username_backfill_connection()->table(username_backfill_table())->insert(['name' => 'Twin', 'username' => 'anna-rossi']))->toThrow(QueryException::class);
 })->group('db2');
+
+it('makes the column required on Db2 after a backfill of a table with rows', function (): void {
+    username_backfill_seed([
+        ['id' => 1, 'name' => 'Anna Rossi'],
+        ['id' => 2, 'name' => 'Anna Rossi'],
+    ]);
+
+    $filled = username_backfill()->complete(username_backfill_table());
+    $column = collect(Schema::getColumns(username_backfill_table()))
+        ->first(static fn (array $column): bool => mb_strtolower((string) $column['name']) === 'username');
+
+    // On Db2 for LUW the alter leaves the table reorg-pending: the unique index and the reads below need the REORG.
+    expect($filled)->toBe(2)
+        ->and($column['nullable'] ?? null)->toBeFalse()
+        ->and(Schema::hasIndex(username_backfill_table(), username_backfill_table() . '_username_UN', 'unique'))->toBeTrue()
+        ->and(username_backfill_usernames())->toBe([1 => 'anna-rossi', 2 => 'anna-rossi-2'])
+        ->and(fn () => username_backfill_connection()->table(username_backfill_table())->insert(['id' => 3, 'name' => 'No Username']))->toThrow(QueryException::class);
+})->skip(! extension_loaded('pdo_odbc'), 'The Db2 connection needs pdo_odbc; the Db2 workflow loads it.')->group('db2');
 
 it('adds the column to a table without it, filled from the names', function (): void {
     Schema::table(username_backfill_table(), static function (Blueprint $table): void {
