@@ -332,6 +332,29 @@ it('reports no clash when laraplate routes replace none of the application route
     expect(Laraplate\Core\Install\Steps\RouteConflictsStep::conflicts($routes, $enabled))->toBe([]);
 });
 
+it('takes a package route laraplate moves for no clash, and still pairs another action that takes its name', function (): void {
+    $route = static fn (string $method, string $uri, string $name, string $action): array => [
+        'domain' => null, 'method' => $method, 'uri' => $uri, 'name' => $name, 'action' => $action, 'middleware' => ['web'], 'path' => null,
+    ];
+    // Before the install Horizon serves horizon/...; the published config/horizon.php moves it under the panel.
+    $before = [
+        $route('GET|HEAD', 'horizon/api/stats', 'horizon.stats.index', 'Laravel\Horizon\Http\Controllers\DashboardStatsController@index'),
+        $route('GET|HEAD', 'horizon/{view?}', 'horizon.index', 'Laravel\Horizon\Http\Controllers\HomeController@index'),
+        $route('GET|HEAD', 'reports', 'reports', 'App\Http\Controllers\ReportController@index'),
+    ];
+    $after = [
+        $route('GET|HEAD', 'admin/health/horizon/api/stats', 'horizon.stats.index', 'Laravel\Horizon\Http\Controllers\DashboardStatsController@index'),
+        $route('GET|HEAD', 'admin/health/horizon/{view?}', 'horizon.index', 'Laravel\Horizon\Http\Controllers\HomeController@index'),
+        $route('GET|HEAD', 'reports', 'reports', 'App\Http\Controllers\ReportController@index'),
+        $route('GET|HEAD', 'app/reports', 'reports', 'Laraplate\Core\Http\Controllers\ReportController@index'),
+    ];
+
+    expect(Laraplate\Core\Install\Steps\RouteConflictsStep::conflicts($before, $after))->toBe([[
+        'application' => ['method' => 'GET|HEAD', 'uri' => 'reports', 'name' => 'reports', 'action' => 'App\Http\Controllers\ReportController@index'],
+        'laraplate' => ['method' => 'GET|HEAD', 'uri' => 'app/reports', 'name' => 'reports', 'action' => 'Laraplate\Core\Http\Controllers\ReportController@index'],
+    ]]);
+});
+
 it('pairs the routes of a real route collection by uri pattern, closures and actions laraplate registers included', function (): void {
     $this->sandbox->write('routes/web.php', <<<'PHP'
         <?php

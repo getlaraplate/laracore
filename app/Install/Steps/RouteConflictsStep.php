@@ -29,7 +29,9 @@ use Override;
  *
  * An application route clashes when a Laraplate route has its method and URI, which replaced it or now competes with
  * it, or carries its name, which `route()` then resolves to one of the two. URIs are compared with their parameter
- * names left out: `users/{user}` and `users/{id}` match the same requests.
+ * names left out: `users/{user}` and `users/{id}` match the same requests. A route Laraplate only moved, the same
+ * controller action, method and name at another URI, as Horizon's routes under the published `config/horizon.php`,
+ * is no clash.
  */
 final readonly class RouteConflictsStep implements InstallStep
 {
@@ -75,7 +77,7 @@ final readonly class RouteConflictsStep implements InstallStep
 
         foreach ($application as $ours) {
             foreach ($laraplate as $theirs) {
-                if (self::same($ours, $theirs)) {
+                if (self::same($ours, $theirs) || self::moved($ours, $theirs)) {
                     continue;
                 }
 
@@ -163,6 +165,24 @@ final readonly class RouteConflictsStep implements InstallStep
         }
 
         return $first['path'] === $second['path'] || $first['path'] === '' || $second['path'] === '';
+    }
+
+    /**
+     * Whether the second route is the first one, moved: the same controller action and the same name, at another URI
+     * or domain. Laraplate's configuration moves routes of the packages it brings, such as Horizon's from `horizon/...`
+     * to `admin/health/horizon/...`. Nothing competes there and nothing of the application's is to rename. A closure
+     * is never taken for a moved route: two closures share the action `Closure`.
+     *
+     * @param  array{domain: string, method: string, uri: string, name: string, action: string, path: string}  $first
+     * @param  array{domain: string, method: string, uri: string, name: string, action: string, path: string}  $second
+     */
+    private static function moved(array $first, array $second): bool
+    {
+        return $first['action'] !== ''
+            && $first['action'] !== 'Closure'
+            && $first['action'] === $second['action']
+            && $first['name'] === $second['name']
+            && $first['method'] === $second['method'];
     }
 
     /**
