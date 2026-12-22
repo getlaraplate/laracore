@@ -138,6 +138,20 @@ it('stops on a users table without an id column', function () use ($expectRefusa
     $expectRefusal($this, 'The "users" table has no "id" column.');
 });
 
+it('stops on a users table without a name column, before anything is written', function () use ($expectRefusal): void {
+    $this->sandbox = InstallSandbox::create();
+    Schema::disableForeignKeyConstraints();
+    Schema::dropIfExists('users');
+    Schema::create('users', function (Blueprint $table): void {
+        $table->id();
+        $table->string('first_name');
+        $table->string('last_name');
+    });
+    Schema::enableForeignKeyConstraints();
+
+    $expectRefusal($this, 'The "users" table has no "name" column. Laraplate derives each username from it, and its User model uses it.');
+});
+
 it('stops on a users column Laraplate adds that exists with another type', function () use ($expectRefusal, $replaceUsersTable): void {
     $this->sandbox = InstallSandbox::create();
     $replaceUsersTable(function (Blueprint $table): void {

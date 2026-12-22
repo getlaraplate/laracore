@@ -218,13 +218,14 @@ final readonly class InstallPreflight
         }
 
         $column = null;
+        $hasName = false;
 
         foreach ($this->schema->getColumns('users') as $candidate) {
             if ($candidate['name'] === 'id') {
                 $column = $candidate;
-
-                break;
             }
+
+            $hasName = $hasName || $candidate['name'] === 'name';
         }
 
         if ($column === null) {
@@ -233,6 +234,10 @@ final readonly class InstallPreflight
 
         $driver = $this->schema->getConnection()->getDriverName();
         $reasons = [];
+
+        if (! $hasName) {
+            $reasons[] = 'The "users" table has no "name" column. Laraplate derives each username from it, and its User model uses it.';
+        }
 
         $sequence = match ($driver) {
             'pgsql' => $this->hasSerialSequence(),
