@@ -27,6 +27,13 @@ final class FakeProcessRunner implements ProcessRunner
     public array $streaming = [];
 
     /**
+     * Whether each call asked for the terminal, in call order.
+     *
+     * @var list<bool>
+     */
+    public array $ttys = [];
+
+    /**
      * @param  list<ProcessResult>  $results
      */
     public function __construct(private array $results = []) {}
@@ -35,10 +42,11 @@ final class FakeProcessRunner implements ProcessRunner
      * @param  list<string>  $command
      */
     #[Override]
-    public function run(array $command, string $cwd, ?Closure $onOutput = null): ProcessResult
+    public function run(array $command, string $cwd, ?Closure $onOutput = null, bool $tty = false): ProcessResult
     {
         $this->calls[] = ['command' => $command, 'cwd' => $cwd];
         $this->streaming[] = $onOutput instanceof Closure;
+        $this->ttys[] = $tty;
 
         $result = array_shift($this->results) ?? new ProcessResult(0);
 

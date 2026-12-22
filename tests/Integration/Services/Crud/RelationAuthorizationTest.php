@@ -94,7 +94,7 @@ function relauth_reader(array $grants): User
 /**
  * Gives the reader's role one more permission on the model, on the api guard.
  *
- * @param  class-string<Illuminate\Database\Eloquent\Model>  $model_class
+ * @param  class-string<Model>  $model_class
  */
 function relauth_grant(User $reader, string $model_class, string $verb): void
 {

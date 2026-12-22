@@ -19,9 +19,10 @@ final readonly class SymfonyProcessRunner implements ProcessRunner
      * @param  (Closure(string): void)|null  $onOutput
      */
     #[Override]
-    public function run(array $command, string $cwd, ?Closure $onOutput = null): ProcessResult
+    public function run(array $command, string $cwd, ?Closure $onOutput = null, bool $tty = false): ProcessResult
     {
         $process = new Process($command, $cwd, null, null, null);
+        $process->setTty($tty);
         $process->run($onOutput instanceof Closure ? static fn (string $type, string $buffer) => $onOutput($buffer) : null);
 
         return new ProcessResult($process->getExitCode() ?? 1, $process->getOutput(), $process->getErrorOutput());

@@ -128,6 +128,43 @@ it('forwards no-interaction to the fresh process and streams the child output', 
         ->and($this->runner->calls[1]['command'])->toContain('--no-interaction');
 });
 
+it('gives the fresh process the terminal when interactive and a tty is supported', function (): void {
+    $this->artisan('laraplate:install', ['--modules' => 'cms'])
+        ->expectsConfirmation('Run this command now?', 'yes')
+        ->doesntExpectOutputToContain('non-interactively')
+        ->assertSuccessful();
+
+    expect($this->runner->ttys)->toBe([false, true])
+        ->and($this->runner->calls[1]['command'])->not->toContain('--no-interaction');
+});
+
+it('forwards no-interaction without a terminal when not interactive', function (): void {
+    $this->artisan('laraplate:install', ['--modules' => 'cms', '--no-interaction' => true])->assertSuccessful();
+
+    expect($this->runner->ttys)->toBe([false, false])
+        ->and($this->runner->calls[1]['command'])->toContain('--no-interaction');
+});
+
+it('forwards no-interaction and says so when interactive without tty support', function (): void {
+    $this->facts->tty = false;
+
+    $this->artisan('laraplate:install', ['--modules' => 'cms'])
+        ->expectsConfirmation('Run this command now?', 'yes')
+        ->expectsOutputToContain('the remaining steps run non-interactively and will print what they would change instead of asking')
+        ->assertSuccessful();
+
+    expect($this->runner->ttys)->toBe([false, false])
+        ->and($this->runner->calls[1]['command'])->toContain('--no-interaction');
+});
+
+it('reads tty support from the platform and passes it to a real child', function (): void {
+    expect(app(Laraplate\Core\Install\RuntimePlatformFacts::class)->ttySupported())->toBe(Symfony\Component\Process\Process::isTtySupported());
+
+    $result = (new SymfonyProcessRunner())->run([PHP_BINARY, '-r', 'echo "ok";'], sys_get_temp_dir(), null, false);
+
+    expect($result->output)->toBe('ok');
+});
+
 it('fails with the composer output when composer require fails', function (): void {
     $this->runner = new FakeProcessRunner([new ProcessResult(2, '', 'Your requirements could not be resolved')]);
     $this->app->instance(ProcessRunner::class, $this->runner);

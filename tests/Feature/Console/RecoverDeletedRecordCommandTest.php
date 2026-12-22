@@ -9,9 +9,7 @@ use Laraplate\Core\Models\Version;
 use Laraplate\Core\Tests\Stubs\Versioning\Relations\VersionedRelationRoot;
 use Laraplate\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
 
-/*
- * `versions:recover` recreates a record deleted for good from its snapshot (D29), for the console (D63).
- */
+// `versions:recover` recreates a record deleted for good from its snapshot (D29), for the console (D63).
 
 beforeEach(function (): void {
     config()->set('versionable.version_model', Version::class);

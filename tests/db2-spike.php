@@ -19,7 +19,7 @@ declare(strict_types=1);
 
 $user = getenv('DB2_SPIKE_USER') ?: exit("DB2_SPIKE_USER is not set\n");
 $password = getenv('DB2_SPIKE_PASSWORD') ?: exit("DB2_SPIKE_PASSWORD is not set\n");
-$library = strtoupper(getenv('DB2_SPIKE_LIBRARY') ?: exit("DB2_SPIKE_LIBRARY is not set\n"));
+$library = mb_strtoupper(getenv('DB2_SPIKE_LIBRARY') ?: exit("DB2_SPIKE_LIBRARY is not set\n"));
 $driver = getenv('DB2_SPIKE_DRIVER') ?: 'IBM i Access ODBC Driver';
 $createSchema = getenv('DB2_SPIKE_CREATE_SCHEMA') === '1';
 $addJournal = getenv('DB2_SPIKE_JOURNAL') === '1';
@@ -34,7 +34,7 @@ $dsn = $createSchema
     : sprintf('odbc:DRIVER={%s};SYSTEM=pub400.com;NAMING=0;COMMITMODE=2;DBQ=%s;CCSID=1208', $driver, $library);
 
 $step = static function (string $label): void {
-    echo str_pad($label, 40, '.') . ' ';
+    echo mb_str_pad($label, 40, '.') . ' ';
 };
 
 try {
@@ -44,11 +44,12 @@ try {
 
     $step('release');
     $row = $pdo->query('SELECT OS_VERSION, OS_RELEASE FROM SYSIBMADM.ENV_SYS_INFO')->fetch(PDO::FETCH_NUM);
-    echo 'IBM i ' . trim((string) $row[0]) . '.' . trim((string) $row[1]) . "\n";
+    echo 'IBM i ' . mb_trim((string) $row[0]) . '.' . mb_trim((string) $row[1]) . "\n";
 
     if ($createSchema) {
         $step('schema');
         $exists = (int) $pdo->query("SELECT COUNT(*) FROM QSYS2.SYSSCHEMAS WHERE SCHEMA_NAME = '{$library}'")->fetchColumn();
+
         if ($exists === 1) {
             echo "exists\n";
         } else {
@@ -60,6 +61,7 @@ try {
     if ($addJournal) {
         $step('journal QSQJRN');
         $hasJournal = (int) $pdo->query("SELECT COUNT(*) FROM TABLE(QSYS2.OBJECT_STATISTICS('{$library}', '*JRN', 'QSQJRN')) X")->fetchColumn();
+
         if ($hasJournal === 1) {
             echo "exists\n";
         } else {
@@ -70,6 +72,7 @@ try {
         }
 
         $step('start library journaling');
+
         try {
             $pdo->exec("CALL QSYS2.QCMDEXC('STRJRNLIB LIB({$library}) JRN({$library}/QSQJRN)')");
             echo "ok\n";
@@ -81,6 +84,7 @@ try {
     $table = $library . '.SPIKE_T';
 
     $step('drop leftover table');
+
     try {
         $pdo->exec("DROP TABLE {$table}");
         echo "dropped\n";
@@ -114,6 +118,7 @@ try {
 
     if ($probeTrigger) {
         $step('ADDPFTRG authorities');
+
         try {
             $rows = $pdo->query("SELECT AUTHORIZATION_NAME, OBJECT_AUTHORITY FROM QSYS2.OBJECT_PRIVILEGES WHERE SYSTEM_OBJECT_SCHEMA = 'QSYS' AND SYSTEM_OBJECT_NAME = 'ADDPFTRG' AND OBJECT_TYPE = '*CMD'")->fetchAll(PDO::FETCH_NUM);
             echo json_encode($rows) . "\n";
@@ -122,14 +127,16 @@ try {
         }
 
         $step('user special authorities');
+
         try {
-            $profile = $pdo->query("SELECT SPECIAL_AUTHORITIES, GROUP_PROFILE_NAME FROM QSYS2.USER_INFO WHERE AUTHORIZATION_NAME = CURRENT USER")->fetch(PDO::FETCH_NUM);
+            $profile = $pdo->query('SELECT SPECIAL_AUTHORITIES, GROUP_PROFILE_NAME FROM QSYS2.USER_INFO WHERE AUTHORIZATION_NAME = CURRENT USER')->fetch(PDO::FETCH_NUM);
             echo json_encode($profile) . "\n";
         } catch (PDOException $exception) {
             echo 'FAILED: ' . $exception->getMessage() . "\n";
         }
 
         $step('create trigger');
+
         try {
             $pdo->exec("CREATE OR REPLACE TRIGGER {$library}.SPIKE_TRG NO CASCADE BEFORE INSERT ON {$table} REFERENCING NEW AS N FOR EACH ROW BEGIN ATOMIC SET N.ID = N.ID + 100; END");
             echo "ok\n";
@@ -144,5 +151,6 @@ try {
     echo "ok\n";
 } catch (Throwable $exception) {
     echo "FAILED\n" . get_class($exception) . ': ' . $exception->getMessage() . "\n";
+
     exit(1);
 }

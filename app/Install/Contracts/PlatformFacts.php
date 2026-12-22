@@ -31,4 +31,9 @@ interface PlatformFacts
      * Whether Composer has the package installed in the application.
      */
     public function isInstalled(string $package): bool;
+
+    /**
+     * Whether a child process can be given the terminal, so its prompts reach the user.
+     */
+    public function ttySupported(): bool;
 }

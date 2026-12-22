@@ -79,9 +79,9 @@ final class InstallCommand extends Command
             $missing = array_values(array_filter($packages, static fn (string $package): bool => ! $facts->isInstalled($package)));
 
             if ($this->option('pretend')) {
-                $this->planRequire($report, $app, $packages, $missing);
+                $this->planRequire($report, $facts, $app, $packages, $missing);
             } elseif ($missing !== []) {
-                $outcome = $this->requirePackages($runner, $app, $packages, $missing);
+                $outcome = $this->requirePackages($runner, $facts, $app, $packages, $missing);
 
                 if ($outcome !== null) {
                     return $outcome;
@@ -213,13 +213,13 @@ final class InstallCommand extends Command
      * @param  list<string>  $packages
      * @param  list<string>  $missing
      */
-    private function requirePackages(ProcessRunner $runner, Application $app, array $packages, array $missing): ?int
+    private function requirePackages(ProcessRunner $runner, PlatformFacts $facts, Application $app, array $packages, array $missing): ?int
     {
         $command = ['composer', 'require', ...$missing];
         $this->line('  ' . implode(' ', $command));
 
         if ($this->input->isInteractive() && ! confirm('Run this command now?', default: true)) {
-            $this->components->info('Nothing was installed. Run the command above, then: ' . implode(' ', $this->continueCommand($packages, '<fg=default>php artisan</>')));
+            $this->components->info('Nothing was installed. Run the command above, then: ' . implode(' ', $this->continueCommand($packages, false, '<fg=default>php artisan</>')));
 
             return self::SUCCESS;
         }
@@ -236,7 +236,13 @@ final class InstallCommand extends Command
             return self::FAILURE;
         }
 
-        return $runner->run([PHP_BINARY, $app->basePath('artisan'), ...$this->continueCommand($packages)], $app->basePath(), $stream)->exitCode;
+        $tty = $this->childHasTerminal($facts);
+
+        if ($this->input->isInteractive() && ! $tty) {
+            $this->components->warn('This terminal cannot be shared with a child process: the remaining steps run non-interactively and will print what they would change instead of asking.');
+        }
+
+        return $runner->run([PHP_BINARY, $app->basePath('artisan'), ...$this->continueCommand($packages, ! $tty)], $app->basePath(), $stream, $tty)->exitCode;
     }
 
     /**
@@ -245,7 +251,7 @@ final class InstallCommand extends Command
      * @param  list<string>  $packages
      * @param  list<string>  $missing
      */
-    private function planRequire(InstallReport $report, Application $app, array $packages, array $missing): void
+    private function planRequire(InstallReport $report, PlatformFacts $facts, Application $app, array $packages, array $missing): void
     {
         if ($missing === []) {
             $report->instruct('Every chosen package is already installed.');
@@ -254,7 +260,7 @@ final class InstallCommand extends Command
         }
 
         $report->instruct(implode(' ', ['composer', 'require', ...$missing]));
-        $report->instruct('then, in a fresh PHP process: ' . implode(' ', [PHP_BINARY, $app->basePath('artisan'), ...$this->continueCommand($packages)]));
+        $report->instruct('then, in a fresh PHP process: ' . implode(' ', [PHP_BINARY, $app->basePath('artisan'), ...$this->continueCommand($packages, ! $this->childHasTerminal($facts))]));
     }
 
     /**
@@ -263,7 +269,7 @@ final class InstallCommand extends Command
      * @param  list<string>  $packages
      * @return list<string>
      */
-    private function continueCommand(array $packages, string $artisan = ''): array
+    private function continueCommand(array $packages, bool $noInteraction, string $artisan = ''): array
     {
         $arguments = ['laraplate:install', '--continue', '--modules=' . implode(',', $packages)];
 
@@ -273,10 +279,18 @@ final class InstallCommand extends Command
             }
         }
 
-        if (! $this->input->isInteractive()) {
+        if ($noInteraction) {
             $arguments[] = '--no-interaction';
         }
 
         return $artisan === '' ? $arguments : [$artisan, ...$arguments];
+    }
+
+    /**
+     * Whether the fresh process can be given the terminal: only when this run is interactive and the platform allows it.
+     */
+    private function childHasTerminal(PlatformFacts $facts): bool
+    {
+        return $this->input->isInteractive() && $facts->ttySupported();
     }
 }

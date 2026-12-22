@@ -15,9 +15,10 @@ interface ProcessRunner
     /**
      * Run the command in the directory and wait for it to end. Each chunk the child writes, to either stream,
      * is handed to `$onOutput` as it arrives, so a slow command shows progress; the result still holds it all.
+     * With `$tty` the child gets the terminal, so its prompts reach the user; its output then bypasses `$onOutput`.
      *
      * @param  list<string>  $command
      * @param  (Closure(string): void)|null  $onOutput
      */
-    public function run(array $command, string $cwd, ?Closure $onOutput = null): ProcessResult;
+    public function run(array $command, string $cwd, ?Closure $onOutput = null, bool $tty = false): ProcessResult;
 }

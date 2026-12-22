@@ -188,4 +188,3 @@ it('governs the revert by revert, even where update is registered and not grante
 
     expect($record->fresh()->name)->toBe('First');
 });
-

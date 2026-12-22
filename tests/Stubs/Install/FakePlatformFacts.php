@@ -21,6 +21,7 @@ final class FakePlatformFacts implements PlatformFacts
         public string $laravel = '13.17.0',
         public array $extensions = ['pcntl', 'posix', 'redis', 'sockets', 'intl'],
         public array $installedPackages = [],
+        public bool $tty = true,
     ) {}
 
     #[Override]
@@ -42,6 +43,12 @@ final class FakePlatformFacts implements PlatformFacts
     public function loadedExtensions(): array
     {
         return $this->extensions;
+    }
+
+    #[Override]
+    public function ttySupported(): bool
+    {
+        return $this->tty;
     }
 
     #[Override]

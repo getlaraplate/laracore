@@ -8,6 +8,7 @@ use Composer\InstalledVersions;
 use Illuminate\Contracts\Foundation\Application;
 use Laraplate\Core\Install\Contracts\PlatformFacts;
 use Override;
+use Symfony\Component\Process\Process;
 
 /**
  * The facts of the platform the command is running on.
@@ -41,5 +42,11 @@ final readonly class RuntimePlatformFacts implements PlatformFacts
     public function isInstalled(string $package): bool
     {
         return InstalledVersions::isInstalled($package);
+    }
+
+    #[Override]
+    public function ttySupported(): bool
+    {
+        return Process::isTtySupported();
     }
 }
