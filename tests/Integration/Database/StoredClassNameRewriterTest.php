@@ -156,6 +156,8 @@ it('rewrites the class names inside a JSON column row by row, and back', functio
         stored_class_names_connection()->table('stored_class_names_stub')->insert(['payload' => $document]);
     }
 
+    // The documents as the database stores them: a MySQL JSON column normalizes the text it is given.
+    $documents = stored_class_names_in('stored_class_names_stub', 'payload');
     $rewriter = stored_class_name_rewriter();
 
     expect($rewriter->forwardJson(stored_class_names_connection(), 'stored_class_names_stub', 'payload')->changed)->toBe(1)
@@ -179,6 +181,7 @@ it('counts the JSON documents it leaves whole because a part of them looks seria
         stored_class_names_connection()->table('stored_class_names_stub')->insert(['payload' => $document]);
     }
 
+    $documents = stored_class_names_in('stored_class_names_stub', 'payload');
     $rewritten = stored_class_name_rewriter()->forwardJson(stored_class_names_connection(), 'stored_class_names_stub', 'payload');
 
     expect($rewritten)->toEqual(new StoredDocumentsRewrite(changed: 1, skippedSerialized: 2))
@@ -198,10 +201,11 @@ it('rewrites every JSON document across the chunk boundary, the rows on both sid
 
     $rewritten = stored_class_name_rewriter()->forwardJson(stored_class_names_connection(), 'stored_class_names_stub', 'payload');
     $payloads = stored_class_names_in('stored_class_names_stub', 'payload');
-    $expected = static fn (int $row): string => $row % 7 === 0 ? $foreign : (string) json_encode(['morph_types' => ['Laraplate\\Core\\Models\\User']]);
+    $expected = static fn (int $row): array => ['morph_types' => [$row % 7 === 0 ? 'Modules\\Blog\\Models\\Post' : 'Laraplate\\Core\\Models\\User']];
 
+    // Compared decoded: a MySQL JSON column normalizes the text it stores.
     expect($rewritten->changed)->toBe(count(array_filter(range(1, $rows), static fn (int $row): bool => $row % 7 !== 0)))
-        ->and($payloads)->toBe(array_map($expected, range(1, $rows)))
+        ->and(array_map(static fn (string $payload): array => json_decode($payload, true), $payloads))->toBe(array_map($expected, range(1, $rows)))
         // The last row of the first chunk, the first of the second, the last of the second and the first of the third.
         ->and([$payloads[$chunk - 1], $payloads[$chunk], $payloads[$chunk * 2 - 1], $payloads[$chunk * 2]])
         ->each->toContain('Laraplate');
