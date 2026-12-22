@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Laraplate\Core\Install\Steps;
 
 use Illuminate\Contracts\Config\Repository;
+use Laraplate\Core\Install\ApplicationConfigNotice;
 use Laraplate\Core\Install\ConfigFile;
 use Laraplate\Core\Install\Contracts\InstallStep;
 use Laraplate\Core\Install\DatabaseConnectionNotice;
@@ -25,9 +26,12 @@ use SplFileInfo;
  *
  * A missing `config/modules.php`, `config/filament-modules.php`, `config/horizon.php` or `config/laraplate.php`
  * is published from Core's templates. An existing `config/modules.php` gets the template's `scan`, `activator`,
- * `activators` and `stubs` after a shown diff and a yes. Every other existing file is left alone: the step prints
- * what Laraplate needs from it, and the same for `config/database.php` and `bootstrap/app.php`, as instructions in
- * the report, which the command prints after `apply()`.
+ * `activators` and `stubs` after a shown diff and a yes; when the scan is part of it and the change is not applied,
+ * the installation stops, because Laraplate is not loaded without it. Every other existing file is left alone: the
+ * step prints what Laraplate needs from it, as instructions in the report, which the command prints after `apply()`.
+ * That covers the connections of `config/database.php`, every application file that wins over one of Core's merged
+ * configurations ({@see ApplicationConfigNotice}), the Laraplate keys of `config/queue.php`, `config/cache.php` and
+ * `config/session.php`, and the lines of `bootstrap/app.php`.
  */
 final class ConfigurationStep implements InstallStep
 {
@@ -51,6 +55,11 @@ final class ConfigurationStep implements InstallStep
     private ?PlannedWrite $modulesChange = null;
 
     /**
+     * Whether the planned change of `config/modules.php` turns the scan on: without it Laraplate is not loaded.
+     */
+    private bool $scanChanged = false;
+
+    /**
      * Core's directory, found from this class: in an application Core lives under `vendor/getlaraplate/laracore`.
      */
     private readonly string $core;
@@ -68,6 +77,7 @@ final class ConfigurationStep implements InstallStep
     {
         $this->published = [];
         $this->modulesChange = null;
+        $this->scanChanged = false;
 
         foreach ([...self::TEMPLATES, 'laraplate.php'] as $file) {
             $template = $file === 'laraplate.php' ? $this->core . '/config/laraplate.php' : $this->core . '/resources/install/config/' . $file;
@@ -89,6 +99,10 @@ final class ConfigurationStep implements InstallStep
             $report->instruct($notice['message'], $notice['snippet']);
         }
 
+        foreach (new ApplicationConfigNotice($this->basePath, $this->core)->notices() as $notice) {
+            $report->instruct($notice['message'], $notice['snippet']);
+        }
+
         $this->planBootstrapLines($report);
     }
 
@@ -102,27 +116,11 @@ final class ConfigurationStep implements InstallStep
             $this->writePlanned($write, 'Published');
         }
 
-        if ($this->modulesChange instanceof PlannedWrite) {
-            $this->changeAfterYes($this->modulesChange, 'Apply the change above yourself, or run php artisan laraplate:install again in a terminal: without the scan the modules in vendor/getlaraplate are not loaded.');
+        if ($this->modulesChange instanceof PlannedWrite
+            && ! $this->changeAfterYes($this->modulesChange, 'Apply the change above yourself, or run php artisan laraplate:install again in a terminal: without the scan the modules in vendor/getlaraplate are not loaded.')
+            && $this->scanChanged) {
+            throw new RuntimeException('Laraplate is not set up: config/modules.php does not scan vendor/getlaraplate, so its modules are not loaded. Apply the change above, then run php artisan laraplate:install again.');
         }
-    }
-
-    /**
-     * A value with the keys of every associative array sorted, so that two configurations compare by content.
-     */
-    private static function normalized(mixed $value): mixed
-    {
-        if (! is_array($value)) {
-            return $value;
-        }
-
-        $value = array_map(self::normalized(...), $value);
-
-        if (! array_is_list($value)) {
-            ksort($value);
-        }
-
-        return $value;
     }
 
     /**
@@ -247,10 +245,11 @@ final class ConfigurationStep implements InstallStep
         $unplaced = [];
 
         foreach (self::MODULES_KEYS as $key) {
-            if (is_array($current) && array_key_exists($key, $current) && self::normalized($current[$key]) === self::normalized($wanted[$key] ?? null)) {
+            if (is_array($current) && array_key_exists($key, $current) && ConfigFile::normalized($current[$key]) === ConfigFile::normalized($wanted[$key] ?? null)) {
                 continue;
             }
 
+            $this->scanChanged = $this->scanChanged || $key === 'scan';
             $text = $templateSource->qualifiedItemText([$key]);
             $range = $source->itemRange([$key]);
 
@@ -304,7 +303,7 @@ final class ConfigurationStep implements InstallStep
         $needed = [];
 
         foreach (ConfigFile::read($template) ?? [] as $key => $value) {
-            if (! is_array($current) || ! array_key_exists($key, $current) || self::normalized($current[$key]) !== self::normalized($value)) {
+            if (! is_array($current) || ! array_key_exists($key, $current) || ConfigFile::normalized($current[$key]) !== ConfigFile::normalized($value)) {
                 $needed[] = (string) $key;
             }
         }
@@ -329,7 +328,8 @@ final class ConfigurationStep implements InstallStep
         $missing = [];
 
         if (preg_match('/->throttleWithRedis\(\s*\)/', $code) !== 1) {
-            $missing[] = '    $middleware->throttleWithRedis();';
+            // Under the test runner the limiters count in the cache store of the tests, so no test reaches Redis.
+            array_push($missing, '    if (! app()->runningUnitTests()) {', '        $middleware->throttleWithRedis();', '    }');
         }
 
         if (preg_match('/->web\([^;]*[\'"]auth\.session[\'"]/s', $code) !== 1) {

@@ -151,9 +151,22 @@ it('asks before enabling the scan in an existing modules config', function (): v
         ->expectsOutputToContain("+            base_path('vendor/getlaraplate/*'),")
         ->expectsConfirmation('Apply this change to config/modules.php?', 'no')
         ->expectsOutputToContain('config/modules.php was not changed')
-        ->assertSuccessful();
+        ->expectsOutputToContain('Laraplate is not set up: config/modules.php does not scan vendor/getlaraplate')
+        ->assertExitCode(1);
 
-    expect(file_get_contents($this->sandbox->path('config/modules.php')))->toBe($this->stockModulesConfig);
+    // Without the scan the run stops before the statuses, the caches and the migrations.
+    expect(file_get_contents($this->sandbox->path('config/modules.php')))->toBe($this->stockModulesConfig)
+        ->and(file_exists($this->sandbox->path('modules_statuses.json')))->toBeFalse()
+        ->and(array_column($this->runner->calls, 'command'))->toBe([[PHP_BINARY, $this->sandbox->path('artisan'), 'route:list', '--json']]);
+});
+
+it('goes on when a declined change of the modules config leaves the scan as it is', function (): void {
+    $this->sandbox->write('config/modules.php', str_replace("base_path('vendor/getlaraplate/laracore/stubs')", "base_path('stubs/modules')", ($this->template)('modules.php')));
+
+    $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true])
+        ->expectsOutputToContain('config/modules.php was not changed: the run is not interactive.')
+        ->doesntExpectOutputToContain('Laraplate is not set up')
+        ->assertSuccessful();
 });
 
 it('narrows the scan to vendor getlaraplate', function (): void {
@@ -259,21 +272,32 @@ it('rewrites a composer file without the script lists whole and says so', functi
 });
 
 it('changes no existing file without interaction and says what to do instead', function (): void {
-    $this->sandbox->write('config/modules.php', $this->stockModulesConfig);
+    $this->sandbox->write('config/modules.php', ($this->template)('modules.php'));
     $this->sandbox->write('composer.json', '{"name":"acme/shop"}' . "\n");
 
     $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true])
-        ->expectsOutputToContain("+        'enabled' => true,")
-        ->expectsOutputToContain('config/modules.php was not changed: the run is not interactive.')
         ->expectsOutputToContain('+        "post-autoload-dump": [')
         ->expectsOutputToContain('composer.json was not changed: the run is not interactive.')
         ->assertSuccessful();
 
-    expect(file_get_contents($this->sandbox->path('config/modules.php')))->toBe($this->stockModulesConfig)
-        ->and(file_get_contents($this->sandbox->path('composer.json')))->toBe('{"name":"acme/shop"}' . "\n")
+    expect(file_get_contents($this->sandbox->path('composer.json')))->toBe('{"name":"acme/shop"}' . "\n")
         ->and(file_exists($this->sandbox->path('config/horizon.php')))->toBeTrue()
         ->and(json_decode((string) file_get_contents($this->sandbox->path('modules_statuses.json')), true))->toBe(['Core' => true, 'CMS' => true])
         ->and(array_column($this->runner->calls, 'command'))->toBe($this->childCommands);
+});
+
+it('stops with a failure when the scan cannot be enabled without interaction', function (): void {
+    $this->sandbox->write('config/modules.php', $this->stockModulesConfig);
+
+    $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true, '--migrate' => true])
+        ->expectsOutputToContain("+        'enabled' => true,")
+        ->expectsOutputToContain('config/modules.php was not changed: the run is not interactive.')
+        ->expectsOutputToContain('Laraplate is not set up: config/modules.php does not scan vendor/getlaraplate')
+        ->assertExitCode(1);
+
+    expect(file_get_contents($this->sandbox->path('config/modules.php')))->toBe($this->stockModulesConfig)
+        ->and(file_exists($this->sandbox->path('config/horizon.php')))->toBeTrue()
+        ->and($this->runner->commandsWith('migrate'))->toBe([]);
 });
 
 it('creates Modules, deletes the modules cache and clears the configuration in a child process', function (): void {
@@ -299,6 +323,7 @@ it('prints the bootstrap app lines the application has not added', function (): 
     $this->sandbox->write('bootstrap/app.php', "<?php\n\nreturn Application::configure(basePath: dirname(__DIR__))->create();\n");
 
     $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true])
+        ->expectsOutputToContain('if (! app()->runningUnitTests()) {')
         ->expectsOutputToContain('$middleware->throttleWithRedis();')
         ->expectsOutputToContain("\$middleware->web(append: ['auth.session']);")
         ->assertSuccessful();

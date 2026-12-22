@@ -30,4 +30,22 @@ final class ConfigFile
 
         return is_array($value) ? $value : null;
     }
+
+    /**
+     * A value with the keys of every associative array sorted, so that two configurations compare by content.
+     */
+    public static function normalized(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        $value = array_map(self::normalized(...), $value);
+
+        if (! array_is_list($value)) {
+            ksort($value);
+        }
+
+        return $value;
+    }
 }
