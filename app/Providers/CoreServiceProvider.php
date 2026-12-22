@@ -271,8 +271,9 @@ final class CoreServiceProvider extends ModuleServiceProvider
      * Registers the backoffice panel provider when `laraplate.panel.enabled` is true.
      *
      * The provider is `laraplate.panel.provider`, so an application can replace the panel with a subclass of
-     * {@see LaraplatePanelProvider}; any other value throws an `InvalidArgumentException`. It runs from `register()` after the configuration merge, the first moment the
-     * flag holds the application's value, and before any provider boots, as Filament needs.
+     * {@see LaraplatePanelProvider}; any other value throws an `InvalidArgumentException`. It runs from `register()`
+     * after the configuration merge, the first moment the flag holds the application's value, and before any provider
+     * boots, as Filament needs.
      */
     public function registerPanel(): void
     {
