@@ -65,7 +65,7 @@ The `laraplate` repository is the development host of the modules, where Core is
 
 ### Microsoft SQL Server
 
-The `sqlsrv` connection (`config/database.php`, `pdo_sqlsrv` and the ODBC Driver 18) runs every migration: `php artisan migrate:fresh` builds the whole schema. The `engines` test group and a fresh application build run on it. `insertOrIgnore` has no SQL Server grammar, so code that runs on every engine inserts a missing row through a check and an insert in a transaction instead, as `ModuleDatabaseActivator` does. `is_deleted` is a persisted computed column there, and `liveUniqueIndex()` a filtered unique index.
+The `sqlsrv` connection (`config/database.php`, `pdo_sqlsrv` and the ODBC Driver 18) runs every migration: `php artisan migrate:fresh` builds the whole schema. The `engines` test group and a fresh application build run on it. `insertOrIgnore` has no SQL Server grammar, so code that runs on every engine inserts a missing row through `Laraplate\Core\Database\InsertIfMissing`, which falls back to a check and an insert in a transaction there, as `ModuleDatabaseActivator` does. `is_deleted` is a persisted computed column there, and `liveUniqueIndex()` a filtered unique index.
 
 SQL Server refuses two things the other engines accept, and the Core schema grammar (`Laraplate\Core\Database\SqlServer\SqlServerSchemaGrammar`, registered for the `sqlsrv` driver) rewrites them to `no action`:
 

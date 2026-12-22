@@ -10,9 +10,9 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Laraplate\Core\Database\InsertIfMissing;
 use Laraplate\Core\Events\ModuleActivatorFellBack;
 use Laraplate\Core\Models\Module as ModuleRecord;
 use LogicException;
@@ -323,31 +323,17 @@ final class ModuleDatabaseActivator implements ActivatorInterface
     }
 
     /**
-     * Inserts the row of a module that has none and tells whether it did. An existing row is never touched.
-     *
-     * Portable on purpose: SQL Server's grammar and easi-power's Db2 grammar compile no insert-or-ignore. The check
-     * and the insert run in one transaction, a savepoint when one is already open, so that the unique violation of a
-     * row a concurrent process wrote in between rolls back only this insert, even on PostgreSQL, which aborts the
-     * whole transaction otherwise. That row is kept: it is as live as any other.
+     * Inserts the row of a module that has none and tells whether it did. An existing row is never touched: a row a
+     * concurrent process wrote first is as live as any other. {@see InsertIfMissing} picks the statement the engine has.
      */
     private static function insertIfMissing(Connection $connection, string $table, string $name, bool $active, CarbonInterface $now): bool
     {
-        try {
-            return $connection->transaction(static function () use ($connection, $table, $name, $active, $now): bool {
-                if ($connection->table($table)->where('name', $name)->exists()) {
-                    return false;
-                }
-
-                return $connection->table($table)->insert([
-                    'name' => $name,
-                    'is_active' => $active,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ]);
-            });
-        } catch (UniqueConstraintViolationException) {
-            return false;
-        }
+        return new InsertIfMissing($connection)->insert($table, [
+            'name' => $name,
+            'is_active' => $active,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ], ['name']);
     }
 
     /**

@@ -2,17 +2,20 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\Connection;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Laraplate\Core\Database\InsertIfMissing;
 use Laraplate\Core\Helpers\ModuleDatabaseActivator;
 use Laraplate\Core\Models\Module;
 use Laraplate\Core\Tests\Stubs\Database\SqliteGrammarWithoutInsertOrIgnore;
 
 /*
- * The activator writes the modules table on every database Core configures. Neither Laravel's SQL Server grammar nor
- * easi-power's Db2 grammar compiles an insert-or-ignore, so the activator never uses one. On SQLite the grammar is
- * swapped for one without it; on SQL Server the engines group runs the same tests against the real grammar.
+ * The activator writes the modules table on every database Core configures, through InsertIfMissing: an
+ * insert-or-ignore where the grammar compiles one, a check and an insert in a transaction where it does not (Laravel's
+ * SQL Server grammar, easi-power's Db2 grammars). On SQLite the grammar is swapped for one without it, so the
+ * fallback runs there too; the engines group runs the same tests on each engine's own grammar.
  */
 
 uses()->group('engines');
@@ -69,43 +72,93 @@ it('creates the row of a module it enables when there is none, on a grammar with
         ->and($activator->hasStatus('Blog', true))->toBeTrue();
 });
 
-it('keeps the row a concurrent session wrote between the check and the insert, and the transaction usable', function (): void {
-    if ($this->connection->getDriverName() === 'sqlite' && $this->connection->getDatabaseName() === ':memory:') {
-        $this->markTestSkipped('An in-memory SQLite database belongs to one connection: no second session can write to it.');
-    }
-
-    $race_config = $this->connection->getConfig();
+/**
+ * A second session on the database of the test, which commits on its own. It deletes its Blog row after the test
+ * transaction rolls back: MySQL and MariaDB keep a lock on the duplicate key until then.
+ */
+function activator_race_session(object $test): Connection
+{
+    $race_config = $test->connection->getConfig();
 
     // PHP's oci_connect() hands a second connection with the same credentials the session it already has.
-    if ($this->connection->getDriverName() === 'oracle') {
+    if ($test->connection->getDriverName() === 'oracle') {
         $race_config['options'] = [...($race_config['options'] ?? []), 'cached' => false];
     }
 
     config()->set('database.connections.activator_race', $race_config);
     $race = DB::connection('activator_race');
+    $table = $test->table;
+
+    (function () use ($race, $table): void {
+        $this->beforeApplicationDestroyed(static function () use ($race, $table): void {
+            $race->table($table)->where('name', 'Blog')->delete();
+            DB::purge('activator_race');
+        });
+    })->call($test);
+
+    return $race;
+}
+
+/**
+ * Commits the concurrent Blog row once, right after the first query of the activator's connection that `$after`
+ * accepts.
+ *
+ * @param  Closure(QueryExecuted): bool  $after
+ */
+function activator_race_write_after(object $test, Connection $race, Closure $after): Closure
+{
     $written = false;
 
-    // The concurrent session commits the Blog row right after the activator found none.
-    DB::listen(function (QueryExecuted $query) use (&$written, $race): void {
-        if ($written || $query->connectionName !== $this->connection->getName() || ! in_array('Blog', $query->bindings, true)) {
+    DB::listen(static function (QueryExecuted $query) use (&$written, $race, $test, $after): void {
+        if ($written || $query->connectionName !== $test->connection->getName() || ! $after($query)) {
             return;
         }
 
         $written = true;
-        $race->table($this->table)->insert(['name' => 'Blog', 'is_active' => true, 'url' => 'https://concurrent.test', 'created_at' => now(), 'updated_at' => now()]);
+        $race->table($test->table)->insert(['name' => 'Blog', 'is_active' => true, 'url' => 'https://concurrent.test', 'created_at' => now(), 'updated_at' => now()]);
     });
 
+    return static function () use (&$written): bool {
+        return $written;
+    };
+}
+
+it('keeps the row a concurrent session wrote between the read of the table and the insert', function (): void {
+    if ($this->connection->getDriverName() === 'sqlite') {
+        $this->markTestSkipped('The test transaction holds the SQLite database: ModuleDatabaseActivatorSqliteFileTest runs this race on a file database.');
+    }
+
+    $race = activator_race_session($this);
     $table = $this->table;
-
-    // After the test transaction rolls back: MySQL and MariaDB keep a lock on the duplicate key until then.
-    $this->beforeApplicationDestroyed(static function () use ($race, $table): void {
-        $race->table($table)->where('name', 'Blog')->delete();
-        DB::purge('activator_race');
-    });
+    $written = activator_race_write_after($this, $race, static fn (QueryExecuted $query): bool => str_starts_with(mb_strtolower(mb_ltrim($query->sql)), 'select')
+        && mb_stripos($query->sql, $table) !== false);
 
     $changed = ModuleDatabaseActivator::storeStatuses(['Blog' => false], []);
 
-    expect($written)->toBeTrue()
+    expect($written())->toBeTrue()
+        ->and($changed)->toBe([])
+        ->and($race->table($this->table)->where('name', 'Blog')->value('url'))->toBe('https://concurrent.test')
+        ->and((bool) $race->table($this->table)->where('name', 'Blog')->value('is_active'))->toBeTrue()
+        ->and($this->connection->table($this->table)->where('name', 'Core')->exists())->toBeTrue();
+});
+
+it('keeps the row a concurrent session wrote between the check and the insert, and the transaction usable', function (): void {
+    if ($this->connection->getDriverName() === 'sqlite') {
+        $this->markTestSkipped('SQLite compiles an insert-or-ignore, so the check and the insert never run apart there; ModuleDatabaseActivatorSqliteFileTest covers its concurrency.');
+    }
+
+    if (new InsertIfMissing($this->connection)->compilesInsertOrIgnore()) {
+        $this->markTestSkipped('This engine compiles an insert-or-ignore: the check and the insert are one statement, with no window for a concurrent session.');
+    }
+
+    $race = activator_race_session($this);
+
+    // The concurrent session commits the Blog row right after the activator found none.
+    $written = activator_race_write_after($this, $race, static fn (QueryExecuted $query): bool => in_array('Blog', $query->bindings, true));
+
+    $changed = ModuleDatabaseActivator::storeStatuses(['Blog' => false], []);
+
+    expect($written())->toBeTrue()
         ->and($changed)->toBe([])
         ->and($race->table($this->table)->where('name', 'Blog')->value('url'))->toBe('https://concurrent.test')
         ->and((bool) $race->table($this->table)->where('name', 'Blog')->value('is_active'))->toBeTrue()
