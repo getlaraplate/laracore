@@ -41,3 +41,15 @@ it('sets no key and runs nothing under pretend', function (): void {
     expect($model->getKey())->toBeNull()
         ->and($connection->statements)->toHaveCount(1);
 });
+
+it('turns NOCOUNT off on its own when the server aborts the batch, and reports the insert error', function (): void {
+    $failure = new RuntimeException('Conversion failed when converting the varchar value to data type int.');
+    $connection = InsertTriggerStubModel::$scripted = SqlServerScriptedConnection::failing($failure);
+
+    expect(static fn (): InsertTriggerStubModel => InsertTriggerStubModel::query()->create(['name' => 'first']))
+        ->toThrow(RuntimeException::class, 'Conversion failed');
+
+    expect($connection->statements)->toHaveCount(2)
+        ->and($connection->statements[0])->toStartWith('SET NOCOUNT ON; insert into')
+        ->and($connection->statements[1])->toBe('SET NOCOUNT OFF');
+});
