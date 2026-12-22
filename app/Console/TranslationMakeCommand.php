@@ -42,7 +42,7 @@ class TranslationMakeCommand extends Command
         $chosen_index = array_search($choice, $models_without_translations, true);
 
         if ($chosen_index === false) {
-            $this->error(sprintf('%s is not one of the models offered.', is_scalar($choice) ? (string) $choice : get_debug_type($choice)));
+            $this->error(sprintf('%s is not one of the models offered.', $choice));
 
             return Command::FAILURE;
         }

@@ -320,7 +320,9 @@ final class PermissionsRefreshCommand extends Command
         // trailing blanks for that permission, and created none: such a name is the kept permission and stays. Where
         // the kept name was stored too, as a case-sensitive engine does, the other spelling is an orphan.
         $kept = array_flip($all_permissions);
-        $stored_names = $permission_class::query()->pluck('name')->toArray();
+
+        /** @var list<string> $stored_names the name column is a string */
+        $stored_names = $permission_class::query()->pluck('name')->all();
         $stored = array_flip($stored_names);
         $kept_by_folded_name = [];
 
