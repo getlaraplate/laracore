@@ -16,6 +16,10 @@ How the command is built, for developers: `Modules/Core/docs/rag/INSTALL_COMMAND
 - The PHP extensions `pcntl`, `posix`, `redis`, `sockets` and `intl`.
 - A `users` table whose `id` is an auto-incrementing unsigned big integer, as `$table->id()` creates it, or a
   migration in `database/migrations` that creates the table. UUID and ULID user keys are not supported.
+- No column of the `users` table that Laraplate adds with another type. A column already there with a compatible
+  type is kept, with its data: the two-factor columns of Laravel 13's Fortify starter, `two_factor_secret`,
+  `two_factor_recovery_codes` and `two_factor_confirmed_at`, for example. A `preferences` integer where Laraplate
+  adds json is refused with the column, its type and Laraplate's.
 - Neither `laravel/breeze` nor `laravel/jetstream`. Laraplate brings its own authentication, through Fortify.
 - A reachable default database connection. The install command reads the `users` table through it.
 - A Redis server for the cache, the queues, the sessions and the rate limits, as the development host uses it.
@@ -102,8 +106,32 @@ Laraplate is installed but not set up. Run: php artisan laraplate:install
 Require the one you need yourself. Both are kept out of package discovery: Core's `extra.laravel.dont-discover`
 lists them, and Laravel applies the `dont-discover` lists of every installed package, so you add nothing. Core
 registers each driver early, before the modules load, and only when its PHP extension is loaded: `oci8` for Oracle,
-`pdo_odbc` for Db2. The Db2 fork needs a `repositories` entry and dev stability, see the Db2 sections of the Core
-README.
+`pdo_odbc` for Db2.
+
+The Db2 driver is a fork, published from its Git repository and not from Packagist. Add it to the application's
+`composer.json` as the development host does:
+
+```json
+{
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/swolley/laravel-db2.git",
+            "no-api": true
+        }
+    ],
+    "require": {
+        "easi-power/laravel-db2": "dev-laraplate"
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
+```
+
+The host keeps `minimum-stability` at `stable`: a `dev-` branch named in the application's own `require` is allowed
+at dev stability for that package alone, so nothing else in the tree drops to dev. The fork's own requirements must
+then be stable. Composer does not read `repositories` from a dependency's `composer.json`, which is why Core cannot
+declare the fork for you. The Db2 sections of the Core README describe the connection settings.
 
 ## Run `--pretend` first
 
@@ -143,8 +171,11 @@ A run with `--no-interaction`, or without a terminal, asks no question:
 - It publishes the configuration files that are missing, enables the panel and makes it the default panel when the
   application has no panel of its own.
 - It never changes an existing file. It prints the diff and what to do instead, for `config/modules.php` and
-  `composer.json`.
-- Without `--patch-user` it prints the change to `app/Models/User.php` and exits with a non-zero status.
+  `composer.json`. When the change to `config/modules.php` turns the module scan on, the run stops there with a
+  non-zero status: without the scan Laraplate is not loaded. See [The module scan](#the-module-scan).
+- Without `--patch-user` it prints the change to `app/Models/User.php` and exits with a non-zero status. With it, a
+  model whose `casts()`, `$fillable`, `$hidden` or `$guarded` the change cannot merge is still refused: see
+  [The user model](#the-user-model).
 - Without `--migrate` it prints that the migrations were not run and exits with status 0.
 
 A starter or a deployment script that installs without a terminal passes both flags:
@@ -172,10 +203,13 @@ php artisan laraplate:install --no-interaction --modules=cms,erp --migrate --pat
 6. **Configuration.** The missing files among `config/modules.php`, `config/filament-modules.php`,
    `config/horizon.php` and `config/laraplate.php` are published. The command asks whether to enable the backoffice
    panel. An existing `config/modules.php` gets a diff of the keys `scan`, `activator`, `activators` and `stubs` and
-   is changed only after a yes. Every other existing file stays as it is, and the command prints what Laraplate needs
-   from it. See [Configuration left to you](#configuration-left-to-you).
+   is changed only after a yes; when the scan is part of the change and it is not applied, the command stops with a
+   non-zero status. Every other existing file stays as it is, and the command prints what Laraplate needs from it,
+   key by key. See [Configuration left to you](#configuration-left-to-you).
 7. **Module statuses.** `modules_statuses.json` gets Core and the chosen modules set to `true`. Every other entry of
-   the file is kept. `Modules/` is created for your own modules.
+   the file is kept. An existing file is shown as a diff before it is written. `Modules/` is created for your own
+   modules. When the `modules` table already exists, the same statuses are written into it: see
+   [The modules table](#the-modules-table).
 8. **Composer scripts.** `@php artisan filament:upgrade` in `post-autoload-dump` and
    `@php artisan vendor:publish --tag=laravel-assets --ansi --force` in `post-update-cmd`, each only when missing,
    after a diff and a yes.
@@ -183,7 +217,10 @@ php artisan laraplate:install --no-interaction --modules=cms,erp --migrate --pat
 10. **Route clashes.** The routes are listed again, with Laraplate's. See [Route clashes](#route-clashes).
 11. **Migrations.** When migrations are pending, the command shows how many users will get a username and how many of
     them an id suffix, warns you to back up the database, and asks before `php artisan migrate --force`. The
-    question defaults to yes.
+    question defaults to no when users get a username, so that Enter does not change a production database, and to
+    yes otherwise.
+12. **Modules table.** After the migrations the statuses of step 7 are written into the `modules` table, which the
+    first migration creates. See [The modules table](#the-modules-table).
 
 A step that cannot complete stops the command with a non-zero status and its reason.
 
@@ -192,6 +229,25 @@ A step that cannot complete stops the command with a non-zero status and its rea
 The command is idempotent. A second run changes no file, asks nothing that is already done and runs no
 `composer require` for installed packages. Run it again after a crash, after you applied a printed change by hand,
 or to add a module later with `--modules=`.
+
+### The modules table
+
+Once migrated, the `multi` activator reads the module statuses from the `modules` table, not from
+`modules_statuses.json`. The command therefore writes its statuses into the table too, and prints the rows it
+changed, for example `Set in the modules table: CMS on, MES off`:
+
+- Core and every chosen module on.
+- Every other Laraplate module installed in `vendor/getlaraplate` off, unless `modules_statuses.json` already had it
+  on.
+- Your own modules in `Modules/` keep the value `modules_statuses.json` gives them, off when it has none.
+
+Then it clears the statuses cache. On a first install the table is written after the migrations that create it; on
+a later run, which adds a module with `--modules=`, before the caches are cleared, so the new module boots in the
+child processes that follow. A module the table does not know yet, found later by the scan, gets the value of
+`modules_statuses.json` when that file exists, and is on otherwise.
+
+A module you switched in the backoffice is written back to the value of the file on the next run of the command. Set
+it in `modules_statuses.json` too when you want it to last.
 
 ## The module scan
 
@@ -229,20 +285,40 @@ worker outside Horizon:
 php artisan queue:listen --queue=$(php artisan laraplate:queues)
 ```
 
+### Your files that win over Core's
+
+Core merges each file of its own `config/` (`config.php` as `core`) under the application's file of the same name.
+For every key your file sets, your value wins. A published vendor file can so take a key away from Laraplate: a
+`config/permission.php` published by `spatie/laravel-permission` names Spatie's `Role` and the `roles` table, while
+Laraplate uses its own `Role` and migrates `vend_roles`.
+
+For each such file the command prints the Laraplate keys it sets otherwise, the classes and the tables first, with
+Laraplate's value as its source writes it:
+
+```text
+config/permission.php is the application's and wins over Laraplate's for every key it sets. It sets these keys of
+Laraplate otherwise, so Laraplate does not get its values: models.role, table_names.roles. ...
+    models.role => env('ROLE_MODEL', \Laraplate\Core\Models\Role::class)
+    table_names.roles => 'vend_roles'
+```
+
+Copy the printed values into your file, or remove the keys from it so that Core fills them. Keys your file lacks are
+not listed: Core fills them. The command prints only key names, `env()` names and Laraplate's own values, never a
+value of yours.
+
 ### `config/queue.php`, `config/cache.php`, `config/session.php`
 
-These stay yours. The development host sets the following, and Laraplate is tested with these values:
+These stay yours. Laraplate is tested with the keys in
+`vendor/getlaraplate/laracore/resources/install/config/keys/`: `queue.php`, `cache.php` and `session.php` there.
+The command compares each key with what your file sets, or with Laravel's default when your file does not set it, and
+prints the keys that differ, with Laraplate's value:
 
-| File | Key | Host value |
-|---|---|---|
-| `queue.php` | `connections.redis.connection` | `queues` |
-| `queue.php` | `connections.redis.retry_after` | `env('REDIS_QUEUE_RETRY_AFTER', 1000)` |
-| `queue.php` | `after_commit` of each connection | `true` |
-| `cache.php` | `stores.redis.connection` | `cache` |
-| `cache.php` | `stores.sessions` | `['driver' => 'redis', 'connection' => 'sessions', 'lock_connection' => 'sessions']` |
-| `session.php` | `driver` | `env('SESSION_DRIVER', 'redis')` |
-| `session.php` | `connection` | `env('SESSION_CONNECTION', 'sessions')` |
-| `session.php` | `store` | `env('SESSION_STORE', 'sessions')` |
+```text
+config/queue.php stays the application's. Laraplate is tested with these keys set as below, and the application's
+configuration sets them otherwise or not at all: connections.redis.connection, connections.redis.after_commit. ...
+    connections.redis.connection => env('REDIS_QUEUE_CONNECTION', 'queues')
+    connections.redis.after_commit => true
+```
 
 The `retry_after` of the Redis queue must stay above the longest Horizon supervisor timeout, 960 seconds in the
 template. Otherwise a long job is handed to a second worker while the first still runs. Core logs a warning when a
@@ -262,12 +338,14 @@ A package cannot edit `bootstrap/app.php`. When the lines are missing, the comma
 `->withMiddleware(function (Middleware $middleware): void { ... })`:
 
 ```php
-$middleware->throttleWithRedis();
+if (! app()->runningUnitTests()) {
+    $middleware->throttleWithRedis();
+}
 $middleware->web(append: ['auth.session']);
 ```
 
-- `throttleWithRedis()` counts Laraplate's rate limits in Redis. The development host skips it under
-  `app()->runningUnitTests()`, so the tests do not touch the developer's Redis.
+- `throttleWithRedis()` counts Laraplate's rate limits in Redis. Under `app()->runningUnitTests()` it is skipped, as
+  in the development host, so the tests do not touch the developer's Redis.
 - `auth.session` signs a session out when its user's password changes.
 
 Core registers the rest itself: the `auth` and `info` middleware groups, the validation context of the exception
@@ -326,11 +404,15 @@ syntax tree and keeps every untouched byte of the file:
 
 - the parent becomes Core's `User`, imported as `CoreUser`;
 - the traits Core's `User` already uses are dropped: the parent brings them;
-- a `$fillable` or `$hidden` list becomes a `#[Fillable]` or `#[Hidden]` attribute, which Laravel merges with Core's;
+- a non-empty `$fillable` or `$hidden` list becomes a `#[Fillable]` or `#[Hidden]` attribute, which Laravel merges
+  with Core's;
 - a `casts()` that only returns an array, or a `$casts` property, becomes one `casts()` that returns
   `[...parent::casts(), ...]`, so Core's encrypted and typed casts stay and yours still win.
 
-Any other member that Core's `User` also defines is listed with a warning, because yours replaces Core's. A model
+Any other member that Core's `User` also defines is listed with a warning, because yours replaces Core's. So are an
+empty `$fillable`, which says that nothing is mass-assignable and merged would allow Core's columns, and a
+`$guarded` property or a `#[Guarded]` or `#[Unguarded]` attribute, which decide mass assignment beside Core's
+fillable list. A model
 the command cannot patch safely is left alone: it prints the change to make and exits with a non-zero status. For
 example a model that does not extend Laravel's `User`, a member whose signature cannot override Core's, or a
 `casts()` with logic in its body.
@@ -354,6 +436,8 @@ because a username is public.
   taken name gets `-{id}`, and again `-{id}` while the result is still taken: `anna-rossi`, `anna-rossi-2`. Taken
   names are compared lowercase.
 - The `-{id}` suffix shows a row's internal id. The result stays the same on every run.
+- A username fits the 255 characters of the column: a longer slug is cut, without a trailing `-`, and a suffixed one
+  is cut so that the base and its suffixes fit.
 - An existing table gets the column nullable, then the fill in chunks, then `NOT NULL` and the unique index
   `users_username_UN`. A run that stops halfway completes on the next one.
 - An application's own `username` column is retyped to a string and gets the `users_username_UN` index. Its
@@ -408,3 +492,10 @@ Generators that write into a module, such as `make:translation` or `model:soft-d
 - **"Cannot redeclare ...".** One of the global functions above is declared by the application without a guard.
 - **`composer require` stops on a plugin question.** Allow `php-http/discovery` and deny
   `wikimedia/composer-merge-plugin` first, see above.
+- **"Laraplate is not set up: config/modules.php does not scan vendor/getlaraplate".** The change to
+  `config/modules.php` was declined, or the run had no interaction. Apply the printed diff, then run the command
+  again.
+- **A module is on or off against what you chose.** Once migrated, the statuses live in the `modules` table. See
+  [The modules table](#the-modules-table).
+- **Roles, permissions or another Laraplate feature use the wrong class or table.** Your own file of the same name
+  in `config/` wins. The command prints its keys: see [Your files that win over Core's](#your-files-that-win-over-cores).

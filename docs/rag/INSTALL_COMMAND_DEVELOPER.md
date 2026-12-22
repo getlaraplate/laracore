@@ -82,7 +82,8 @@ Tests replace `extension_loaded()` with a `Closure(string): bool` bound to `EXTE
    starter kit of `STARTER_KITS` installed, and the `users` table. `isIdentityKey()` accepts the column
    `$table->id()` creates on each driver. A missing table needs a migration in `database/migrations` whose file name
    holds `create_users_table` or whose body calls `Schema::create('users'`. An unreachable database is a reason,
-   not an exception.
+   not an exception. `UsersTableColumns::conflicts()` adds a reason for each existing `users` column that Core adds
+   with an incompatible type family (`UsersTableColumns::COLUMNS`).
 2. **Module choice.** `ModuleCatalog::optional()` reads the `getlaraplate/*` entries of Core's own `suggest`: the
    prompt has no other source. `resolve()` takes `cms` or `getlaraplate/laracms`. The command walks
    `ModuleDependencies::requires()` breadth-first from each chosen module and announces each module it adds, with
@@ -102,16 +103,34 @@ Tests replace `extension_loaded()` with a `Closure(string): bool` bound to `EXTE
 |---|---|
 | `UserModelStep` | Rebases `app/Models/User.php` on Core's `User` and points a published `auth.providers.users.model` at `App\Models\User`. First: once the scan is on, `CoreServiceProvider` refuses a user model that does not extend Core's. |
 | `ApplicationRoutesStep` | Lists the routes with `route:list --json` in a child process, before Laraplate's exist. |
-| `ConfigurationStep` | Publishes the missing `config/{modules,filament-modules,horizon,laraplate}.php`; changes the `MODULES_KEYS` of an existing `config/modules.php` after a yes; prints the keys an existing `horizon.php` or `filament-modules.php` lacks, the `DatabaseConnectionNotice` entries and the missing `bootstrap/app.php` lines. |
-| `ModuleStatusesStep` | Sets Core and the chosen modules to true in the statuses file of the file activator, keeping every other entry, with names read from each package's `module.json`. Creates `Modules/`. |
+| `ConfigurationStep` | Publishes the missing `config/{modules,filament-modules,horizon,laraplate}.php`; changes the `MODULES_KEYS` of an existing `config/modules.php` after a yes, and throws when a change that turns the `scan` on is not applied; prints the keys an existing `horizon.php` or `filament-modules.php` lacks, the `DatabaseConnectionNotice` and `ApplicationConfigNotice` entries and the missing `bootstrap/app.php` lines. |
+| `ModuleStatusesStep` | Sets Core and the chosen modules to true in the statuses file of the file activator, keeping every other entry, with names read from each package's `module.json`; prints the diff of an existing file first. Creates `Modules/`. `statuses()` gives the map the table steps write. |
+| `ModuleTableStep` (before the caches) | When the `modules` table exists, writes `statuses()` into it with `ModuleDatabaseActivator::storeStatuses()` and prints the changed rows. |
 | `ComposerScriptsStep` | Appends `ComposerScriptsStep::SCRIPTS` to `composer.json` after a yes, in place in the text, or rewrites the file whole with `REWRITE_NOTICE`. |
 | `ClearCachesStep` | Deletes `bootstrap/cache/modules.php` and runs `config:clear` in a child process. |
 | `RouteConflictsStep` | Lists the routes again and reports the application routes now served by a Laraplate action, or sharing a name with one. |
-| `MigrateStep` | Shows `UsernameBackfill::plan()` and runs `migrate --force` in a child process, after a yes or under `--migrate`. |
+| `MigrateStep` | Shows `UsernameBackfill::plan()` and runs `migrate --force` in a child process, after a yes or under `--migrate`. The question defaults to no when `plan()` counts rows to fill. |
+| `ModuleTableStep` (after the migrations) | The same write, for a first install whose migrations created the table. |
 
 The order of the writes is safe for a crash: `composer require`, then the user model, then configuration and scan,
 then migrations. Each step reads what is done already, so a rerun completes an interrupted one and a second run
 changes nothing.
+
+`statuses()` holds Core and every chosen module on, every other Laraplate package on disk on only when the statuses
+file already has it on, and each application module of `Modules/*/module.json` at its file value, off when absent.
+`ModuleDatabaseActivator::storeStatuses(array<string, bool>): ?array` returns null without the table, otherwise
+updates and inserts the differing rows, keeps Core on, flushes the statuses cache and returns what changed.
+`ModuleDatabaseActivator::syncModules()` seeds a row the table lacks from `modules_statuses.json`
+(`modules.activators.file.statuses-file`) when the file exists and parses, and active otherwise.
+
+`ApplicationConfigNotice` reads two sources. For each file of Core's `config/` but `laraplate.php` (`config.php` as
+`core.php`) that the application also has, it walks both evaluated arrays: a key the application lacks is skipped,
+two non-empty associative arrays are compared key by key, anything else is compared whole, as the merge takes it.
+For `queue.php`, `cache.php` and `session.php` it compares the leaves of `resources/install/config/keys/<file>` with
+the application's file, or with Laravel's own `config/<file>` when the application has no file, or lacks the entry
+inside the `connections` or `stores` sections Laravel merges. The snippet line of each key is the reference
+source's text for it (`PhpArraySource::qualifiedItemText()`), or the `var_export()` of a value the source computes
+without a call, so an `env()` call is printed as written and no value of the application ever is.
 
 Not built: a `BootstrapAppStep` that patches `bootstrap/app.php`. Under outcome B the provider gives the ordering
 the early hook gave, and the two lines left to the application are printed. No keys are printed for an existing
@@ -170,11 +189,13 @@ format-preserving printer. `UserModelPatch` carries `?string $patched` (null whe
 
 - The parent becomes Core's `User`, imported as `CoreUser`. Traits Core's `User` already uses are dropped, because
   using them again would redeclare methods Core overrides with other signatures. An import left unused is removed.
-- `UserModelMerger` merges `$fillable` and `$hidden` lists into `#[Fillable]` and `#[Hidden]` attributes, and a
+- `UserModelMerger` merges non-empty `$fillable` and `$hidden` lists into `#[Fillable]` and `#[Hidden]` attributes, and a
   `$casts` property or a `casts()` whose body is one `return [...]` into a `casts()` that returns
   `[...parent::casts(), ...]`.
-- Any other member Core's `User` defines is an overlap: the model's replaces Core's. Under `--patch-user` an overlap
-  makes the change need an interactive yes, and a run without interaction refuses with a non-zero status.
+- Any other member Core's `User` defines is an overlap: the model's replaces Core's. An empty `$fillable` is one,
+  since merged it would become Core's list, and so is `guarded` for a `$guarded` property or a `#[Guarded]` or
+  `#[Unguarded]` attribute. Under `--patch-user` an overlap makes the change need an interactive yes, and a run
+  without interaction refuses with a non-zero status.
 - Refused: a source that does not parse; not exactly one named class; a parent other than Laravel's or Core's
   `User`; `CoreUser` already taken; a renamed or preferred Core trait; a kept trait that cannot be loaded; a member
   that could not override Core's (final, static where Core's is not, less visible, a type removed or changed, fewer
@@ -197,7 +218,13 @@ property is not read.
 - `run(string $table, int $chunk = 500): int` fills the null usernames by ascending id, soft-deleted rows included.
 - `candidate(?string $name, int $id, Closure $isTaken): string` and `baseOf(?string $name): ?string` hold the rule:
   the slug of the name, `user-{id}` for a null, empty or `@` name, `-{id}` appended while the lowercase result is
-  taken.
+  taken. `MAX_LENGTH` (255) bounds the result: the base is cut, without a trailing `-`, so that it and its suffixes
+  fit.
+
+`Laraplate\Core\Database\UsersTableColumns` lists the columns Core's `integrate_users_table` adds, with their type
+family. The migration adds only the missing ones, and creates the `license_id` foreign key and the `social_id` index
+only with the column; an existing column of an incompatible type stops it before any change. `down()` still drops
+every listed column, those the application had before included.
 
 `UserObserver::saving()` gives a new user without a username the slug of its name when it is free, else a
 `pending-<uuid>` placeholder. It runs on `saving`, not `creating`, because `HasValidations` validates the required
@@ -215,9 +242,11 @@ is a case-insensitive `whereLike`, whose result depends on the column collation.
   value from its own `config/<key>.php`. Values set with `config([...])` in a provider's `register()`, nested
   configuration directories such as `config/elastic/client.php`, and functions called without a guard in an
   application config file are not seen as the application's.
-- A non-interactive run that cannot change an existing `config/modules.php` exits 0 with the scan still off. Its
-  output says what to apply.
-- The `throttleWithRedis()` line the command prints has no `runningUnitTests()` guard. The host adds one.
+- A run that cannot change an existing `config/modules.php` whose `scan` is off stops with a non-zero status before
+  the statuses, the caches and the migrations. A declined change that leaves the scan as it is does not stop it.
+- The `throttleWithRedis()` lines the command prints carry the host's `runningUnitTests()` guard.
+- A later run writes the statuses file value of an application module into the `modules` table, which resets a
+  switch made in the backoffice.
 
 ## Testing
 
@@ -226,7 +255,11 @@ is a case-insensitive `whereLike`, whose result depends on the column collation.
 - `Modules/Core/tests/Stubs/Install/` holds `FakePlatformFacts`, `FakeProcessRunner`, `FakeModuleDependencies` and
   the model sources of the patcher tests under `users/`.
 - `Modules/Core/tests/Feature/Install/`: `BootstrapProviderTest`, `PreflightTest`, `ModuleChoiceTest`,
-  `ConfigurationStepTest`, `UserModelPatcherTest` and `InstallCommandTest`.
+  `ConfigurationStepTest`, `ApplicationConfigNoticeTest`, `ModuleTableTest`, `UserModelPatcherTest` and
+  `InstallCommandTest`. `FakeProcessRunner::$beforeRun` lets a test act when a child command runs, as the
+  migrations creating the `modules` table.
+- `Modules/Core/tests/Feature/Migrations/IntegrateUsersExistingColumnsTest.php` runs the users migration on sqlite
+  over the Fortify two-factor columns.
 - `Modules/Core/tests/Feature/Bootstrap/`: `EarlyProvidersTest`, `DatabaseDriversTest`. The host's early hook has
   its own `tests/Feature/Bootstrap/DatabaseDriversHookTest.php`.
 - `UsernameBackfillTest` is in the `engines` group.
@@ -259,3 +292,6 @@ is a case-insensitive `whereLike`, whose result depends on the column collation.
 - Which factory does `User::factory()` use for an application's `User`?
 - Why is a new user's username set on `saving`?
 - Why did a database outage at boot leave the modules enabled from `modules_statuses.json`?
+- Why does the install write the module statuses into the `modules` table?
+- Which keys of an application's config file does the install print, and why never its values?
+- Why does a non-interactive install fail when it cannot enable the module scan?
