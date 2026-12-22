@@ -221,6 +221,31 @@ it('applies the rule for one row through the taken callback', function (): void 
         ->and(username_backfill()->candidate(null, 7, static fn (string $lowercase): bool => false))->toBe('user-7');
 })->group('db2');
 
+it('cuts a long name so that the username and its suffixes fit the column', function (): void {
+    $name = str_repeat('a', 254) . ' bbb';
+    $base = username_backfill()->baseOf($name);
+    $taken = [$base, str_repeat('a', 250) . '-1234'];
+
+    $suffixed = username_backfill()->candidate($name, 1234, static fn (string $lowercase): bool => in_array($lowercase, $taken, true));
+
+    // The cut at 255 characters ends on the separator, which is dropped.
+    expect($base)->toBe(str_repeat('a', 254))
+        ->and($suffixed)->toBe(str_repeat('a', 245) . '-1234-1234')
+        ->and(mb_strlen($suffixed))->toBe(255)
+        ->and(username_backfill()->baseOf(str_repeat('c', 300)))->toBe(str_repeat('c', 255));
+});
+
+it('fills a long name into the column', function (): void {
+    username_backfill_seed([
+        ['id' => 1, 'name' => str_repeat('Anna ', 80)],
+        ['id' => 2, 'name' => str_repeat('Anna ', 80)],
+    ]);
+
+    username_backfill()->run(USERNAME_BACKFILL_TABLE);
+
+    expect(array_map(mb_strlen(...), username_backfill_usernames()))->toBe([1 => 254, 2 => 255]);
+})->group('db2');
+
 it('plans the counts', function (): void {
     username_backfill_seed([
         ['id' => 1, 'name' => 'Anna Rossi'],

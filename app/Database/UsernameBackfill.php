@@ -17,7 +17,8 @@ use Laraplate\Core\Support\Db2Drivers;
  *
  * Rows with a null username are processed by ascending id, soft-deleted rows included. The base is the slug of the
  * name, or `user-{id}` when the name is null, slugs to nothing or contains `@`. Taken names are compared lowercase:
- * a taken base gets `-{id}`, and a result still taken gets `-{id}` again until it is free.
+ * a taken base gets `-{id}`, and a result still taken gets `-{id}` again until it is free. The base is cut so that it
+ * and its suffixes fit the 255 characters of the column.
  *
  * The taken names are read once per run into a lowercase set, and every name given is added to it, so a run costs one
  * read of the column plus one update per row. The set holds one short string per user, which stays small next to the
@@ -30,6 +31,11 @@ use Laraplate\Core\Support\Db2Drivers;
  */
 final readonly class UsernameBackfill
 {
+    /**
+     * The length of the `username` column: a slug and its suffixes are cut to fit it.
+     */
+    public const int MAX_LENGTH = 255;
+
     private const string COLUMN_COMMENT = 'The username of the user';
 
     public function __construct(private Connection $connection) {}
@@ -124,10 +130,13 @@ final readonly class UsernameBackfill
      */
     public function candidate(?string $name, int $id, Closure $isTaken): string
     {
-        $candidate = $this->baseOf($name) ?? 'user-' . $id;
+        $base = $this->baseOf($name) ?? 'user-' . $id;
+        $suffix = '';
+        $candidate = $base;
 
         while ($isTaken(mb_strtolower($candidate))) {
-            $candidate .= '-' . $id;
+            $suffix .= '-' . $id;
+            $candidate = self::fitted($base, self::MAX_LENGTH - mb_strlen($suffix)) . $suffix;
         }
 
         return $candidate;
@@ -142,9 +151,17 @@ final readonly class UsernameBackfill
             return null;
         }
 
-        $slug = Str::slug($name);
+        $slug = self::fitted(Str::slug($name), self::MAX_LENGTH);
 
         return $slug === '' ? null : $slug;
+    }
+
+    /**
+     * A slug cut to a length, without the separator a cut can leave at its end.
+     */
+    private static function fitted(string $slug, int $length): string
+    {
+        return $length >= mb_strlen($slug) ? $slug : mb_rtrim(mb_substr($slug, 0, max(0, $length)), '-');
     }
 
     /**
@@ -162,7 +179,9 @@ final readonly class UsernameBackfill
 
         if ($has_column) {
             foreach ($this->connection->table($table)->select(['id', 'username'])->whereNotNull('username')->lazyById($chunk, 'id')->pluck('username') as $username) {
-                $taken[mb_strtolower((string) $username)] = true;
+                if (is_string($username)) {
+                    $taken[mb_strtolower($username)] = true;
+                }
             }
         }
 
