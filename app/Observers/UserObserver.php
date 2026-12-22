@@ -30,7 +30,21 @@ final class UserObserver
 
         $base = $this->usernames($user)->baseOf($this->nameOf($user));
 
-        $user->setAttribute('username', $base !== null && ! $this->isTaken($user, $base) ? $base : self::PENDING_PREFIX . Str::uuid()->toString());
+        if ($base !== null && ! $this->isTaken($user, $base)) {
+            $user->useDerivedUsername($base);
+
+            return;
+        }
+
+        $this->usePlaceholder($user);
+    }
+
+    /**
+     * Gives a new user the placeholder replacePendingUsername() replaces once the id is known.
+     */
+    public function usePlaceholder(User $user): void
+    {
+        $user->setAttribute('username', self::PENDING_PREFIX . Str::uuid()->toString());
     }
 
     /**

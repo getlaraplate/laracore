@@ -14,12 +14,14 @@ use Illuminate\Contracts\Support\HasOnceHash;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Auth\User as BaseUser;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
@@ -190,10 +192,26 @@ class User extends BaseUser implements FilamentUser, HasLocalePreference, HasOnc
         'social_token_secret',
     ];
 
+    /**
+     * The username {@see UserObserver::saving()} derived from the name of this new user, which a clash at the insert
+     * with a user created meanwhile replaces.
+     */
+    private ?string $derivedUsername = null;
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
         $this->dontVersionable = array_merge($this->dontVersionable, ['password', 'remember_token']);
+    }
+
+    /**
+     * Gives this new user the username its name derives. The insert replaces it once if a user created meanwhile
+     * took it ({@see performInsert()}).
+     */
+    public function useDerivedUsername(string $username): void
+    {
+        $this->setAttribute('username', $username);
+        $this->derivedUsername = $username;
     }
 
     /**
@@ -696,6 +714,36 @@ class User extends BaseUser implements FilamentUser, HasLocalePreference, HasOnc
     protected static function admin(Builder $query): Builder
     {
         return $query->whereHas('roles', static fn ($query) => $query->where('name', config('permission.roles.admin'))); // @pest-ignore-type
+    }
+
+    /**
+     * Inserts the user. A username derived from the name was free when the observer checked it, but a user created
+     * meanwhile may have taken it, and the insert then fails on the unique index. The insert is retried once with
+     * the placeholder {@see UserObserver::replacePendingUsername()} replaces by id; a clash on another key fails the
+     * retry too and reaches the caller. On PostgreSQL, where a failed statement aborts the open transaction, the first
+     * attempt runs in a savepoint.
+     */
+    #[Override]
+    protected function performInsert(EloquentBuilder $query): bool
+    {
+        $derived = $this->derivedUsername;
+        $this->derivedUsername = null;
+
+        if ($derived === null || $derived !== $this->getAttribute('username')) {
+            return parent::performInsert($query);
+        }
+
+        $connection = $this->getConnection();
+
+        try {
+            return $connection->getDriverName() === 'pgsql' && $connection->transactionLevel() > 0
+                ? $connection->transaction(fn (): bool => parent::performInsert($query))
+                : parent::performInsert($query);
+        } catch (UniqueConstraintViolationException) {
+            new UserObserver()->usePlaceholder($this);
+
+            return parent::performInsert($query);
+        }
     }
 
     /**

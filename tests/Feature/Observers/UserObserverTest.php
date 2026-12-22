@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
@@ -170,4 +171,40 @@ it('writes only the username when it replaces the placeholder', function (): voi
         ->and($user->isDirty())->toBeFalse()
         ->and($user->username)->toBe('anna-rossi-' . $user->getKey())
         ->and($user->fresh()?->username)->toBe('anna-rossi-' . $user->getKey());
+});
+
+it('takes the placeholder when a user created meanwhile took the free name it derived', function (): void {
+    // The other user commits between the check and the insert: after the model's validation, before its insert.
+    User::creating(static function (User $user): void {
+        if ($user->username === 'anna-rossi') {
+            DB::table(CoreTables::Users->value)->insert([
+                'name' => 'Racer',
+                'email' => 'racer@example.test',
+                'password' => 'secret',
+                'username' => 'anna-rossi',
+            ]);
+        }
+    });
+
+    $user = User::factory()->create(['name' => 'Anna Rossi', 'username' => null]);
+
+    expect($user->username)->toBe('anna-rossi-' . $user->getKey())
+        ->and($user->fresh()?->username)->toBe('anna-rossi-' . $user->getKey())
+        ->and(User::query()->withoutGlobalScopes()->where('username', 'anna-rossi')->value('name'))->toBe('Racer');
+});
+
+it('keeps an explicit username that clashes at the insert as the failure it is', function (): void {
+    User::creating(static function (User $user): void {
+        if ($user->username === 'chosen.handle') {
+            DB::table(CoreTables::Users->value)->insert([
+                'name' => 'Racer',
+                'email' => 'racer@example.test',
+                'password' => 'secret',
+                'username' => 'chosen.handle',
+            ]);
+        }
+    });
+
+    expect(fn () => User::factory()->create(['name' => 'Anna Rossi', 'username' => 'chosen.handle']))
+        ->toThrow(UniqueConstraintViolationException::class);
 });
