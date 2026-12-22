@@ -112,7 +112,7 @@ final class InstallCommand extends Command
         $console = new InstallConsole($this->output, $this->input->isInteractive() && ! $this->option('pretend'));
 
         try {
-            foreach ($this->steps($app, $facts, $runner, $local, $config, $console, $packages, $connections->connection()) as $step) {
+            foreach ($this->steps($app, $runner, $local, $config, $console, $packages, $connections->connection()) as $step) {
                 $mark = $report->mark();
                 $step->plan($report);
 
@@ -159,7 +159,7 @@ final class InstallCommand extends Command
      *
      * @return list<InstallStep>
      */
-    private function steps(Application $app, PlatformFacts $facts, ProcessRunner $runner, LocalPackages $local, Repository $config, InstallConsole $console, array $packages, ConnectionInterface $connection): array
+    private function steps(Application $app, ProcessRunner $runner, LocalPackages $local, Repository $config, InstallConsole $console, array $packages, ConnectionInterface $connection): array
     {
         $basePath = $app->basePath();
 
@@ -172,7 +172,7 @@ final class InstallCommand extends Command
         return [
             new UserModelStep($console, $basePath, new UserModelPatcher(), (bool) $this->option('patch-user')),
             $applicationRoutes,
-            new ConfigurationStep($console, $basePath, $config, $facts),
+            new ConfigurationStep($console, $basePath, $config),
             new ModuleStatusesStep($console, $basePath, $local, $packages),
             new ComposerScriptsStep($console, $basePath),
             new ClearCachesStep($console, $runner, $basePath),

@@ -310,24 +310,6 @@ it('prints the bootstrap app lines the application has not added', function (): 
         ->assertSuccessful();
 });
 
-it('prints the dont-discover entries of the drivers core registers itself', function (): void {
-    $this->app->instance(PlatformFacts::class, new FakePlatformFacts(installedPackages: ['getlaraplate/laracore', 'getlaraplate/laracms', 'easi-power/laravel-db2']));
-
-    $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true])
-        ->expectsOutputToContain('Add these packages to "extra.laravel.dont-discover" in composer.json')
-        ->expectsOutputToContain('"easi-power/laravel-db2"')
-        ->doesntExpectOutputToContain('"yajra/laravel-oci8"')
-        ->assertSuccessful();
-
-    $composer = json_decode((string) file_get_contents($this->sandbox->path('composer.json')), true, 512, JSON_THROW_ON_ERROR);
-    $composer['extra']['laravel']['dont-discover'] = ['easi-power/laravel-db2'];
-    $this->sandbox->write('composer.json', json_encode($composer, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT) . "\n");
-
-    $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true])
-        ->doesntExpectOutputToContain('extra.laravel.dont-discover')
-        ->assertSuccessful();
-});
-
 it('prints the database entries a default store on a laraplate connection needs', function (): void {
     config(['cache.default' => 'redis', 'cache.stores.redis' => ['driver' => 'redis', 'connection' => 'cache']]);
     $this->sandbox->write('config/database.php', "<?php\n\nreturn ['connections' => [], 'redis' => ['default' => []]];\n");
