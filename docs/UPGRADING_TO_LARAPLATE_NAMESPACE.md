@@ -33,8 +33,14 @@ The database stores class names, so this upgrade cannot go out like an ordinary 
 Find the places in your own code and configuration that name a Laraplate class by its old name:
 
 ```bash
-grep -rnE 'Modules\\+(Core|CMS|AI|ERP|MES|SAO|Shop|CRM)([^A-Za-z0-9_]|$)' app bootstrap/app.php bootstrap/providers.php config database routes
+grep -rnE 'Modules\\+(Core|CMS|AI|ERP|MES|SAO|Shop|CRM)([^A-Za-z0-9_]|$)' app bootstrap/app.php bootstrap/providers.php config database routes .env .env.*
 ```
+
+The environment files count: `AUTH_MODEL`, `PERMISSION_MODEL` and `ROLE_MODEL` take a class name, read by Core's
+`config/auth.php` and `config/permission.php`. A value such as `AUTH_MODEL=Modules\Core\Models\User` still loads
+through the alias, but the configuration keeps the old string, and code that compares it with a discovered class,
+such as the dynamic entities, no longer finds it: `users` can then match two models. Update these variables in every
+`.env` your deploy uses, the server's included, with the code at step 3.
 
 Add the directories of your own modules under `Modules/`, not those of Laraplate's modules, whose changelogs and
 dated plans keep the old names on purpose. Leave out the hits that belong to a module of your own named like a
@@ -63,6 +69,12 @@ Everything else that still names an old class loads through the alias, but the a
 version. Code that compares a class name as a string (`$model->getMorphClass() === 'Modules\Core\Models\User'`)
 breaks at once: `::class`, `get_class()` and `getMorphClass()` now return the new name.
 
+The same change reaches whatever reads a class name outside the code. After the upgrade, morph types read through
+the API (`model_type`, `versionable_type` and the like), the `aggregate_type` of the outbox events an application's
+`OutboxPublisher` emits, and the Horizon tags of a model (`Modules\CMS\Models\Content:5`) carry
+`Laraplate\<Name>\...`. Tell the subscribers, integrations and monitors that match on the old strings. Filament
+keeps a table's persisted filters under a hash of its Livewire class, so each user finds them reset once.
+
 Update `laraplate-importers` to the release that matches this one, if you use it.
 
 ## The upgrade, step by step
@@ -76,6 +88,10 @@ Update `laraplate-importers` to the release that matches this one, if you use it
    handler rewrites the old class names inside a queued command, private properties included, when a worker takes
    it, on every queue driver, and also when a job of `failed_jobs` is retried. The later links of a `Bus::chain`
    are not covered, so let running chains finish. Draining still keeps the deploy simple.
+   Finish or cancel a running embedding model switch first: `php artisan ai:embeddings:status` must show the status
+   `idle` (`php artisan ai:embeddings:switch --abandon` cancels one). Its plan, kept in `core_settings`, names the
+   models by class and is not rewritten, so a switch running across the upgrade drops the completions of its queued
+   chunks and restarts its walk, at worst until it fails a phase and needs `--resume`.
 3. **Deploy the code and run `composer install`.** Composer reads the new `Laraplate\<Name>\` autoload entries of
    each module. Deploy your own updated code (see Before you start) in the same step. Composer's scripts delete the
    cached configuration, `bootstrap/cache/config.php`; a pipeline that runs `composer install --no-scripts` must
@@ -95,7 +111,8 @@ Update `laraplate-importers` to the release that matches this one, if you use it
 6. **Update published configuration files that name a class**, or leave them to the legacy alias (except
    `config/modules.php`, see Before you start). Core's `media-library.php`, `permission.php`, `search.php`,
    `logging.php` and `versionable.php` name classes, and so does SAO's configuration (its external drivers). Compare your published copies
-   with the module files, or run the grep of Before you start on `config`.
+   with the module files, or run the grep of Before you start on `config`. Check `AUTH_MODEL`, `PERMISSION_MODEL`
+   and `ROLE_MODEL` in `.env` too, see Before you start.
 7. **Search indexes.** No rebuild is needed for the rename: index names come from table names, not class names.
    Cache keys come from table names too.
 8. **Restart the workers and Horizon. Turn maintenance mode off** (`php artisan up`). Users with a page open across
@@ -148,6 +165,10 @@ What is rewritten:
 - A class name of one of the eight Laraplate modules, in three spellings: one backslash (`Modules\CMS\Models\Content`,
   a plain value), two (`Modules\\CMS\\Models\\Content`, a JSON string) and four (`Modules\\\\CMS\\\\Models\\\\Content`,
   a JSON string inside a JSON string, such as the `filters` of an ACL kept in `core_versions.contents`).
+- Any text in the version history that reads as such a name, not only class names: `core_versions.contents` and
+  `original_contents` are rewritten whole, so an article body or a code block kept in a version that mentions
+  `Modules\Core\Models\User` reads `Laraplate\Core\Models\User` afterwards, while the live row keeps the old text.
+  Restoring that version writes the new name into the text.
 - Only for a Laraplate module that is installed under the new root. Names of a module of yours under `Modules`, of
   your `App\*` classes (`App\Models\User` in the permission pivots stays as it is) and opaque labels such as the
   ERP `fx_revaluation` are left alone.
