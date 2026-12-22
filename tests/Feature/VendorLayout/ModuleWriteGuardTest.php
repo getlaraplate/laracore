@@ -41,12 +41,12 @@ dataset('writing commands', [
     'make:translation' => [static function (LaravelTestCase $test): void {
         VendorLayoutTestKit::offerOnlyTheProbeModel();
 
-        VendorLayoutTestKit::expectRefusal($test->artisan('make:translation')->expectsChoice('Select from available models', 1, [1 => Gadget::class]));
+        VendorLayoutTestKit::expectRefusal($test->artisan('make:translation')->expectsChoice('Select from available models', Gadget::class, [Gadget::class]));
     }],
     'make:model-translatable' => [static function (LaravelTestCase $test): void {
         VendorLayoutTestKit::offerOnlyTheProbeModel();
 
-        VendorLayoutTestKit::expectRefusal($test->artisan('make:model-translatable')->expectsChoice('Select the model to make translatable', 1, [1 => Gadget::class]));
+        VendorLayoutTestKit::expectRefusal($test->artisan('make:model-translatable')->expectsChoice('Select the model to make translatable', Gadget::class, [Gadget::class]));
     }],
     'make:model' => [static function (LaravelTestCase $test): void {
         VendorLayoutTestKit::pointConsoleModulePathsAtTheProbe();
@@ -139,13 +139,13 @@ it('lets generators write into an application module', function (): void {
     $blog = VendorLayoutTestKit::blogPath();
     File::ensureDirectoryExists($blog . '/database/migrations');
 
-    // The prompt offers the models the helper lists: a translation first leaves the options keyed, as the command reads them.
-    HelpersCache::setModels('all', ['App\\Models\\Translations\\NoteTranslation', Article::class]);
+    // The prompt offers the models the helper lists, unfiltered: the answer is the class name, not a key.
+    HelpersCache::setModels('all', [Article::class]);
     HandleTestContext::$models_from_global_helpers = true;
     HandleTestContext::$module_base = $blog;
 
     $this->artisan('make:translation')
-        ->expectsChoice('Select from available models', 1, [1 => Article::class])
+        ->expectsChoice('Select from available models', Article::class, [Article::class])
         ->expectsChoice('Select the fillable attributes to move to the translation model', ['title'], ['title'])
         ->assertExitCode(0);
 

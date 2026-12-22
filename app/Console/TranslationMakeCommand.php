@@ -36,8 +36,9 @@ class TranslationMakeCommand extends Command
     public function handle(): int
     {
         $all_models = models(false);
-        $models_whitout_translations = array_filter($all_models, static fn (string $model): bool => ! Str::contains($model, 'Translation') && ! class_uses_trait($model, HasTranslations::class));
-        $model_full_name = select(label: 'Select from available models', options: $models_whitout_translations, required: true) |> (fn (int $choice): string => $models_whitout_translations[$choice]);
+        $models_without_translations = array_values(array_filter($all_models, static fn (string $model): bool => ! Str::contains($model, 'Translation') && ! class_uses_trait($model, HasTranslations::class)));
+        // Prompts returns the value of a list option, so the answer is the class name.
+        $model_full_name = (string) select(label: 'Select from available models', options: $models_without_translations, required: true);
 
         $model_class_name = Str::of($model_full_name)->afterLast('\\')->value();
         $translation_class_name = $model_class_name . 'Translation';

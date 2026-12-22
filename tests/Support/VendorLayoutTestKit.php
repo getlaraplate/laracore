@@ -146,9 +146,8 @@ PHP);
     {
         self::pointConsoleModulePathsAtTheProbe();
 
-        // A translation model first: it is filtered out, which leaves the options keyed, as the prompt of make:translation needs.
-        HelpersCache::setModels('all', ['App\\Models\\Translations\\NoteTranslation', Gadget::class]);
-        HelpersCache::setModels('active', ['App\\Models\\Translations\\NoteTranslation', Gadget::class]);
+        HelpersCache::setModels('all', [Gadget::class]);
+        HelpersCache::setModels('active', [Gadget::class]);
         HandleTestContext::$models_from_global_helpers = true;
     }
 
