@@ -6,6 +6,7 @@ namespace Laraplate\Core\Models\Concerns;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
+use LogicException;
 use Override;
 
 /**
@@ -16,7 +17,8 @@ use Override;
  * statement is another scope, so the model reads it in the same batch as the insert. An `OUTPUT` clause is refused on
  * a table with an enabled trigger. The other drivers keep the insert Eloquent runs.
  *
- * `PresetInsertKeyTest` (engines group) fails on SQL Server without this trait.
+ * `PresetInsertKeyTest` (engines group) fails on SQL Server without this trait. Under `pretend()` the insert sets no
+ * key, and a NULL `SCOPE_IDENTITY()` throws instead of giving the model key 0.
  */
 trait HasInsertTrigger
 {
@@ -36,14 +38,31 @@ trait HasInsertTrigger
         }
 
         $base = $query->toBase();
+        // The hooks Builder::insertGetId() runs, which a raw select skips.
+        $base->applyBeforeQueryCallbacks();
 
-        /** @var object{id: int|numeric-string} $row */
+        // NOCOUNT goes off again in the batch: with emulated prepares or SQLSRV_ATTR_DIRECT_QUERY the batch is not a
+        // prepared statement, and the setting would outlive it for the session.
         $row = $connection->selectOne(
-            'SET NOCOUNT ON; ' . $base->getGrammar()->compileInsert($base, $attributes) . '; SELECT CAST(SCOPE_IDENTITY() AS BIGINT) AS id',
+            'SET NOCOUNT ON; ' . $base->getGrammar()->compileInsert($base, $attributes) . '; SELECT CAST(SCOPE_IDENTITY() AS BIGINT) AS id; SET NOCOUNT OFF',
             $base->cleanBindings(Arr::flatten($attributes, 1)),
             false,
         );
 
-        $this->setAttribute($this->getKeyName(), (int) $row->id);
+        // A pretended query runs nothing and returns no row, as Eloquent's own insert leaves no key.
+        if ($row === null && $connection->pretending()) {
+            return;
+        }
+
+        $id = is_object($row) ? ($row->id ?? null) : null;
+
+        // NULL when no identity was written in the scope of the insert: an INSTEAD OF trigger, or a table without one.
+        if (! is_int($id) && ! (is_string($id) && is_numeric($id))) {
+            throw new LogicException(sprintf('SQL Server gave no identity for the insert into %s: SCOPE_IDENTITY() is NULL, as on a table with an INSTEAD OF insert trigger or without an identity column.', $this->getTable()));
+        }
+
+        $connection->recordsHaveBeenModified();
+
+        $this->setAttribute($this->getKeyName(), (int) $id);
     }
 }
