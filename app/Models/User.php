@@ -669,8 +669,9 @@ class User extends BaseUser implements FilamentUser, HasLocalePreference, HasOnc
 
     /**
      * The factory of the model. A subclass, such as the application's `App\Models\User`, keeps its own factory: the
-     * one its `#[UseFactory]` attribute names, else the one Laravel's naming convention gives for it when that class
-     * exists, `Database\Factories\UserFactory` for `App\Models\User`. Otherwise, and for this class, Core's factory,
+     * one its `protected static $factory` property names, as Laravel's `HasFactory` reads it, else the one its
+     * `#[UseFactory]` attribute names, else the one Laravel's naming convention gives for it when that class exists,
+     * `Database\Factories\UserFactory` for `App\Models\User`. Otherwise, and for this class, Core's factory,
      * building the class it is called on.
      *
      * @return Factory<self>
@@ -678,6 +679,10 @@ class User extends BaseUser implements FilamentUser, HasLocalePreference, HasOnc
     protected static function newFactory(): Factory
     {
         if (static::class !== self::class) {
+            if (isset(static::$factory)) {
+                return static::$factory::new();
+            }
+
             $own = static::getUseFactoryAttribute();
 
             if ($own instanceof Factory) {

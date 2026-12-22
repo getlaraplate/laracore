@@ -23,6 +23,8 @@ use Laraplate\Core\Tests\Stubs\Install\ApplicationUsers\AttributedUser;
 use Laraplate\Core\Tests\Stubs\Install\ApplicationUsers\ConventionalUser;
 use Laraplate\Core\Tests\Stubs\Install\ApplicationUsers\ConventionalUserFactory;
 use Laraplate\Core\Tests\Stubs\Install\ApplicationUsers\FactorylessUser;
+use Laraplate\Core\Tests\Stubs\Install\ApplicationUsers\PropertyFactoryUser;
+use Laraplate\Core\Tests\Stubs\Install\ApplicationUsers\PropertyUserFactory;
 use Spatie\Permission\Guard;
 
 beforeEach(function (): void {
@@ -48,6 +50,15 @@ it('builds an application user with the factory its use factory attribute names'
     expect($made)->toBeInstanceOf(AttributedUser::class)
         ->and($made->name)->toBe('Made by the application factory')
         ->and($made->email)->toBe('application-factory@example.test');
+});
+
+it('builds an application user with the factory its factory property names', function (): void {
+    $made = PropertyFactoryUser::factory()->make();
+
+    expect(PropertyFactoryUser::factory())->toBeInstanceOf(PropertyUserFactory::class)
+        ->and($made)->toBeInstanceOf(PropertyFactoryUser::class)
+        ->and($made->name)->toBe('Made by the property factory')
+        ->and($made->email)->toBe('property-factory@example.test');
 });
 
 it('builds an application user with the factory laravel naming finds for it', function (): void {
