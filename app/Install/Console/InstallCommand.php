@@ -37,6 +37,7 @@ use Laraplate\Core\Overrides\Command;
 use Override;
 use RuntimeException;
 use Symfony\Component\Console\Formatter\OutputFormatter;
+use Throwable;
 
 /**
  * Set up Laraplate in the host application: choose modules, publish files, migrate and prepare the first user.
@@ -98,9 +99,7 @@ final class InstallCommand extends Command
                 ? $this->requestedPackages($catalog)
                 : $this->resolveWithRequirements($dependencies, $catalog, $this->chooseModules($catalog, $facts));
         } catch (ErrorException|InvalidArgumentException|JsonException|RuntimeException $exception) {
-            $this->components->error($exception->getMessage());
-
-            return self::FAILURE;
+            return $this->failWith($exception);
         }
 
         $missing = [];
@@ -136,9 +135,7 @@ final class InstallCommand extends Command
                 }
             }
         } catch (ErrorException|JsonException|RuntimeException $exception) {
-            $this->components->error($exception->getMessage());
-
-            return self::FAILURE;
+            return $this->failWith($exception);
         }
 
         if ($this->option('pretend')) {
@@ -150,6 +147,22 @@ final class InstallCommand extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Prints the message of an error that stops the run, and fails. Every PHP warning raised in a step reaches here as
+     * an `ErrorException`, a programming error included, so with `-v` the file and line it was raised at follow. The
+     * trace is not printed: its arguments can hold the content of a file the run writes.
+     */
+    private function failWith(Throwable $exception): int
+    {
+        $this->components->error($exception->getMessage());
+
+        if ($this->output->isVerbose()) {
+            $this->line(OutputFormatter::escape(sprintf('Raised at %s:%d (%s)', $exception->getFile(), $exception->getLine(), $exception::class)));
+        }
+
+        return self::FAILURE;
     }
 
     /**
@@ -246,7 +259,8 @@ final class InstallCommand extends Command
     /**
      * Core, the chosen modules in the order given, then every module they require, directly or not. Each added
      * module is announced with the chosen modules that pulled it in and, when it came through other modules, the
-     * chain: `required by getlaraplate/larames through getlaraplate/laraerp`.
+     * chain: `required by getlaraplate/larames through getlaraplate/laraerp`. A chain that passes through another
+     * chosen module is left to that module: with `mes,erp`, CRM is required by `getlaraplate/laraerp` alone.
      *
      * Only the modules of the catalog may be pulled in: every name goes to `composer require` and then to the
      * `--continue` process, which accepts nothing else. Another `getlaraplate/*` requirement stops the run first.
@@ -280,11 +294,15 @@ final class InstallCommand extends Command
 
                     $this->assertModule($catalog, $required, $package);
                     $through[$required] = $package === $root ? [] : [...$through[$package], $package];
-                    $queue[] = $required;
 
-                    if (! in_array($required, $chosen, true)) {
-                        $pulledBy[$required][] = implode(' through ', [$root, ...$through[$required]]);
+                    // Another chosen module walks its own requirements and names what it pulls in, so a chain never
+                    // passes through it.
+                    if (in_array($required, $chosen, true)) {
+                        continue;
                     }
+
+                    $queue[] = $required;
+                    $pulledBy[$required][] = implode(' through ', [$root, ...$through[$required]]);
                 }
             }
         }

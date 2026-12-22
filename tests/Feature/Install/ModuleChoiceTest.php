@@ -83,6 +83,23 @@ it('names every chosen module that pulls a package in', function (): void {
         ->assertSuccessful();
 });
 
+it('leaves a chain through another chosen module to that module', function (): void {
+    $this->facts->installedPackages = ['getlaraplate/laracore'];
+    $this->app->instance(ModuleDependencies::class, new FakeModuleDependencies([
+        'getlaraplate/larames' => ['getlaraplate/laraerp', 'getlaraplate/larashop'],
+        'getlaraplate/laraerp' => ['getlaraplate/laracrm'],
+        'getlaraplate/larashop' => ['getlaraplate/laracrm'],
+    ]));
+
+    $this->artisan('laraplate:install', ['--modules' => 'mes,erp', '--no-interaction' => true])
+        ->expectsOutputToContain('Adding getlaraplate/larashop: required by getlaraplate/larames.')
+        ->expectsOutputToContain('Adding getlaraplate/laracrm: required by getlaraplate/larames through getlaraplate/larashop, getlaraplate/laraerp.')
+        ->doesntExpectOutputToContain('through getlaraplate/laraerp')
+        ->assertSuccessful();
+
+    expect($this->runner->calls[0]['command'])->toBe(['composer', 'require', 'getlaraplate/larames', 'getlaraplate/laraerp', 'getlaraplate/larashop', 'getlaraplate/laracrm']);
+});
+
 it('names every module of a longer chain', function (): void {
     $this->facts->installedPackages = ['getlaraplate/laracore'];
     $this->app->instance(ModuleDependencies::class, new FakeModuleDependencies([
@@ -257,6 +274,18 @@ it('fails cleanly when a step cannot write to the application', function (): voi
 
     $this->artisan('laraplate:install', ['--modules' => 'cms', '--no-interaction' => true])
         ->expectsOutputToContain('mkdir(): File exists')
+        ->doesntExpectOutputToContain('Raised at')
+        ->assertExitCode(1);
+});
+
+it('names where a stopping warning was raised when the run is verbose', function (): void {
+    $this->facts->installedPackages = ['getlaraplate/laracore', 'getlaraplate/laracms'];
+    $this->sandbox->write('Modules', '');
+
+    $this->artisan('laraplate:install', ['--modules' => 'cms', '--no-interaction' => true, '--verbose' => true])
+        ->expectsOutputToContain('mkdir(): File exists')
+        ->expectsOutputToContain('Raised at ')
+        ->expectsOutputToContain('(ErrorException)')
         ->assertExitCode(1);
 });
 

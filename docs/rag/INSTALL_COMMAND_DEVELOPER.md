@@ -81,7 +81,8 @@ Tests replace `extension_loaded()` with a `Closure(string): bool` bound to `EXTE
    `MINIMUM_PHP` (8.5.0), a Laravel major other than `LARAVEL_MAJOR` (13), a missing extension of `EXTENSIONS`, a
    starter kit of `STARTER_KITS` installed, and the `users` table. `isIdentityKey()` accepts the column
    `$table->id()` creates on each driver. A missing table needs a migration in `database/migrations` whose file name
-   holds `create_users_table` or whose body calls `Schema::create('users'`. An unreachable database is a reason,
+   holds `create_users_table` or whose body calls `Schema::create('users'`, also through `Schema::connection(...)`
+   with one level of nested call. An unreachable database is a reason,
    not an exception. `UsersTableColumns::conflicts()` adds a reason for each existing `users` column that Core adds
    with an incompatible type family (`UsersTableColumns::COLUMNS`).
 2. **Module choice.** `ModuleCatalog::optional()` reads the `getlaraplate/*` entries of Core's own `suggest`: the
@@ -96,6 +97,10 @@ Tests replace `extension_loaded()` with a `Closure(string): bool` bound to `EXTE
    process.
 4. **Steps.** Each step's `plan()` runs, then, unless `--pretend`, its `apply()`, and the instructions the step
    recorded are printed after it. Under `--pretend` the whole report is printed at the end.
+
+A `RuntimeException`, a `JsonException` or an `ErrorException` (every PHP warning Laravel raises, a programming error
+included) stops the run with its message on one line and exit 1. With `-v` the file and line it was raised at
+follow; the trace is never printed, since its arguments can hold the content of a file the run writes.
 
 ### The steps, in order
 
