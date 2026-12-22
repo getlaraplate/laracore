@@ -12,6 +12,7 @@ use Laraplate\Core\Models\User;
 use Laraplate\Core\Tests\Stubs\HandleSocialLoginActionTestUserDouble;
 use Laravel\Socialite\Contracts\Factory as SocialiteFactory;
 use Laravel\Socialite\Contracts\User as SocialUser;
+use Laravel\Socialite\Two\User as SocialiteTwoUser;
 use Symfony\Component\HttpFoundation\Response;
 
 afterEach(function (): void {
@@ -330,4 +331,45 @@ it('refuses a social user whose email belongs to another account and does not lo
     expect($response->getStatusCode())->toBe(Response::HTTP_FOUND)
         ->and(session('errors')->first('social'))->toBe('User already registered with another account type');
     Event::assertNotDispatched(SocialLoginCompleted::class);
+});
+
+/**
+ * A socialite factory whose driver returns the social user once.
+ */
+function handle_social_login_socialite(SocialiteTwoUser $socialUser): SocialiteFactory
+{
+    $driver = Mockery::mock();
+    $driver->shouldReceive('user')->once()->andReturn($socialUser);
+    $socialite = Mockery::mock(SocialiteFactory::class);
+    $socialite->shouldReceive('driver')->with('github')->andReturn($driver);
+
+    return $socialite;
+}
+
+it('keeps the username of a known social user when a later login brings no nickname', function (): void {
+    $known = User::factory()->create(['name' => 'Known Social', 'username' => 'kept-username', 'social_id' => 'social-known']);
+    $socialUser = (new SocialiteTwoUser)
+        ->map(['id' => 'social-known', 'name' => 'Known Social', 'nickname' => null, 'email' => $known->email])
+        ->setToken('token-known');
+    config(['core.auth.registration.enabled' => false]);
+    Event::fake([SocialLoginCompleted::class]);
+
+    (new HandleSocialLoginAction(socialite: handle_social_login_socialite($socialUser)))('github');
+
+    expect($known->fresh()?->username)->toBe('kept-username')
+        ->and(Auth::id())->toBe($known->getKey());
+    Event::assertDispatched(SocialLoginCompleted::class);
+});
+
+it('gives a new social user whose nickname is taken a username from the name', function (): void {
+    User::factory()->create(['name' => 'Nickname Holder', 'username' => 'taken_nick']);
+    $socialUser = (new SocialiteTwoUser)
+        ->map(['id' => 'social-taken-nick', 'name' => 'Fresh Face', 'nickname' => 'taken_nick', 'email' => 'fresh-face@example.test'])
+        ->setToken('token-taken-nick');
+    config(['core.auth.registration.enabled' => true]);
+    Event::fake([SocialLoginCompleted::class]);
+
+    (new HandleSocialLoginAction(socialite: handle_social_login_socialite($socialUser)))('github');
+
+    expect(user_class()::query()->where('social_id', 'social-taken-nick')->value('username'))->toBe('fresh-face');
 });

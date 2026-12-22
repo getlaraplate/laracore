@@ -9,6 +9,7 @@ use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Laraplate\Core\Auth\Concerns\ChoosesSocialUsername;
 use Laraplate\Core\Auth\Concerns\ReadsSocialiteTokens;
 use Laraplate\Core\Auth\Concerns\ValidatesUserAccount;
 use Laraplate\Core\Auth\Contracts\IAuthenticationProvider;
@@ -17,6 +18,7 @@ use Override;
 
 final class SocialiteProvider implements IAuthenticationProvider
 {
+    use ChoosesSocialUsername;
     use ReadsSocialiteTokens;
     use ValidatesUserAccount;
 
@@ -62,7 +64,6 @@ final class SocialiteProvider implements IAuthenticationProvider
 
             $defaults = [
                 'name' => $socialUser->getName(),
-                'username' => $socialUser->getNickname(),
                 'email' => $socialUser->getEmail(),
                 'social_service' => $request->provider,
                 'social_token' => $tokens['token'],
@@ -70,8 +71,14 @@ final class SocialiteProvider implements IAuthenticationProvider
                 'social_token_secret' => $tokens['token_secret'],
             ];
 
+            // Only a user created here gets a username: a known one keeps its own.
             if (! $isKnownSocialUser) {
                 $defaults['password'] = Str::random(40);
+                $username = $this->socialUsername($socialUser, new User());
+
+                if ($username !== null) {
+                    $defaults['username'] = $username;
+                }
             }
 
             /** @var User $user */
