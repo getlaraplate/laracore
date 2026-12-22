@@ -83,11 +83,33 @@ it('leaves a model that already extends core user unchanged', function (string $
 
     expect($patch->patched)->toBeNull()
         ->and($patch->safe)->toBeTrue()
-        ->and($patch->refusal)->toBeNull();
+        ->and($patch->refusal)->toBeNull()
+        ->and($patch->overlaps)->toBe([]);
 })->with([
     'imported as CoreUser' => fn (): string => InstallSandbox::userModel('AlreadyCore'),
     'fully qualified' => "<?php\n\nnamespace App\\Models;\n\nclass User extends \\Laraplate\\Core\\Models\\User\n{\n}\n",
 ]);
+
+it('lists every member a model already on core user replaces, mergeable ones included', function (string $members, array $overlaps): void {
+    $patch = new UserModelPatcher()->patch(str_replace("    //\n", $members, InstallSandbox::userModel('AlreadyCore')));
+
+    expect($patch->patched)->toBeNull()
+        ->and($patch->safe)->toBeTrue()
+        ->and($patch->merged)->toBe([])
+        ->and($patch->overlaps)->toBe($overlaps);
+})->with([
+    'a hidden property' => ["    protected \$hidden = ['password'];\n", ['hidden']],
+    'fillable and hidden properties' => ["    protected \$hidden = ['password'];\n\n    protected \$fillable = ['name'];\n", ['fillable', 'hidden']],
+    'a casts method of its own' => ["    protected function casts(): array\n    {\n        return ['nickname' => 'string'];\n    }\n", ['casts']],
+    'a casts method that starts from the parent' => ["    protected function casts(): array\n    {\n        return [...parent::casts(), 'nickname' => 'string'];\n    }\n", []],
+    'a guarded list' => ["    protected \$guarded = ['is_admin'];\n", ['guarded']],
+]);
+
+it('lists nothing for a model it rebased itself', function (string $stub): void {
+    $patched = (string) new UserModelPatcher()->patch(InstallSandbox::userModel($stub))->patched;
+
+    expect(new UserModelPatcher()->patch($patched)->overlaps)->toBe([]);
+})->with(['Plain', 'OwnCasts', 'Properties', 'AttributeAndProperty']);
 
 it('merges its casts method and fillable property with core user', function (): void {
     $patch = new UserModelPatcher()->patch(InstallSandbox::userModel('OwnCasts'));

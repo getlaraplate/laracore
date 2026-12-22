@@ -124,17 +124,15 @@ final readonly class UserModelPatcher
         $coreTraits = array_change_key_case(array_flip(array_values(class_uses_recursive(CoreUser::class))));
         $check = $this->members($class, $core, $coreTraits);
         $resolvesTo = self::resolvesTo(...);
-        $merged = $this->merger->mergeable($class, $resolvesTo);
-        $overlaps = array_values(array_diff($check['overlaps'], $merged));
+        $guarded = self::guards($class, $resolvesTo) ? ['guarded'] : [];
 
-        if (self::guards($class, $resolvesTo)) {
-            $overlaps[] = 'guarded';
-            sort($overlaps);
-        }
-
+        // Nothing is merged into a model that already extends Core's User: every member it shares replaces Core's.
         if ($parent !== null && strcasecmp($parent, CoreUser::class) === 0) {
-            return new UserModelPatch(null, $overlaps, true);
+            return new UserModelPatch(null, self::sorted([...$check['overlaps'], ...$guarded]), true);
         }
+
+        $merged = $this->merger->mergeable($class, $resolvesTo);
+        $overlaps = self::sorted([...array_diff($check['overlaps'], $merged), ...$guarded]);
 
         if ($parent === null || strcasecmp($parent, self::LARAVEL_USER) !== 0) {
             return self::refused($overlaps, $parent === null
@@ -193,6 +191,20 @@ final readonly class UserModelPatcher
         }
 
         return false;
+    }
+
+    /**
+     * The names once each, sorted.
+     *
+     * @param  array<array-key, string>  $names
+     * @return list<string>
+     */
+    private static function sorted(array $names): array
+    {
+        $names = array_values(array_unique($names));
+        sort($names);
+
+        return $names;
     }
 
     /**

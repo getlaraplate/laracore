@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Install\Steps;
 
+use Illuminate\Support\Env;
 use Laraplate\Core\Install\ConfigFile;
 use Laraplate\Core\Install\Contracts\InstallStep;
 use Laraplate\Core\Install\InstallConsole;
@@ -24,9 +25,13 @@ use RuntimeException;
  * The model's `fillable`, `hidden` and `casts` that Core's `User` also defines are merged with Core's inside the change,
  * so the shown diff is the whole of it. Each change is shown as a diff and written after a yes, or without asking
  * under `--patch-user`. A model that overrides something else of Core's `User` is listed with a warning, and its
- * change needs a yes in an interactive run even under `--patch-user`. The installation stops when a change is
- * declined, when the run is not interactive and a change needs a yes, and when the model cannot be patched safely:
- * Laraplate cannot be enabled until the model extends Core's `User`.
+ * change needs a yes in an interactive run even under `--patch-user`. A model that already extends Core's `User` is
+ * not changed; each member it shares with Core's `User` is reported as an instruction, with what Core loses by it.
+ * The installation stops when a change is declined, when the run is not interactive and a change needs a yes, and
+ * when the model cannot be patched safely: Laraplate cannot be enabled until the model extends Core's `User`.
+ *
+ * A published `config/auth.php` gets `env('AUTH_MODEL', \App\Models\User::class)`, as Laravel's own file has it.
+ * The installation stops when the environment sets `AUTH_MODEL` to another class, which no change of the file fixes.
  */
 final class UserModelStep implements InstallStep
 {
@@ -45,7 +50,12 @@ final class UserModelStep implements InstallStep
     /**
      * What replaces the `model` item of a published `config/auth.php` that names another class.
      */
-    public const string AUTH_MODEL_ITEM = "'model' => \\App\\Models\\User::class";
+    public const string AUTH_MODEL_ITEM = "'model' => env('AUTH_MODEL', \\App\\Models\\User::class)";
+
+    /**
+     * The environment variable Laravel's `config/auth.php` reads the users provider model from.
+     */
+    public const string AUTH_MODEL_VARIABLE = 'AUTH_MODEL';
 
     /**
      * @var list<PlannedWrite>
@@ -96,7 +106,7 @@ final class UserModelStep implements InstallStep
         }
 
         if ($this->overlaps !== []) {
-            $report->describe($this->overlapsMessage());
+            $report->describe($this->overlapsMessage($this->overlaps, true));
         }
 
         if ($this->blocked !== null) {
@@ -121,7 +131,7 @@ final class UserModelStep implements InstallStep
         }
 
         if ($this->overlaps !== []) {
-            $this->console->warn($this->overlapsMessage());
+            $this->console->warn($this->overlapsMessage($this->overlaps, true));
         }
 
         if (! $this->console->interactive() && (! $this->patchUser || $this->overlaps !== [])) {
@@ -173,6 +183,14 @@ final class UserModelStep implements InstallStep
         ];
     }
 
+    /**
+     * Whether a configured model names the application's `User`.
+     */
+    private static function isApplicationUser(string $model): bool
+    {
+        return strcasecmp(mb_ltrim($model, '\\'), self::APPLICATION_USER) === 0;
+    }
+
     private function planModel(InstallReport $report): void
     {
         $file = $this->basePath . '/' . self::MODEL;
@@ -204,16 +222,23 @@ final class UserModelStep implements InstallStep
             return;
         }
 
-        if ($patch->patched !== null) {
-            $this->overlaps = $patch->overlaps;
-            $this->merged = $patch->merged;
-            $this->writes[] = $report->planFile(self::MODEL, $source, $patch->patched);
+        if ($patch->patched === null) {
+            if ($patch->overlaps !== []) {
+                $report->instruct($this->overlapsMessage($patch->overlaps, false));
+            }
+
+            return;
         }
+
+        $this->overlaps = $patch->overlaps;
+        $this->merged = $patch->merged;
+        $this->writes[] = $report->planFile(self::MODEL, $source, $patch->patched);
     }
 
     /**
-     * A published `config/auth.php` that points the users provider at another class gets `App\Models\User`.
-     * Nothing else of the file changes: Core's configuration adds its guards to the application's.
+     * A published `config/auth.php` that points the users provider at another class gets `App\Models\User`, still
+     * read through `AUTH_MODEL`. Nothing else of the file changes: Core's configuration adds its guards to the
+     * application's.
      */
     private function planAuthConfig(InstallReport $report): void
     {
@@ -221,8 +246,23 @@ final class UserModelStep implements InstallStep
         $providers = ConfigFile::read($file)['providers'] ?? null;
         $users = is_array($providers) ? $providers['users'] ?? null : null;
 
-        if (! is_array($users) || ! array_key_exists('model', $users)
-            || (is_string($users['model']) && strcasecmp(mb_ltrim($users['model'], '\\'), self::APPLICATION_USER) === 0)) {
+        if (! is_array($users) || ! array_key_exists('model', $users) || (is_string($users['model']) && self::isApplicationUser($users['model']))) {
+            return;
+        }
+
+        $variable = Env::get(self::AUTH_MODEL_VARIABLE);
+
+        if (is_string($variable) && $variable !== '' && ! self::isApplicationUser($variable)) {
+            $this->blocked ??= [
+                'message' => sprintf(
+                    'The environment sets %s to %s, which config/auth.php reads for auth.providers.users.model. Set it to %s, or remove it, then run php artisan laraplate:install again.',
+                    self::AUTH_MODEL_VARIABLE,
+                    $variable,
+                    self::APPLICATION_USER,
+                ),
+                'snippet' => [self::AUTH_MODEL_VARIABLE . '=' . self::APPLICATION_USER],
+            ];
+
             return;
         }
 
@@ -241,26 +281,34 @@ final class UserModelStep implements InstallStep
         $this->writes[] = $report->planFile('config/auth.php', $before, substr_replace($before, self::AUTH_MODEL_ITEM, $range[0], $range[1] - $range[0]));
     }
 
-    private function overlapsMessage(): string
+    /**
+     * What the model's own members cost Core's `User`: before the change, which cannot merge them, or in a model that
+     * already extends Core's `User`.
+     *
+     * @param  list<string>  $overlaps
+     */
+    private function overlapsMessage(array $overlaps, bool $patching): string
     {
         $consequences = [];
 
-        if (array_intersect(['fillable', 'guarded'], $this->overlaps) !== []) {
+        if (array_intersect(['fillable', 'guarded'], $overlaps) !== []) {
             $consequences[] = 'Its fillable or guarded list decides what is mass-assignable instead of Core\'s fillable columns, which Core\'s own code fills.';
         }
 
-        if (in_array('hidden', $this->overlaps, true)) {
+        if (in_array('hidden', $overlaps, true)) {
             $consequences[] = 'Its hidden list replaces Core\'s: the two-factor secret and the social tokens are serialised unless it hides them too.';
         }
 
-        if (in_array('casts', $this->overlaps, true)) {
+        if (in_array('casts', $overlaps, true)) {
             $consequences[] = 'Its casts replace Core\'s unless they start from parent::casts(): the encrypted casts of the social tokens are lost otherwise.';
         }
 
         return sprintf(
-            '%s overrides %s of Core\'s User, which the change cannot merge: the model\'s own replaces Core\'s.%s Check that each still does what Core\'s does, for example by calling the parent, before you apply the change.',
+            $patching
+                ? '%s overrides %s of Core\'s User, which the change cannot merge: the model\'s own replaces Core\'s.%s Check that each still does what Core\'s does, for example by calling the parent, before you apply the change.'
+                : '%s overrides %s of Core\'s User: the model\'s own replaces Core\'s.%s Check that each still does what Core\'s does, for example by calling the parent.',
             self::APPLICATION_USER,
-            implode(', ', $this->overlaps),
+            implode(', ', $overlaps),
             $consequences === [] ? '' : ' ' . implode(' ', $consequences),
         );
     }

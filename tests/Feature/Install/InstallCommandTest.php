@@ -124,7 +124,7 @@ it('installs into an application with its own user and published auth config', f
         ->expectsConfirmation('Apply this change to app/Models/User.php?', 'yes');
 
     if ($auth !== $expected) {
-        $command->expectsOutputToContain("+            'model' => \\App\\Models\\User::class,")
+        $command->expectsOutputToContain("+            'model' => env('AUTH_MODEL', \\App\\Models\\User::class),")
             ->expectsConfirmation('Apply this change to config/auth.php?', 'yes');
     }
 
@@ -168,9 +168,47 @@ it('installs into an application with its own user and published auth config', f
     ],
     'points another model at the application user' => [
         str_replace("env('AUTH_MODEL', User::class)", 'App\Models\Account::class', $stockAuth),
-        str_replace("env('AUTH_MODEL', User::class)", '\App\Models\User::class', $stockAuth),
+        str_replace("env('AUTH_MODEL', User::class)", "env('AUTH_MODEL', \\App\\Models\\User::class)", $stockAuth),
     ],
 ]);
+
+it('stops when the environment points the auth model at another class', function (): void {
+    ($this->configured)();
+    $this->sandbox->write('config/auth.php', "<?php\n\nreturn ['providers' => ['users' => ['driver' => 'eloquent', 'model' => env('AUTH_MODEL', App\\Models\\User::class)]]];\n");
+    $this->sandbox->write('app/Models/User.php', InstallSandbox::userModel('AlreadyCore'));
+    $before = $this->sandbox->hash();
+    putenv('AUTH_MODEL=App\\Models\\Account');
+
+    try {
+        $this->artisan('laraplate:install', [...$this->continue, '--patch-user' => true, '--no-interaction' => true])
+            ->expectsOutputToContain('The environment sets AUTH_MODEL to App\\Models\\Account, which config/auth.php reads for auth.providers.users.model. Set it to App\\Models\\User, or remove it')
+            ->expectsOutputToContain('AUTH_MODEL=App\\Models\\User')
+            ->assertExitCode(1);
+    } finally {
+        putenv('AUTH_MODEL');
+    }
+
+    expect($this->sandbox->hash())->toBe($before)
+        ->and($this->runner->calls)->toBe([]);
+});
+
+it('reports the members a model already on core user replaces, and changes nothing', function (): void {
+    ($this->configured)();
+    $this->runner->answers['migrate:status'] = $this->noPendingMigrations;
+    $this->sandbox->write('app/Models/User.php', str_replace("    //\n", "    protected \$hidden = ['password'];\n", InstallSandbox::userModel('AlreadyCore')));
+    $before = (string) file_get_contents($this->sandbox->path('app/Models/User.php'));
+
+    $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true])
+        ->expectsOutputToContain('App\\Models\\User overrides hidden of Core\'s User: the model\'s own replaces Core\'s. Its hidden list replaces Core\'s: the two-factor secret and the social tokens are serialised unless it hides them too.')
+        ->doesntExpectOutputToContain('which the change cannot merge')
+        ->assertSuccessful();
+
+    expect(file_get_contents($this->sandbox->path('app/Models/User.php')))->toBe($before);
+
+    $this->artisan('laraplate:install', [...$this->continue, '--pretend' => true])
+        ->expectsOutputToContain('App\\Models\\User overrides hidden of Core\'s User: the model\'s own replaces Core\'s.')
+        ->assertSuccessful();
+});
 
 it('shows backfill counts before migrating existing users', function (): void {
     ($this->configured)();
