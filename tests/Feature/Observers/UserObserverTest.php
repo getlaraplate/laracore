@@ -186,11 +186,39 @@ it('takes the placeholder when a user created meanwhile took the free name it de
         }
     });
 
+    $creating = 0;
+    User::creating(static function () use (&$creating): void {
+        $creating++;
+    });
+
     $user = User::factory()->create(['name' => 'Anna Rossi', 'username' => null]);
 
+    // Only the insert is retried: the creating listeners, the model's validation among them, ran once.
     expect($user->username)->toBe('anna-rossi-' . $user->getKey())
         ->and($user->fresh()?->username)->toBe('anna-rossi-' . $user->getKey())
-        ->and(User::query()->withoutGlobalScopes()->where('username', 'anna-rossi')->value('name'))->toBe('Racer');
+        ->and(User::query()->withoutGlobalScopes()->where('username', 'anna-rossi')->value('name'))->toBe('Racer')
+        ->and($creating)->toBe(1);
+});
+
+it('does not retry a unique violation a created listener throws after the insert', function (): void {
+    $creating = 0;
+    User::creating(static function () use (&$creating): void {
+        $creating++;
+    });
+    User::created(static function (User $user): void {
+        // A listener that writes a second row with the same email, after the user's own row was inserted.
+        DB::table(CoreTables::Users->value)->insert([
+            'name' => 'Duplicate',
+            'email' => $user->email,
+            'password' => 'secret',
+            'username' => 'duplicate',
+        ]);
+    });
+
+    expect(fn () => User::factory()->create(['name' => 'Anna Rossi', 'username' => null, 'email' => 'anna@example.test']))
+        ->toThrow(UniqueConstraintViolationException::class, 'users.email')
+        ->and($creating)->toBe(1)
+        ->and(User::query()->withoutGlobalScopes()->where('email', 'anna@example.test')->pluck('username')->all())->toBe(['anna-rossi']);
 });
 
 it('keeps an explicit username that clashes at the insert as the failure it is', function (): void {

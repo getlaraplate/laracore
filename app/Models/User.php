@@ -207,7 +207,7 @@ class User extends BaseUser implements FilamentUser, HasLocalePreference, HasOnc
 
     /**
      * Gives this new user the username its name derives. The insert replaces it once if a user created meanwhile
-     * took it ({@see performInsert()}).
+     * took it ({@see insertAndSetId()}).
      */
     public function useDerivedUsername(string $username): void
     {
@@ -725,32 +725,43 @@ class User extends BaseUser implements FilamentUser, HasLocalePreference, HasOnc
     }
 
     /**
-     * Inserts the user. A username derived from the name was free when the observer checked it, but a user created
-     * meanwhile may have taken it, and the insert then fails on the unique index. The insert is retried once with
-     * the placeholder {@see UserObserver::replacePendingUsername()} replaces by id; a clash on another key fails the
-     * retry too and reaches the caller. On PostgreSQL, where a failed statement aborts the open transaction, the first
-     * attempt runs in a savepoint.
+     * Inserts the row of the user once its `creating` listeners ran. A username derived from the name was free when
+     * the observer checked it, but a user created meanwhile may have taken it, and the insert then fails on the unique
+     * index. Only that insert is retried, once, with the placeholder {@see UserObserver::replacePendingUsername()}
+     * replaces by id: `creating` does not fire again, and a unique violation thrown later, by a `created` listener,
+     * reaches the caller. A clash on another key fails the retry too. On PostgreSQL, where a failed statement aborts
+     * the open transaction, the first attempt runs in a savepoint. The parameter is untyped in Eloquent, so it stays
+     * `mixed` here; Eloquent passes the array of attributes to insert.
+     *
+     * @param  array<string, mixed>  $attributes
      */
     #[Override]
-    protected function performInsert(EloquentBuilder $query): bool
+    protected function insertAndSetId(EloquentBuilder $query, mixed $attributes): void
     {
         $derived = $this->derivedUsername;
         $this->derivedUsername = null;
 
-        if ($derived === null || $derived !== $this->getAttribute('username')) {
-            return parent::performInsert($query);
+        if ($derived === null || ($attributes['username'] ?? null) !== $derived) {
+            parent::insertAndSetId($query, $attributes);
+
+            return;
         }
 
         $connection = $this->getConnection();
 
         try {
-            return $connection->getDriverName() === 'pgsql' && $connection->transactionLevel() > 0
-                ? $connection->transaction(fn (): bool => parent::performInsert($query))
-                : parent::performInsert($query);
+            if ($connection->getDriverName() === 'pgsql' && $connection->transactionLevel() > 0) {
+                $connection->transaction(function () use ($query, $attributes): void {
+                    parent::insertAndSetId($query, $attributes);
+                });
+            } else {
+                parent::insertAndSetId($query, $attributes);
+            }
         } catch (UniqueConstraintViolationException) {
             new UserObserver()->usePlaceholder($this);
+            $attributes['username'] = $this->getAttributes()['username'];
 
-            return parent::performInsert($query);
+            parent::insertAndSetId($query, $attributes);
         }
     }
 
