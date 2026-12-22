@@ -100,22 +100,22 @@ function activator_race_session(object $test): Connection
 }
 
 /**
- * Commits the concurrent Blog row once, right after the first query of the activator's connection that `$after`
- * accepts.
+ * Commits the concurrent Blog row once, with the status given, right after the first query of the activator's
+ * connection that `$after` accepts.
  *
  * @param  Closure(QueryExecuted): bool  $after
  */
-function activator_race_write_after(object $test, Connection $race, Closure $after): Closure
+function activator_race_write_after(object $test, Connection $race, Closure $after, bool $active = true): Closure
 {
     $written = false;
 
-    DB::listen(static function (QueryExecuted $query) use (&$written, $race, $test, $after): void {
+    DB::listen(static function (QueryExecuted $query) use (&$written, $race, $test, $after, $active): void {
         if ($written || $query->connectionName !== $test->connection->getName() || ! $after($query)) {
             return;
         }
 
         $written = true;
-        $race->table($test->table)->insert(['name' => 'Blog', 'is_active' => true, 'url' => 'https://concurrent.test', 'created_at' => now(), 'updated_at' => now()]);
+        $race->table($test->table)->insert(['name' => 'Blog', 'is_active' => $active, 'url' => 'https://concurrent.test', 'created_at' => now(), 'updated_at' => now()]);
     });
 
     return static function () use (&$written): bool {
@@ -163,4 +163,45 @@ it('keeps the row a concurrent session wrote between the check and the insert, a
         ->and($race->table($this->table)->where('name', 'Blog')->value('url'))->toBe('https://concurrent.test')
         ->and((bool) $race->table($this->table)->where('name', 'Blog')->value('is_active'))->toBeTrue()
         ->and($this->connection->table($this->table)->where('name', 'Core')->exists())->toBeTrue();
+});
+
+it('switches on a module it enables whose row a concurrent session wrote off first', function (): void {
+    if ($this->connection->getDriverName() === 'sqlite') {
+        $this->markTestSkipped('The test transaction holds the SQLite database: a second session cannot write it.');
+    }
+
+    $race = activator_race_session($this);
+    $table = $this->table;
+    $written = activator_race_write_after($this, $race, static fn (QueryExecuted $query): bool => str_starts_with(mb_strtolower(mb_ltrim($query->sql)), 'select')
+        && mb_stripos($query->sql, $table) !== false, active: false);
+
+    $changed = ModuleDatabaseActivator::storeStatuses([], ['Blog']);
+
+    expect($written())->toBeTrue()
+        ->and($changed)->toBe(['Blog' => true])
+        ->and((bool) $this->connection->table($this->table)->where('name', 'Blog')->value('is_active'))->toBeTrue()
+        ->and($this->connection->table($this->table)->where('name', 'Blog')->value('url'))->toBe('https://concurrent.test');
+});
+
+it('gives a module the status it was asked to set when a concurrent session wrote its row first', function (): void {
+    if ($this->connection->getDriverName() === 'sqlite') {
+        $this->markTestSkipped('The test transaction holds the SQLite database: a second session cannot write it.');
+    }
+
+    if (in_array($this->connection->getDriverName(), ['mysql', 'mariadb'], true)) {
+        $this->markTestSkipped('The update that finds no row holds a gap lock until the test transaction ends, so a second session cannot insert the row in between; outside a transaction the lock ends with the statement.');
+    }
+
+    $race = activator_race_session($this);
+    $table = $this->table;
+    // The concurrent session commits the Blog row, off, right after the activator's update found none.
+    $written = activator_race_write_after($this, $race, static fn (QueryExecuted $query): bool => str_starts_with(mb_strtolower(mb_ltrim($query->sql)), 'update')
+        && mb_stripos($query->sql, $table) !== false, active: false);
+
+    $activator = new ModuleDatabaseActivator(app());
+    $activator->setActiveByName('Blog', true);
+
+    expect($written())->toBeTrue()
+        ->and((bool) $this->connection->table($this->table)->where('name', 'Blog')->value('is_active'))->toBeTrue()
+        ->and($activator->hasStatus('Blog', true))->toBeTrue();
 });

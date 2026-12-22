@@ -185,8 +185,8 @@ final class ModuleDatabaseActivator implements ActivatorInterface
     /**
      * Writes the module choice of an install run into the modules table and flushes the cached statuses.
      *
-     * Core and the `$enabled` modules are switched on, whether their rows exist or not. A module of `$statuses` with
-     * no row gets one, with its status there. Every other existing row is left alone: once the table exists it holds
+     * Core and the `$enabled` modules are switched on, whether their rows exist or not, also when a concurrent
+     * session writes one of their rows first. A module of `$statuses` with no row gets one, with its status there. Every other existing row is left alone: once the table exists it holds
      * what `module:make`, `module:enable`, `module:disable` and the backoffice set, which the statuses file never
      * learns. Returns the statuses it changed, or null when the modules table does not exist.
      *
@@ -219,20 +219,26 @@ final class ModuleDatabaseActivator implements ActivatorInterface
         $now = now();
 
         foreach ($wanted as $name => $active) {
+            $switched_on = in_array($name, $switch_on, true);
+
             if (! array_key_exists($name, $current)) {
                 if (self::insertIfMissing($connection, $modules_table, $name, $active, $now)) {
                     $changed[$name] = $active;
+
+                    continue;
                 }
 
+                // A concurrent session wrote the row first. Its status stays, unless the run switches the module on.
+                if (! $switched_on) {
+                    continue;
+                }
+            } elseif ($current[$name] || ! $switched_on) {
                 continue;
             }
 
-            if ($current[$name] || ! in_array($name, $switch_on, true)) {
-                continue;
+            if ($connection->table($modules_table)->where('name', $name)->where('is_active', false)->update(['is_active' => true, 'updated_at' => $now]) > 0) {
+                $changed[$name] = true;
             }
-
-            $connection->table($modules_table)->where('name', $name)->update(['is_active' => true, 'updated_at' => $now]);
-            $changed[$name] = true;
         }
 
         self::flushStatusesCache();
@@ -298,8 +304,9 @@ final class ModuleDatabaseActivator implements ActivatorInterface
             ->where('name', $name)
             ->update(['is_active' => $active, 'updated_at' => $now]);
 
-        if ($updated === 0) {
-            self::insertIfMissing($connection, $modules_table, $name, $active, $now);
+        // A concurrent session that wrote the row between the update and the insert does not keep its status.
+        if ($updated === 0 && ! self::insertIfMissing($connection, $modules_table, $name, $active, $now)) {
+            $connection->table($modules_table)->where('name', $name)->update(['is_active' => $active, 'updated_at' => $now]);
         }
 
         $this->modulesStatuses = array_values(array_filter(
