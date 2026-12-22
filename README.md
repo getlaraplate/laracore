@@ -42,12 +42,26 @@ The Core Module contains all the necessary functionalities to build a new Larave
 -   [Dates and timezones](docs/rag/TIMEZONES_DEVELOPER.md): UTC storage and API, the per-user timezone, the Filament display timezone, the profile page and `DateFormatter`. The user-facing side is in [docs/rag/USER_PREFERENCES_USER.md](docs/rag/USER_PREFERENCES_USER.md).
 -   [Module import framework](docs/IMPORT_FRAMEWORK.md): abstract command and neutral services for module-owned external importers.
 -   [Plan status](docs/PLAN_STATUS.md): the `plan-status` script, its options, the git dates and the module rules.
--   [Module namespaces](docs/rag/MODULE_NAMESPACES_DEVELOPER.md): the `Laraplate` and application roots, `IModuleNamespaceResolver`, the architecture gate, the legacy alias and the skip-file marker.
+-   [Installing Laraplate](docs/INSTALLING_LARAPLATE.md): requirements, the Composer plugins, `laraplate:install` and its options, the global helpers, the configuration left to the application, the username backfill and the database drivers.
+-   [The install command](docs/rag/INSTALL_COMMAND_DEVELOPER.md): the bootstrap provider and the early providers, the step order, the contracts the tests fake, the user model patcher and the fresh-application CI job.
+-   [Module namespaces](docs/rag/MODULE_NAMESPACES_DEVELOPER.md): the `Laraplate` and application roots, `IModuleNamespaceResolver`, the architecture gate, the vendor layout (names from `module.json`, the write guard, the Swagger paths), the legacy alias and the skip-file marker.
 -   [Upgrading to the Laraplate namespace](docs/UPGRADING_TO_LARAPLATE_NAMESPACE.md): the upgrade order, the stored class names the migrations rewrite, and the rollback.
 
 ## Installation
 
-The module is installed with Core's `php artisan laraplate:install` (coming in this phase of the package work) and, in the development host, as a submodule under `Modules/`.
+Core is a Composer package. In a Laravel 13 application:
+
+```bash
+composer config allow-plugins.php-http/discovery true
+composer config allow-plugins.wikimedia/composer-merge-plugin false
+composer require getlaraplate/laracore
+php artisan laraplate:install --pretend   # on an existing application: see what would change
+php artisan laraplate:install
+```
+
+`laraplate:install` checks the requirements, offers the optional modules from Core's `suggest` and requires them, publishes the configuration Laraplate needs, enables the module scan of `vendor/getlaraplate/*`, rebases `App\Models\User` on Core's `User` and runs the migrations. Its options are `--modules=`, `--pretend`, `--migrate` and `--patch-user`; a run without interaction needs `--migrate --patch-user` to migrate and to patch the user model. Core declares 21 global helper functions that an application must not redeclare. The whole procedure, the configuration it leaves to the application and the username backfill are in [docs/INSTALLING_LARAPLATE.md](docs/INSTALLING_LARAPLATE.md); how the command is built is in [docs/rag/INSTALL_COMMAND_DEVELOPER.md](docs/rag/INSTALL_COMMAND_DEVELOPER.md).
+
+The `laraplate` repository is the development host of the modules, where Core is a submodule under `Modules/`. It is not an install path.
 
 ### Microsoft SQL Server
 
@@ -181,10 +195,25 @@ DB2_ODBC_DRIVER={IBM i Access ODBC Driver}		#db2: name of the installed ODBC dri
 DB2_COMMIT_MODE=2								#db2: ODBC CommitMode, 2 = *CHG (commitment control; use *CHG or stricter)
 DB2_SERVER_VERSION=7.5							#db2: server version reported to the framework, spares a PDO server-version read
 DB2_CCSID=1208									#db2: CCSID of new char, varchar, text, enum and set columns (1208 = UTF-8); lengths stay in bytes, so a multi-byte character takes more than one; empty leaves the system default
+DB_TNS=											#oracle: TNS descriptor
+DB_SERVICE_NAME=								#oracle: service name
+DB_CHARSET=AL32UTF8								#oracle: client character set
+DB_PREFIX=										#oracle and db2: table prefix
+DB_SCHEMA_PREFIX=								#oracle: schema prefix
+DB_EDITION=ora$base								#oracle: edition
+DB_SERVER_VERSION=11g							#oracle: server version
+DB_LOAD_BALANCE=yes								#oracle: load balancing
+ORA_MAX_NAME_LEN=30								#oracle: longest identifier the server accepts
+REDIS_CACHE_DB=1								#redis: database of the `cache` connection Core defines
+REDIS_QUEUE_DB=2								#redis: database of the `queues` connection Core defines
+REDIS_SESSION_DB=3								#redis: database of the `sessions` connection Core defines
+REDIS_PREFIX=									#redis: key prefix of the three connections; unset, each gets `<slug of APP_NAME>:cache:`, `:queues:` or `:sessions:`
+MODULES_ACTIVATOR=multi							#module activator: multi (the modules table once it exists, else modules_statuses.json), database or file
 DB2_LUW_ODBC_DRIVER=									#db2_luw: optional name of the ODBC driver; the ibm-db2 build of pdo_odbc ignores it, it is needed only through unixODBC with an ODBC64 libdb2o.so
 
 #https
 FORCE_HTTPS=false								#enables HTTPS
+TRUSTED_PROXIES=								#comma separated proxy IPs trusted for the X-Forwarded-* headers (* = the calling IP); unset, Core leaves TrustProxies to the application. Set it behind a reverse proxy, or HTTPS requests build http URLs
 
 #logging
 GRAYLOG_LEVEL=error								#log level for graylog
@@ -306,7 +335,7 @@ SOCIALITE_REDIRECT= 							#socialite redirect
 
 ### The backoffice panel (`config/laraplate.php`)
 
-Core ships the Filament backoffice panel (`Laraplate\Core\Filament\LaraplatePanelProvider`), registered only when `laraplate.panel.enabled` is true; it is off by default, so an application opts in. The application's own `config/laraplate.php` wins for every key it sets:
+Core ships the Filament backoffice panel (`Laraplate\Core\Filament\LaraplatePanelProvider`), registered only when `laraplate.panel.enabled` is true; it is off by default, so an application opts in. `laraplate:install` publishes `config/laraplate.php` with `laraplate.panel.enabled` true when the panel is accepted, and `laraplate.panel.default` true when the application has no panel of its own. `laraplate.panel.provider` must name `LaraplatePanelProvider` or a subclass of it, otherwise the boot stops with an `InvalidArgumentException`. The application's own `config/laraplate.php` wins for every key it sets:
 
 ```php
 'panel' => [

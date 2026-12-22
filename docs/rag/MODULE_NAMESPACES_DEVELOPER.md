@@ -2,14 +2,15 @@
 module: core
 audience: developer
 ---
-# Module namespaces: the two roots, the resolver and the legacy alias
+# Module namespaces: the two roots, the resolver, the vendor layout and the legacy alias
 
 <!-- rename-module-namespace: skip-file -->
 
 Laraplate's eight modules live under the `Laraplate` root namespace: `Laraplate\Core`, `Laraplate\CMS`,
 `Laraplate\AI`, `Laraplate\ERP`, `Laraplate\MES`, `Laraplate\SAO`, `Laraplate\Shop` and `Laraplate\CRM`. Until
 the rename they lived under `Modules`, Nwidart's default root. This page says how code finds the namespace of a
-module, what enforces it, and what keeps old class names loadable. To upgrade an existing installation, read
+module, what enforces it, how code finds a module installed under `vendor/`, and what keeps old class names
+loadable. To upgrade an existing installation, read
 `Modules/Core/docs/UPGRADING_TO_LARAPLATE_NAMESPACE.md`.
 
 ## The two roots
@@ -121,6 +122,65 @@ ignores the marker.
 
 The gate does not scan `tests/` or generator stubs. A bare root as the needle of `in_array()` or inside any other
 function's arguments is not flagged.
+
+## The vendor layout
+
+In an application Laraplate's modules live in `vendor/getlaraplate/<package>`, found by the module scan of
+`config/modules.php` (`base_path('vendor/getlaraplate/*')`). In the development host they are submodules under
+`Modules/`. Two assumptions fail in `vendor/`: that every module sits under `Modules/`, and that the directory name
+is the module name. The directory is `laracore`, the module is `Core`. Code that must work in both layouts follows
+three rules.
+
+### Names come from `module.json`
+
+- A module's name is the `name` of its `module.json`, never the name of its directory.
+- Paths come from the module repository (`module_path()`, `Module::getPath()`), never from
+  `base_path('Modules/<Name>')` or `config('modules.paths.modules')`. That setting is where the application's own
+  modules go.
+- `ModuleDatabaseActivator::getAllModulesNames()` reads the names from the repository's `getModuleJsonFiles()`,
+  which is safe while the activator is built, in both the `database` and the `multi` mode. A module without a row
+  in the `modules` table counts as disabled, so a directory name there would disable every vendor module after the
+  first migration.
+- `moduleOfPath()` of the resolver tells whether a file belongs to a Laraplate module before any `/vendor/` test:
+  `ComputedColumnGuard`, `ListCommand` and AI's documentation prefix use it.
+- `Laraplate\Core\Filament\Support\ModuleFilamentPlugins::forEnabledModules()` gives one instance of every
+  `*Plugin.php` in the Filament folder of each enabled module. Coolsam's own plugin discovery globs `Modules/` and is
+  switched off (`filament-modules.auto-register-plugins` false). The Core panel registers these plugins, and so
+  does an application panel that calls the method.
+
+`Modules/Core/tests/Support/UsesVendorLayoutFixture.php` points the scan at a fixture module whose directory,
+`tests/Stubs/VendorLayout/vendor/getlaraplate/laraprobe`, differs from its module name, `Probe`. The tests under
+`Modules/Core/tests/Feature/VendorLayout/` use it.
+
+### The write guard
+
+A file written into `vendor/` is lost on the next `composer update`. `Laraplate\Core\Support\ModuleWriteGuard`:
+
+- `isInsideVendor(string $path): bool` is true when the path, existing or not, has a `vendor` directory among its
+  segments below the application root. The nearest existing parent is resolved with `realpath` first, so a
+  symlinked or relative path is judged by where it really is. An application inside a directory called `vendor` is
+  still writable.
+- `assertWritable(string $path): void` throws `Laraplate\Core\Exceptions\ModuleNotWritableException`, whose message
+  names the module and says to copy or extend the class in the application.
+
+Every generator that writes into a module calls it on each target before its first write: `make:translation`,
+`make:model-translatable`, `make:model`, `model:locked-add`, `model:soft-deletes-add`, `model:soft-deletes-remove`,
+`models:declare-columns` and `lang:check-translations`. The command exits non-zero with the message and writes
+nothing. `filament:make-resources` keeps its own refusal of Laraplate's modules. An application module under
+`Modules/` stays writable.
+
+### Swagger documents
+
+`Laraplate\Core\Support\SwaggerDocumentPaths`:
+
+| Method | For `App` | For a module in `Modules/` | For a module in `vendor/` |
+|---|---|---|---|
+| `write($module)` | `resources/swagger/App-swagger.json` | the module's `resources/swagger/<Name>-swagger.json` | the application's `resources/swagger/<Name>-swagger.json` |
+| `read($module)` | the application file | the application copy when it exists, else the module's own | the application copy when it exists, else the document the module ships |
+
+`swagger_doc_path($module)` returns `read()`. `laravel-swagger:generate` writes to `write()` and compares with
+`read()`. The documents committed in the module repositories keep shipping and stay readable. Only generation into
+`vendor/` moves to the application, so the development host keeps committing its documents in the modules.
 
 ## The legacy alias
 
@@ -241,3 +301,6 @@ section, the text is only a mention and the file is scanned and rewritten like a
 - Why must the cache and the sessions be flushed when the queues need not be?
 - What does the `rename-module-namespace: skip-file` marker do?
 - Is an application module named like a Laraplate module affected by the rename?
+- Why is a module's name read from `module.json` and not from its directory?
+- Why does a generator refuse to write into a module under `vendor/`?
+- Where does `laravel-swagger:generate` write the document of a module installed by Composer?
