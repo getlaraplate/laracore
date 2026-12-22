@@ -11,6 +11,7 @@ use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Laraplate\Core\Events\ModuleActivatorFellBack;
 use Laraplate\Core\Models\Module as ModuleRecord;
 use LogicException;
 use Nwidart\Modules\Contracts\ActivatorInterface;
@@ -23,6 +24,11 @@ use Throwable;
 
 final class ModuleDatabaseActivator implements ActivatorInterface
 {
+    /**
+     * The container binding that records that the application already reported a failed check of the modules table.
+     */
+    private const string FALLBACK_REPORTED_BINDING = 'laraplate.modules.activator-fell-back';
+
     /**
      * @var class-string<Model>
      */
@@ -52,6 +58,9 @@ final class ModuleDatabaseActivator implements ActivatorInterface
      * Checks whether the modules table exists so the database activator can be used.
      * Uses only the DatabaseManager (Schema) so it works before Eloquent's connection
      * resolver is set. The module rows are created on first read by syncModules().
+     *
+     * A database or cache error makes it return false, so the multi activator falls back to the statuses file and
+     * the boot goes on. The fallback is reported once per process: see reportFallback().
      */
     public static function checkModulesTable(): bool
     {
@@ -82,7 +91,7 @@ final class ModuleDatabaseActivator implements ActivatorInterface
 
             return true;
         } catch (Throwable $e) {
-            Log::error("Error checking modules db activator: {$e->getMessage()}");
+            self::reportFallback($e);
 
             return false;
         }
@@ -312,6 +321,57 @@ final class ModuleDatabaseActivator implements ActivatorInterface
             static fn (string $active_name): bool => $active_name !== $name,
         ));
         self::flushStatusesCache();
+    }
+
+    /**
+     * Reports, once per application and so once per process, that the check of the modules table failed: a warning
+     * that names the error class and its message, and a {@see ModuleActivatorFellBack} event. The event waits for the
+     * boot, because the check runs while the providers register, before any listener exists.
+     */
+    private static function reportFallback(Throwable $exception): void
+    {
+        $app = app();
+
+        if ($app->bound(self::FALLBACK_REPORTED_BINDING)) {
+            return;
+        }
+
+        $app->instance(self::FALLBACK_REPORTED_BINDING, true);
+
+        $event = new ModuleActivatorFellBack($exception::class, self::withoutCredentials($exception->getMessage()));
+
+        Log::warning(sprintf(
+            'The modules table could not be checked, so the module statuses are read from the statuses file. %s: %s',
+            $event->exceptionClass,
+            $event->message,
+        ), ['error' => $event->exceptionClass]);
+
+        $app->booted(static function () use ($event): void {
+            event($event);
+        });
+    }
+
+    /**
+     * The message with every password of the database connections and the Redis connections masked, and the user
+     * information of every URL in it.
+     */
+    private static function withoutCredentials(string $message): string
+    {
+        $passwords = [];
+
+        foreach (['database.connections', 'database.redis'] as $key) {
+            $connections = config($key);
+
+            foreach (is_array($connections) ? $connections : [] as $connection) {
+                $password = is_array($connection) ? ($connection['password'] ?? null) : null;
+
+                if (is_string($password) && $password !== '') {
+                    $passwords[] = $password;
+                }
+            }
+        }
+
+        return (string) preg_replace('~([a-z][a-z0-9+.-]*://)[^/\s@]+@~i', '$1***@', str_replace($passwords, '***', $message));
     }
 
     private static function cacheKey(): string
