@@ -178,6 +178,21 @@ it('compares an existing users column by the family of its type', function (stri
     'varchar for a string' => ['string', ['type_name' => 'varchar', 'type' => 'varchar(255)'], true],
 ]);
 
+it('accepts the types yajra/laravel-oci8 creates on oracle only', function (string $family, array $column, string $driver, bool $expected): void {
+    expect(Laraplate\Core\Database\UsersTableColumns::compatible($family, $column, $driver))->toBe($expected);
+})->with([
+    'oracle date for a datetime' => ['datetime', ['type_name' => 'date', 'type' => 'date'], 'oracle', true],
+    'oracle char(1) for a boolean' => ['boolean', ['type_name' => 'char', 'type' => 'char', 'length' => 1], 'oracle', true],
+    'oracle char(10) for a boolean' => ['boolean', ['type_name' => 'char', 'type' => 'char', 'length' => 10], 'oracle', false],
+    'oracle timestamp(6) for a datetime' => ['datetime', ['type_name' => 'timestamp(6)', 'type' => 'timestamp(6)'], 'oracle', true],
+    'mysql date for a datetime' => ['datetime', ['type_name' => 'date', 'type' => 'date'], 'mysql', false],
+    'mysql char(1) for a boolean' => ['boolean', ['type_name' => 'char', 'type' => 'char(1)', 'length' => 1], 'mysql', false],
+]);
+
+it('finds no conflict in the users table Laraplate migrated, on the database it runs on', function (): void {
+    expect(Laraplate\Core\Database\UsersTableColumns::conflicts(Schema::getConnection()->getSchemaBuilder(), Laraplate\Core\Enums\CoreTables::Users->value))->toBe([]);
+})->group('engines');
+
 it('stops when no users migration exists', function () use ($expectRefusal): void {
     $this->sandbox = InstallSandbox::create(usersMigration: false);
     Schema::disableForeignKeyConstraints();

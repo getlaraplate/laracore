@@ -57,20 +57,31 @@ final class UsersTableColumns
      * the family: a date and time is any `datetime` or `timestamp` type, and a long text or JSON also an unbounded
      * `varchar`, as `varchar(max)` on SQL Server or `character varying` without a length on PostgreSQL.
      *
+     * On oracle it also accepts what yajra/laravel-oci8 creates: `date` for a date and time, since an Oracle `DATE`
+     * holds the time of day, and `char(1)` for a boolean. On the other drivers a `date` has no time and a `char` is
+     * text, so they stay refused there.
+     *
      * @param  'string'|'text'|'datetime'|'boolean'|'big_integer'|'json'  $family
-     * @param  array{name?: string, type_name?: string, type?: string, collation?: string|null, nullable?: bool, default?: mixed, auto_increment?: bool, comment?: string|null, generation?: array{type: string, expression: string|null}|null}  $column
+     * @param  array{name?: string, type_name?: string, type?: string, collation?: string|null, nullable?: bool, default?: mixed, auto_increment?: bool, comment?: string|null, generation?: array{type: string, expression: string|null}|null, length?: int|null}  $column
+     * @param  string  $driver  The driver of the connection the column was read on.
      */
-    public static function compatible(string $family, array $column): bool
+    public static function compatible(string $family, array $column, string $driver = ''): bool
     {
         $typeName = mb_strtolower($column['type_name'] ?? '');
         $type = mb_strtolower($column['type'] ?? '');
+        $oracle = $driver === 'oracle';
 
         if ($family === 'datetime') {
-            return str_starts_with($typeName, 'datetime') || str_starts_with($typeName, 'timestamp') || $typeName === 'smalldatetime';
+            return str_starts_with($typeName, 'datetime') || str_starts_with($typeName, 'timestamp') || $typeName === 'smalldatetime'
+                || ($oracle && $typeName === 'date');
         }
 
         if (in_array($typeName, self::TYPE_NAMES[$family], true)) {
             return true;
+        }
+
+        if ($family === 'boolean' && $oracle && $typeName === 'char') {
+            return ($column['length'] ?? null) === 1 || $type === 'char(1)';
         }
 
         $unbounded = in_array($typeName, ['varchar', 'nvarchar', 'character varying'], true) && (str_contains($type, '(max)') || ! str_contains($type, '('));
@@ -87,12 +98,13 @@ final class UsersTableColumns
     public static function existing(Builder $schema, string $table): array
     {
         $existing = [];
+        $driver = $schema->getConnection()->getDriverName();
 
         foreach ($schema->getColumns($table) as $column) {
             $family = self::COLUMNS[$column['name']] ?? null;
 
             if ($family !== null) {
-                $existing[$column['name']] = self::compatible($family, $column);
+                $existing[$column['name']] = self::compatible($family, $column, $driver);
             }
         }
 
