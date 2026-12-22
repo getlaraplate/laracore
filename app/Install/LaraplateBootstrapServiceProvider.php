@@ -7,11 +7,14 @@ namespace Laraplate\Core\Install;
 use Closure;
 use Easi\DB2\DB2ServiceProvider;
 use Illuminate\Cache\CacheServiceProvider;
+use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Filesystem\FilesystemServiceProvider;
 use Illuminate\Redis\RedisServiceProvider;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\TranslationServiceProvider;
+use Illuminate\Validation\DatabasePresenceVerifier;
+use Illuminate\Validation\PresenceVerifierInterface;
 use Laraplate\Core\Install\Console\InstallCommand;
 use Laraplate\Core\Install\Console\QueuesCommand;
 use Laraplate\Core\Install\Contracts\ModuleDependencies;
@@ -21,6 +24,7 @@ use Laraplate\Core\Providers\CoreServiceProvider;
 use Override;
 use Yajra\Oci8\Oci8ServiceProvider;
 use Yajra\Oci8\Oci8ValidationServiceProvider;
+use Yajra\Oci8\Validation\Oci8DatabasePresenceVerifier;
 
 /**
  * The only provider Composer discovers for Core. It offers `laraplate:install` before Laraplate is set up,
@@ -56,6 +60,11 @@ final class LaraplateBootstrapServiceProvider extends ServiceProvider
      * The Db2 provider extends the connections it finds in the configuration by name. With `$afterCoreConfiguration`,
      * once Core's `config/database.php` is merged, a Db2 provider registered earlier registers again, so the
      * connections only Core declares get their driver too.
+     *
+     * The oci8 validation provider extends Illuminate's deferred `ValidationServiceProvider`. Discovered, it replaced
+     * Illuminate's as the deferred owner of `validator` and `validation.presence`; registered here, Illuminate's still
+     * owns them and rebinds `validation.presence` the first time `validator` is resolved. A container extender
+     * survives that rebind, so it keeps Oracle's case-insensitive presence verifier in place of Illuminate's default.
      */
     public static function registerDatabaseDrivers(Application $app, bool $afterCoreConfiguration = false): void
     {
@@ -64,7 +73,13 @@ final class LaraplateBootstrapServiceProvider extends ServiceProvider
 
         if ($loaded('oci8') && class_exists(Oci8ServiceProvider::class) && class_exists(Oci8ValidationServiceProvider::class)) {
             $app->register(Oci8ServiceProvider::class);
-            $app->register(Oci8ValidationServiceProvider::class);
+
+            if ($app->getProviders(Oci8ValidationServiceProvider::class) === []) {
+                $app->register(Oci8ValidationServiceProvider::class);
+                $app->extend('validation.presence', static fn (PresenceVerifierInterface $verifier, Container $container): PresenceVerifierInterface => $verifier::class === DatabasePresenceVerifier::class
+                    ? new Oci8DatabasePresenceVerifier($container->make('db'))
+                    : $verifier);
+            }
         }
 
         if ($loaded('pdo_odbc') && class_exists(DB2ServiceProvider::class)) {
