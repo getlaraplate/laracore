@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Database\PostgresConnection;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\Schema\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Laraplate\Core\Install\ComposerModuleDependencies;
@@ -54,6 +55,31 @@ $replaceUsersTable = function (Closure $key): void {
         $table->string('name');
     });
     Schema::enableForeignKeyConstraints();
+};
+
+/**
+ * Create a users table with the key the callback builds, beside the real one, and return the schema builder that
+ * sees it as `users`: a connection to the same database whose table prefix is the test's own. The real users table
+ * stays, because on PostgreSQL and SQL Server the foreign keys of the other tables forbid dropping it, and on MySQL,
+ * MariaDB and Oracle a drop would commit the test transaction. The table is dropped once the test ends. Call it
+ * bound to the test.
+ */
+$ownUsersTable = function (Closure $key): Builder {
+    $default = Schema::getConnection();
+    config()->set('database.connections.preflight_users', [...$default->getConfig(), 'prefix' => $default->getTablePrefix() . 'pf_']);
+    $schema = DB::connection('preflight_users')->getSchemaBuilder();
+    $schema->dropIfExists('users');
+    $schema->create('users', function (Blueprint $table) use ($key): void {
+        $key($table);
+        $table->string('name');
+    });
+
+    $this->beforeApplicationDestroyed(static function () use ($schema): void {
+        $schema->dropIfExists('users');
+        DB::purge('preflight_users');
+    });
+
+    return $schema;
 };
 
 it('stops on PHP older than 8.5', function () use ($expectRefusal): void {
@@ -287,14 +313,14 @@ it('accepts a pgsql identity column by the sequence behind it', function (): voi
         ->and(InstallPreflight::isIdentityKey(['type_name' => 'uuid', 'type' => 'uuid'], 'pgsql', sequence: true))->toBeFalse();
 });
 
-it('accepts the key $table->id() creates on the database it runs on', function () use ($replaceUsersTable): void {
+it('accepts the key $table->id() creates on the database it runs on', function () use ($ownUsersTable): void {
     $this->sandbox = InstallSandbox::create();
-    $replaceUsersTable(static fn (Blueprint $table): mixed => $table->id());
+    $schema = $ownUsersTable->call($this, static fn (Blueprint $table): mixed => $table->id());
 
-    expect(new InstallPreflight($this->facts, Schema::getConnection()->getSchemaBuilder(), $this->sandbox->path())->check())->toBe([]);
+    expect(new InstallPreflight($this->facts, $schema, $this->sandbox->path())->check())->toBe([]);
 })->group('engines');
 
-it('refuses a big integer key the application assigns itself, on the database it runs on', function () use ($replaceUsersTable): void {
+it('refuses a big integer key the application assigns itself, on the database it runs on', function () use ($ownUsersTable): void {
     $driver = Schema::getConnection()->getDriverName();
 
     if ($driver === 'sqlite') {
@@ -302,21 +328,21 @@ it('refuses a big integer key the application assigns itself, on the database it
     }
 
     $this->sandbox = InstallSandbox::create();
-    $replaceUsersTable(static fn (Blueprint $table): mixed => $table->unsignedBigInteger('id')->primary());
+    $schema = $ownUsersTable->call($this, static fn (Blueprint $table): mixed => $table->unsignedBigInteger('id')->primary());
 
-    expect(new InstallPreflight($this->facts, Schema::getConnection()->getSchemaBuilder(), $this->sandbox->path())->check())
-        ->toContain('The "users.id" column is "' . collect(Schema::getColumns('users'))->firstWhere('name', 'id')['type'] . '". Laraplate needs an auto-incrementing unsigned big integer, as $table->id() creates; UUID and ULID keys are not supported.');
+    expect(new InstallPreflight($this->facts, $schema, $this->sandbox->path())->check())
+        ->toContain('The "users.id" column is "' . collect($schema->getColumns('users'))->firstWhere('name', 'id')['type'] . '". Laraplate needs an auto-incrementing unsigned big integer, as $table->id() creates; UUID and ULID keys are not supported.');
 })->group('engines');
 
-it('accepts a pgsql identity column', function () use ($replaceUsersTable): void {
+it('accepts a pgsql identity column', function () use ($ownUsersTable): void {
     if (Schema::getConnection()->getDriverName() !== 'pgsql') {
         $this->markTestSkipped('An identity column is checked by its sequence on pgsql only.');
     }
 
     $this->sandbox = InstallSandbox::create();
-    $replaceUsersTable(static fn (Blueprint $table): mixed => $table->bigIncrements('id')->generatedAs()->always());
+    $schema = $ownUsersTable->call($this, static fn (Blueprint $table): mixed => $table->bigIncrements('id')->generatedAs()->always());
 
-    expect(new InstallPreflight($this->facts, Schema::getConnection()->getSchemaBuilder(), $this->sandbox->path())->check())->toBe([]);
+    expect(new InstallPreflight($this->facts, $schema, $this->sandbox->path())->check())->toBe([]);
 })->group('engines');
 
 it('binds the runtime contracts without registering the bootstrap provider again', function (): void {
