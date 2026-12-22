@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Illuminate\Database\Connection;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -32,23 +31,28 @@ afterEach(function (): void {
 });
 
 dataset('grammars', [
-    'the engine grammar' => [static fn (Connection $connection): bool => true],
-    'a grammar without insert-or-ignore' => [static function (Connection $connection): bool {
-        $connection->setQueryGrammar(new SqliteGrammarWithoutInsertOrIgnore($connection));
-
-        return false;
-    }],
+    'the engine grammar' => [false],
+    'a grammar without insert-or-ignore' => [true],
 ]);
 
-it('inserts a row whose key is free and keeps the row that holds a taken key', function (Closure $grammar): void {
-    $compiles = $grammar($this->connection);
+it('inserts a row whose key is free and keeps the row that holds a taken key', function (bool $withoutInsertOrIgnore): void {
+    $driver = $this->connection->getDriverName();
+
+    if ($withoutInsertOrIgnore) {
+        if ($driver !== 'sqlite') {
+            $this->markTestSkipped('The grammar swap is a SQLite grammar: on SQL Server and Db2 the engine grammar has no insert-or-ignore already.');
+        }
+
+        $this->connection->setQueryGrammar(new SqliteGrammarWithoutInsertOrIgnore($this->connection));
+    }
+
     $insert = new InsertIfMissing($this->connection);
 
     $first = $insert->insert('insert_if_missing_probes', ['code' => 'a', 'scope' => 'x', 'label' => 'first'], ['code', 'scope']);
     $again = $insert->insert('insert_if_missing_probes', ['code' => 'a', 'scope' => 'x', 'label' => 'second'], ['code', 'scope']);
     $other = $insert->insert('insert_if_missing_probes', ['code' => 'a', 'scope' => 'y', 'label' => 'other'], ['code', 'scope']);
 
-    expect($insert->compilesInsertOrIgnore())->toBe($compiles)
+    expect($insert->compilesInsertOrIgnore())->toBe(! $withoutInsertOrIgnore && ! in_array($driver, ['sqlsrv', 'db2', 'db2_luw'], true))
         ->and([$first, $again, $other])->toBe([true, false, true])
         ->and($this->connection->table('insert_if_missing_probes')->orderBy('id')->pluck('label')->all())->toBe(['first', 'other']);
-})->with('grammars');
+})->with('grammars')->group('engines');
