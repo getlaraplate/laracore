@@ -109,6 +109,11 @@ lists them, and Laravel applies the `dont-discover` lists of every installed pac
 registers each driver early, before the modules load, and only when its PHP extension is loaded: `oci8` for Oracle,
 `pdo_odbc` for Db2.
 
+On Oracle the modules need Oracle 12.2 or newer: their migrations give indexes and keys names longer than the 30
+characters an older server accepts. `ORA_MAX_NAME_LEN` defaults to 128, the limit from 12.2. A database migrated with
+another value must keep it: the names a rollback looks for, of sequences and of indexes and keys named by default, are
+built with it.
+
 The Db2 driver is a fork, published from its Git repository and not from Packagist. Add it to the application's
 `composer.json` as the development host does:
 

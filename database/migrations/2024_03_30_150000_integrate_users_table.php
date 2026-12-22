@@ -145,9 +145,10 @@ return new class() extends Migration
             }
         });
 
+        // Only a valid_from this run or an interrupted one added is filled: one of the application keeps its values.
         if ($sqlite_with_rows) {
             $this->completeSqliteDeferredColumns($users_table);
-        } elseif ($adds(HasValidity::validFromKey())) {
+        } elseif (in_array(HasValidity::validFromKey(), $claimed, true)) {
             $this->fillValidFromCreation($connection, $users_table);
         }
     }

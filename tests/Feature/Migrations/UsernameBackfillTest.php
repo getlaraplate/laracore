@@ -320,11 +320,18 @@ it('fills a long name into the column', function (): void {
         // 255 characters, as many as the name column holds: the strict engines refuse a longer one.
         ['id' => 1, 'name' => str_repeat('Anna ', 51)],
         ['id' => 2, 'name' => str_repeat('Anna ', 51)],
+        // 100 characters whose slug is 300 (`Щ` gives `shh`): the base itself is cut at 255.
+        ['id' => 3, 'name' => str_repeat('Щ', 100)],
+        ['id' => 4, 'name' => str_repeat('Щ', 100)],
     ]);
 
     username_backfill()->run(username_backfill_table());
 
-    expect(array_map(mb_strlen(...), username_backfill_usernames()))->toBe([1 => 254, 2 => 255]);
+    $usernames = username_backfill_usernames();
+
+    expect(array_map(mb_strlen(...), $usernames))->toBe([1 => 254, 2 => 255, 3 => 255, 4 => 255])
+        ->and($usernames[3])->toBe(str_repeat('shh', 85))
+        ->and($usernames[4])->toBe(mb_substr(str_repeat('shh', 85), 0, 253) . '-4');
 })->group('db2');
 
 it('plans the counts', function (): void {
@@ -480,6 +487,19 @@ it('completes on a stock users table with rows', function (): void {
         ->and($rows->take(2)->map(static fn (object $row): bool => str_starts_with((string) $row->valid_from, (string) $row->created_at))->all())->toBe([true, true])
         ->and($is_deleted['generation'] ?? null)->toBe(username_backfill_fresh_is_deleted_generation())
         ->and(implode(' ', $rows->pluck('username')->all()))->not->toContain('mario');
+
+    // The comparison above passes when both shapes break alike: where the engine reports MigrateUtils' own expression,
+    // it is pinned too.
+    $own_expression = match (username_backfill_connection()->getDriverName()) {
+        'sqlite' => MigrateUtils::IS_DELETED_EXPRESSION,
+        'pgsql' => '(' . MigrateUtils::IS_DELETED_EXPRESSION . ')',
+        default => null,
+    };
+
+    if ($own_expression !== null) {
+        expect($is_deleted['generation'] ?? null)->toBe(['type' => 'stored', 'expression' => $own_expression]);
+    }
+
     username_backfill_expect_integrated_users();
 
     $migration->down();
@@ -492,6 +512,60 @@ it('completes on a stock users table with rows', function (): void {
         ->and(username_backfill_connection()->table($users)->orderBy('id')->pluck('deleted_at')
             ->map(static fn (mixed $deleted_at): ?string => $deleted_at === null ? null : mb_substr((string) $deleted_at, 0, 19))->all())
         ->toBe([null, '2026-01-01 00:00:00', null, null]);
+});
+
+it('starts the validity of the existing rows at their creation on a rerun after a run stopped before it did', function (): void {
+    // MySQL, MariaDB and Oracle commit each DDL statement: a run that stops after the columns were added and before
+    // valid_from was filled leaves the column there, with the time of the migration in it.
+    $users = CoreTables::Users->value;
+    $migration = username_backfill_stock_users_table();
+    username_backfill_insert_users([
+        ['name' => 'Anna Rossi', 'created_at' => '2025-01-02 03:04:05'],
+        ['name' => 'Mario Bianchi', 'created_at' => '2025-02-03 04:05:06'],
+    ]);
+
+    $armed = true;
+    username_backfill_connection()->beforeExecuting(static function (string $query) use (&$armed): void {
+        if ($armed && str_starts_with(mb_strtolower($query), 'update') && str_contains($query, 'valid_from')) {
+            $armed = false;
+
+            throw new RuntimeException('stopped before valid_from was filled');
+        }
+    });
+
+    expect(fn () => $migration->up())->toThrow(RuntimeException::class, 'stopped before valid_from was filled')
+        ->and(Schema::hasColumn($users, 'valid_from'))->toBeTrue();
+
+    $migration->up();
+
+    $rows = username_backfill_connection()->table($users)->orderBy('id')->get(['valid_from', 'created_at']);
+
+    expect($rows->map(static fn (object $row): bool => str_starts_with((string) $row->valid_from, (string) $row->created_at))->all())
+        ->toBe([true, true]);
+    username_backfill_expect_integrated_users();
+});
+
+it('keeps the values of a valid_from the application had', function (): void {
+    $users = CoreTables::Users->value;
+    $migration = username_backfill_stock_users_table();
+    Schema::table($users, static function (Blueprint $table): void {
+        $table->dateTime('valid_from')->nullable();
+    });
+    username_backfill_insert_users([
+        ['name' => 'Anna Rossi', 'created_at' => '2025-01-02 03:04:05', 'valid_from' => '2024-06-07 08:09:10'],
+    ]);
+
+    $migration->up();
+
+    expect(mb_substr((string) username_backfill_connection()->table($users)->value('valid_from'), 0, 19))->toBe('2024-06-07 08:09:10');
+
+    $migration->down();
+
+    expect(Schema::hasColumn($users, 'valid_from'))->toBeTrue();
+    Schema::table($users, static function (Blueprint $table): void {
+        $table->dropColumn('valid_from');
+    });
+    $migration->up();
 });
 
 it('resumes after the column exists', function (): void {
