@@ -17,6 +17,13 @@ use Laraplate\Core\Tests\Support\InstallSandbox;
 
 beforeEach(function (): void {
     $this->sandbox = InstallSandbox::create();
+    $this->sandbox->write('app/Models/User.php', InstallSandbox::userModel('AlreadyCore'));
+    // The child processes of a run that changes nothing but the configuration: no migration is pending.
+    $this->childCommands = [
+        [PHP_BINARY, $this->sandbox->path('artisan'), 'config:clear'],
+        [PHP_BINARY, $this->sandbox->path('artisan'), 'route:list', '--json'],
+        [PHP_BINARY, $this->sandbox->path('artisan'), 'migrate:status', '--pending', '--no-ansi'],
+    ];
     $this->facts = new FakePlatformFacts();
     $this->runner = new FakeProcessRunner();
     $this->app->instance(PlatformFacts::class, $this->facts);
@@ -192,7 +199,7 @@ it('skips composer for packages already installed and continues in the same proc
         ->expectsOutputToContain('Every chosen package is already installed')
         ->assertSuccessful();
 
-    expect(array_column($this->runner->calls, 'command'))->toBe([[PHP_BINARY, $this->sandbox->path('artisan'), 'config:clear']]);
+    expect(array_column($this->runner->calls, 'command'))->toBe($this->childCommands);
 });
 
 it('requires only the packages that are missing', function (): void {
@@ -233,7 +240,7 @@ it('only reads requirements from composer under pretend', function (): void {
 it('resumes under --continue without choosing modules or running composer', function (): void {
     $this->artisan('laraplate:install', ['--continue' => true, '--modules' => 'getlaraplate/laracore,getlaraplate/laracms', '--no-interaction' => true])->assertSuccessful();
 
-    expect(array_column($this->runner->calls, 'command'))->toBe([[PHP_BINARY, $this->sandbox->path('artisan'), 'config:clear']]);
+    expect(array_column($this->runner->calls, 'command'))->toBe($this->childCommands);
 });
 
 it('lists only the module packages of core suggest', function (): void {
@@ -323,7 +330,7 @@ it('chooses a checked-out module on the host with no composer call at all', func
         ->expectsOutputToContain('Adding getlaraplate/laraerp: required by getlaraplate/larames.')
         ->assertSuccessful();
 
-    expect(array_column($this->runner->calls, 'command'))->toBe([[PHP_BINARY, $this->sandbox->path('artisan'), 'config:clear']]);
+    expect(array_column($this->runner->calls, 'command'))->toBe($this->childCommands);
 });
 
 it('treats a package with no requires as having none', function (string $json): void {

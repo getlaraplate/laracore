@@ -48,6 +48,14 @@ final readonly class InstallConsole
     }
 
     /**
+     * Print a chunk of a child process's output as it arrives, with no console markup.
+     */
+    public function write(string $chunk): void
+    {
+        $this->output->write(OutputFormatter::escape($chunk));
+    }
+
+    /**
      * Print every line of a diff or a snippet as it is.
      *
      * @param  list<string>  $lines

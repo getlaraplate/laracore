@@ -9,8 +9,8 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
 /**
- * A temporary application tree for the install command tests: `composer.json`, `app/Models/User.php`,
- * `config/` and `database/migrations/`. While it exists the application base path points at it.
+ * A temporary application tree for the install command tests: `composer.json`, the stock Laravel 13
+ * `app/Models/User.php`, `config/` and `database/migrations/`. While it exists the application base path points at it.
  *
  * Call `destroy()` after the test: it puts the original base path back and removes the tree.
  */
@@ -32,7 +32,7 @@ final class InstallSandbox
 
         mkdir($path, 0o700, true);
         $sandbox->write('composer.json', '{"name":"acme/shop","require":{"php":"^8.5","laravel/framework":"^13.0"}}' . "\n");
-        $sandbox->write('app/Models/User.php', "<?php\n\nnamespace App\\Models;\n\nclass User extends Authenticatable {}\n");
+        $sandbox->write('app/Models/User.php', self::userModel('Plain'));
         $sandbox->write('config/app.php', "<?php\n\nreturn ['name' => 'Acme'];\n");
         mkdir($path . '/database/migrations', 0o700, true);
 
@@ -46,6 +46,15 @@ final class InstallSandbox
         app()->setBasePath($path);
 
         return $sandbox;
+    }
+
+    /**
+     * A user model of `tests/Stubs/Install/users`: `Plain` is the stock Laravel 13 `app/Models/User.php`, `Final` the
+     * same model final, `AlreadyCore` one that extends Core's `User`, `OwnCasts` one with its own casts and fillable.
+     */
+    public static function userModel(string $name): string
+    {
+        return (string) file_get_contents(dirname(__DIR__) . '/Stubs/Install/users/' . $name . '.php.txt');
     }
 
     /**
@@ -71,12 +80,13 @@ final class InstallSandbox
     }
 
     /**
-     * A hash of every path and every content of the tree: equal before and after means nothing was written.
+     * A hash of every path, every content and every directory of the tree, empty ones included: equal before and
+     * after means nothing was written or created.
      */
     public function hash(): string
     {
         $entries = [];
-        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->path, FilesystemIterator::SKIP_DOTS));
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->path, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST);
 
         foreach ($iterator as $file) {
             $entries[mb_substr((string) $file->getPathname(), mb_strlen($this->path))] = $file->isFile() ? hash_file('sha256', (string) $file->getPathname()) : 'dir';

@@ -121,7 +121,7 @@ it('passes without a users table when a migration creates it, by file name or by
     Schema::dropIfExists('users');
     $this->sandbox->write('database/migrations/' . $file, $body);
 
-    $this->artisan('laraplate:install', ['--no-interaction' => true])->assertSuccessful();
+    $this->artisan('laraplate:install', ['--patch-user' => true, '--no-interaction' => true])->assertSuccessful();
 })->with([
     'by file name' => ['2020_01_01_000000_create_users_table.php', "<?php\n"],
     'by content' => ['2020_01_01_000000_people.php', "<?php\nSchema::create(\"users\", function () {});\n"],
@@ -162,12 +162,15 @@ it('refuses with a reason when the database cannot be reached, keeping the earli
     }
 });
 
-it('passes a default Laravel application and changes none of its files', function (): void {
+it('passes the preflight of a default Laravel application and changes none of its files', function (): void {
     $this->sandbox = InstallSandbox::create();
     $files = ['composer.json', 'app/Models/User.php', 'config/app.php', 'database/migrations/0001_01_01_000000_create_users_table.php'];
     $before = array_map(fn (string $file): string => (string) file_get_contents($this->sandbox->path($file)), $files);
 
-    $this->artisan('laraplate:install', ['--no-interaction' => true])->assertSuccessful();
+    // The preflight passes; without interaction the run then stops at the user model, which needs --patch-user.
+    $this->artisan('laraplate:install', ['--no-interaction' => true])
+        ->expectsOutputToContain('app/Models/User.php was not changed: the run is not interactive. Run php artisan laraplate:install --patch-user')
+        ->assertExitCode(1);
 
     expect(array_map(fn (string $file): string => (string) file_get_contents($this->sandbox->path($file)), $files))->toBe($before);
 });

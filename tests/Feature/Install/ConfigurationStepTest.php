@@ -18,8 +18,16 @@ use Symfony\Component\Console\Output\BufferedOutput;
 beforeEach(function (): void {
     $this->nwidartConfig = base_path('vendor/nwidart/laravel-modules/config/config.php');
     $this->sandbox = InstallSandbox::create();
+    // These tests are about the configuration: the user model is already rebased and no migration is pending.
+    $this->sandbox->write('app/Models/User.php', InstallSandbox::userModel('AlreadyCore'));
     $this->core = dirname(__DIR__, 3);
-    $this->runner = new FakeProcessRunner;
+    $this->runner = new FakeProcessRunner(answers: ['migrate:status' => new ProcessResult(0, "\n   INFO  No pending migrations.\n\n")]);
+    // The child processes of a run that changes nothing but the configuration: no migration is pending.
+    $this->childCommands = [
+        [PHP_BINARY, $this->sandbox->path('artisan'), 'config:clear'],
+        [PHP_BINARY, $this->sandbox->path('artisan'), 'route:list', '--json'],
+        [PHP_BINARY, $this->sandbox->path('artisan'), 'migrate:status', '--pending', '--no-ansi'],
+    ];
     $this->app->instance(PlatformFacts::class, new FakePlatformFacts(installedPackages: ['getlaraplate/laracore', 'getlaraplate/laracms']));
     $this->app->instance(ProcessRunner::class, $this->runner);
     $this->app->instance(ModuleDependencies::class, new FakeModuleDependencies);
@@ -260,7 +268,7 @@ it('changes no existing file without interaction and says what to do instead', f
         ->and(file_get_contents($this->sandbox->path('composer.json')))->toBe('{"name":"acme/shop"}' . "\n")
         ->and(file_exists($this->sandbox->path('config/horizon.php')))->toBeTrue()
         ->and(json_decode((string) file_get_contents($this->sandbox->path('modules_statuses.json')), true))->toBe(['Core' => true, 'CMS' => true])
-        ->and(array_column($this->runner->calls, 'command'))->toBe([[PHP_BINARY, $this->sandbox->path('artisan'), 'config:clear']]);
+        ->and(array_column($this->runner->calls, 'command'))->toBe($this->childCommands);
 });
 
 it('creates Modules, deletes the modules cache and clears the configuration in a child process', function (): void {
@@ -270,7 +278,7 @@ it('creates Modules, deletes the modules cache and clears the configuration in a
 
     expect(is_dir($this->sandbox->path('Modules')))->toBeTrue()
         ->and(file_exists($this->sandbox->path('bootstrap/cache/modules.php')))->toBeFalse()
-        ->and($this->runner->calls)->toBe([['command' => [PHP_BINARY, $this->sandbox->path('artisan'), 'config:clear'], 'cwd' => $this->sandbox->path()]]);
+        ->and($this->runner->calls)->toBe(array_map(fn (array $command): array => ['command' => $command, 'cwd' => $this->sandbox->path()], $this->childCommands));
 });
 
 it('fails when the configuration cannot be cleared', function (): void {

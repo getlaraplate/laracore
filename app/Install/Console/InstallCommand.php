@@ -9,6 +9,8 @@ use function Laravel\Prompts\multiselect;
 
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\Connection;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
 use InvalidArgumentException;
 use Laraplate\Core\Install\Contracts\InstallStep;
@@ -23,7 +25,11 @@ use Laraplate\Core\Install\ModuleCatalog;
 use Laraplate\Core\Install\Steps\ClearCachesStep;
 use Laraplate\Core\Install\Steps\ComposerScriptsStep;
 use Laraplate\Core\Install\Steps\ConfigurationStep;
+use Laraplate\Core\Install\Steps\MigrateStep;
 use Laraplate\Core\Install\Steps\ModuleStatusesStep;
+use Laraplate\Core\Install\Steps\RouteConflictsStep;
+use Laraplate\Core\Install\Steps\UserModelStep;
+use Laraplate\Core\Install\UserModelPatcher;
 use Laraplate\Core\Overrides\Command;
 use Override;
 use RuntimeException;
@@ -41,8 +47,8 @@ final class InstallCommand extends Command
     protected $signature = 'laraplate:install
         {--modules= : Comma-separated module names to enable}
         {--pretend : Show what would change without writing anything}
-        {--migrate : Run the migrations}
-        {--patch-user : Add the Laraplate columns to the existing users table}
+        {--migrate : Run the migrations without asking, also without interaction}
+        {--patch-user : Rebase App\\Models\\User on Core\'s User and point the auth provider at it without asking}
         {--continue : Resume an interrupted installation}';
 
     /**
@@ -105,7 +111,7 @@ final class InstallCommand extends Command
         $console = new InstallConsole($this->output, $this->input->isInteractive() && ! $this->option('pretend'));
 
         try {
-            foreach ($this->steps($app, $runner, $local, $config, $console, $packages) as $step) {
+            foreach ($this->steps($app, $runner, $local, $config, $console, $packages, $connections->connection()) as $step) {
                 $mark = $report->mark();
                 $step->plan($report);
 
@@ -142,18 +148,32 @@ final class InstallCommand extends Command
      * path, in the same process when every package is already installed, and under `--pretend`, where they only plan.
      * On a real run the instructions a step records are printed after its `apply()`.
      *
+     * The writes go in a safe order. The `User` model comes first: once the scan is on, Core refuses to register
+     * with a model that does not extend its own. Then the configuration and the scan, then the caches, so that the
+     * child processes that list the routes and run the migrations see the enabled modules.
+     *
      * @param  list<string>  $packages
+     *
+     * @throws RuntimeException when the default database connection is not a Laravel connection
+     *
      * @return list<InstallStep>
      */
-    private function steps(Application $app, ProcessRunner $runner, LocalPackages $local, Repository $config, InstallConsole $console, array $packages): array
+    private function steps(Application $app, ProcessRunner $runner, LocalPackages $local, Repository $config, InstallConsole $console, array $packages, ConnectionInterface $connection): array
     {
         $basePath = $app->basePath();
 
+        if (! $connection instanceof Connection) {
+            throw new RuntimeException('The default database connection is not a Laravel database connection.');
+        }
+
         return [
+            new UserModelStep($console, $basePath, new UserModelPatcher(), (bool) $this->option('patch-user')),
             new ConfigurationStep($console, $basePath, $config),
             new ModuleStatusesStep($console, $basePath, $local, $packages),
             new ComposerScriptsStep($console, $basePath),
             new ClearCachesStep($console, $runner, $basePath),
+            new RouteConflictsStep($console, $runner, $basePath),
+            new MigrateStep($console, $runner, $basePath, $connection, (bool) $this->option('migrate')),
         ];
     }
 

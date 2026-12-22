@@ -10,7 +10,8 @@ use Laraplate\Core\Install\ProcessResult;
 use Override;
 
 /**
- * Records each command and answers with the queued results, then with success.
+ * Records each command and answers it: with the standing answer for one of its arguments when there is one, such as
+ * `route:list`, else with the next queued result, then with success.
  */
 final class FakeProcessRunner implements ProcessRunner
 {
@@ -35,8 +36,19 @@ final class FakeProcessRunner implements ProcessRunner
 
     /**
      * @param  list<ProcessResult>  $results
+     * @param  array<string, ProcessResult>  $answers  The result of every command that has the key among its arguments.
      */
-    public function __construct(private array $results = []) {}
+    public function __construct(private array $results = [], public array $answers = []) {}
+
+    /**
+     * The commands run so far that have the argument, in call order.
+     *
+     * @return list<list<string>>
+     */
+    public function commandsWith(string $argument): array
+    {
+        return array_values(array_filter(array_column($this->calls, 'command'), static fn (array $command): bool => in_array($argument, $command, true)));
+    }
 
     /**
      * @param  list<string>  $command
@@ -48,7 +60,8 @@ final class FakeProcessRunner implements ProcessRunner
         $this->streaming[] = $onOutput instanceof Closure;
         $this->ttys[] = $tty;
 
-        $result = array_shift($this->results) ?? new ProcessResult(0);
+        $answer = array_values(array_intersect_key($this->answers, array_flip($command)))[0] ?? null;
+        $result = $answer ?? array_shift($this->results) ?? new ProcessResult(0);
 
         if ($onOutput instanceof Closure && $result->output !== '') {
             $onOutput($result->output);
