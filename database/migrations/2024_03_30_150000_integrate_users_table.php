@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -144,6 +145,8 @@ return new class() extends Migration
 
         if ($sqlite_with_rows) {
             $this->completeSqliteDeferredColumns($users_table);
+        } elseif ($adds(HasValidity::validFromKey())) {
+            $this->fillValidFromCreation($connection, $users_table);
         }
     }
 
@@ -329,6 +332,22 @@ return new class() extends Migration
                         ->update([$valid_from => $row->created_at ?? $now]);
                 }
             });
+    }
+
+    /**
+     * Starts the validity of each row that existed before at its creation, as SQLite does in
+     * addSqliteDeferredColumns(): the other engines add valid_from required with the current time as default, which
+     * every existing row takes. A row without a creation time keeps that time. One portable UPDATE; updated_at is set
+     * to itself, so that MySQL's ON UPDATE CURRENT_TIMESTAMP leaves it alone.
+     */
+    private function fillValidFromCreation(Connection $connection, string $users_table): void
+    {
+        $grammar = $connection->getQueryGrammar();
+
+        $connection->table($users_table)->whereNotNull(Model::CREATED_AT)->update([
+            HasValidity::validFromKey() => new Expression($grammar->wrap(Model::CREATED_AT)),
+            Model::UPDATED_AT => new Expression($grammar->wrap(Model::UPDATED_AT)),
+        ]);
     }
 
     /**
