@@ -7,18 +7,27 @@ namespace Laraplate\Core\Install\Console;
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\multiselect;
 
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionResolverInterface;
 use InvalidArgumentException;
+use Laraplate\Core\Install\Contracts\InstallStep;
 use Laraplate\Core\Install\Contracts\ModuleDependencies;
 use Laraplate\Core\Install\Contracts\PlatformFacts;
 use Laraplate\Core\Install\Contracts\ProcessRunner;
+use Laraplate\Core\Install\InstallConsole;
 use Laraplate\Core\Install\InstallPreflight;
 use Laraplate\Core\Install\InstallReport;
+use Laraplate\Core\Install\LocalPackages;
 use Laraplate\Core\Install\ModuleCatalog;
+use Laraplate\Core\Install\Steps\ClearCachesStep;
+use Laraplate\Core\Install\Steps\ComposerScriptsStep;
+use Laraplate\Core\Install\Steps\ConfigurationStep;
+use Laraplate\Core\Install\Steps\ModuleStatusesStep;
 use Laraplate\Core\Overrides\Command;
 use Override;
 use RuntimeException;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 
 /**
  * Set up Laraplate in the host application: choose modules, publish files, migrate and prepare the first user.
@@ -52,6 +61,8 @@ final class InstallCommand extends Command
         ProcessRunner $runner,
         ModuleCatalog $catalog,
         ModuleDependencies $dependencies,
+        LocalPackages $local,
+        Repository $config,
     ): int {
         $reasons = new InstallPreflight($facts, $connections->connection()->getSchemaBuilder(), $app->basePath())->check();
 
@@ -91,15 +102,49 @@ final class InstallCommand extends Command
             }
         }
 
+        try {
+            foreach ($this->steps($app, $runner, $local, $config, $packages) as $step) {
+                $step->plan($report);
+
+                if (! $this->option('pretend')) {
+                    $step->apply();
+                }
+            }
+        } catch (RuntimeException $exception) {
+            $this->components->error($exception->getMessage());
+
+            return self::FAILURE;
+        }
+
         if ($this->option('pretend')) {
             foreach ($report->lines() as $line) {
-                $this->line($line);
+                $this->line(OutputFormatter::escape($line));
             }
 
             $this->components->info('Pretend run: nothing was written.');
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The steps that set Laraplate up once its packages are installed, in the order they run: on the `--continue`
+     * path, in the same process when every package is already installed, and under `--pretend`, where they only plan.
+     *
+     * @param  list<string>  $packages
+     * @return list<InstallStep>
+     */
+    private function steps(Application $app, ProcessRunner $runner, LocalPackages $local, Repository $config, array $packages): array
+    {
+        $console = new InstallConsole($this->output, $this->input->isInteractive() && ! $this->option('pretend'));
+        $basePath = $app->basePath();
+
+        return [
+            new ConfigurationStep($console, $basePath, $config),
+            new ModuleStatusesStep($console, $basePath, $local, $packages),
+            new ComposerScriptsStep($console, $basePath),
+            new ClearCachesStep($console, $runner, $basePath),
+        ];
     }
 
     /**

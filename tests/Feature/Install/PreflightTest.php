@@ -20,6 +20,7 @@ beforeEach(function (): void {
     $this->sandbox = null;
     $this->facts = new FakePlatformFacts(installedPackages: ['getlaraplate/laracore']);
     $this->app->instance(PlatformFacts::class, $this->facts);
+    $this->app->instance(ProcessRunner::class, new FakeProcessRunner());
 });
 
 afterEach(function (): void {
@@ -161,13 +162,14 @@ it('refuses with a reason when the database cannot be reached, keeping the earli
     }
 });
 
-it('passes a default Laravel application and writes nothing', function (): void {
+it('passes a default Laravel application and changes none of its files', function (): void {
     $this->sandbox = InstallSandbox::create();
-    $before = $this->sandbox->hash();
+    $files = ['composer.json', 'app/Models/User.php', 'config/app.php', 'database/migrations/0001_01_01_000000_create_users_table.php'];
+    $before = array_map(fn (string $file): string => (string) file_get_contents($this->sandbox->path($file)), $files);
 
     $this->artisan('laraplate:install', ['--no-interaction' => true])->assertSuccessful();
 
-    expect($this->sandbox->hash())->toBe($before);
+    expect(array_map(fn (string $file): string => (string) file_get_contents($this->sandbox->path($file)), $files))->toBe($before);
 });
 
 it('prints the report under --pretend and writes nothing', function (): void {
@@ -260,7 +262,7 @@ it('collects planned writes as unified diffs and instructions', function (): voi
     $report->planFile('new.txt', '', "one\n");
     $report->instruct('Run: php artisan migrate');
 
-    expect($report->writes()['config/app.php'])->toBe("--- a/config/app.php\n+++ b/config/app.php\n@@ -2,1 +2,1 @@\n-b\n+B\n")
+    expect($report->writes()['config/app.php'])->toBe("--- a/config/app.php\n+++ b/config/app.php\n@@ -1,3 +1,3 @@\n a\n-b\n+B\n c\n")
         ->and($report->writes()['new.txt'])->toBe("--- /dev/null\n+++ b/new.txt\n@@ -0,0 +1,1 @@\n+one\n")
         ->and($report->instructions())->toBe(['Run: php artisan migrate'])
         ->and($report->lines())->toContain('+B', 'Run: php artisan migrate')
@@ -268,6 +270,6 @@ it('collects planned writes as unified diffs and instructions', function (): voi
 });
 
 it('shows a pure deletion and an unchanged file', function (): void {
-    expect(InstallReport::diff('f', "a\nb\n", "a\n"))->toBe("--- a/f\n+++ b/f\n@@ -2,1 +1,0 @@\n-b\n")
-        ->and(InstallReport::diff('f', "a\n", "a\n"))->toBe("--- a/f\n+++ b/f\n@@ -1,0 +1,0 @@\n");
+    expect(InstallReport::diff('f', "a\nb\n", "a\n"))->toBe("--- a/f\n+++ b/f\n@@ -1,2 +1,1 @@\n a\n-b\n")
+        ->and(InstallReport::diff('f', "a\n", "a\n"))->toBe('');
 });

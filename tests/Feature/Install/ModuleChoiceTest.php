@@ -192,7 +192,7 @@ it('skips composer for packages already installed and continues in the same proc
         ->expectsOutputToContain('Every chosen package is already installed')
         ->assertSuccessful();
 
-    expect($this->runner->calls)->toBe([]);
+    expect(array_column($this->runner->calls, 'command'))->toBe([[PHP_BINARY, $this->sandbox->path('artisan'), 'config:clear']]);
 });
 
 it('requires only the packages that are missing', function (): void {
@@ -231,9 +231,9 @@ it('only reads requirements from composer under pretend', function (): void {
 });
 
 it('resumes under --continue without choosing modules or running composer', function (): void {
-    $this->artisan('laraplate:install', ['--continue' => true, '--modules' => 'getlaraplate/laracore,getlaraplate/laracms'])->assertSuccessful();
+    $this->artisan('laraplate:install', ['--continue' => true, '--modules' => 'getlaraplate/laracore,getlaraplate/laracms', '--no-interaction' => true])->assertSuccessful();
 
-    expect($this->runner->calls)->toBe([]);
+    expect(array_column($this->runner->calls, 'command'))->toBe([[PHP_BINARY, $this->sandbox->path('artisan'), 'config:clear']]);
 });
 
 it('lists only the module packages of core suggest', function (): void {
@@ -323,7 +323,7 @@ it('chooses a checked-out module on the host with no composer call at all', func
         ->expectsOutputToContain('Adding getlaraplate/laraerp: required by getlaraplate/larames.')
         ->assertSuccessful();
 
-    expect($this->runner->calls)->toBe([]);
+    expect(array_column($this->runner->calls, 'command'))->toBe([[PHP_BINARY, $this->sandbox->path('artisan'), 'config:clear']]);
 });
 
 it('treats a package with no requires as having none', function (string $json): void {

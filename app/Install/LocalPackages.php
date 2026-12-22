@@ -23,11 +23,26 @@ final readonly class LocalPackages
      */
     public function composerJson(string $package): ?array
     {
+        $directory = $this->directory($package);
+
+        if ($directory === null) {
+            return null;
+        }
+
+        /** @var array<string, mixed> */
+        return json_decode((string) file_get_contents($directory . '/composer.json'), true);
+    }
+
+    /**
+     * The directory that holds the package's `composer.json`, or null when it is not on disk.
+     */
+    public function directory(string $package): ?string
+    {
         foreach ($this->candidates($package) as $file) {
             $json = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
 
             if (is_array($json) && ($json['name'] ?? null) === $package) {
-                return $json;
+                return dirname($file);
             }
         }
 
