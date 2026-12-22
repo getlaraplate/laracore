@@ -15,12 +15,13 @@ use Laraplate\Core\Tests\Stubs\Database\Db2PretendConnection;
 /**
  * @return list<string>
  */
-function username_backfill_db2_required_sql(string $driver): array
+function username_backfill_db2_required_sql(string $driver, bool $nullable = false): array
 {
-    $sql = Db2PretendConnection::capture(static function (): void {
+    $sql = Db2PretendConnection::capture(static function () use ($nullable): void {
         /** @var Connection $connection */
         $connection = DB::connection();
-        new UsernameBackfill($connection)->makeRequired('users');
+        $backfill = new UsernameBackfill($connection);
+        $nullable ? $backfill->makeNullable('users') : $backfill->makeRequired('users');
     }, $driver);
 
     return array_values(array_filter($sql, static fn (string $statement): bool => str_starts_with($statement, 'ALTER') || str_starts_with($statement, 'CALL')));
@@ -38,3 +39,13 @@ it('only alters the column on Db2 for i', function (string $driver): void {
         'ALTER TABLE LARAPLATE.users ALTER COLUMN username SET NOT NULL',
     ]);
 })->with(['db2_ibmi_odbc', 'db2_ibmi_ibm']);
+
+it('drops the NOT NULL again on rollback, with the REORG on Db2 for LUW only', function (): void {
+    expect(username_backfill_db2_required_sql('db2_expressc_odbc', nullable: true))->toBe([
+        'ALTER TABLE LARAPLATE.users ALTER COLUMN username DROP NOT NULL',
+        "CALL SYSPROC.ADMIN_CMD('REORG TABLE LARAPLATE.users')",
+    ])
+        ->and(username_backfill_db2_required_sql('db2_ibmi_odbc', nullable: true))->toBe([
+            'ALTER TABLE LARAPLATE.users ALTER COLUMN username DROP NOT NULL',
+        ]);
+});

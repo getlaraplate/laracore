@@ -15,12 +15,24 @@ use Laraplate\Core\Enums\CoreTables;
  * A migration claims the columns it is about to add before it adds them. A column the table already has is never
  * claimed. The claims are rows of `core_added_columns`, one per table and column, on the connection of the table.
  * A run that stops halfway leaves its claims, so the rerun and the rollback still know those columns as Laraplate's.
+ * A column of the application that a migration makes required is recorded the same way, as `required`, so that the
+ * rollback gives it its nullability back.
  *
  * The claims live in a table and not in a column comment: SQLite keeps no column comments, and a comment is a value
  * the application or a schema tool can rewrite.
  */
 final readonly class AddedColumns
 {
+    /**
+     * The change of a column a migration added.
+     */
+    private const string ADDED = 'added';
+
+    /**
+     * The change of a nullable column of the application a migration made required.
+     */
+    private const string REQUIRED = 'required';
+
     public function __construct(private Connection $connection) {}
 
     /**
@@ -33,15 +45,7 @@ final readonly class AddedColumns
     public function claim(string $table, array $columns): array
     {
         $schema = $this->connection->getSchemaBuilder();
-
-        if (! $schema->hasTable(CoreTables::AddedColumns->value)) {
-            $schema->create(CoreTables::AddedColumns->value, static function (Blueprint $blueprint): void {
-                $blueprint->id();
-                $blueprint->string('table_name')->comment('The table a Laraplate migration added the column to');
-                $blueprint->string('column_name')->comment('The column the migration added');
-                $blueprint->unique(['table_name', 'column_name'], CoreTables::AddedColumns->value . '_UN');
-            });
-        }
+        $this->createTable();
 
         $present = array_map(mb_strtolower(...), $schema->getColumnListing($table));
         $claimed = $this->claimed($table) ?? [];
@@ -52,7 +56,7 @@ final readonly class AddedColumns
 
         if ($new !== []) {
             $this->connection->table(CoreTables::AddedColumns->value)->insert(array_map(
-                static fn (string $column): array => ['table_name' => $table, 'column_name' => $column],
+                static fn (string $column): array => ['table_name' => $table, 'column_name' => $column, 'change_kind' => self::ADDED],
                 $new,
             ));
         }
@@ -72,15 +76,38 @@ final readonly class AddedColumns
             return null;
         }
 
-        $columns = [];
+        return $this->columns($table, self::ADDED);
+    }
 
-        foreach ($this->connection->table(CoreTables::AddedColumns->value)->where('table_name', $table)->orderBy('id')->pluck('column_name') as $column) {
-            if (is_string($column)) {
-                $columns[] = $column;
-            }
+    /**
+     * Records that the migration is about to make a nullable column of the application required. The record table is
+     * created when it is missing.
+     */
+    public function recordRequired(string $table, string $column): void
+    {
+        $this->createTable();
+
+        $records = $this->connection->table(CoreTables::AddedColumns->value);
+
+        if ($records->clone()->where('table_name', $table)->where('column_name', $column)->exists()) {
+            return;
         }
 
-        return $columns;
+        $records->insert(['table_name' => $table, 'column_name' => $column, 'change_kind' => self::REQUIRED]);
+    }
+
+    /**
+     * The columns of the application the migration made required, which were nullable before.
+     *
+     * @return list<string>
+     */
+    public function madeRequired(string $table): array
+    {
+        if (! $this->connection->getSchemaBuilder()->hasTable(CoreTables::AddedColumns->value)) {
+            return [];
+        }
+
+        return $this->columns($table, self::REQUIRED);
     }
 
     /**
@@ -100,5 +127,38 @@ final readonly class AddedColumns
         if (! $this->connection->table(CoreTables::AddedColumns->value)->exists()) {
             $schema->drop(CoreTables::AddedColumns->value);
         }
+    }
+
+    private function createTable(): void
+    {
+        $schema = $this->connection->getSchemaBuilder();
+
+        if ($schema->hasTable(CoreTables::AddedColumns->value)) {
+            return;
+        }
+
+        $schema->create(CoreTables::AddedColumns->value, static function (Blueprint $blueprint): void {
+            $blueprint->id();
+            $blueprint->string('table_name')->comment('The table a Laraplate migration changed');
+            $blueprint->string('column_name')->comment('The column the migration added or made required');
+            $blueprint->string('change_kind')->default(self::ADDED)->comment('added: the migration added the column; required: it made a nullable column of the application required');
+            $blueprint->unique(['table_name', 'column_name'], CoreTables::AddedColumns->value . '_UN');
+        });
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function columns(string $table, string $kind): array
+    {
+        $columns = [];
+
+        foreach ($this->connection->table(CoreTables::AddedColumns->value)->where('table_name', $table)->where('change_kind', $kind)->orderBy('id')->pluck('column_name') as $column) {
+            if (is_string($column)) {
+                $columns[] = $column;
+            }
+        }
+
+        return $columns;
     }
 }

@@ -6,6 +6,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Laraplate\Core\Database\AddedColumns;
 use Laraplate\Core\Database\UsernameBackfill;
@@ -38,8 +39,14 @@ return new class() extends Migration
         $adds = static fn (string $column): bool => ! array_key_exists($column, $existing);
 
         // Each column this run adds is claimed before it is added, so that down() drops it and only it: the columns
-        // the application had keep their data through a rollback.
-        new AddedColumns($connection)->claim($users_table, $this->columns(Fortify::confirmsTwoFactorAuthentication()));
+        // the application had keep their data through a rollback. A nullable username of the application, which the
+        // backfill makes required, is recorded too, so that down() makes it nullable again.
+        $added_columns = new AddedColumns($connection);
+        $claimed = $added_columns->claim($users_table, $this->columns(Fortify::confirmsTwoFactorAuthentication()));
+
+        if (! in_array('username', $claimed, true) && $this->usernameIsNullable($connection, $users_table)) {
+            $added_columns->recordRequired($users_table, 'username');
+        }
 
         // The table of an existing application already has rows: the username is added nullable, filled from the
         // names and only then made required and unique, in steps a rerun completes.
@@ -150,12 +157,34 @@ return new class() extends Migration
         $connection = Schema::getConnection();
         $added_columns = new AddedColumns($connection);
 
-        // Without claims the migration ran before they were kept, when it added every column it knows but the
-        // creation and update times, and an older version also is_locked.
-        $claimed = $added_columns->claimed($users_table)
-            ?? [...array_values(array_diff($this->columns(true), [Model::CREATED_AT, Model::UPDATED_AT])), 'is_locked'];
+        $claimed = $added_columns->claimed($users_table);
         $present = array_map(mb_strtolower(...), Schema::getColumnListing($users_table));
-        $ours = array_values(array_filter($claimed, static fn (string $column): bool => in_array(mb_strtolower($column), $present, true)));
+        $is_present = static fn (string $column): bool => in_array(mb_strtolower($column), $present, true);
+
+        $made_required = $added_columns->madeRequired($users_table);
+
+        if ($claimed === null || ($claimed === [] && $made_required === [])) {
+            // No claim: the migration ran before claims were kept, or the database was loaded from a schema dump,
+            // which holds no rows. The explicit columns are Laraplate's, since a table that had one could not be
+            // migrated before the claims. The soft delete, lock and validity columns were always added only when
+            // missing, so an application's own may be among them: they are kept and named in a warning.
+            $ours = array_values(array_filter(['username', ...array_keys(UsersTableColumns::COLUMNS)], $is_present));
+            $kept = array_values(array_filter(
+                [...array_diff($this->timestampColumns(), [Model::CREATED_AT, Model::UPDATED_AT]), 'is_locked'],
+                $is_present,
+            ));
+
+            if ($kept !== []) {
+                Log::warning(sprintf(
+                    'The rollback of Core\'s users migration kept the %s columns of the "%s" table: nothing records whether Laraplate added them or the application had them. Drop by hand the ones Laraplate added.',
+                    implode(', ', $kept),
+                    $users_table,
+                ));
+            }
+        } else {
+            $ours = array_values(array_filter($claimed, $is_present));
+        }
+
         $drops = static fn (string $column): bool => in_array($column, $ours, true);
 
         // The keys go first: a column under a foreign key or an index cannot be dropped on every driver,
@@ -202,6 +231,10 @@ return new class() extends Migration
             );
         });
 
+        if (! $drops('username') && $is_present('username') && in_array('username', $made_required, true)) {
+            new UsernameBackfill($connection)->makeNullable($users_table);
+        }
+
         $added_columns->forget($users_table);
     }
 
@@ -219,11 +252,32 @@ return new class() extends Migration
             $columns = array_values(array_diff($columns, ['two_factor_confirmed_at']));
         }
 
-        return [
-            'username',
-            ...$columns,
-            ...MigrateUtils::timestampColumns(hasCreateUpdate: true, hasSoftDelete: true, hasLocks: true, hasValidity: true),
-        ];
+        return ['username', ...$columns, ...$this->timestampColumns()];
+    }
+
+    /**
+     * The columns MigrateUtils::timestamps() adds to the users table when they are missing.
+     *
+     * @return list<string>
+     */
+    private function timestampColumns(): array
+    {
+        return MigrateUtils::timestampColumns(hasCreateUpdate: true, hasSoftDelete: true, hasLocks: true, hasValidity: true);
+    }
+
+    /**
+     * Whether the users table has a username column that accepts null: one of the application, or the one an
+     * interrupted run added.
+     */
+    private function usernameIsNullable(Connection $connection, string $users_table): bool
+    {
+        foreach ($connection->getSchemaBuilder()->getColumns($users_table) as $column) {
+            if (mb_strtolower($column['name']) === 'username') {
+                return $column['nullable'];
+            }
+        }
+
+        return false;
     }
 
     /**

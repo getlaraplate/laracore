@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Laraplate\Core\Enums\CoreTables;
 
@@ -121,17 +122,86 @@ it('rolls back a users table that already had license_id and social_id, keeping 
         ->and($ada?->social_id)->toBe('github-ada');
 });
 
-it('drops every column it knows on a database migrated before the added columns were recorded', function (): void {
+/**
+ * Migrates a users table that has its own soft deletes, with a deleted user, and returns the migration.
+ */
+function integrate_users_with_own_soft_deletes(): Migration
+{
+    $migration = integrate_users_application_table(static function (Blueprint $table): void {
+        $table->softDeletes();
+    });
+    DB::table(CoreTables::Users->value)->where('email', 'grace@example.test')->update(['deleted_at' => '2026-01-01 00:00:00']);
+    $migration->up();
+
+    return $migration;
+}
+
+/**
+ * What a rollback without claims must leave: the explicit columns and the license key gone, the application's soft
+ * deletes kept with their data, and a warning naming every kept column.
+ */
+function integrate_users_expect_unclaimed_rollback(): void
+{
     $users = CoreTables::Users->value;
+    $kept = ['deleted_at', 'is_deleted', 'locked_at', 'locked_user_id', 'locked_until', 'valid_from', 'valid_to'];
 
-    // The users table of the test database went through up(): without the record, down() falls back to the columns
-    // a run could only add before the record existed.
+    expect(Schema::hasColumns($users, $kept))->toBeTrue()
+        ->and(Schema::hasColumn($users, 'username'))->toBeFalse()
+        ->and(Schema::hasColumn($users, 'license_id'))->toBeFalse()
+        ->and(Schema::hasColumn($users, 'two_factor_secret'))->toBeFalse()
+        ->and(Schema::getForeignKeys($users))->toBe([])
+        ->and(DB::table($users)->orderBy('id')->pluck('deleted_at')->all())->toBe([null, '2026-01-01 00:00:00']);
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(
+        static fn (string $message): bool => str_contains($message, implode(', ', $kept)) && str_contains($message, '"users"'),
+    );
+
+    // The license foreign key is gone, so the licenses table can be rolled back after this.
+    Schema::drop(CoreTables::Licenses->value);
+
+    expect(Schema::hasTable(CoreTables::Licenses->value))->toBeFalse();
+}
+
+it('keeps the columns it may not have added on a database migrated before the added columns were recorded', function (): void {
+    $migration = integrate_users_with_own_soft_deletes();
+
+    // Without the record, down() drops the explicit columns, which only Laraplate could have added before the record
+    // existed, and keeps the soft delete, lock and validity columns, which an application may have had.
     Schema::drop(CoreTables::AddedColumns->value);
+    Log::spy();
 
-    /** @var Migration $migration */
-    $migration = require dirname(__DIR__, 3) . '/database/migrations/2024_03_30_150000_integrate_users_table.php';
     $migration->down();
 
-    expect(Schema::getColumnListing($users))
-        ->toEqualCanonicalizing(['id', 'name', 'email', 'email_verified_at', 'password', 'remember_token', 'created_at', 'updated_at']);
+    integrate_users_expect_unclaimed_rollback();
+});
+
+it('treats a record table without rows, as a schema dump loads it, as a database without the record', function (): void {
+    $migration = integrate_users_with_own_soft_deletes();
+    DB::table(CoreTables::AddedColumns->value)->delete();
+    Log::spy();
+
+    $migration->down();
+
+    integrate_users_expect_unclaimed_rollback();
+});
+
+it('gives a nullable username of the application its nullability back on rollback', function (): void {
+    $users = CoreTables::Users->value;
+    $migration = integrate_users_application_table(static function (Blueprint $table): void {
+        $table->string('username')->nullable();
+    });
+    DB::table($users)->where('email', 'ada@example.test')->update(['username' => 'ada']);
+    $nullable = static fn (): ?bool => collect(Schema::getColumns($users))->firstWhere('name', 'username')['nullable'] ?? null;
+
+    $migration->up();
+
+    expect($nullable())->toBeFalse()
+        ->and(DB::table($users)->orderBy('id')->pluck('username')->all())->toBe(['ada', 'grace-hopper']);
+
+    $migration->down();
+
+    expect($nullable())->toBeTrue()
+        ->and(Schema::hasIndex($users, "{$users}_username_UN"))->toBeFalse()
+        ->and(DB::table($users)->orderBy('id')->pluck('username')->all())->toBe(['ada', 'grace-hopper'])
+        ->and(Schema::hasTable(CoreTables::AddedColumns->value))->toBeFalse();
 });

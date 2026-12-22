@@ -84,27 +84,28 @@ final readonly class UsernameBackfill
      * Makes the filled username column required.
      *
      * Every engine but Db2 changes the column through the schema builder. The Db2 grammar of easi-power/laravel-db2
-     * has no `compileChange()`, so on Db2 the column is altered with SQL, and only when it is still nullable. On Db2
-     * for LUW that alter leaves the table reorg-pending, which refuses the unique index added next and most other
-     * access, so a REORG follows it. Db2 for i needs none.
+     * has no `compileChange()`, so on Db2 the column is altered with SQL, unless the catalog reports it required
+     * already. On Db2 for LUW that alter leaves the table reorg-pending, which refuses the unique index added next and
+     * most other access, so a REORG follows it. Db2 for i needs none.
+     *
+     * The REORG of `SYSPROC.ADMIN_CMD` commits the open unit of work before it starts. On Db2 for LUW the migration
+     * that calls this is therefore not atomic: what it did before, the claims, the column and the backfill included,
+     * is committed there, and a failure after it leaves those steps in place. Each step checks what is done already,
+     * so a rerun completes the migration.
      */
     public function makeRequired(string $table): void
     {
-        if (! Db2Drivers::is($this->connection->getDriverName())) {
-            $this->connection->getSchemaBuilder()->table($table, static function (Blueprint $blueprint): void {
-                $blueprint->string('username')->nullable(false)->comment(self::COLUMN_COMMENT)->change();
-            });
+        $this->changeNullability($table, false);
+    }
 
-            return;
-        }
-
-        if (! $this->isNullable($table)) {
-            return;
-        }
-
-        foreach ($this->db2RequiredStatements($table) as $statement) {
-            $this->connection->statement($statement);
-        }
+    /**
+     * Makes the username column nullable again: the rollback of a column of the application that was nullable before
+     * {@see makeRequired()}. Db2 drops the NOT NULL with SQL, followed by a REORG on Db2 for LUW, as makeRequired()
+     * sets it.
+     */
+    public function makeNullable(string $table): void
+    {
+        $this->changeNullability($table, true);
     }
 
     /**
@@ -194,19 +195,38 @@ final readonly class UsernameBackfill
         return $length >= mb_strlen($slug) ? $slug : mb_rtrim(mb_substr($slug, 0, max(0, $length)), '-');
     }
 
+    private function changeNullability(string $table, bool $nullable): void
+    {
+        if (! Db2Drivers::is($this->connection->getDriverName())) {
+            $this->connection->getSchemaBuilder()->table($table, static function (Blueprint $blueprint) use ($nullable): void {
+                $blueprint->string('username')->nullable($nullable)->comment(self::COLUMN_COMMENT)->change();
+            });
+
+            return;
+        }
+
+        if ($nullable === $this->nullability($table)) {
+            return;
+        }
+
+        foreach ($this->db2NullabilityStatements($table, $nullable) as $statement) {
+            $this->connection->statement($statement);
+        }
+    }
+
     /**
-     * The SQL that makes the username of a Db2 table required: the alter, and on Db2 for LUW the REORG it calls for.
-     * The table is quoted as the connection's grammar quotes it, prefix included, and qualified with the schema of
-     * the connection when it has one, which REORG reads as text.
+     * The SQL that sets or drops the NOT NULL of the username of a Db2 table, and on Db2 for LUW the REORG it calls
+     * for. The table is quoted as the connection's grammar quotes it, prefix included, and qualified with the schema
+     * of the connection when it has one, which REORG reads as text.
      *
      * @return list<string>
      */
-    private function db2RequiredStatements(string $table): array
+    private function db2NullabilityStatements(string $table, bool $nullable): array
     {
         $grammar = $this->connection->getQueryGrammar();
         $schema = $this->connection->getConfig('schema');
         $qualified = $grammar->wrapTable(is_string($schema) && $schema !== '' ? mb_strtoupper($schema) . '.' . $table : $table);
-        $statements = [sprintf('ALTER TABLE %s ALTER COLUMN %s SET NOT NULL', $qualified, $grammar->wrap('username'))];
+        $statements = [sprintf('ALTER TABLE %s ALTER COLUMN %s %s NOT NULL', $qualified, $grammar->wrap('username'), $nullable ? 'DROP' : 'SET')];
 
         if (Db2Drivers::isLuw($this->connection->getDriverName())) {
             $statements[] = sprintf("CALL SYSPROC.ADMIN_CMD('REORG TABLE %s')", str_replace("'", "''", $qualified));
@@ -216,10 +236,9 @@ final readonly class UsernameBackfill
     }
 
     /**
-     * Whether the username column of the table accepts null; a column the catalog does not report counts as
-     * nullable.
+     * Whether the username column of the table accepts null, or null when the catalog does not report the column.
      */
-    private function isNullable(string $table): bool
+    private function nullability(string $table): ?bool
     {
         foreach ($this->connection->getSchemaBuilder()->getColumns($table) as $column) {
             if (mb_strtolower($column['name']) === 'username') {
@@ -227,7 +246,7 @@ final readonly class UsernameBackfill
             }
         }
 
-        return true;
+        return null;
     }
 
     /**

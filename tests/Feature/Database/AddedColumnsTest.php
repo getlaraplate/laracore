@@ -61,3 +61,18 @@ it('forgets the claims of a table and drops the record once none is left', funct
     expect(Schema::hasTable(CoreTables::AddedColumns->value))->toBeFalse()
         ->and(added_columns()->claimed('another_table'))->toBeNull();
 });
+
+it('records a column of the application it makes required apart from the claims', function (): void {
+    expect(added_columns()->madeRequired('added_columns_scratch'))->toBe([]);
+
+    added_columns()->recordRequired('added_columns_scratch', 'kept');
+    added_columns()->recordRequired('added_columns_scratch', 'kept');
+    added_columns()->claim('added_columns_scratch', ['added']);
+
+    expect(added_columns()->madeRequired('added_columns_scratch'))->toBe(['kept'])
+        ->and(added_columns()->claimed('added_columns_scratch'))->toBe(['added']);
+
+    added_columns()->forget('added_columns_scratch');
+
+    expect(Schema::hasTable(CoreTables::AddedColumns->value))->toBeFalse();
+});
