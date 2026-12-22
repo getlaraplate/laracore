@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Helpers;
 
+use Carbon\CarbonInterface;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Laraplate\Core\Events\ModuleActivatorFellBack;
@@ -150,18 +152,19 @@ final class ModuleDatabaseActivator implements ActivatorInterface
 
         $statuses = self::fileStatuses();
         $now = now();
+        $created = [];
 
-        $connection->table($modules_table)->insertOrIgnore(array_map(
-            static fn (string $name): array => [
-                'name' => $name,
-                'is_active' => $statuses === null || $name === ModuleRecord::CORE || ($statuses[$name] ?? false) === true,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ],
-            $missing,
-        ));
+        foreach ($missing as $name) {
+            $active = $statuses === null || $name === ModuleRecord::CORE || ($statuses[$name] ?? false) === true;
 
-        Log::info("Created module records '{names}'", ['names' => implode(', ', $missing)]);
+            if (self::insertIfMissing($connection, $modules_table, $name, $active, $now)) {
+                $created[] = $name;
+            }
+        }
+
+        if ($created !== []) {
+            Log::info("Created module records '{names}'", ['names' => implode(', ', $created)]);
+        }
     }
 
     /**
@@ -202,8 +205,9 @@ final class ModuleDatabaseActivator implements ActivatorInterface
 
         foreach ($wanted as $name => $active) {
             if (! array_key_exists($name, $current)) {
-                $connection->table($modules_table)->insertOrIgnore(['name' => $name, 'is_active' => $active, 'created_at' => $now, 'updated_at' => $now]);
-                $changed[$name] = $active;
+                if (self::insertIfMissing($connection, $modules_table, $name, $active, $now)) {
+                    $changed[$name] = $active;
+                }
 
                 continue;
             }
@@ -280,12 +284,7 @@ final class ModuleDatabaseActivator implements ActivatorInterface
             ->update(['is_active' => $active, 'updated_at' => $now]);
 
         if ($updated === 0) {
-            $connection->table($modules_table)->insertOrIgnore([
-                'name' => $name,
-                'is_active' => $active,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
+            self::insertIfMissing($connection, $modules_table, $name, $active, $now);
         }
 
         $this->modulesStatuses = array_values(array_filter(
@@ -321,6 +320,34 @@ final class ModuleDatabaseActivator implements ActivatorInterface
             static fn (string $active_name): bool => $active_name !== $name,
         ));
         self::flushStatusesCache();
+    }
+
+    /**
+     * Inserts the row of a module that has none and tells whether it did. An existing row is never touched.
+     *
+     * Portable on purpose: SQL Server's grammar and easi-power's Db2 grammar compile no insert-or-ignore. The check
+     * and the insert run in one transaction, a savepoint when one is already open, so that the unique violation of a
+     * row a concurrent process wrote in between rolls back only this insert, even on PostgreSQL, which aborts the
+     * whole transaction otherwise. That row is kept: it is as live as any other.
+     */
+    private static function insertIfMissing(Connection $connection, string $table, string $name, bool $active, CarbonInterface $now): bool
+    {
+        try {
+            return $connection->transaction(static function () use ($connection, $table, $name, $active, $now): bool {
+                if ($connection->table($table)->where('name', $name)->exists()) {
+                    return false;
+                }
+
+                return $connection->table($table)->insert([
+                    'name' => $name,
+                    'is_active' => $active,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            });
+        } catch (UniqueConstraintViolationException) {
+            return false;
+        }
     }
 
     /**
