@@ -76,8 +76,15 @@ PHP);
     return $path;
 }
 
+beforeEach(function (): void {
+    // A Modules/Blog of the developer's own is never written over, nor deleted.
+    $this->blogExisted = is_dir(base_path('Modules/Blog'));
+});
+
 afterEach(function (): void {
-    File::deleteDirectory(base_path('Modules/Blog'));
+    if (! $this->blogExisted) {
+        File::deleteDirectory(base_path('Modules/Blog'));
+    }
 });
 
 it('returns the plugin of every enabled module', function (): void {
@@ -102,6 +109,7 @@ it('skips the plugins of disabled modules', function (): void {
 
 it('finds the plugin of an application module', function (): void {
     // The repository memoises its scan: the module must exist before the fixture builds a fresh one.
+    expect($this->blogExisted)->toBeFalse();
     writeBlogModule();
     $this->useVendorLayoutFixture();
     app(ActivatorInterface::class)->setActiveByName('Blog', true);
