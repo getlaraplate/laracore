@@ -26,11 +26,12 @@ use SplFileInfo;
  *
  * A missing `config/modules.php`, `config/filament-modules.php`, `config/horizon.php` or `config/laraplate.php`
  * is published from Core's templates. An existing `config/modules.php` gets the template's `scan`, `activator`,
- * `activators` and `stubs` after a shown diff and a yes; when the scan is part of it and the change is not applied,
- * the installation stops, because Laraplate is not loaded without it. Every other existing file is left alone: the
- * step prints what Laraplate needs from it, as instructions in the report, which the command prints after `apply()`.
- * That covers the connections of `config/database.php`, every application file that wins over one of Core's merged
- * configurations ({@see ApplicationConfigNotice}), the Laraplate keys of `config/queue.php`, `config/cache.php` and
+ * `activators` and `stubs` after a shown diff and a yes. When the scan has to change and the change does not carry
+ * it, because it is declined or because the file's `scan` item cannot be placed, the installation stops: Laraplate
+ * is not loaded without it. Every other existing file is left alone: the step prints what Laraplate needs from it,
+ * as instructions in the report, which the command prints after `apply()`. That covers the connections of
+ * `config/database.php`, every application file that wins over one of Core's merged configurations
+ * ({@see ApplicationConfigNotice}), the Laraplate keys of `config/queue.php`, `config/cache.php` and
  * `config/session.php`, and the lines of `bootstrap/app.php`.
  */
 final class ConfigurationStep implements InstallStep
@@ -60,6 +61,12 @@ final class ConfigurationStep implements InstallStep
     private bool $scanChanged = false;
 
     /**
+     * Whether the planned change of `config/modules.php` carries the scan: false when the file's `scan` item cannot
+     * be placed.
+     */
+    private bool $scanPlaced = false;
+
+    /**
      * Core's directory, found from this class: in an application Core lives under `vendor/getlaraplate/laracore`.
      */
     private readonly string $core;
@@ -78,6 +85,7 @@ final class ConfigurationStep implements InstallStep
         $this->published = [];
         $this->modulesChange = null;
         $this->scanChanged = false;
+        $this->scanPlaced = false;
 
         foreach ([...self::TEMPLATES, 'laraplate.php'] as $file) {
             $template = $file === 'laraplate.php' ? $this->core . '/config/laraplate.php' : $this->core . '/resources/install/config/' . $file;
@@ -107,7 +115,7 @@ final class ConfigurationStep implements InstallStep
     }
 
     /**
-     * @throws RuntimeException when a file cannot be written
+     * @throws RuntimeException when a file cannot be written, or when the scan stays off
      */
     #[Override]
     public function apply(): void
@@ -116,9 +124,17 @@ final class ConfigurationStep implements InstallStep
             $this->writePlanned($write, 'Published');
         }
 
-        if ($this->modulesChange instanceof PlannedWrite
-            && ! $this->changeAfterYes($this->modulesChange, 'Apply the change above yourself, or run php artisan laraplate:install again in a terminal: without the scan the modules in vendor/getlaraplate are not loaded.')
-            && $this->scanChanged) {
+        if ($this->scanChanged && ! $this->scanPlaced) {
+            throw new RuntimeException(sprintf(
+                'Laraplate is not set up: config/modules.php does not scan vendor/getlaraplate, and its scan item cannot be changed automatically. Set scan, activator, activators and stubs as the template sets them (%s), then run php artisan laraplate:install again.',
+                $this->relative($this->core . '/resources/install/config/modules.php'),
+            ));
+        }
+
+        $applied = $this->modulesChange instanceof PlannedWrite
+            && $this->changeAfterYes($this->modulesChange, 'Apply the change above yourself, or run php artisan laraplate:install again in a terminal: without the scan the modules in vendor/getlaraplate are not loaded.');
+
+        if ($this->scanChanged && ! $applied) {
             throw new RuntimeException('Laraplate is not set up: config/modules.php does not scan vendor/getlaraplate, so its modules are not loaded. Apply the change above, then run php artisan laraplate:install again.');
         }
     }
@@ -243,6 +259,7 @@ final class ConfigurationStep implements InstallStep
         $edits = [];
         $added = [];
         $unplaced = [];
+        $placed = [];
 
         foreach (self::MODULES_KEYS as $key) {
             if (is_array($current) && array_key_exists($key, $current) && ConfigFile::normalized($current[$key]) === ConfigFile::normalized($wanted[$key] ?? null)) {
@@ -257,6 +274,7 @@ final class ConfigurationStep implements InstallStep
                 $unplaced[] = $key;
             } elseif ($range !== null) {
                 $edits[] = [$range[0], $range[1], $text];
+                $placed[] = $key;
             } elseif (array_key_exists($key, $current)) {
                 $unplaced[] = $key;
             } else {
@@ -268,6 +286,7 @@ final class ConfigurationStep implements InstallStep
 
         if ($end !== null) {
             $edits[] = [$end[0], $end[0], ($end[1] ? ',' : '') . "\n\n    " . implode(",\n\n    ", $added) . ','];
+            $placed = [...$placed, ...array_keys($added)];
         } else {
             $unplaced = [...$unplaced, ...array_keys($added)];
         }
@@ -279,6 +298,8 @@ final class ConfigurationStep implements InstallStep
                 $this->relative($template),
             ));
         }
+
+        $this->scanPlaced = in_array('scan', $placed, true);
 
         if ($edits === []) {
             return;

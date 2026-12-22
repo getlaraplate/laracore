@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use Illuminate\Config\Repository;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Laraplate\Core\Install\Contracts\ModuleDependencies;
 use Laraplate\Core\Install\Contracts\PlatformFacts;
 use Laraplate\Core\Install\Contracts\ProcessRunner;
+use Laraplate\Core\Install\DatabaseConnectionNotice;
 use Laraplate\Core\Install\InstallReport;
 use Laraplate\Core\Install\PhpArraySource;
 use Laraplate\Core\Install\ProcessResult;
@@ -303,6 +306,31 @@ it('stops with a failure when the scan cannot be enabled without interaction', f
         ->and($this->runner->commandsWith('migrate'))->toBe([]);
 });
 
+it('stops when the scan of an existing modules config cannot be changed', function (string $shape, array $options): void {
+    $modules = match ($shape) {
+        'a returned variable' => "<?php\n\n\$config = require '" . $this->nwidartConfig . "';\n\nreturn \$config;\n",
+        'a spread scan' => "<?php\n\nreturn [\n    ...['scan' => ['enabled' => false, 'paths' => []]],\n    'activator' => 'file',\n];\n",
+    };
+    $this->sandbox->write('config/modules.php', $modules);
+    $this->sandbox->write('config/laraplate.php', (string) file_get_contents($this->core . '/config/laraplate.php'));
+
+    // No question is expected: the change that leaves the scan off is not offered.
+    $this->artisan('laraplate:install', [...$this->continue, ...$options])
+        ->expectsOutputToContain('Laraplate is not set up: config/modules.php does not scan vendor/getlaraplate, and its scan item cannot be changed automatically.')
+        ->expectsOutputToContain($this->core . '/resources/install/config/modules.php')
+        ->assertExitCode(1);
+
+    expect(file_get_contents($this->sandbox->path('config/modules.php')))->toBe($modules)
+        ->and(file_exists($this->sandbox->path('modules_statuses.json')))->toBeFalse()
+        ->and(array_column($this->runner->calls, 'command'))->toBe([[PHP_BINARY, $this->sandbox->path('artisan'), 'route:list', '--json']]);
+})->with([
+    'a returned variable' => ['a returned variable'],
+    'a spread scan' => ['a spread scan'],
+])->with([
+    'not interactive' => [['--no-interaction' => true]],
+    'interactive' => [[]],
+]);
+
 it('creates Modules, deletes the modules cache and clears the configuration in a child process', function (): void {
     $this->sandbox->write('bootstrap/cache/modules.php', "<?php\n\nreturn [];\n");
 
@@ -429,6 +457,72 @@ it('writes nothing under pretend', function (): void {
     expect($this->sandbox->hash())->toBe($before)
         ->and($this->runner->calls)->toBe([]);
 });
+
+it('creates no Modules directory under pretend', function (): void {
+    File::deleteDirectory($this->sandbox->path('Modules'));
+    $before = $this->sandbox->hash();
+
+    $this->artisan('laraplate:install', ['--continue' => true, '--modules' => 'getlaraplate/laracore', '--pretend' => true])
+        ->expectsOutputToContain('Would create Modules/ for the application\'s own modules.')
+        ->expectsOutputToContain('Pretend run: nothing was written.')
+        ->assertSuccessful();
+
+    expect(is_dir($this->sandbox->path('Modules')))->toBeFalse()
+        ->and($this->sandbox->hash())->toBe($before)
+        ->and($this->runner->calls)->toBe([]);
+});
+
+it('names each default use of a laraplate connection the application does not declare', function (array $config, array $expected): void {
+    $this->sandbox->write('config/database.php', "<?php\n\nreturn ['connections' => [], 'redis' => ['default' => []]];\n");
+    $repository = new Repository(array_replace_recursive([
+        'database' => ['default' => 'sqlite'],
+        'cache' => ['default' => 'array', 'stores' => ['array' => ['driver' => 'array']]],
+        'queue' => ['default' => 'sync', 'connections' => ['sync' => ['driver' => 'sync']]],
+        'session' => ['driver' => 'file', 'connection' => null],
+    ], $config));
+
+    $notices = new DatabaseConnectionNotice($repository, $this->sandbox->path(), $this->core . '/config/database.php')->notices();
+
+    expect(array_column($notices, 'message'))->toBe(array_map(
+        static fn (string $use): string => $use . ' The module activator reads it before Laraplate\'s configuration is merged: copy this entry into the "' . (str_contains($use, 'Redis') ? 'redis' : 'connections') . '" section of config/database.php.',
+        $expected,
+    ));
+
+    foreach ($notices as $index => $notice) {
+        preg_match('/connection "([^"]+)"/', $expected[$index], $name);
+
+        expect($notice['snippet'][0])->toBe("        '" . $name[1] . "' => [");
+    }
+})->with([
+    'the default database connection' => [
+        ['database' => ['default' => 'oracle']],
+        ['The default database connection uses the database connection "oracle", which Laraplate defines.'],
+    ],
+    'the default cache store' => [
+        ['cache' => ['default' => 'redis', 'stores' => ['redis' => ['driver' => 'redis', 'connection' => 'cache']]]],
+        ['The default cache store uses the Redis connection "cache", which Laraplate defines.'],
+    ],
+    'the default queue on redis' => [
+        ['queue' => ['default' => 'redis', 'connections' => ['redis' => ['driver' => 'redis', 'connection' => 'queues']]]],
+        ['The default queue uses the Redis connection "queues", which Laraplate defines.'],
+    ],
+    'the default queue on a database connection' => [
+        ['queue' => ['default' => 'database', 'connections' => ['database' => ['driver' => 'database', 'connection' => 'db2']]]],
+        ['The default queue uses the database connection "db2", which Laraplate defines.'],
+    ],
+    'the session' => [
+        ['session' => ['driver' => 'redis', 'connection' => 'sessions']],
+        ['The session uses the Redis connection "sessions", which Laraplate defines.'],
+    ],
+    'the session on the default database connection' => [
+        ['database' => ['default' => 'db2_luw'], 'session' => ['driver' => 'database']],
+        ['The default database connection uses the database connection "db2_luw", which Laraplate defines.'],
+    ],
+    'nothing on a laraplate connection' => [
+        ['cache' => ['default' => 'redis', 'stores' => ['redis' => ['driver' => 'redis', 'connection' => 'default']]]],
+        [],
+    ],
+]);
 
 it('shows each change in its own hunk with context lines', function (): void {
     $lines = array_map(strval(...), range(1, 20));
