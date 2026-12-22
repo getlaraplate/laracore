@@ -159,3 +159,12 @@ it('lets generators write into an application module', function (): void {
     expect($blog . '/app/Models/Translations/ArticleTranslation.php')->toBeFile()
         ->and(glob($blog . '/database/migrations/*_create_article_translations_table.php') ?: [])->toHaveCount(1);
 });
+
+it('names an answer of make:translation that is not one of the offered models', function (): void {
+    VendorLayoutTestKit::offerOnlyTheProbeModel();
+
+    $this->artisan('make:translation')
+        ->expectsChoice('Select from available models', 'App\\Models\\Missing', [Gadget::class])
+        ->expectsOutputToContain('App\\Models\\Missing is not one of the models offered.')
+        ->assertExitCode(1);
+});

@@ -44,6 +44,9 @@ it('skips a plugin it cannot build without arguments, and says so', function ():
     Log::shouldHaveReceived('warning')->withArgs(
         static fn (string $message): bool => str_contains($message, 'ProbeConstructedWithArgumentsPlugin of module Probe: __construct()'),
     )->once();
+    Log::shouldHaveReceived('warning')->withArgs(
+        static fn (string $message): bool => str_contains($message, 'ProbeContainerMadePlugin of module Probe: it cannot be built without arguments (Illuminate\Contracts\Container\BindingResolutionException).'),
+    )->once();
 });
 
 it('skips the plugins of disabled modules', function (): void {

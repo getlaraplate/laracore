@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Filament\Support;
 
+use ArgumentCountError;
 use Filament\Contracts\Plugin;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Facades\Log;
 use Laraplate\Core\Support\ModuleClassNames;
 use Nwidart\Modules\Contracts\RepositoryInterface;
@@ -62,7 +64,11 @@ final readonly class ModuleFilamentPlugins
     /**
      * The plugin a file holds, built through its static `make()` as coolsam builds it, else through its constructor.
      *
-     * A class that cannot be built without arguments is skipped with a warning, so one plugin never stops the panel.
+     * A class that cannot be built without arguments is skipped with a warning: one whose `make()` or constructor has
+     * required parameters, and one whose `make()` asks the container for what it cannot resolve, as a `make()` of
+     * coolsam's `ModuleFilamentPlugin` does for a constructor that needs a scalar. Any other error of a plugin's own
+     * code still stops the panel. The panel is built on every boot, so a skipped plugin warns on every request until
+     * it is fixed.
      */
     private function build(string $module, string $folder, string $file): ?Plugin
     {
@@ -82,20 +88,34 @@ final readonly class ModuleFilamentPlugins
         $builder = $make ?? $reflection->getConstructor();
 
         if ($builder instanceof ReflectionMethod && $builder->getNumberOfRequiredParameters() > 0) {
-            Log::warning(sprintf('Skipped the Filament plugin %s of module %s: %s() has required parameters.', $class, $module, $builder->getName()), [
-                'class' => $class,
-                'module' => $module,
-            ]);
-
-            return null;
+            return $this->skip($class, $module, sprintf('%s() has required parameters.', $builder->getName()));
         }
 
-        if ($make instanceof ReflectionMethod) {
-            $made = $make->invoke(null);
+        try {
+            if ($make instanceof ReflectionMethod) {
+                $made = $make->invoke(null);
 
-            return $made instanceof Plugin ? $made : null;
+                return $made instanceof Plugin ? $made : null;
+            }
+
+            return $reflection->newInstance();
+        } catch (ArgumentCountError|BindingResolutionException $exception) {
+            return $this->skip($class, $module, sprintf('it cannot be built without arguments (%s).', $exception::class));
         }
+    }
 
-        return $reflection->newInstance();
+    /**
+     * Logs that a plugin was left out of the panel, and why.
+     *
+     * @param  class-string<Plugin>  $class
+     */
+    private function skip(string $class, string $module, string $reason): null
+    {
+        Log::warning(sprintf('Skipped the Filament plugin %s of module %s: %s', $class, $module, $reason), [
+            'class' => $class,
+            'module' => $module,
+        ]);
+
+        return null;
     }
 }

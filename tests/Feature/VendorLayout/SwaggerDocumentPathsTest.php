@@ -13,12 +13,18 @@ beforeEach(function (): void {
     $this->useVendorLayoutFixture();
     $this->applicationCopy = resource_path('swagger/Probe-swagger.json');
     $this->staleCoreCopy = resource_path('swagger/Core-swagger.json');
-    expect(file_exists($this->applicationCopy))->toBeFalse()
-        ->and(file_exists($this->staleCoreCopy))->toBeFalse();
+    // A copy of the developer's own is never deleted: afterEach removes only the files this test wrote.
+    $this->existedBefore = array_values(array_filter([$this->applicationCopy, $this->staleCoreCopy], file_exists(...)));
+    expect($this->existedBefore)->toBe([]);
 });
 
 afterEach(function (): void {
-    File::delete([$this->applicationCopy, $this->staleCoreCopy]);
+    // A setup that stopped before it looked deletes nothing.
+    if (! isset($this->existedBefore)) {
+        return;
+    }
+
+    File::delete(array_diff([$this->applicationCopy, $this->staleCoreCopy], $this->existedBefore));
 });
 
 it('writes a vendor module document into the application', function (): void {
