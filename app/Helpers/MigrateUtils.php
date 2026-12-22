@@ -164,8 +164,8 @@ final class MigrateUtils
      * Add a unique index over the rows that are not soft-deleted.
      *
      * `unique([..., 'deleted_at'])` does not do this: `deleted_at` is null on every live row, and a null in a
-     * unique key makes the row distinct on MySQL, MariaDB, PostgreSQL and SQLite. PostgreSQL and SQLite get a
-     * partial index; Oracle a function-based index whose key is all null on a deleted row; MySQL and MariaDB a
+     * unique key makes the row distinct on MySQL, MariaDB, PostgreSQL and SQLite. PostgreSQL, SQLite and SQL Server get
+     * a partial (filtered) index; Oracle a function-based index whose key is all null on a deleted row; MySQL and MariaDB a
      * stored `is_live` column (1, or null when deleted) added to the key; Db2 a `live_key` column (0 on a live row, the
      * row id on a deleted one) kept by a pair of triggers and added to the key, because the two Db2 variants have no
      * partial or null-skipping unique index in common. Call it after `Schema::create()`; the
@@ -193,7 +193,8 @@ final class MigrateUtils
         $wrapped_columns = array_map(static fn (string $column): string => $grammar->wrap($column), $columns);
 
         match (Db2Drivers::family($connection->getDriverName())) {
-            'pgsql', 'sqlite' => $connection->statement(sprintf(
+            // SQL Server ignores storedAs(), so is_live would stay null on every row; it has filtered indexes.
+            'pgsql', 'sqlite', 'sqlsrv' => $connection->statement(sprintf(
                 'CREATE UNIQUE INDEX %s ON %s (%s) WHERE %s IS NULL',
                 $grammar->wrap($name),
                 $grammar->wrapTable($table),
@@ -500,6 +501,12 @@ final class MigrateUtils
                 case 'oracle':
                     // Oracle has virtual columns only (no STORED), computed on read and indexable; yajra's boolean is char(1).
                     $table->boolean('is_deleted')->virtualAs("CASE WHEN deleted_at IS NOT NULL THEN '1' ELSE '0' END")->index($table->getTable() . '_is_deleted_idx')->comment('Whether the entity is deleted');
+
+                    break;
+                case 'sqlsrv':
+                    // SQL Server ignores storedAs(): a computed column, persisted so it can be indexed.
+                    $table->computed('is_deleted', sprintf('CAST(CASE WHEN %s IS NULL THEN 0 ELSE 1 END AS bit)', $connection->getQueryGrammar()->wrap('deleted_at')))
+                        ->persisted()->index($table->getTable() . '_is_deleted_idx')->comment('Whether the entity is deleted');
 
                     break;
                 case Db2Drivers::FAMILY:
