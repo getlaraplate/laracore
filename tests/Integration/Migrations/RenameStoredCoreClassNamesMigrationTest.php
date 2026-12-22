@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Laraplate\Core\Tests\Stubs\Database\StoredClassNamesFixture;
 
+uses()->group('engines');
+
 /*
  * Core's data migration rewrites the Laraplate class names stored in the Core tables and in the host tables Laravel
  * owns: morph types, the seeder classes of the seed runs, notification classes, and the class names inside the ACL

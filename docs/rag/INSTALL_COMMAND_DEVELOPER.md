@@ -341,8 +341,9 @@ transaction stays usable (`UserInsertRetryEnginesTest`). An explicit username is
   (`is_deleted` and the live unique index), `VersionInsertEnginesTest` (a version row, whose `sequence` column the
   Oracle driver would read as a sequence name), `PresetInsertKeyTest` (the key of a preset on SQL Server, whose
   insert trigger writes another identity row), `PermissionsRefreshCommandTest` (more than 2100 permission names),
-  `UserInsertRetryEnginesTest` (the username retry inside a transaction) and `ModelEmbeddingsVectorTest` (Oracle's
-  VECTOR copy of an embedding). Run it with the engine's
+  `UserInsertRetryEnginesTest` (the username retry inside a transaction), `ModelEmbeddingsVectorTest` (Oracle's
+  VECTOR copy of an embedding), and the rewrite of stored class names of the namespace upgrade:
+  `StoredClassNameRewriterTest` and the Core, CMS and ERP `RenameStored*ClassNamesMigrationTest`. Run it with the engine's
   `DB_*` variables and a copy of `phpunit.xml` without its `DB_HOST`, `DB_PORT` and `DB_URL` entries, which point
   every test at an unreachable port: `vendor/bin/pest -c phpunit.engines.xml --group=engines`, as `engines.yml`
   builds it. A test that cannot apply to an engine skips with the reason. On Oracle the Core and CMS migrations

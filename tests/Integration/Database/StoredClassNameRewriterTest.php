@@ -13,7 +13,7 @@ use Laraplate\Core\Support\LegacyModuleNamespace;
 use Laraplate\Core\Tests\Stubs\Database\StoredClassNamesFixture;
 use Laraplate\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 
-uses()->group('db2');
+uses()->group('db2', 'engines');
 
 /*
  * The rewriter of stored class names reads the distinct values of a column that hold a module root, lets the
