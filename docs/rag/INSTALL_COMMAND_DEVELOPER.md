@@ -212,8 +212,9 @@ property is not read.
 
 - `complete(string $table, int $chunk = 500): int` is the step Core's `2024_03_30_150000_integrate_users_table`
   takes. An empty table without the column gets it required and unique at once. Otherwise the column is added
-  nullable, filled, made `NOT NULL` (not on Db2, which cannot change a column) and given `{table}_username_UN` when
-  absent. Each part checks what is done, so a rerun completes an interrupted run.
+  nullable, filled, made `NOT NULL` and given `{table}_username_UN` when absent. Db2's grammar cannot change a column,
+  so there `makeRequired()` runs `ALTER COLUMN ... SET NOT NULL`, and on Db2 for LUW a REORG, which commits the work
+  done so far. Each part checks what is done, so a rerun completes an interrupted run.
 - `plan(string $table): array{rows: int, suffixed: int}` counts without writing, also before the column exists.
 - `run(string $table, int $chunk = 500): int` fills the null usernames by ascending id, soft-deleted rows included.
 - `candidate(?string $name, int $id, Closure $isTaken): string` and `baseOf(?string $name): ?string` hold the rule:
@@ -223,8 +224,10 @@ property is not read.
 
 `Laraplate\Core\Database\UsersTableColumns` lists the columns Core's `integrate_users_table` adds, with their type
 family. The migration adds only the missing ones, and creates the `license_id` foreign key and the `social_id` index
-only with the column; an existing column of an incompatible type stops it before any change. `down()` still drops
-every listed column, those the application had before included.
+only with the column; an existing column of an incompatible type stops it before any change. `down()` drops only
+the columns `Laraplate\Core\Database\AddedColumns` recorded as claimed in `core_added_columns`, with the keys `up()`
+gave them; without a record of the table it drops the explicit columns and keeps the soft delete, lock and validity
+columns, with a warning.
 
 `UserObserver::saving()` gives a new user without a username the slug of its name when it is free, else a
 `pending-<uuid>` placeholder. It runs on `saving`, not `creating`, because `HasValidations` validates the required
