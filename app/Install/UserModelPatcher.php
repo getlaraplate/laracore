@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Laraplate\Core\Models\User as CoreUser;
 use LogicException;
 use PhpParser\Comment;
+use PhpParser\Comment\Doc;
 use PhpParser\Error;
 use PhpParser\Node;
 use PhpParser\Node\Identifier;
@@ -49,7 +50,8 @@ use ReflectionUnionType;
  * `Illuminate\Foundation\Auth\User`. Its parent becomes Core's `User`, imported as `CoreUser`. The traits Core's `User`
  * already uses, directly or through its traits, are dropped from the model: the parent brings them, and using them
  * again would redeclare methods Core's `User` overrides with other signatures, which PHP refuses. Every other trait and
- * member is kept, and an import the change leaves unused is removed.
+ * member is kept. The `@use` tags of the dropped traits leave the docblock of a trait use the model keeps, and an
+ * import the change leaves unused is removed, from a group use too.
  *
  * It cannot be patched safely, and is left alone, when the source does not parse; when it declares no named class,
  * more than one class-like, or a class-like that is not a class; when the class extends nothing or something other
@@ -191,6 +193,60 @@ final readonly class UserModelPatcher
         }
 
         return false;
+    }
+
+    /**
+     * The comments of a trait use without the `@use` tags of the traits the change dropped from it: a tag line goes,
+     * and a docblock left with no text goes too, so that it keeps no import referenced.
+     *
+     * @param  array<Comment>  $comments
+     * @param  list<Name>  $dropped
+     * @return list<Comment>
+     */
+    private static function withoutUseTags(array $comments, array $dropped): array
+    {
+        $names = [];
+
+        foreach ($dropped as $trait) {
+            $names[] = preg_quote($trait->toString(), '/');
+            $names[] = preg_quote(self::resolved($trait), '/');
+        }
+
+        $tag = '/@use\s+\\\\?(?:' . implode('|', array_unique($names)) . ')(?![\w\\\\]).*?(?=\s*\*\/\s*$|$)/i';
+        $kept = [];
+
+        foreach ($comments as $comment) {
+            if (! $comment instanceof Doc) {
+                $kept[] = $comment;
+
+                continue;
+            }
+
+            $lines = [];
+
+            foreach (explode("\n", $comment->getText()) as $line) {
+                $stripped = (string) preg_replace($tag, '', $line, -1, $count);
+
+                if ($count === 0 || preg_match('/^\s*\*?\s*$/', $stripped) !== 1) {
+                    $lines[] = $count === 0 ? $line : mb_rtrim($stripped);
+                }
+            }
+
+            // A blank line the removed tags leave before the closing line goes as well.
+            while (count($lines) > 2 && preg_match('/^\s*\*\s*$/', $lines[count($lines) - 2]) === 1) {
+                array_splice($lines, count($lines) - 2, 1);
+            }
+
+            $text = implode("\n", $lines);
+
+            if (preg_match('/^\/\*\*[\s*]*\*\/$/', $text) === 1) {
+                continue;
+            }
+
+            $kept[] = $text === $comment->getText() ? $comment : new Doc($text, $comment->getStartLine(), $comment->getStartFilePos(), $comment->getStartTokenPos(), $comment->getEndLine(), $comment->getEndFilePos(), $comment->getEndTokenPos());
+        }
+
+        return $kept;
     }
 
     /**
@@ -694,10 +750,16 @@ final readonly class UserModelPatcher
 
         foreach ($class->stmts as $statement) {
             if ($statement instanceof TraitUse) {
-                $statement->traits = array_values(array_filter($statement->traits, static fn (Name $trait): bool => ! isset($coreTraits[mb_strtolower(self::resolved($trait))])));
+                $isCore = static fn (Name $trait): bool => isset($coreTraits[mb_strtolower(self::resolved($trait))]);
+                $dropped = array_values(array_filter($statement->traits, $isCore));
+                $statement->traits = array_values(array_filter($statement->traits, static fn (Name $trait): bool => ! $isCore($trait)));
 
                 if ($statement->traits === []) {
                     continue;
+                }
+
+                if ($dropped !== []) {
+                    $statement->setAttribute('comments', self::withoutUseTags($statement->getComments(), $dropped));
                 }
             }
 
@@ -719,14 +781,24 @@ final readonly class UserModelPatcher
         $keptImport = false;
         $imported = false;
 
-        foreach ($statements as $statement) {
-            if ($statement instanceof Use_ && $statement->type === Use_::TYPE_NORMAL) {
-                $statement->uses = array_values(array_filter($statement->uses, static function (UseItem $item) use ($referencedBefore, $referencedAfter): bool {
-                    $alias = $item->getAlias()->toLowerString();
+        // A class import is kept unless the change left its alias unreferenced; function and constant imports stay.
+        $keep = static function (UseItem $item, int $type) use ($referencedBefore, $referencedAfter): bool {
+            $alias = $item->getAlias()->toLowerString();
 
-                    return ! isset($referencedBefore[$alias]) || isset($referencedAfter[$alias]);
-                }));
-                $imported = $imported || array_filter($statement->uses, static fn (UseItem $item): bool => strcasecmp($item->name->toString(), CoreUser::class) === 0 && $item->getAlias()->toString() === self::ALIAS) !== [];
+            return $type !== Use_::TYPE_NORMAL || ! isset($referencedBefore[$alias]) || isset($referencedAfter[$alias]);
+        };
+        $importsCore = static fn (UseItem $item, string $prefix): bool => strcasecmp(mb_ltrim($prefix . '\\' . $item->name->toString(), '\\'), CoreUser::class) === 0
+            && $item->getAlias()->toString() === self::ALIAS;
+
+        foreach ($statements as $statement) {
+            if (($statement instanceof Use_ && $statement->type === Use_::TYPE_NORMAL) || $statement instanceof GroupUse) {
+                $prefix = $statement instanceof GroupUse ? $statement->prefix->toString() : '';
+                $groupType = $statement->type;
+                $statement->uses = array_values(array_filter(
+                    $statement->uses,
+                    static fn (UseItem $item): bool => $keep($item, $item->type === Use_::TYPE_UNKNOWN ? $groupType : $item->type),
+                ));
+                $imported = $imported || array_filter($statement->uses, static fn (UseItem $item): bool => $importsCore($item, $prefix)) !== [];
 
                 if ($statement->uses === []) {
                     if ($keptImport) {

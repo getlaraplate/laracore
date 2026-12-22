@@ -69,6 +69,98 @@ it('keeps the traits and members of its own', function (): void {
         ->and($patch->patched)->toContain('use App\Models\Concerns\HasOrders;');
 });
 
+it('drops the use tags of the traits it drops from a trait use it keeps', function (string $doc, string $expected): void {
+    $source = <<<PHP
+        <?php
+
+        namespace App\Models;
+
+        use Database\Factories\UserFactory;
+        use Illuminate\Database\Eloquent\Factories\HasFactory;
+        use Illuminate\Foundation\Auth\User as Authenticatable;
+        use Laravel\Scout\Searchable;
+
+        class User extends Authenticatable
+        {
+        {$doc}
+            use HasFactory, Searchable;
+        }
+
+        PHP;
+
+    $patch = new UserModelPatcher()->patch($source);
+
+    expect($patch->safe)->toBeTrue()
+        ->and($patch->patched)->toBe(<<<PHP
+            <?php
+
+            namespace App\Models;
+
+            use Laraplate\Core\Models\User as CoreUser;
+            use Laravel\Scout\Searchable;
+
+            class User extends CoreUser
+            {
+            {$expected}
+            }
+
+            PHP);
+})->with([
+    'a one-line docblock' => ['    /** @use HasFactory<UserFactory> */', '    use Searchable;'],
+    'a docblock with its own text' => [
+        "    /**\n     * The traits of the model.\n     *\n     * @use HasFactory<UserFactory>\n     */",
+        "    /**\n     * The traits of the model.\n     */\n    use Searchable;",
+    ],
+    'a docblock that also tags a kept trait' => [
+        "    /**\n     * @use HasFactory<UserFactory>\n     * @use Searchable<self>\n     */",
+        "    /**\n     * @use Searchable<self>\n     */\n    use Searchable;",
+    ],
+]);
+
+it('prunes the group use imports the change leaves unused', function (): void {
+    $source = <<<'PHP'
+        <?php
+
+        namespace App\Models;
+
+        use Illuminate\Database\Eloquent\Factories\{HasFactory};
+        use Illuminate\Foundation\Auth\User as Authenticatable;
+        use Illuminate\{Notifications\Notifiable, Support\Str};
+
+        class User extends Authenticatable
+        {
+            use HasFactory, Notifiable;
+
+            public function initials(): string
+            {
+                return Str::upper(mb_substr($this->name, 0, 1));
+            }
+        }
+
+        PHP;
+
+    $patch = new UserModelPatcher()->patch($source);
+
+    expect($patch->safe)->toBeTrue()
+        ->and($patch->patched)->toBe(str_replace(
+            [
+                "use Illuminate\\Database\\Eloquent\\Factories\\{HasFactory};\nuse Illuminate\\Foundation\\Auth\\User as Authenticatable;\nuse Illuminate\\{Notifications\\Notifiable, Support\\Str};\n",
+                'extends Authenticatable',
+                "    use HasFactory, Notifiable;\n\n",
+            ],
+            ["use Illuminate\\{Support\\Str};\nuse Laraplate\\Core\\Models\\User as CoreUser;\n", 'extends CoreUser', ''],
+            $source,
+        ));
+});
+
+it('does not import core user again when a group use imports it', function (): void {
+    $source = "<?php\n\nnamespace App\\Models;\n\nuse Illuminate\\Foundation\\Auth\\User as Authenticatable;\nuse Laraplate\\Core\\Models\\{User as CoreUser};\n\nclass User extends Authenticatable\n{\n}\n";
+
+    $patched = (string) new UserModelPatcher()->patch($source)->patched;
+
+    expect($patched)->toBe("<?php\n\nnamespace App\\Models;\n\nuse Laraplate\\Core\\Models\\{User as CoreUser};\n\nclass User extends CoreUser\n{\n}\n");
+});
+
 it('keeps a final model final', function (): void {
     $patch = new UserModelPatcher()->patch(InstallSandbox::userModel('Final'));
 
