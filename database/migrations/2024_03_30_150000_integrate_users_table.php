@@ -6,6 +6,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Laraplate\Core\Database\UsernameBackfill;
+use Laraplate\Core\Database\UsersTableColumns;
 use Laraplate\Core\Enums\CoreTables;
 use Laraplate\Core\Helpers\MigrateUtils;
 use Laraplate\Core\Models\Concerns\HasValidity;
@@ -26,6 +27,18 @@ return new class() extends Migration
         $users_table = CoreTables::Users->value;
         $connection = Schema::getConnection();
 
+        // The table of an existing application may have some of these columns already, Fortify's two-factor ones
+        // among them: each one with a compatible type is kept as it is, and any other stops the migration here,
+        // before it changes anything. The install preflight refuses such a table first.
+        $conflicts = UsersTableColumns::conflicts($connection->getSchemaBuilder(), $users_table);
+
+        if ($conflicts !== []) {
+            throw new RuntimeException(implode(' ', $conflicts));
+        }
+
+        $existing = UsersTableColumns::existing($connection->getSchemaBuilder(), $users_table);
+        $adds = static fn (string $column): bool => ! array_key_exists($column, $existing);
+
         // The table of an existing application already has rows: the username is added nullable, filled from the
         // names and only then made required and unique, in steps a rerun completes.
         new UsernameBackfill($connection)->complete($users_table);
@@ -40,26 +53,66 @@ return new class() extends Migration
             $this->addSqliteDeferredColumns($users_table);
         }
 
-        Schema::table($users_table, function (Blueprint $table) use ($users_table): void {
-            $table->string('lang')->nullable(true)->comment('The language of the user');
-            $table->string('timezone')->nullable(true)->comment('The IANA timezone of the user, for example Europe/Rome');
-            $table->datetime('last_login_at')->nullable(true)->comment('The last login date of the user');
-            $table->foreignId('license_id')->nullable()->comment('The license assigned to the user');
-            $table->text('two_factor_secret')->after('password')->nullable()->comment('The two factor secret of the user');
-            $table->text('two_factor_recovery_codes')->nullable()->comment('The two factor recovery codes of the user');
+        Schema::table($users_table, function (Blueprint $table) use ($users_table, $adds): void {
+            if ($adds('lang')) {
+                $table->string('lang')->nullable(true)->comment('The language of the user');
+            }
 
-            if (Fortify::confirmsTwoFactorAuthentication()) {
+            if ($adds('timezone')) {
+                $table->string('timezone')->nullable(true)->comment('The IANA timezone of the user, for example Europe/Rome');
+            }
+
+            if ($adds('last_login_at')) {
+                $table->datetime('last_login_at')->nullable(true)->comment('The last login date of the user');
+            }
+
+            if ($adds('license_id')) {
+                $table->foreignId('license_id')->nullable()->comment('The license assigned to the user');
+            }
+
+            if ($adds('two_factor_secret')) {
+                $table->text('two_factor_secret')->after('password')->nullable()->comment('The two factor secret of the user');
+            }
+
+            if ($adds('two_factor_recovery_codes')) {
+                $table->text('two_factor_recovery_codes')->nullable()->comment('The two factor recovery codes of the user');
+            }
+
+            if (Fortify::confirmsTwoFactorAuthentication() && $adds('two_factor_confirmed_at')) {
                 $table->timestamp('two_factor_confirmed_at')->after('two_factor_recovery_codes')->nullable()->comment('The two factor confirmed date of the user');
             }
 
-            $table->boolean('is_first_login')->default(true)->comment('Whether the account still needs the first-login onboarding flow');
-            $table->json('preferences')->nullable()->comment('Server-persisted UI preferences (theme, density, layout) synced from the SPA');
-            $table->boolean('is_service_account')->default(false)->comment('Whether the account is non-interactive: it has no usable password, never signs in and authenticates with API tokens only');
-            $table->string('social_id')->nullable()->comment('The id of the user at the social login provider');
-            $table->string('social_service')->nullable()->comment('The social login provider the user signed in with');
-            $table->text('social_token')->nullable()->comment('The access token of the social login, encrypted');
-            $table->text('social_refresh_token')->nullable()->comment('The refresh token of the social login, encrypted');
-            $table->text('social_token_secret')->nullable()->comment('The token secret of an OAuth 1 social login, encrypted');
+            if ($adds('is_first_login')) {
+                $table->boolean('is_first_login')->default(true)->comment('Whether the account still needs the first-login onboarding flow');
+            }
+
+            if ($adds('preferences')) {
+                $table->json('preferences')->nullable()->comment('Server-persisted UI preferences (theme, density, layout) synced from the SPA');
+            }
+
+            if ($adds('is_service_account')) {
+                $table->boolean('is_service_account')->default(false)->comment('Whether the account is non-interactive: it has no usable password, never signs in and authenticates with API tokens only');
+            }
+
+            if ($adds('social_id')) {
+                $table->string('social_id')->nullable()->comment('The id of the user at the social login provider');
+            }
+
+            if ($adds('social_service')) {
+                $table->string('social_service')->nullable()->comment('The social login provider the user signed in with');
+            }
+
+            if ($adds('social_token')) {
+                $table->text('social_token')->nullable()->comment('The access token of the social login, encrypted');
+            }
+
+            if ($adds('social_refresh_token')) {
+                $table->text('social_refresh_token')->nullable()->comment('The refresh token of the social login, encrypted');
+            }
+
+            if ($adds('social_token_secret')) {
+                $table->text('social_token_secret')->nullable()->comment('The token secret of an OAuth 1 social login, encrypted');
+            }
 
             MigrateUtils::timestamps(
                 $table,
@@ -69,9 +122,15 @@ return new class() extends Migration
                 hasValidity: true,
             );
 
-            $table->foreign('license_id', "{$users_table}_licenses_FK")->references('id')->on(CoreTables::Licenses->value)->nullOnDelete();
-            MigrateUtils::prefixIndex($table, 'license_id');
-            $table->index('social_id', "{$users_table}_social_id_IDX");
+            // The keys go only on the columns this migration added: an existing column keeps the indexes it has.
+            if ($adds('license_id')) {
+                $table->foreign('license_id', "{$users_table}_licenses_FK")->references('id')->on(CoreTables::Licenses->value)->nullOnDelete();
+                MigrateUtils::prefixIndex($table, 'license_id');
+            }
+
+            if ($adds('social_id')) {
+                $table->index('social_id', "{$users_table}_social_id_IDX");
+            }
         });
 
         if ($sqlite_with_rows) {

@@ -107,6 +107,46 @@ it('stops on a users table without an id column', function () use ($expectRefusa
     $expectRefusal($this, 'The "users" table has no "id" column.');
 });
 
+it('stops on a users column Laraplate adds that exists with another type', function () use ($expectRefusal, $replaceUsersTable): void {
+    $this->sandbox = InstallSandbox::create();
+    $replaceUsersTable(function (Blueprint $table): void {
+        $table->id();
+        $table->integer('preferences')->nullable();
+        $table->text('two_factor_secret')->nullable();
+    });
+
+    $expectRefusal($this, 'The "users.preferences" column is "integer", and Laraplate adds it as json.');
+});
+
+it('passes a users table that already has the Fortify two-factor columns', function () use ($replaceUsersTable): void {
+    $this->sandbox = InstallSandbox::create();
+    $replaceUsersTable(function (Blueprint $table): void {
+        $table->id();
+        $table->text('two_factor_secret')->nullable();
+        $table->text('two_factor_recovery_codes')->nullable();
+        $table->timestamp('two_factor_confirmed_at')->nullable();
+    });
+
+    expect(new InstallPreflight($this->facts, Schema::getConnection()->getSchemaBuilder(), $this->sandbox->path())->check())->toBe([]);
+});
+
+it('compares an existing users column by the family of its type', function (string $family, array $column, bool $expected): void {
+    expect(Laraplate\Core\Database\UsersTableColumns::compatible($family, $column))->toBe($expected);
+})->with([
+    'mysql text' => ['text', ['type_name' => 'text', 'type' => 'text'], true],
+    'mysql varchar for a text' => ['text', ['type_name' => 'varchar', 'type' => 'varchar(255)'], false],
+    'sqlsrv nvarchar(max) for a text' => ['text', ['type_name' => 'nvarchar', 'type' => 'nvarchar(max)'], true],
+    'pgsql timestamp' => ['datetime', ['type_name' => 'timestamp', 'type' => 'timestamp(0) without time zone'], true],
+    'mysql datetime' => ['datetime', ['type_name' => 'datetime', 'type' => 'datetime'], true],
+    'a date for a datetime' => ['datetime', ['type_name' => 'date', 'type' => 'date'], false],
+    'mysql tinyint(1)' => ['boolean', ['type_name' => 'tinyint', 'type' => 'tinyint(1)'], true],
+    'pgsql bool' => ['boolean', ['type_name' => 'bool', 'type' => 'boolean'], true],
+    'mariadb json as longtext' => ['json', ['type_name' => 'longtext', 'type' => 'longtext'], true],
+    'an integer for json' => ['json', ['type_name' => 'integer', 'type' => 'integer'], false],
+    'unsigned bigint' => ['big_integer', ['type_name' => 'bigint', 'type' => 'bigint unsigned'], true],
+    'varchar for a string' => ['string', ['type_name' => 'varchar', 'type' => 'varchar(255)'], true],
+]);
+
 it('stops when no users migration exists', function () use ($expectRefusal): void {
     $this->sandbox = InstallSandbox::create(usersMigration: false);
     Schema::disableForeignKeyConstraints();

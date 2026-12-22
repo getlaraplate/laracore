@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Laraplate\Core\Install;
 
 use Illuminate\Database\Schema\Builder;
+use Laraplate\Core\Database\UsersTableColumns;
 use Laraplate\Core\Install\Contracts\PlatformFacts;
 use Throwable;
 
@@ -47,7 +48,7 @@ final readonly class InstallPreflight
      * Whether a column descriptor from `Schema::getColumns()` is what `$table->id()` produces on the driver:
      * an auto-incrementing big integer, unsigned where the engine has that notion.
      *
-     * @param  array{name?: string, type_name?: string, type?: string, auto_increment?: bool, nullable?: bool, default?: mixed}  $column
+     * @param  array{name?: string, type_name?: string, type?: string, collation?: string|null, nullable?: bool, default?: mixed, auto_increment?: bool, comment?: string|null, generation?: array{type: string, expression: string|null}|null}  $column
      * @param  bool  $primary  Whether the column is the whole primary key of the table.
      */
     public static function isIdentityKey(array $column, string $driver, bool $primary = true): bool
@@ -180,15 +181,16 @@ final readonly class InstallPreflight
         }
 
         $driver = $this->schema->getConnection()->getDriverName();
+        $reasons = [];
 
         if (! self::isIdentityKey($column, $driver, $this->isOnlyPrimaryKey())) {
-            return [sprintf(
+            $reasons[] = sprintf(
                 'The "users.id" column is "%s". Laraplate needs an auto-incrementing unsigned big integer, as $table->id() creates; UUID and ULID keys are not supported.',
                 $column['type'],
-            )];
+            );
         }
 
-        return [];
+        return [...$reasons, ...UsersTableColumns::conflicts($this->schema, 'users')];
     }
 
     private function isOnlyPrimaryKey(): bool
