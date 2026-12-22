@@ -13,7 +13,6 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\LostConnectionException;
-use Illuminate\Database\QueryException;
 use InvalidArgumentException;
 use JsonException;
 use Laraplate\Core\Install\Contracts\InstallStep;
@@ -184,7 +183,8 @@ final class InstallCommand extends Command
      */
     private function failWith(Throwable $exception, Connection $connection): int
     {
-        $this->components->error($exception instanceof LostConnectionException || $exception instanceof PDOException || $exception instanceof QueryException
+        // A QueryException is a PDOException.
+        $this->components->error($exception instanceof LostConnectionException || $exception instanceof PDOException
             ? InstallPreflight::maskedDriverMessage($exception, (array) $connection->getConfig())
             : $exception->getMessage());
 

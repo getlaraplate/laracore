@@ -279,13 +279,12 @@ final readonly class InstallPreflight
         }
 
         try {
-            return $this->schema->getConnection()->table('users')
-                ->select('username')
-                ->whereNotNull('username')
-                ->groupBy('username')
-                ->havingRaw('count(*) > 1')
-                ->get()
-                ->count();
+            $connection = $this->schema->getConnection();
+
+            return $connection->query()->fromSub(
+                $connection->table('users')->select('username')->whereNotNull('username')->groupBy('username')->havingRaw('count(*) > 1'),
+                'shared_usernames',
+            )->count();
         } catch (QueryException) {
             return 0;
         }
