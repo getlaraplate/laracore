@@ -41,7 +41,23 @@ silently falls back to the file. `redis` must be early too when the cache store 
 
 A discovered provider registers before `nwidart/laravel-modules` only because Composer writes
 `vendor/composer/installed.json` sorted by package name and `PackageManifest` keeps that order:
-`getlaraplate/laracore` sorts before `nwidart/laravel-modules`. Nothing else guarantees it.
+`getlaraplate/laracore` sorts before `nwidart/laravel-modules`. Nothing else guarantees it. So `register()` checks
+the order it finds: in the console, when a `LaravelModulesServiceProvider` is registered already and Redis or the
+cache is missing or came after it (read from `getProviders(ServiceProvider::class)`), it writes `LATE_NOTICE` to
+stderr through the same stream as `NOTICE`. The host's order and the discovery order print nothing.
+`BootstrapProviderTest` covers four orders, with the inert stub `Tests\Stubs\Install\InertModulesServiceProvider`.
+
+When the check of the `modules` table fails anyway, on a database or Redis error, `checkModulesTable()` returns
+false and the `multi` activator reads the statuses file: the boot goes on. `reportFallback()` reports it once per
+application, through a container binding: a `Log::warning` that names the error class and its message, context
+`['error' => class]`, and the event `Laraplate\Core\Events\ModuleActivatorFellBack` (`exceptionClass`,
+`message`). The event is dispatched from `$app->booted()`, since the check runs while providers register, before
+any listener exists. A listener that throws is logged by its exception class only, and the boot goes on.
+`withoutCredentials()` masks the message: every password under `database.connections` and `database.redis`, at
+any depth and longest first; every DSN pair whose key ends in `password` or `pwd`, braced, quoted and unclosed
+values whole; and the user information of every URL, up to the last `@` before another URL, which can over-mask,
+never under-mask. Usernames stay. `Modules/Core/tests/Feature/Helpers/ModuleActivatorFallbackTest.php` uses a
+refused MySQL connection.
 
 The development host cannot discover the provider: its modules are submodules under `Modules/`, and the host
 `replace`s the eight packages, so no `getlaraplate/*` package is in `vendor/`. The host lists the provider in
@@ -79,22 +95,32 @@ Tests replace `extension_loaded()` with a `Closure(string): bool` bound to `EXTE
 
 1. **Preflight.** `InstallPreflight::check()` returns the reasons the application is refused: PHP below
    `MINIMUM_PHP` (8.5.0), a Laravel major other than `LARAVEL_MAJOR` (13), a missing extension of `EXTENSIONS`, a
-   starter kit of `STARTER_KITS` installed, and the `users` table. `isIdentityKey()` accepts the column
-   `$table->id()` creates on each driver. A missing table needs a migration in `database/migrations` whose file name
+   starter kit of `STARTER_KITS` installed, and the `users` table. `isIdentityKey(array $column, string $driver,
+   bool $sequence = false)` accepts the column `$table->id()` creates on each driver. On pgsql an `int8` key needs
+   auto-increment or a sequence, which `select pg_get_serial_sequence(?, 'id')` names for `bigserial` and identity
+   columns; on Oracle the key sequence yajra/laravel-oci8 creates decides. A missing table needs a migration in the
+   application's database path (`$app->databasePath('migrations')`, passed as `$migrationsPath`) whose file name
    holds `create_users_table` or whose body calls `Schema::create('users'`, also through `Schema::connection(...)`
-   with one level of nested call. An unreachable database is a reason,
-   not an exception. `UsersTableColumns::conflicts()` adds a reason for each existing `users` column that Core adds
-   with an incompatible type family (`UsersTableColumns::COLUMNS`).
+   with one level of nested call. Only a `QueryException`, a `PDOException` or a `LostConnectionException` makes
+   an unreachable database a reason, not an exception; the reason carries the driver message on one line, with the
+   host, database, username, password and url of the connection replaced by `***` where they stand alone. Any other
+   error surfaces. `UsersTableColumns::conflicts()` adds a reason for each existing `users` column that Core adds
+   with an incompatible type family (`UsersTableColumns::COLUMNS`); on Oracle `date` counts as datetime and
+   `char(1)` as boolean.
 2. **Module choice.** `ModuleCatalog::optional()` reads the `getlaraplate/*` entries of Core's own `suggest`: the
-   prompt has no other source. `resolve()` takes `cms` or `getlaraplate/laracms`. The command walks
+   prompt has no other source, and memoises it. `resolve()` takes `cms` or `getlaraplate/laracms`. The command walks
    `ModuleDependencies::requires()` breadth-first from each chosen module and announces each module it adds, with
-   the chosen modules that pulled it in.
+   the chosen modules that pulled it in and the chain (`required by A through B`). The walk does not go through a
+   module that was chosen itself. Each newly seen requirement goes through `ModuleCatalog::resolve()`: a
+   `getlaraplate/*` requirement that is not a module of the catalog throws `InvalidArgumentException` before any
+   `composer require`.
 3. **`composer require`.** Only the packages `PlatformFacts::isInstalled()` denies. After it the process holds a
    stale autoloader, so the command runs `php artisan laraplate:install --continue --modules=<resolved list>` as a
    child, forwarding `--migrate` and `--patch-user`. The child gets the terminal when the run is interactive and
    `PlatformFacts::ttySupported()` is true. Otherwise it gets `--no-interaction`, and an interactive parent first
    warns that the steps will print instead of ask. When every package is installed, the steps run in the same
-   process.
+   process. A failed `composer require` prints only `composer require failed with exit code N. Its output is
+   above.`: both streams were already streamed.
 4. **Steps.** Each step's `plan()` runs, then, unless `--pretend`, its `apply()`, and the instructions the step
    recorded are printed after it. Under `--pretend` the whole report is printed at the end.
 
@@ -106,15 +132,15 @@ follow; the trace is never printed, since its arguments can hold the content of 
 
 | Step | Does |
 |---|---|
-| `UserModelStep` | Rebases `app/Models/User.php` on Core's `User` and points a published `auth.providers.users.model` at `App\Models\User`; stops when the environment sets `AUTH_MODEL` to another class, a published `config/auth.php` or not. First: once the scan is on, `CoreServiceProvider` refuses a user model that does not extend Core's. |
+| `UserModelStep` | Rebases `app/Models/User.php` on Core's `User` and points a published `auth.providers.users.model` at `App\Models\User`, written as `env('AUTH_MODEL', \App\Models\User::class)`; stops when the environment sets `AUTH_MODEL` to another class, a published `config/auth.php` or not. For a model already on Core's `User` it records an instruction per shared member, on every run. First: once the scan is on, `CoreServiceProvider` refuses a user model that does not extend Core's. |
 | `ApplicationRoutesStep` | Lists the routes with `route:list --json` in a child process, before Laraplate's exist. The child gets `APP_ROUTES_CACHE` pointed at `NO_ROUTES_CACHE`, a file that never exists, so it reads the route files and every closure keeps its path. |
-| `ConfigurationStep` | Publishes the missing `config/{modules,filament-modules,horizon,laraplate}.php`; changes the `MODULES_KEYS` of an existing `config/modules.php` after a yes, and throws when a change that turns the `scan` on is not applied; prints the keys an existing `horizon.php` or `filament-modules.php` lacks, the `DatabaseConnectionNotice` and `ApplicationConfigNotice` entries and the missing `bootstrap/app.php` lines. |
-| `ModuleStatusesStep` | Sets Core and the chosen modules to true in the statuses file of the file activator, keeping every other entry, with names read from each package's `module.json`; prints the diff of an existing file first. Creates `Modules/`. `statuses()` gives the map the table steps write. |
-| `ModuleTableStep` (before the caches) | When the `modules` table exists, writes `statuses()` into it with `ModuleDatabaseActivator::storeStatuses()` and prints the changed rows. |
+| `ConfigurationStep` | Publishes the missing `config/{modules,filament-modules,horizon,laraplate}.php`; changes the `MODULES_KEYS` of an existing `config/modules.php` after a yes, and throws when a change that turns the `scan` on is not applied, or when the `scan` item cannot be placed (a returned variable, a spread), naming the template; prints the keys an existing `horizon.php` or `filament-modules.php` lacks, the `DatabaseConnectionNotice` and `ApplicationConfigNotice` entries and the missing `bootstrap/app.php` lines. |
+| `ModuleStatusesStep` | Sets Core and the chosen modules to true in the statuses file of the file activator, keeping every other entry, with names read from each package's `module.json`; prints the diff of an existing file first. Creates `Modules/`. `statuses()` gives the status of a new row, `enabled()` the modules to switch on. A package in `$pending` (to be required under `--pretend`) with no `module.json` is described as enabled once installed. |
+| `ModuleTableStep` (before the caches) | When the `modules` table exists, passes `statuses()` and `enabled()` to `ModuleDatabaseActivator::storeStatuses()` and prints the changed rows. |
 | `ComposerScriptsStep` | Appends `ComposerScriptsStep::SCRIPTS` to `composer.json` after a yes, in place in the text, or rewrites the file whole with `REWRITE_NOTICE`. |
 | `ClearCachesStep` | Deletes `bootstrap/cache/modules.php` and runs `config:clear` and `route:clear` in child processes; with the panel enabled in `config/laraplate.php`, `filament:assets`, whose failure is an `InstallConsole::remind()` warning that the command repeats when the run ends. |
-| `RouteConflictsStep` | Lists the routes again and reports the application routes now served by a Laraplate action, or sharing a name with one. |
-| `MigrateStep` | Shows `UsernameBackfill::plan()` and runs `migrate --force` in a child process, after a yes or under `--migrate`. The question defaults to no when `plan()` counts rows to fill. |
+| `RouteConflictsStep` | Lists the routes again, with the same `APP_ROUTES_CACHE`, and reports the application routes now served by a Laraplate action, or sharing a name with one. URIs and domains are compared without parameter names. A route of the second list is Laraplate's when no route of the first is `same()` as it (domain, method, URI, name and action equal, paths equal or one missing), or when its action is in `Laraplate\` or `Laravel\Fortify\` or it is a closure under `vendor/getlaraplate/`. |
+| `MigrateStep` | Reads pending migrations from the exit code of `migrate:status --pending=1` (1 pending or no migration table, 0 none). Shows `UsernameBackfill::plan()` and runs `migrate --force` in a child process, after a yes or under `--migrate`. The question defaults to no when `plan()` counts rows to fill. A failed migrate throws with its exit code only: its output was streamed. |
 | `ModuleTableStep` (after the migrations) | The same write, for a first install whose migrations created the table. |
 
 The order of the writes is safe for a crash: `composer require`, then the user model, then configuration and scan,
@@ -123,8 +149,13 @@ changes nothing.
 
 `statuses()` holds Core and every chosen module on, every other Laraplate package on disk on only when the statuses
 file already has it on, and each application module of `Modules/*/module.json` at its file value, off when absent.
-`ModuleDatabaseActivator::storeStatuses(array<string, bool>): ?array` returns null without the table, otherwise
-updates and inserts the differing rows, keeps Core on, flushes the statuses cache and returns what changed.
+`enabled()` lists Core and the chosen modules found on disk.
+`ModuleDatabaseActivator::storeStatuses(array<string, bool> $statuses, list<string> $enabled): ?array` returns null
+without the table. Otherwise Core and `$enabled` are switched on, with a new row or in theirs; a module of `$statuses`
+with no row gets one, with its status there; every other existing row is left alone, because the table holds what
+`module:make`, `module:enable`, `module:disable` and the backoffice set. A missing row is written through
+`InsertIfMissing`; when a concurrent session wrote it first, its status stays unless the module is to be switched
+on. It flushes the statuses cache and returns what changed.
 `ModuleDatabaseActivator::syncModules()` seeds a row the table lacks from `modules_statuses.json`
 (`modules.activators.file.statuses-file`) when the file exists and parses, and active otherwise.
 
@@ -229,23 +260,45 @@ property, then its `#[UseFactory]` attribute, then the class `Factory::resolveFa
 
 `Laraplate\Core\Database\UsersTableColumns` lists the columns Core's `integrate_users_table` adds, with their type
 family. The migration adds only the missing ones, and creates the `license_id` foreign key and the `social_id` index
-only with the column; an existing column of an incompatible type stops it before any change. `down()` drops only
-the columns `Laraplate\Core\Database\AddedColumns` recorded as claimed in `core_added_columns`, with the keys `up()`
-gave them; without a record of the table it drops the explicit columns and keeps the soft delete, lock and validity
-columns, with a warning.
+only with the column; an existing column of an incompatible type stops it before any change.
+
+`Laraplate\Core\Database\AddedColumns` keeps the record of what `up()` changed, in `core_added_columns`
+(`CoreTables::AddedColumns`), on the table's connection: one row per table and column, unique on the pair, with a
+`change_kind`. `claim()` records, before the add, every column of the migration's list the table lacks (`added`),
+and on the first claim a marker row, column `*` (`migrated`), so a run that found every column in place is
+recorded too. `recordRequired()` records an application's nullable `username` that the backfill makes required
+(`required`). A record table made before the change kinds existed is read as claims only and gets `change_kind` on
+the next write. `down()`:
+
+- with a record of the table (`recorded()`), drops the claimed columns that exist, with the keys `up()` gave them
+  (license foreign key and index, social index) and `users_username_UN`, and makes a `required` username nullable
+  again with `UsernameBackfill::makeNullable()` (on Db2 `ALTER ... DROP NOT NULL`, plus REORG on LUW);
+- without one (no record table, or a schema dump that loaded it without rows), drops `username` and the explicit
+  columns of `UsersTableColumns::COLUMNS` with their keys, keeps the soft delete, lock and validity columns and
+  `is_locked`, and names them in a `Log::warning`;
+- then `forget()` deletes the table's rows and drops `core_added_columns` once empty.
+
+Existing rows start their validity at their creation. On every engine but SQLite, `valid_from` is added required
+with the current time as default, then set from `created_at` in one UPDATE, only when this run or an interrupted one
+claimed the column, so a `valid_from` the application had keeps its values. SQLite adds it nullable, fills each null
+`valid_from` from `created_at`, or the current time, and then rebuilds the table to the fresh-install shape.
 
 `UserObserver::saving()` gives a new user without a username the slug of its name when it is free, else a
 `pending-<uuid>` placeholder. It runs on `saving`, not `creating`, because `HasValidations` validates the required
 username in its own `creating` listener, which runs before any observer. `replacePendingUsername()`, called from a
 `created` listener the model registers before its traits boot, replaces the placeholder with `candidate()` once
-the id is known, so the creation version and later listeners never see the placeholder. The observer's taken check
-is a case-insensitive `whereLike`, whose result depends on the column collation.
+the id is known, with an UPDATE of the username alone, so the creation version and later listeners never see the
+placeholder. The observer's taken check is a case-insensitive `whereLike`, whose result depends on the column
+collation. A free slug that a concurrent creation takes before the insert fails on the unique index:
+`User::insertAndSetId()` retries that insert once with the placeholder, in a savepoint on PostgreSQL so an open
+transaction stays usable (`UserInsertRetryEnginesTest`). An explicit username is never retried.
 
 ## Known behaviours
 
-- `ModuleDatabaseActivator::checkModulesTable()` catches every `Throwable`, logs
-  `Error checking modules db activator: ...` and returns false. A database or Redis outage at boot therefore makes
-  the `multi` activator fall back to `modules_statuses.json` without failing.
+- `ModuleDatabaseActivator::checkModulesTable()` catches every `Throwable` and returns false, so a database or Redis
+  outage at boot makes the `multi` activator fall back to `modules_statuses.json` without failing. It is reported
+  once per process, with a warning and the `ModuleActivatorFellBack` event: see
+  [Why the early providers](#why-the-early-providers-task-1-outcome-b).
 - The configuration merge (`Laraplate\Core\Overrides\ServiceProvider::mergeConfigFrom()`) reads the application's
   value from its own `config/<key>.php`. Values set with `config([...])` in a provider's `register()`, nested
   configuration directories such as `config/elastic/client.php`, and functions called without a guard in an
@@ -253,8 +306,12 @@ is a case-insensitive `whereLike`, whose result depends on the column collation.
 - A run that cannot change an existing `config/modules.php` whose `scan` is off stops with a non-zero status before
   the statuses, the caches and the migrations. A declined change that leaves the scan as it is does not stop it.
 - The `throttleWithRedis()` lines the command prints carry the host's `runningUnitTests()` guard.
-- A later run writes the statuses file value of an application module into the `modules` table, which resets a
-  switch made in the backoffice.
+- A later run never overwrites a live row of the `modules` table and never switches a module off: deselecting a
+  module in the prompt does not disable it.
+- A clash with a route of another package (Filament, Horizon, Livewire) is reported only on the run that enables
+  Laraplate: on a later run that route is in both lists.
+- A failed `filament:assets` is a warning, repeated under "Laraplate is installed, with this left to do:", not a
+  stop: the panel works once the assets are published.
 
 ## Testing
 
@@ -263,38 +320,80 @@ is a case-insensitive `whereLike`, whose result depends on the column collation.
 - `Modules/Core/tests/Stubs/Install/` holds `FakePlatformFacts`, `FakeProcessRunner`, `FakeModuleDependencies` and
   the model sources of the patcher tests under `users/`.
 - `Modules/Core/tests/Feature/Install/`: `BootstrapProviderTest`, `PreflightTest`, `ModuleChoiceTest`,
-  `ConfigurationStepTest`, `ApplicationConfigNoticeTest`, `ModuleTableTest`, `UserModelPatcherTest` and
-  `InstallCommandTest`. `FakeProcessRunner::$beforeRun` lets a test act when a child command runs, as the
-  migrations creating the `modules` table.
+  `ConfigurationStepTest`, `ApplicationConfigNoticeTest`, `ModuleTableTest`, `UserModelPatcherTest`,
+  `InstallCommandTest` and `InstallSandboxTest`. `FakeProcessRunner::$beforeRun` lets a test act when a child
+  command runs, as the migrations creating the `modules` table.
 - `Modules/Core/tests/Feature/Migrations/IntegrateUsersExistingColumnsTest.php` runs the users migration on sqlite
-  over the Fortify two-factor columns.
+  over the Fortify two-factor columns and an application's own columns, and rolls it back with and without a
+  record. `Modules/Core/tests/Feature/Database/AddedColumnsTest.php` covers the record table.
 - `Modules/Core/tests/Feature/Bootstrap/`: `EarlyProvidersTest`, `DatabaseDriversTest`. The host's early hook has
   its own `tests/Feature/Bootstrap/DatabaseDriversHookTest.php`.
 - The `engines` group holds what differs between database engines: `UsernameBackfillTest` and the users
   migration round trip, the `users.id` checks of `PreflightTest`, `ModuleDatabaseActivatorEnginesTest` (the module
-  rows inserted when missing, a concurrent insert included), `MigrateUtilsEnginesTest` (`is_deleted` and the live
-  unique index), `VersionInsertEnginesTest` (a version row, whose `sequence` column the Oracle driver would read as
-  a sequence name) and `ModelEmbeddingsVectorTest` (Oracle's VECTOR copy of an embedding). Run it with the engine's
+  rows inserted when missing, a concurrent insert included), `InsertIfMissingTest`, `MigrateUtilsEnginesTest`
+  (`is_deleted` and the live unique index), `VersionInsertEnginesTest` (a version row, whose `sequence` column the
+  Oracle driver would read as a sequence name), `PresetInsertKeyTest` (the key of a preset on SQL Server, whose
+  insert trigger writes another identity row), `PermissionsRefreshCommandTest` (more than 2100 permission names),
+  `UserInsertRetryEnginesTest` (the username retry inside a transaction) and `ModelEmbeddingsVectorTest` (Oracle's
+  VECTOR copy of an embedding). Run it with the engine's
   `DB_*` variables and a copy of `phpunit.xml` without its `DB_HOST`, `DB_PORT` and `DB_URL` entries, which point
   every test at an unreachable port: `vendor/bin/pest -c phpunit.engines.xml --group=engines`, as `engines.yml`
-  builds it. A test that cannot apply to an engine skips with the reason. On Oracle the CMS migrations need Oracle
-  Text (`CTXSYS.CONTEXT` indexes), which the `slim` images of `gvenzl/oracle-free` leave out.
+  builds it. A test that cannot apply to an engine skips with the reason. On Oracle the Core and CMS migrations
+  need Oracle Text (`CTXSYS.CONTEXT` indexes), which the `slim` images of `gvenzl/oracle-free` leave out.
 
 ### The fresh application in CI
 
-- `scripts/fresh-app/build.sh <target-dir> [--own-user]` in the host runs `composer create-project
+- `scripts/fresh-app/build.sh <target-dir> [--own-user] [--modules=<list>]` in the host runs `composer create-project
   laravel/laravel:^13`, adds a path repository per `Modules/*` with `"symlink": false`, so the modules are copied
   into `vendor/getlaraplate/`, allows `php-http/discovery` and denies `wikimedia/composer-merge-plugin`, requires the
-  eight packages at `@dev` and runs `laraplate:install --no-interaction --modules=ai,cms,crm,erp,mes,sao,shop
-  --migrate --patch-user`. `--own-user` first gives the user model a cast of its own, publishes `config/auth.php`
-  and inserts two users with the same name.
-- `scripts/fresh-app/checks.php <target-dir> [--all] [--own-user] [--panel-disabled]` boots the application and
-  checks the module statuses, `models()`, the routes, the panel plugins and resources, `module:seed Core`,
-  `laravel-swagger:generate` writing into the application and not under `vendor/`, and that
-  `vendor/getlaraplate/laracore` is a real directory. Run against the host, only the vendor-layout checks fail.
-- `.github/workflows/fresh-app.yml` runs both scenarios on PHP 8.5 with sqlite, and the panel-disabled check.
-- `.github/workflows/laravel.yml` runs the host suite and an `engines` matrix that runs the `engines` group on MySQL
-  and PostgreSQL. `db2-luw.yml` runs the `db2` group.
+  eight packages at `@dev` and runs `laraplate:install --no-interaction --modules=<list> --migrate --patch-user`
+  (default `ai,cms,crm,erp,mes,sao,shop`). The database is the one the `DB_*` variables name. On `oracle`, `db2` or
+  `db2_luw` it also requires the driver package and copies the connection from Core's `config/database.php` into the
+  application's. `--own-user` first gives the user model a cast of its own, publishes `config/auth.php` and inserts
+  two users with the same name.
+- `scripts/fresh-app/checks.php <target-dir> [--all] [--own-user] [--panel-disabled] [--modules=<list>]
+  [--existing-db=<snapshot>]` boots the application and checks that it boots, the module statuses, `models()`, the
+  routes, the panel plugins and resources, `module:seed Core`, `laravel-swagger:generate` writing into the
+  application and not under `vendor/`, and that `vendor/getlaraplate/laracore` is a real directory. Run against the
+  host, only the vendor-layout checks fail.
+- `scripts/fresh-app/host-database.sh <snapshot>` migrates and seeds the database the environment names with the
+  host, adds what an install never writes (two users with the same name, a modules row `Acme` with a url, a url on
+  `CMS`, `SAO` and `Shop` off), and writes a snapshot with `snapshot.php`: the `migrations` rows, every column of
+  the modules rows, the usernames, and the schema of `users` and the modules table. `FreshApp\fixture_problems()`
+  refuses a snapshot an install could have written. `checks.php --existing-db=<snapshot> --modules=<list>` (the two
+  go together) checks that the install ran no migration, kept every modules row in every column but a chosen module
+  turned on, kept the usernames and both schemas, and leaves nothing pending.
+- `.github/workflows/fresh-app.yml` runs the scenarios `clean`, `own-user` and `existing-db` on PHP 8.5 with sqlite,
+  and the panel-disabled check.
+- `.github/workflows/engines.yml` runs, on MySQL 8.4, MariaDB 11.4, PostgreSQL 16 with PostGIS, SQL Server 2022 and
+  Oracle 23 Free (`gvenzl/oracle-free:23-faststart`, which has Oracle Text), three proofs each: the `engines` group,
+  the fresh application and the existing database (`--modules=cms,sao`).
+- `.github/workflows/db2-luw.yml` runs on Db2 for LUW the `db2` group, the `engines` group and the fresh
+  application. `laravel.yml` runs the host suite on sqlite. Every workflow runs on every push and pull request.
+- None of them has run on GitHub yet: the repository shows no workflow run. Locally the `engines` group, the fresh
+  application and the existing database passed on sqlite, MySQL, MariaDB, PostgreSQL, SQL Server and Oracle. Db2 was
+  not run.
+
+## Adding a step
+
+1. Write a class in `Modules/Core/app/Install/Steps/` that implements `InstallStep`, as its siblings do: `final`,
+   with its collaborators (`InstallConsole`, `ProcessRunner`, the base path) in the constructor.
+2. In `plan()`, read the application and record what `apply()` would do: `planFile()` for a write,
+   `describe()` for anything else, `instruct()` for what the user must do. Never write there. Throw a
+   `RuntimeException` when the install cannot go on.
+3. In `apply()`, do what the last `plan()` recorded. Show a change to an existing file and write it only after a
+   yes; without interaction, print it with what to do instead. Run child commands through the `ProcessRunner`, never
+   with `exec()`, so the tests can fake them.
+4. Add it to `InstallCommand::steps()` where the order is safe: after the steps whose writes it needs, and before
+   the steps that must see its result. The user model comes first, the caches come before the route and migration
+   steps, the modules table is written last.
+5. Check what is already done in `plan()`, so a second run changes nothing.
+6. Test it through the command, in `Modules/Core/tests/Feature/Install/`: `InstallSandbox::create()` for the
+   application, `FakePlatformFacts`, `FakeProcessRunner` (with `answers` per child command and the `calls` it
+   received) and `FakeModuleDependencies` bound in the container, then
+   `$this->artisan('laraplate:install', ['--continue' => true, '--modules' => ...])`. Cover the real run, the
+   `--pretend` run (nothing written, the sandbox's `hash()` unchanged) and a second run. Update the child command
+   lists the other install tests pin when the step runs a command.
 
 ## FAQ prompts for RAG
 
@@ -311,3 +410,8 @@ is a case-insensitive `whereLike`, whose result depends on the column collation.
 - Why does the install write the module statuses into the `modules` table?
 - Which keys of an application's config file does the install print, and why never its values?
 - Why does a non-interactive install fail when it cannot enable the module scan?
+- Does a later run of the install change the `modules` table rows I switched in the backoffice?
+- What does a rollback of Core's users migration drop, and what does `core_added_columns` record?
+- Which event and warning tell me the module activator fell back to the statuses file?
+- Why does a console command say Laraplate registered after nwidart/laravel-modules?
+- How is the install on a database the development host migrated proven in CI?
