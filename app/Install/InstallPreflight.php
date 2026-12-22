@@ -10,6 +10,7 @@ use Illuminate\Database\Schema\Builder;
 use Laraplate\Core\Database\UsersTableColumns;
 use Laraplate\Core\Install\Contracts\PlatformFacts;
 use PDOException;
+use Yajra\Oci8\Oci8Connection;
 
 /**
  * Refuses an application Laraplate cannot run in, before anything is written.
@@ -56,7 +57,8 @@ final readonly class InstallPreflight
      * an auto-incrementing big integer, unsigned where the engine has that notion.
      *
      * @param  array{name?: string, type_name?: string, type?: string, collation?: string|null, nullable?: bool, default?: mixed, auto_increment?: bool, comment?: string|null, generation?: array{type: string, expression: string|null}|null}  $column
-     * @param  bool  $sequence  On pgsql, whether `pg_get_serial_sequence()` names a sequence behind the column.
+     * @param  bool  $sequence  On pgsql, whether `pg_get_serial_sequence()` names a sequence behind the column; on
+     *                          oracle, whether the key sequence yajra/laravel-oci8 creates for it exists.
      */
     public static function isIdentityKey(array $column, string $driver, bool $sequence = false): bool
     {
@@ -75,6 +77,9 @@ final readonly class InstallPreflight
             'pgsql' => in_array($typeName, ['int8', 'bigint'], true) && ($autoIncrement || $sequence),
             // `bigint identity(1,1)`: `is_identity` is reported as auto-increment.
             'sqlsrv' => $typeName === 'bigint' && $autoIncrement,
+            // `number(19,0)`, reported as `bigint`. Below `server_version` 12c the processor reports no auto-increment:
+            // yajra/laravel-oci8 feeds the key from a sequence through a trigger, so the sequence decides.
+            'oracle' => $type === 'bigint' && ($autoIncrement || $sequence),
             default => in_array($typeName, ['bigint', 'int8', 'integer'], true) && $autoIncrement,
         };
     }
@@ -219,7 +224,13 @@ final readonly class InstallPreflight
         $driver = $this->schema->getConnection()->getDriverName();
         $reasons = [];
 
-        if (! self::isIdentityKey($column, $driver, $driver === 'pgsql' && $this->hasSerialSequence())) {
+        $sequence = match ($driver) {
+            'pgsql' => $this->hasSerialSequence(),
+            'oracle' => $this->hasOracleKeySequence(),
+            default => false,
+        };
+
+        if (! self::isIdentityKey($column, $driver, $sequence)) {
             $reasons[] = sprintf(
                 'The "users.id" column is "%s". Laraplate needs an auto-incrementing unsigned big integer, as $table->id() creates; UUID and ULID keys are not supported.',
                 $column['type'],
@@ -239,6 +250,23 @@ final readonly class InstallPreflight
         $row = $connection->selectOne("select pg_get_serial_sequence(?, 'id') as sequence", [$connection->getTablePrefix() . 'users']);
 
         return is_object($row) && isset($row->sequence) && is_string($row->sequence) && $row->sequence !== '';
+    }
+
+    /**
+     * On oracle, whether the sequence yajra/laravel-oci8 creates for an auto-incrementing `users.id` exists. It names
+     * it `users_id_seq`, cut to the connection's `max_name_len` less the table prefix, and prefixes it like a table.
+     */
+    private function hasOracleKeySequence(): bool
+    {
+        $connection = $this->schema->getConnection();
+
+        if (! $connection instanceof Oci8Connection) {
+            return false;
+        }
+
+        $prefix = $connection->getTablePrefix();
+
+        return $connection->getSequence()->exists($prefix . mb_substr('users_id_seq', 0, $connection->getMaxLength() - mb_strlen($prefix)));
     }
 
     /**

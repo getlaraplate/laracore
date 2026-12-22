@@ -302,6 +302,9 @@ it('accepts the id column each engine reports for $table->id()', function (array
     'sqlsrv bigint identity' => [['type_name' => 'bigint', 'type' => 'bigint', 'auto_increment' => true, 'nullable' => false], 'sqlsrv', true],
     'sqlsrv bigint without identity' => [['type_name' => 'bigint', 'type' => 'bigint', 'auto_increment' => false, 'nullable' => false], 'sqlsrv', false],
     'sqlsrv uniqueidentifier' => [['type_name' => 'uniqueidentifier', 'type' => 'uniqueidentifier', 'auto_increment' => false, 'nullable' => false], 'sqlsrv', false],
+    'oracle identity' => [['type_name' => 'number', 'type' => 'bigint', 'auto_increment' => true, 'nullable' => false], 'oracle', true],
+    'oracle number(19) without identity' => [['type_name' => 'number', 'type' => 'bigint', 'auto_increment' => false, 'nullable' => false], 'oracle', false],
+    'oracle raw(16)' => [['type_name' => 'raw', 'type' => 'raw', 'auto_increment' => false, 'nullable' => false], 'oracle', false],
     'unknown driver bigint' => [['type_name' => 'bigint', 'type' => 'bigint', 'auto_increment' => true, 'nullable' => false], 'db2', true],
 ]);
 
@@ -311,6 +314,13 @@ it('accepts a pgsql identity column by the sequence behind it', function (): voi
     expect(InstallPreflight::isIdentityKey($column, 'pgsql', sequence: true))->toBeTrue()
         ->and(InstallPreflight::isIdentityKey($column, 'pgsql'))->toBeFalse()
         ->and(InstallPreflight::isIdentityKey(['type_name' => 'uuid', 'type' => 'uuid'], 'pgsql', sequence: true))->toBeFalse();
+});
+
+it('accepts an oracle key fed by the sequence yajra/laravel-oci8 creates', function (): void {
+    $column = ['type_name' => 'number', 'type' => 'bigint', 'auto_increment' => false, 'nullable' => false, 'default' => null];
+
+    expect(InstallPreflight::isIdentityKey($column, 'oracle', sequence: true))->toBeTrue()
+        ->and(InstallPreflight::isIdentityKey(['type_name' => 'varchar2', 'type' => 'varchar2'], 'oracle', sequence: true))->toBeFalse();
 });
 
 it('accepts the key $table->id() creates on the database it runs on', function () use ($ownUsersTable): void {
