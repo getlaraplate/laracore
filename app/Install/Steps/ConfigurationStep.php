@@ -347,7 +347,8 @@ final class ConfigurationStep implements InstallStep
     /**
      * The packages of Core's `extra.laravel.dont-discover` that the application has installed and does not list in
      * its own. Laravel reads that list from the application's `composer.json` only, and Core registers the providers
-     * of these drivers itself, when their database extension is loaded.
+     * of these drivers itself, when their database extension is loaded, from its bootstrap provider.
+     * {@see \Laraplate\Core\Install\LaraplateBootstrapServiceProvider::registerDatabaseDrivers()}.
      */
     private function planDontDiscover(InstallReport $report): void
     {
@@ -364,7 +365,7 @@ final class ConfigurationStep implements InstallStep
         }
 
         if ($missing !== []) {
-            $report->instruct('Add these packages to "extra.laravel.dont-discover" in composer.json, then run php artisan package:discover: Laraplate registers their providers itself, only when their database extension is loaded.', $missing);
+            $report->instruct('Add these packages to "extra.laravel.dont-discover" in composer.json, then run php artisan package:discover: Laraplate registers their providers itself, only when their database extension is loaded, and before the module repository opens the default connection.', $missing);
         }
     }
 

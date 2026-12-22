@@ -9,7 +9,6 @@ use BladeUI\Icons\Factory as IconFactory;
 use Carbon\CarbonImmutable;
 use Closure;
 use Easi\DB2\Database\ReservedWords;
-use Easi\DB2\DB2ServiceProvider;
 use Elastic\Client\ClientBuilderInterface;
 use Elastic\Elasticsearch\Client as ElasticsearchClient;
 use Filament\Commands\FileGenerators\Resources\Pages\ResourceCreateRecordPageClassGenerator;
@@ -106,6 +105,7 @@ use Laraplate\Core\Import\Importers\UserImporter;
 use Laraplate\Core\Import\Support\EntityImporterRegistry;
 use Laraplate\Core\Import\Support\ImportFailureReport;
 use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Install\LaraplateBootstrapServiceProvider;
 use Laraplate\Core\Listeners\LogoutOtherDevicesListener;
 use Laraplate\Core\Listeners\SendImportFinishedNotification;
 use Laraplate\Core\Locking\Console\ModelLockSweepCommand;
@@ -183,8 +183,6 @@ use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
 use Typesense\Client as TypesenseClient;
 use Wotz\SwaggerUi\Http\Controllers\OpenApiJsonController;
-use Yajra\Oci8\Oci8ServiceProvider;
-use Yajra\Oci8\Oci8ValidationServiceProvider;
 
 /**
  * @property Application $app
@@ -257,6 +255,16 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->registerTaxonomyOwnerCascades();
         $this->registerModuleChangeListeners();
         $this->registerInstallConfigTemplates();
+    }
+
+    /**
+     * The database drivers once Core's configuration is merged. The bootstrap provider, or the host's early hook,
+     * registered them before the module repository; this pass lets the Db2 provider see the connections only Core's
+     * `config/database.php` declares. {@see LaraplateBootstrapServiceProvider::registerDatabaseDrivers()}.
+     */
+    public function registerDatabaseDrivers(): void
+    {
+        LaraplateBootstrapServiceProvider::registerDatabaseDrivers($this->app, afterCoreConfiguration: true);
     }
 
     /**
@@ -417,21 +425,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         // Search contracts, the database engine and the fallbacks the AI module overrides.
         $this->app->register(SearchServiceProvider::class);
 
-        $oci8_provider = Oci8ServiceProvider::class;
-        $oci8_validation_provider = Oci8ValidationServiceProvider::class;
-
-        if (extension_loaded('oci8')
-            && class_exists($oci8_provider)
-            && class_exists($oci8_validation_provider)) {
-            $this->app->register($oci8_provider);
-            $this->app->register($oci8_validation_provider);
-        }
-
-        $db2_provider = DB2ServiceProvider::class;
-
-        if (extension_loaded('pdo_odbc') && class_exists($db2_provider)) {
-            $this->app->register($db2_provider);
-        }
+        $this->registerDatabaseDrivers();
 
         $this->registerMigrationOverrides();
         $this->registerConsoleCommandOverrides();
