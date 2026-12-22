@@ -393,6 +393,23 @@ final class Version extends Model implements NotServedByCrud
     }
 
     /**
+     * Inserts through the query builder instead of the Eloquent builder. yajra/laravel-oci8 reads `$model->sequence`
+     * of the model an Eloquent builder inserts as the sequence to draw the key from, and `sequence` is a column here:
+     * on Oracle the insert asked for the next value of a sequence named after the version number (ORA-02289). The
+     * key comes from the trigger the driver creates for it, as on every other table.
+     *
+     * @param  Builder<self>  $query
+     * @param  array<string, mixed>  $attributes
+     */
+    #[Override]
+    protected function insertAndSetId(Builder $query, $attributes): void // @pest-ignore-type: Eloquent declares $attributes untyped, and an override cannot narrow it
+    {
+        $key_name = $this->getKeyName();
+
+        $this->setAttribute($key_name, $query->toBase()->insertGetId($attributes, $key_name));
+    }
+
+    /**
      * When the snapshot this row heads is purged (D35): the row's time plus `hard_deletes.expiration_days`. Only the
      * root's `deleted` row of a snapshot set has one; any other row, or a setting of 0, has none. Not appended by
      * default: the list of recoverable records appends it.
