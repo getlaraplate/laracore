@@ -39,7 +39,7 @@ return [
             'server_version' => env('DB_SERVER_VERSION', '11g'),
             'load_balance' => env('DB_LOAD_BALANCE', 'yes'),
             'dynamic' => [],
-            'max_name_len' => env('ORA_MAX_NAME_LEN', 30),
+            'max_name_len' => env('ORA_MAX_NAME_LEN', 128),
         ],
 
         'db2' => [
