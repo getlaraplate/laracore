@@ -15,6 +15,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\TranslationServiceProvider;
 use Illuminate\Validation\DatabasePresenceVerifier;
 use Illuminate\Validation\PresenceVerifierInterface;
+use Laraplate\Core\Database\Oracle\OracleConnectionResolver;
 use Laraplate\Core\Install\Console\InstallCommand;
 use Laraplate\Core\Install\Console\QueuesCommand;
 use Laraplate\Core\Install\Contracts\ModuleDependencies;
@@ -71,6 +72,9 @@ final class LaraplateBootstrapServiceProvider extends ServiceProvider
      * Illuminate's as the deferred owner of `validator` and `validation.presence`; registered here, Illuminate's still
      * owns them and rebinds `validation.presence` the first time `validator` is resolved. A container extender
      * survives that rebind, so it keeps Oracle's case-insensitive presence verifier in place of Illuminate's default.
+     *
+     * The oci8 connection resolver is wrapped by {@see OracleConnectionResolver} at once, before the activator opens a
+     * connection, so that every Oracle connection stores and reads milliseconds.
      */
     public static function registerDatabaseDrivers(Application $app, bool $afterCoreConfiguration = false): void
     {
@@ -79,6 +83,7 @@ final class LaraplateBootstrapServiceProvider extends ServiceProvider
 
         if ($loaded('oci8') && class_exists(Oci8ServiceProvider::class) && class_exists(Oci8ValidationServiceProvider::class)) {
             $app->register(Oci8ServiceProvider::class);
+            OracleConnectionResolver::wrapRegistered();
 
             if ($app->getProviders(Oci8ValidationServiceProvider::class) === []) {
                 $app->register(Oci8ValidationServiceProvider::class);
