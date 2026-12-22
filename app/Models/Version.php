@@ -23,6 +23,7 @@ use Laraplate\Core\Enums\CoreTables;
 use Laraplate\Core\Enums\VersionChangeType;
 use Laraplate\Core\Enums\VersionStrategy;
 use Laraplate\Core\Models\Concerns\HasDynamicContents;
+use Laraplate\Core\Models\Concerns\HasSequenceColumn;
 use Laraplate\Core\Versioning\AggregateAnchors;
 use Laraplate\Core\Versioning\Contracts\VersionWriterInterface;
 use Laraplate\Core\Versioning\Data\VersionChange;
@@ -58,6 +59,7 @@ use Override;
 final class Version extends Model implements NotServedByCrud
 {
     use HasFactory;
+    use HasSequenceColumn;
 
     /**
      * The history is append-only: only a compaction rewrites a row, and it marks `compacted_at` (D18, D19).
@@ -390,23 +392,6 @@ final class Version extends Model implements NotServedByCrud
                 $version->{$version->getKeyName()} = $version->{$version->getKeyName()} ?: (string) Str::orderedUuid();
             }
         });
-    }
-
-    /**
-     * Inserts through the query builder instead of the Eloquent builder. yajra/laravel-oci8 reads `$model->sequence`
-     * of the model an Eloquent builder inserts as the sequence to draw the key from, and `sequence` is a column here:
-     * on Oracle the insert asked for the next value of a sequence named after the version number (ORA-02289). The
-     * key comes from the trigger the driver creates for it, as on every other table.
-     *
-     * @param  Builder<self>  $query
-     * @param  array<string, mixed>  $attributes
-     */
-    #[Override]
-    protected function insertAndSetId(Builder $query, $attributes): void // @pest-ignore-type: Eloquent declares $attributes untyped, and an override cannot narrow it
-    {
-        $key_name = $this->getKeyName();
-
-        $this->setAttribute($key_name, $query->toBase()->insertGetId($attributes, $key_name));
     }
 
     /**
