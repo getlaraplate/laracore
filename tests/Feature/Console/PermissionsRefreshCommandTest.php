@@ -664,3 +664,23 @@ it('creates history and revert on both guards for a versioned model only (D26, D
             ->and(Permission::query()->where('name', permissionNameForModel(PermissionsRefreshNeverVersionedModel::class, $verb))->exists())->toBeFalse();
     }
 });
+
+it('binds no more than 2100 parameters in a statement however many permissions there are', function (): void {
+    // SQL Server binds at most 2100 parameters in one statement; with every module on there are more names.
+    $declared = array_map(static fn (int $index): string => sprintf('step%04d', $index), range(1, 2200));
+    fakeDeclaredPermissions([PermissionsRefreshPlainModel::class => $declared]);
+    $orphan_name = (new Permission)->getConnection()->getName() . '.zz_' . bin2hex(random_bytes(4)) . '.select';
+    Permission::create(['name' => $orphan_name, 'guard_name' => 'web']);
+    HelpersCache::setModels('active', [PermissionsRefreshPlainModel::class]);
+
+    $most_bindings = 0;
+    DB::listen(static function (Illuminate\Database\Events\QueryExecuted $query) use (&$most_bindings): void {
+        $most_bindings = max($most_bindings, count($query->bindings));
+    });
+
+    runPermissionsRefreshForCoverage(['--quiet' => true]);
+
+    expect($most_bindings)->toBeLessThanOrEqual(2100)
+        ->and(Permission::query()->where('name', $orphan_name)->exists())->toBeFalse()
+        ->and(Permission::query()->where('name', PermissionName::forClass(PermissionsRefreshPlainModel::class, 'step2200'))->exists())->toBeTrue();
+});

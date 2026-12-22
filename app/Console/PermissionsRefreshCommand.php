@@ -314,9 +314,16 @@ final class PermissionsRefreshCommand extends Command
             [...$common_permissions, ActionEnum::Impersonate],
         );
 
+        // Compared in PHP, not with whereNotIn(): with every module on there are more names than the 2100 parameters
+        // SQL Server binds in one statement.
+        $kept = array_flip($all_permissions);
         $to_be_deleted = array_values(array_filter(
-            $permission_class::query()->whereNotIn('name', $all_permissions)->pluck('name')->toArray(),
-            static function (string $name) use ($managed_operations): bool {
+            $permission_class::query()->pluck('name')->toArray(),
+            static function (string $name) use ($kept, $managed_operations): bool {
+                if (isset($kept[$name])) {
+                    return false;
+                }
+
                 $operation = mb_substr($name, (int) mb_strrpos($name, '.') + 1);
 
                 return in_array($operation, $managed_operations, true);
