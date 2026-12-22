@@ -28,7 +28,7 @@ beforeEach(function (): void {
         [PHP_BINARY, $this->sandbox->path('artisan'), 'route:clear'],
         [PHP_BINARY, $this->sandbox->path('artisan'), 'filament:assets'],
         [PHP_BINARY, $this->sandbox->path('artisan'), 'route:list', '--json'],
-        [PHP_BINARY, $this->sandbox->path('artisan'), 'migrate:status', '--pending', '--no-ansi'],
+        [PHP_BINARY, $this->sandbox->path('artisan'), 'migrate:status', '--pending=1', '--no-ansi'],
     ];
     $this->facts = new FakePlatformFacts();
     $this->runner = new FakeProcessRunner(answers: ['route:list' => new ProcessResult(0, '[]')]);

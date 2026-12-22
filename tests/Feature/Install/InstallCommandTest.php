@@ -26,8 +26,11 @@ beforeEach(function (): void {
     $this->sandbox = InstallSandbox::create();
     $this->core = dirname(__DIR__, 3);
     $this->facts = new FakePlatformFacts(installedPackages: ['getlaraplate/laracore', 'getlaraplate/laracms']);
-    // An application without routes, before and after Laraplate is enabled.
-    $this->runner = new FakeProcessRunner(answers: ['route:list' => new ProcessResult(0, '[]')]);
+    // An application without routes, before and after Laraplate is enabled, whose migrations are pending.
+    $this->runner = new FakeProcessRunner(answers: [
+        'route:list' => new ProcessResult(0, '[]'),
+        'migrate:status' => new ProcessResult(1, "\n  Migration name .... Batch / Status\n  2024_03_30_150000_integrate_users_table .... Pending\n"),
+    ]);
     $this->app->instance(PlatformFacts::class, $this->facts);
     $this->app->instance(ProcessRunner::class, $this->runner);
     $this->app->instance(ModuleDependencies::class, new FakeModuleDependencies());
@@ -105,7 +108,7 @@ it('installs into a clean application', function (): void {
             ($this->artisanCommand)('route:clear'),
             ($this->artisanCommand)('filament:assets'),
             ($this->artisanCommand)('route:list', '--json'),
-            ($this->artisanCommand)('migrate:status', '--pending', '--no-ansi'),
+            ($this->artisanCommand)('migrate:status', '--pending=1', '--no-ansi'),
             ($this->artisanCommand)('migrate', '--force'),
         ])
         ->and($this->runner->commandsWith('vendor:publish'))->toBe([]);
@@ -400,6 +403,23 @@ it('stops when the migrations fail', function (): void {
         ->and(mb_strpos($printed, 'SQLSTATE: table exists'))->toBeLessThan(mb_strpos($printed, 'failed with exit code 1'));
 });
 
+it('reads the pending migrations from the exit code of migrate status', function (ProcessResult $status, bool $migrated): void {
+    ($this->configured)();
+    $this->sandbox->write('app/Models/User.php', InstallSandbox::userModel('AlreadyCore'));
+    $this->runner->answers['migrate:status'] = $status;
+
+    $this->artisan('laraplate:install', [...$this->continue, '--migrate' => true, '--no-interaction' => true])
+        ->expectsOutputToContain($migrated ? 'Ran the migrations' : 'Nothing to migrate')
+        ->assertSuccessful();
+
+    expect($this->runner->commandsWith('migrate'))->toBe($migrated ? [($this->artisanCommand)('migrate', '--force')] : []);
+})->with([
+    'none pending, in another language' => [new ProcessResult(0, "\n   INFO  Nessuna migrazione in sospeso.\n\n"), false],
+    'none pending, nothing printed' => [new ProcessResult(0), false],
+    'pending' => [new ProcessResult(1, "  2024_03_30_150000_integrate_users_table .... Pending\n"), true],
+    'no migration table' => [new ProcessResult(1, '', "   ERROR  Migration table not found.\n"), true],
+]);
+
 it('needs the patch user flag without interaction', function (): void {
     ($this->configured)();
     $before = $this->sandbox->hash();
@@ -509,7 +529,7 @@ it('changes nothing on a second run', function (): void {
             ($this->artisanCommand)('route:clear'),
             ($this->artisanCommand)('filament:assets'),
             ($this->artisanCommand)('route:list', '--json'),
-            ($this->artisanCommand)('migrate:status', '--pending', '--no-ansi'),
+            ($this->artisanCommand)('migrate:status', '--pending=1', '--no-ansi'),
         ]);
 });
 

@@ -104,14 +104,13 @@ final class MigrateStep implements InstallStep
     }
 
     /**
-     * Whether a migration is pending, as `migrate:status --pending` reports it in a child process. Anything other than
-     * its "No pending migrations", a missing migration table included, counts as pending.
+     * Whether a migration is pending, as the exit code of `migrate:status --pending=1` reports it in a child process:
+     * 1 when a migration is pending and when the migration table is missing, 0 when none is. Any failure counts as
+     * pending, so that `migrate` runs and reports it.
      */
     private function pending(): bool
     {
-        $status = $this->runner->run([PHP_BINARY, $this->basePath . '/artisan', 'migrate:status', '--pending', '--no-ansi'], $this->basePath);
-
-        return ! ($status->successful() && str_contains($status->output, 'No pending migrations'));
+        return ! $this->runner->run([PHP_BINARY, $this->basePath . '/artisan', 'migrate:status', '--pending=1', '--no-ansi'], $this->basePath)->successful();
     }
 
     private function backfillMessage(): string

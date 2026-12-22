@@ -57,6 +57,7 @@ afterEach(function (): void {
 
 it('writes the chosen statuses into the modules table the first migration creates', function (): void {
     $this->modulesMigration->down();
+    $this->runner->answers['migrate:status'] = new ProcessResult(1);
     $created = false;
     $this->runner->beforeRun = function (array $command) use (&$created): void {
         if (in_array('migrate', $command, true)) {
