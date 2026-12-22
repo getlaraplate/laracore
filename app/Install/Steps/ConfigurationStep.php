@@ -26,7 +26,8 @@ use SplFileInfo;
  * A missing `config/modules.php`, `config/filament-modules.php`, `config/horizon.php` or `config/laraplate.php`
  * is published from Core's templates. An existing `config/modules.php` gets the template's `scan`, `activator`,
  * `activators` and `stubs` after a shown diff and a yes. Every other existing file is left alone: the step prints
- * what Laraplate needs from it, and the same for `config/database.php` and `bootstrap/app.php`.
+ * what Laraplate needs from it, and the same for `config/database.php` and `bootstrap/app.php`, as instructions in
+ * the report, which the command prints after `apply()`.
  */
 final class ConfigurationStep implements InstallStep
 {
@@ -50,11 +51,6 @@ final class ConfigurationStep implements InstallStep
     private ?PlannedWrite $modulesChange = null;
 
     /**
-     * @var list<array{message: string, snippet: list<string>}>
-     */
-    private array $notices = [];
-
-    /**
      * Core's directory, found from this class: in an application Core lives under `vendor/getlaraplate/laracore`.
      */
     private readonly string $core;
@@ -72,7 +68,6 @@ final class ConfigurationStep implements InstallStep
     {
         $this->published = [];
         $this->modulesChange = null;
-        $this->notices = [];
 
         foreach ([...self::TEMPLATES, 'laraplate.php'] as $file) {
             $template = $file === 'laraplate.php' ? $this->core . '/config/laraplate.php' : $this->core . '/resources/install/config/' . $file;
@@ -91,7 +86,7 @@ final class ConfigurationStep implements InstallStep
         }
 
         foreach (new DatabaseConnectionNotice($this->config, $this->basePath, $this->core . '/config/database.php')->notices() as $notice) {
-            $this->notice($report, $notice['message'], $notice['snippet']);
+            $report->instruct($notice['message'], $notice['snippet']);
         }
 
         $this->planBootstrapLines($report);
@@ -109,11 +104,6 @@ final class ConfigurationStep implements InstallStep
 
         if ($this->modulesChange instanceof PlannedWrite) {
             $this->changeAfterYes($this->modulesChange, 'Apply the change above yourself, or run php artisan laraplate:install again in a terminal: without the scan the modules in vendor/getlaraplate are not loaded.');
-        }
-
-        foreach ($this->notices as $notice) {
-            $this->console->warn($notice['message']);
-            $this->console->lines($notice['snippet']);
         }
     }
 
@@ -220,7 +210,7 @@ final class ConfigurationStep implements InstallStep
 
     /**
      * Warn about each application panel that registers the id the Laraplate panel takes: now, before the next
-     * question, when interactive; with the other notices otherwise.
+     * question, when interactive; as an instruction in the report otherwise.
      *
      * @param  list<array{file: string, id: string|null}>  $panels
      */
@@ -236,7 +226,7 @@ final class ConfigurationStep implements InstallStep
             if ($this->console->interactive()) {
                 $this->console->warn($message);
             } else {
-                $this->notice($report, $message);
+                $report->instruct($message);
             }
         }
     }
@@ -284,7 +274,7 @@ final class ConfigurationStep implements InstallStep
         }
 
         if ($unplaced !== []) {
-            $this->notice($report, sprintf(
+            $report->instruct(sprintf(
                 'config/modules.php cannot be changed automatically. Laraplate needs these keys as its template sets them: %s. The template is %s.',
                 implode(', ', array_values(array_unique($unplaced))),
                 $this->relative($template),
@@ -320,7 +310,7 @@ final class ConfigurationStep implements InstallStep
         }
 
         if ($needed !== []) {
-            $this->notice($report, sprintf(
+            $report->instruct(sprintf(
                 'config/%s differs from Laraplate\'s template. Laraplate needs these keys as the template sets them: %s. The template is %s.',
                 $file,
                 implode(', ', $needed),
@@ -347,22 +337,7 @@ final class ConfigurationStep implements InstallStep
         }
 
         if ($missing !== []) {
-            $this->notice($report, 'Add these lines to bootstrap/app.php, inside ->withMiddleware(function (Middleware $middleware): void { ... }): Laraplate counts its rate limits in Redis and signs a session out when its password changes.', $missing);
-        }
-    }
-
-    /**
-     * Record a message, and the lines that go with it, for the report and for `apply()`.
-     *
-     * @param  list<string>  $snippet
-     */
-    private function notice(InstallReport $report, string $message, array $snippet = []): void
-    {
-        $this->notices[] = ['message' => $message, 'snippet' => $snippet];
-        $report->instruct($message);
-
-        foreach ($snippet as $line) {
-            $report->instruct($line);
+            $report->instruct('Add these lines to bootstrap/app.php, inside ->withMiddleware(function (Middleware $middleware): void { ... }): Laraplate counts its rate limits in Redis and signs a session out when its password changes.', $missing);
         }
     }
 

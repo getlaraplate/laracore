@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Artisan;
 use Laraplate\Core\Install\Contracts\ModuleDependencies;
 use Laraplate\Core\Install\Contracts\PlatformFacts;
 use Laraplate\Core\Install\Contracts\ProcessRunner;
@@ -12,6 +13,7 @@ use Laraplate\Core\Tests\Stubs\Install\FakeModuleDependencies;
 use Laraplate\Core\Tests\Stubs\Install\FakePlatformFacts;
 use Laraplate\Core\Tests\Stubs\Install\FakeProcessRunner;
 use Laraplate\Core\Tests\Support\InstallSandbox;
+use Symfony\Component\Console\Output\BufferedOutput;
 
 beforeEach(function (): void {
     $this->nwidartConfig = base_path('vendor/nwidart/laravel-modules/config/config.php');
@@ -383,4 +385,46 @@ it('reads the items of a returned array by byte offset', function (): void {
         ->and($source->endOfReturnedArray())->toBe([mb_strpos($source->code, "],\n];", 0, '8bit') + 2, false])
         ->and((new PhpArraySource("<?php\n\nreturn ['a' => 1]\n;"))->endOfReturnedArray())->toBe([mb_strlen("<?php\n\nreturn ['a' => 1", '8bit'), true])
         ->and((new PhpArraySource("<?php\n\n\$x = [];\nreturn \$x;\n"))->readable())->toBeFalse();
+});
+
+it('stops on an invalid statuses file and leaves it untouched', function (): void {
+    $this->sandbox->write('modules_statuses.json', '{"Blog": true,');
+
+    $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true])
+        ->expectsOutputToContain('modules_statuses.json is not valid JSON, so no module can be enabled.')
+        ->assertExitCode(1);
+
+    expect(file_get_contents($this->sandbox->path('modules_statuses.json')))->toBe('{"Blog": true,')
+        ->and($this->runner->calls)->toBe([]);
+});
+
+it('says on a real run that a module without module.json is not enabled', function (): void {
+    unlink($this->sandbox->path('Modules/Cms/module.json'));
+
+    $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true])
+        ->expectsOutputToContain('getlaraplate/laracms has no module.json on disk, so its module is not enabled in modules_statuses.json.')
+        ->assertSuccessful();
+
+    expect(json_decode((string) file_get_contents($this->sandbox->path('modules_statuses.json')), true))->toBe(['Core' => true]);
+});
+
+it('says on a real run that the scripts cannot be added to an invalid composer file', function (): void {
+    $this->sandbox->write('composer.json', "not json\n");
+
+    $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true])
+        ->expectsOutputToContain('composer.json is missing or is not a JSON object: add these scripts yourself')
+        ->assertSuccessful();
+
+    expect(file_get_contents($this->sandbox->path('composer.json')))->toBe("not json\n");
+});
+
+it('prints each instruction once on a real run and keeps the descriptions for pretend', function (): void {
+    $this->sandbox->write('config/horizon.php', "<?php\n\nreturn ['path' => 'horizon'];\n");
+    $output = new BufferedOutput();
+
+    Artisan::call('laraplate:install', [...$this->continue, '--no-interaction' => true], $output);
+    $printed = $output->fetch();
+
+    expect(mb_substr_count($printed, 'config/horizon.php differs from Laraplate\'s template'))->toBe(1)
+        ->and($printed)->not->toContain('Would run: php artisan config:clear');
 });

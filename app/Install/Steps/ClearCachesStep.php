@@ -31,10 +31,10 @@ final class ClearCachesStep implements InstallStep
         $this->deleteModulesCache = is_file($this->modulesCache());
 
         if ($this->deleteModulesCache) {
-            $report->instruct('Would delete bootstrap/cache/modules.php.');
+            $report->describe('Would delete bootstrap/cache/modules.php.');
         }
 
-        $report->instruct('Would run: php artisan config:clear');
+        $report->describe('Would run: php artisan config:clear');
     }
 
     /**

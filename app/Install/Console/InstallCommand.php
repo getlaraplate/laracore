@@ -102,12 +102,22 @@ final class InstallCommand extends Command
             }
         }
 
+        $console = new InstallConsole($this->output, $this->input->isInteractive() && ! $this->option('pretend'));
+
         try {
-            foreach ($this->steps($app, $runner, $local, $config, $packages) as $step) {
+            foreach ($this->steps($app, $runner, $local, $config, $console, $packages) as $step) {
+                $mark = $report->mark();
                 $step->plan($report);
 
-                if (! $this->option('pretend')) {
-                    $step->apply();
+                if ($this->option('pretend')) {
+                    continue;
+                }
+
+                $step->apply();
+
+                foreach ($report->instructionsSince($mark) as $instruction) {
+                    $console->warn($instruction['message']);
+                    $console->lines($instruction['snippet']);
                 }
             }
         } catch (RuntimeException $exception) {
@@ -130,13 +140,13 @@ final class InstallCommand extends Command
     /**
      * The steps that set Laraplate up once its packages are installed, in the order they run: on the `--continue`
      * path, in the same process when every package is already installed, and under `--pretend`, where they only plan.
+     * On a real run the instructions a step records are printed after its `apply()`.
      *
      * @param  list<string>  $packages
      * @return list<InstallStep>
      */
-    private function steps(Application $app, ProcessRunner $runner, LocalPackages $local, Repository $config, array $packages): array
+    private function steps(Application $app, ProcessRunner $runner, LocalPackages $local, Repository $config, InstallConsole $console, array $packages): array
     {
-        $console = new InstallConsole($this->output, $this->input->isInteractive() && ! $this->option('pretend'));
         $basePath = $app->basePath();
 
         return [

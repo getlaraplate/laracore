@@ -80,7 +80,7 @@ final class ComposerScriptsStep implements InstallStep
         if ($after === null) {
             $after = $rewritten;
             $this->whole = true;
-            $report->instruct(self::REWRITE_NOTICE);
+            $report->describe(self::REWRITE_NOTICE);
         }
 
         $this->change = $report->planFile('composer.json', $before, $after);

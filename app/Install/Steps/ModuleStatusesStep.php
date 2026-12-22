@@ -45,6 +45,9 @@ final class ModuleStatusesStep implements InstallStep
         $this->core = dirname(__DIR__, 3);
     }
 
+    /**
+     * @throws RuntimeException when the statuses file holds something other than a JSON object
+     */
     #[Override]
     public function plan(InstallReport $report): void
     {
@@ -56,13 +59,11 @@ final class ModuleStatusesStep implements InstallStep
         $current = $before === '' ? [] : json_decode($before, true);
 
         if ($this->createModules) {
-            $report->instruct('Would create Modules/ for the application\'s own modules.');
+            $report->describe('Would create Modules/ for the application\'s own modules.');
         }
 
         if (! is_array($current)) {
-            $report->instruct(sprintf('%s is not valid JSON: fix it, then run the command again.', $path));
-
-            return;
+            throw new RuntimeException(sprintf('%s is not valid JSON, so no module can be enabled. Fix the file, then run php artisan laraplate:install again.', $path));
         }
 
         $statuses = $current;
@@ -71,7 +72,7 @@ final class ModuleStatusesStep implements InstallStep
             $name = $this->moduleName($package);
 
             if ($name === null) {
-                $report->instruct(sprintf('%s is not installed yet: its module is enabled in %s once it is.', $package, $path));
+                $report->instruct(sprintf('%s has no module.json on disk, so its module is not enabled in %s. Install the package, then run php artisan laraplate:install again.', $package, $path));
             } else {
                 $statuses[$name] = true;
             }

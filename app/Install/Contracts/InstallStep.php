@@ -14,8 +14,11 @@ use RuntimeException;
 interface InstallStep
 {
     /**
-     * Read the application and record in the report what `apply()` would write and what the user must do.
+     * Read the application and record in the report what `apply()` would write (`planFile()`), what else it would
+     * do (`describe()`) and what the user must do (`instruct()`; the command prints these after `apply()`).
      * It may ask the questions that shape the plan; it never writes.
+     *
+     * @throws RuntimeException when the installation cannot go on
      */
     public function plan(InstallReport $report): void;
 

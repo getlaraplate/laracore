@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Laraplate\Core\Install;
 
 /**
- * Collects what the install command plans to write, as a path, a unified diff and the new content, and the
- * instructions it prints. Under `--pretend` the command prints the report and writes nothing.
+ * Collects what the install command plans to write, as a path, a unified diff and the new content, what else it
+ * would do, and the instructions for the user. Under `--pretend` the command prints the report and writes nothing;
+ * on a real run it prints each step's instructions after the step has applied, and the descriptions not at all.
  */
 final class InstallReport
 {
@@ -26,9 +27,11 @@ final class InstallReport
     private array $writes = [];
 
     /**
-     * @var list<string>
+     * The instructions and the descriptions, in the order they were recorded.
+     *
+     * @var list<array{text: string, snippet: list<string>, instruction: bool}>
      */
-    private array $instructions = [];
+    private array $entries = [];
 
     /**
      * A unified diff: one hunk per group of changes, with `CONTEXT` unchanged lines around each, and the
@@ -62,11 +65,49 @@ final class InstallReport
     }
 
     /**
-     * Record a line the command prints for the user to act on.
+     * Record a message for the user to act on, with the lines of code or configuration that go with it.
+     * It is printed on every run.
+     *
+     * @param  list<string>  $snippet
      */
-    public function instruct(string $instruction): void
+    public function instruct(string $instruction, array $snippet = []): void
     {
-        $this->instructions[] = $instruction;
+        $this->entries[] = ['text' => $instruction, 'snippet' => $snippet, 'instruction' => true];
+    }
+
+    /**
+     * Record something a step would do besides writing a planned file, such as running a command. It is printed
+     * only under `--pretend`: on a real run the step says what it did.
+     */
+    public function describe(string $action): void
+    {
+        $this->entries[] = ['text' => $action, 'snippet' => [], 'instruction' => false];
+    }
+
+    /**
+     * A mark of what has been recorded so far, for `instructionsSince()`.
+     */
+    public function mark(): int
+    {
+        return count($this->entries);
+    }
+
+    /**
+     * The instructions recorded after the mark, with their snippets: what a step asks of the user.
+     *
+     * @return list<array{message: string, snippet: list<string>}>
+     */
+    public function instructionsSince(int $mark): array
+    {
+        $instructions = [];
+
+        foreach (array_slice($this->entries, $mark) as $entry) {
+            if ($entry['instruction']) {
+                $instructions[] = ['message' => $entry['text'], 'snippet' => $entry['snippet']];
+            }
+        }
+
+        return $instructions;
     }
 
     /**
@@ -80,13 +121,19 @@ final class InstallReport
     }
 
     /**
-     * The recorded instructions, in order.
+     * The recorded instructions and descriptions as lines, in order, each snippet after its instruction.
      *
      * @return list<string>
      */
     public function instructions(): array
     {
-        return $this->instructions;
+        $lines = [];
+
+        foreach ($this->entries as $entry) {
+            array_push($lines, $entry['text'], ...$entry['snippet']);
+        }
+
+        return $lines;
     }
 
     /**
@@ -94,11 +141,11 @@ final class InstallReport
      */
     public function isEmpty(): bool
     {
-        return $this->writes === [] && $this->instructions === [];
+        return $this->writes === [] && $this->entries === [];
     }
 
     /**
-     * The report as printable lines: each diff, then each instruction.
+     * The report as printable lines: each diff, then each instruction and description.
      *
      * @return list<string>
      */
@@ -110,7 +157,7 @@ final class InstallReport
             array_push($lines, ...explode("\n", mb_rtrim($write->diff, "\n")));
         }
 
-        return [...$lines, ...$this->instructions];
+        return [...$lines, ...$this->instructions()];
     }
 
     /**
