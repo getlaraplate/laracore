@@ -85,6 +85,7 @@ use Laraplate\Core\Filament\Generators\LaraplateResourceFormSchemaClassGenerator
 use Laraplate\Core\Filament\Generators\LaraplateResourceInfolistSchemaClassGenerator;
 use Laraplate\Core\Filament\Generators\LaraplateResourceListRecordsPageClassGenerator;
 use Laraplate\Core\Filament\Generators\LaraplateResourceTableClassGenerator;
+use Laraplate\Core\Filament\LaraplatePanelProvider;
 use Laraplate\Core\Filament\ResourceSchemaContributorRegistry;
 use Laraplate\Core\Filament\Utils\AttributeLabelResolver;
 use Laraplate\Core\Filament\Utils\HiddenToggleHydrator;
@@ -125,7 +126,6 @@ use Laraplate\Core\Overrides\RouteListCommand;
 use Laraplate\Core\Overrides\StatusCommand;
 use Laraplate\Core\Performance\BootTime;
 use Laraplate\Core\Performance\SubprocessBootSampler;
-use Laraplate\Core\Providers\Filament\LaraplatePanelProvider;
 use Laraplate\Core\Search\Contracts\IProfileVectorIndex;
 use Laraplate\Core\Search\DeferredSearchIndexing;
 use Laraplate\Core\Search\Engines\ElasticsearchEngine;

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Coolsam\Modules\Facades\FilamentModules;
 use Filament\Contracts\Plugin;
 use Filament\Facades\Filament;
 use Filament\Panel;
@@ -11,10 +12,12 @@ use Filament\Support\Assets\Css;
 use Filament\Support\Assets\Js;
 use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Support\Facades\Config;
+use Laraplate\Core\Filament\LaraplatePanelProvider;
 use Laraplate\Core\Filament\Support\ModuleFilamentPlugins;
 use Laraplate\Core\Providers\CoreServiceProvider;
-use Laraplate\Core\Providers\Filament\LaraplatePanelProvider;
 use Laraplate\Core\Tests\Stubs\Filament\StubPanelProvider;
+use Nwidart\Modules\Facades\Module;
+use Nwidart\Modules\Module as NwidartModule;
 
 /**
  * Registers the stock panel provider again, as a second instance, under the configuration of the test.
@@ -66,6 +69,27 @@ it('registers no panel when disabled', function (): void {
 
     expect(app()->getProvider(StubPanelProvider::class))->toBeNull()
         ->and(Filament::getPanel('stub-panel', isStrict: false)?->getBrandName())->not->toBe('Stub');
+});
+
+it('stays out of the folder Coolsam registers every module panel from', function (): void {
+    // Coolsam's ModulesServiceProvider::autoDiscoverPanels() registers every provider under the app/Providers/Filament
+    // folder of each enabled module, whatever laraplate.panel says: the panel would be on with the flag off, and the
+    // stock panel would be registered next to an application subclass named in laraplate.panel.provider.
+    $discovered = [];
+
+    foreach (Module::allEnabled() as $module) {
+        if (! $module instanceof NwidartModule) {
+            continue;
+        }
+
+        foreach (FilamentModules::globFiles($module->appPath('Providers/Filament'), '*.php') as $file) {
+            $discovered[] = FilamentModules::resolveProviderClass((string) $file);
+        }
+    }
+
+    $laraplate = array_values(array_filter($discovered, static fn (string $class): bool => is_a($class, LaraplatePanelProvider::class, true)));
+
+    expect($laraplate)->toBe([]);
 });
 
 it('registers the panel Core ships in the host application', function (): void {

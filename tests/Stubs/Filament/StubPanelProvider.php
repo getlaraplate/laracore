@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Laraplate\Core\Tests\Stubs\Filament;
 
 use Filament\Panel;
-use Laraplate\Core\Providers\Filament\LaraplatePanelProvider;
+use Laraplate\Core\Filament\LaraplatePanelProvider;
 use Override;
 
 /**

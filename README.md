@@ -306,7 +306,7 @@ SOCIALITE_REDIRECT= 							#socialite redirect
 
 ### The backoffice panel (`config/laraplate.php`)
 
-Core ships the Filament backoffice panel (`Laraplate\Core\Providers\Filament\LaraplatePanelProvider`), registered only when `laraplate.panel.enabled` is true; it is off by default, so an application opts in. The application's own `config/laraplate.php` wins for every key it sets:
+Core ships the Filament backoffice panel (`Laraplate\Core\Filament\LaraplatePanelProvider`), registered only when `laraplate.panel.enabled` is true; it is off by default, so an application opts in. The application's own `config/laraplate.php` wins for every key it sets:
 
 ```php
 'panel' => [

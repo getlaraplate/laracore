@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Laraplate\Core\Providers\Filament;
+namespace Laraplate\Core\Filament;
 
 use Coolsam\Modules\ModulesPlugin;
 use Filament\Http\Middleware\Authenticate;
@@ -48,6 +48,9 @@ use Override;
  * Not final: an application extends it and names its subclass in `laraplate.panel.provider`. The id, path, guard
  * and default flag come from `laraplate.panel`; the application's own `Filament/Resources` and `Filament/Pages`
  * are discovered next to the modules' plugins.
+ *
+ * It lives outside `app/Providers/Filament` on purpose: coolsam/modules registers every provider of that folder
+ * of an enabled module, which would turn the panel on whatever the flag says.
  */
 class LaraplatePanelProvider extends PanelProvider
 {
@@ -56,7 +59,7 @@ class LaraplatePanelProvider extends PanelProvider
      */
     public function boot(): void
     {
-        $dist = dirname(__DIR__, 3) . '/resources/dist';
+        $dist = dirname(__DIR__, 2) . '/resources/dist';
         $assets = [];
 
         $vite_theme = config('laraplate.panel.vite_theme');
