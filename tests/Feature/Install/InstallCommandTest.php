@@ -454,3 +454,21 @@ it('asks to migrate with no as the default when existing users get a username, e
     'users to fill' => [['Ada Lovelace'], false],
     'no user to fill' => [[], true],
 ]);
+
+it('refuses without interaction to rebase a model that makes nothing mass-assignable', function (): void {
+    ($this->configured)();
+    $this->runner->answers['migrate:status'] = $this->noPendingMigrations;
+    $this->sandbox->write('app/Models/User.php', str_replace(
+        "    protected \$fillable = [\n        'name',\n        'email',\n        'password',\n        'nickname',\n    ];",
+        '    protected $fillable = [];',
+        InstallSandbox::userModel('Properties'),
+    ));
+    $before = $this->sandbox->hash();
+
+    $this->artisan('laraplate:install', [...$this->continue, '--patch-user' => true, '--no-interaction' => true])
+        ->expectsOutputToContain('Its fillable or guarded list decides what is mass-assignable instead of Core\'s fillable columns')
+        ->expectsOutputToContain('app/Models/User.php was not changed: App\Models\User overrides fillable of Core\'s User, which the change cannot merge, so it needs a yes in an interactive run.')
+        ->assertExitCode(1);
+
+    expect($this->sandbox->hash())->toBe($before);
+});

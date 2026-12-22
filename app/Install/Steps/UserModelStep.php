@@ -243,10 +243,25 @@ final class UserModelStep implements InstallStep
 
     private function overlapsMessage(): string
     {
+        $consequences = [];
+
+        if (array_intersect(['fillable', 'guarded'], $this->overlaps) !== []) {
+            $consequences[] = 'Its fillable or guarded list decides what is mass-assignable instead of Core\'s fillable columns, which Core\'s own code fills.';
+        }
+
+        if (in_array('hidden', $this->overlaps, true)) {
+            $consequences[] = 'Its hidden list replaces Core\'s: the two-factor secret and the social tokens are serialised unless it hides them too.';
+        }
+
+        if (in_array('casts', $this->overlaps, true)) {
+            $consequences[] = 'Its casts replace Core\'s unless they start from parent::casts(): the encrypted casts of the social tokens are lost otherwise.';
+        }
+
         return sprintf(
-            '%s overrides %s of Core\'s User, which the change cannot merge: the model\'s own replaces Core\'s. Check that each still does what Core\'s does, for example by calling the parent, before you apply the change.',
+            '%s overrides %s of Core\'s User, which the change cannot merge: the model\'s own replaces Core\'s.%s Check that each still does what Core\'s does, for example by calling the parent, before you apply the change.',
             self::APPLICATION_USER,
             implode(', ', $this->overlaps),
+            $consequences === [] ? '' : ' ' . implode(' ', $consequences),
         );
     }
 }

@@ -267,3 +267,23 @@ it('refuses a model it cannot parse safely', function (string $source, string $r
     'a typed property' => ["<?php\n\nnamespace App\\Models;\n\nuse Illuminate\\Foundation\\Auth\\User as Authenticatable;\n\nclass User extends Authenticatable\n{\n    protected array \$hidden = [];\n}\n", '$hidden cannot redeclare Core\'s User property'],
     'an adapted core trait' => ["<?php\n\nnamespace App\\Models;\n\nuse Illuminate\\Foundation\\Auth\\User as Authenticatable;\nuse Illuminate\\Notifications\\Notifiable;\n\nclass User extends Authenticatable\n{\n    use Notifiable {\n        notify as protected baseNotify;\n    }\n}\n", 'has adaptations'],
 ]);
+
+it('does not merge an empty fillable list or a guarded list, and lists them as overlaps', function (string $member, array $overlaps): void {
+    $source = str_replace(
+        "    protected \$fillable = [\n        'name',\n        'email',\n        'password',\n        'nickname',\n    ];",
+        $member,
+        InstallSandbox::userModel('Properties'),
+    );
+
+    $patch = new UserModelPatcher()->patch($source);
+
+    expect($patch->safe)->toBeTrue()
+        ->and($patch->overlaps)->toBe($overlaps)
+        ->and($patch->merged)->not->toContain('fillable')
+        ->and($patch->patched)->toContain('extends CoreUser')
+        ->and($patch->patched)->toContain($member)
+        ->and($patch->patched)->not->toContain('#[Fillable(');
+})->with([
+    'an empty fillable' => ['    protected $fillable = [];', ['fillable']],
+    'a guarded list' => ["    protected \$guarded = ['is_admin'];", ['guarded']],
+]);

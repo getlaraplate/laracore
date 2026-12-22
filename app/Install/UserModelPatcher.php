@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Install;
 
+use Illuminate\Database\Eloquent\Attributes\Guarded;
+use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Laraplate\Core\Models\User as CoreUser;
 use LogicException;
 use PhpParser\Comment;
@@ -125,6 +127,11 @@ final readonly class UserModelPatcher
         $merged = $this->merger->mergeable($class, $resolvesTo);
         $overlaps = array_values(array_diff($check['overlaps'], $merged));
 
+        if (self::guards($class, $resolvesTo)) {
+            $overlaps[] = 'guarded';
+            sort($overlaps);
+        }
+
         if ($parent !== null && strcasecmp($parent, CoreUser::class) === 0) {
             return new UserModelPatch(null, $overlaps, true);
         }
@@ -157,6 +164,35 @@ final readonly class UserModelPatcher
         }
 
         return new UserModelPatch($printed, $overlaps, true, merged: $merged);
+    }
+
+    /**
+     * Whether the model decides its mass assignment with a guarded list: a `$guarded` property, or a `#[Guarded]` or
+     * `#[Unguarded]` attribute. Core's `User` lists what is fillable, so the two cannot be merged.
+     *
+     * @param  callable(Name, string): bool  $resolvesTo
+     */
+    private static function guards(Class_ $class, callable $resolvesTo): bool
+    {
+        foreach ($class->stmts as $statement) {
+            if ($statement instanceof Property) {
+                foreach ($statement->props as $item) {
+                    if ($item->name->toString() === 'guarded') {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        foreach ($class->attrGroups as $group) {
+            foreach ($group->attrs as $attribute) {
+                if ($resolvesTo($attribute->name, Guarded::class) || $resolvesTo($attribute->name, Unguarded::class)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

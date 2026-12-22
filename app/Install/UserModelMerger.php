@@ -26,8 +26,9 @@ use PhpParser\Node\Stmt\Return_;
  * Merges the members of the application's `User` model that Core's `User` also defines, so that the rebased model
  * keeps Core's values and adds its own instead of replacing them.
  *
- * A `$fillable` or `$hidden` property whose default is a list of strings becomes, or joins, a `#[Fillable]` or
- * `#[Hidden]` class attribute, which Laravel merges with the parent's property. A `casts()` whose body is a single
+ * A `$fillable` or `$hidden` property whose default is a non-empty list of strings becomes, or joins, a `#[Fillable]`
+ * or `#[Hidden]` class attribute, which Laravel merges with the parent's property. An empty list is not merged: it
+ * says that nothing is mass-assignable or hidden, and merged it would become Core's list. A `casts()` whose body is a single
  * `return [...]`, and a `$casts` property with an array default, become one `casts()` that returns
  * `[...parent::casts(), ...]`: the property's items, then the method's, so the model's own casts still win. Anything
  * else is left for the patcher to report.
@@ -69,7 +70,9 @@ final readonly class UserModelMerger
         foreach (self::ATTRIBUTES as $member => $attribute) {
             $property = self::property($class, $member);
 
-            if ($property instanceof Property && self::columns($property) !== null && self::attributeArray($class, $attribute, $resolvesTo) !== false) {
+            // An empty list says that nothing is mass-assignable, or nothing hidden: merged, it would become Core's
+            // list, so it is left for the patcher to report.
+            if ($property instanceof Property && ! in_array(self::columns($property), [null, []], true) && self::attributeArray($class, $attribute, $resolvesTo) !== false) {
                 $merged[] = $member;
             }
         }
