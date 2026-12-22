@@ -96,7 +96,10 @@ Tests replace `extension_loaded()` with a `Closure(string): bool` bound to `EXTE
 1. **Preflight.** `InstallPreflight::check()` returns the reasons the application is refused: PHP below
    `MINIMUM_PHP` (8.5.0), a Laravel major other than `LARAVEL_MAJOR` (13), a missing extension of `EXTENSIONS`, a
    starter kit of `STARTER_KITS` installed, and the `users` table, which needs an `id` and a `name` column (the
-   username backfill selects `name`). `isIdentityKey(array $column, string $driver,
+   username backfill selects `name`), and no `username` value that several rows share while `users_username_UN`
+   is missing (`sharedUsernames()`, a `group by` with `having count(*) > 1` in the database, so the collation decides;
+   a query error counts as none and the migration reports it). `maskedDriverMessage()` masks the connection's host,
+   database, user and password in a driver message; `InstallCommand::failWith()` uses it too. `isIdentityKey(array $column, string $driver,
    bool $sequence = false)` accepts the column `$table->id()` creates on each driver. On pgsql an `int8` key needs
    auto-increment or a sequence, which `select pg_get_serial_sequence(?, 'id')` names for `bigserial` and identity
    columns; on Oracle the key sequence yajra/laravel-oci8 creates decides. A missing table needs a migration in the

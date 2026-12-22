@@ -19,6 +19,9 @@ How the command is built, for developers: `Modules/Core/docs/rag/INSTALL_COMMAND
   application sets another database path. UUID and ULID user keys are not supported.
 - A `name` column in an existing `users` table. Laraplate derives each username from it, and its User model uses
   it. A table that splits it, into `first_name` and `last_name` for example, is refused.
+- When the `users` table already has a `username` column, no value that several rows share, as the database
+  compares them: an empty string on two rows counts, and on MySQL with a `_ci` collation so do `Ada` and `ada`. The
+  migration fills only the null usernames and then makes the column unique, so a shared value would fail it.
 - No column of the `users` table that Laraplate adds with another type. A column already there with a compatible
   type is kept, with its data, also through a rollback: the two-factor columns of Laravel 13's Fortify starter,
   `two_factor_secret`, `two_factor_recovery_codes` and `two_factor_confirmed_at`, for example. See
@@ -32,8 +35,9 @@ How the command is built, for developers: `Modules/Core/docs/rag/INSTALL_COMMAND
 - A supported database engine: see [Database engines](#database-engines).
 - A Redis server for the cache, the queues, the sessions and the rate limits, as the development host uses it.
 
-The command checks every item but the last two before it writes anything: it does not check the engine nor Redis. A failed check prints its reason and the
-command exits with a non-zero status.
+The command checks every item but the last two before it writes anything: it does not check the engine nor Redis.
+A failed check prints its reason and the command exits with a non-zero status. A database error that stops a later
+step is printed with the same masking.
 
 ## Before the first `composer require`
 
