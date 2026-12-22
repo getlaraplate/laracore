@@ -239,6 +239,16 @@ final readonly class InstallPreflight
             $reasons[] = 'The "users" table has no "name" column. Laraplate derives each username from it, and its User model uses it.';
         }
 
+        $shared = $this->sharedUsernames();
+
+        if ($shared > 0) {
+            $reasons[] = sprintf(
+                'The "users.username" column holds %d %s that several rows share, as the database compares them (an empty string included). Laraplate makes the username unique: give each row its own username, or set the duplicates to null so that the migration derives them from the name.',
+                $shared,
+                $shared === 1 ? 'value' : 'values',
+            );
+        }
+
         $sequence = match ($driver) {
             'pgsql' => $this->hasSerialSequence(),
             'oracle' => $this->hasOracleKeySequence(),
@@ -253,6 +263,31 @@ final readonly class InstallPreflight
         }
 
         return [...$reasons, ...UsersTableColumns::conflicts($this->schema, 'users')];
+    }
+
+    /**
+     * How many values of an application's own `users.username` column several rows share, grouped by the database
+     * with the column's collation, as the unique index the migration adds compares them: on MySQL a `_ci` collation
+     * groups `Ada` with `ada`. Nothing to check once the index exists, or when the engine cannot group the column (a
+     * CLOB on Oracle): the migration then reports a duplicate itself.
+     */
+    private function sharedUsernames(): int
+    {
+        if (! $this->schema->hasColumn('users', 'username') || $this->schema->hasIndex('users', 'users_username_UN')) {
+            return 0;
+        }
+
+        try {
+            return $this->schema->getConnection()->table('users')
+                ->select('username')
+                ->whereNotNull('username')
+                ->groupBy('username')
+                ->havingRaw('count(*) > 1')
+                ->get()
+                ->count();
+        } catch (QueryException) {
+            return 0;
+        }
     }
 
     /**

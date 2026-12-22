@@ -152,6 +152,34 @@ it('stops on a users table without a name column, before anything is written', f
     $expectRefusal($this, 'The "users" table has no "name" column. Laraplate derives each username from it, and its User model uses it.');
 });
 
+it('stops on usernames of the application that several rows share, and accepts distinct ones', function (array $usernames, ?string $reason) use ($expectRefusal): void {
+    $this->sandbox = InstallSandbox::create();
+    Schema::disableForeignKeyConstraints();
+    Schema::dropIfExists('users');
+    Schema::create('users', function (Blueprint $table): void {
+        $table->id();
+        $table->string('name');
+        $table->string('username')->nullable();
+    });
+    Schema::enableForeignKeyConstraints();
+
+    foreach ($usernames as $index => $username) {
+        DB::table('users')->insert(['name' => 'User ' . $index, 'username' => $username]);
+    }
+
+    if ($reason !== null) {
+        $expectRefusal($this, $reason);
+
+        return;
+    }
+
+    expect(new InstallPreflight($this->facts, Schema::getConnection()->getSchemaBuilder(), $this->sandbox->path())->check())->toBe([]);
+})->with([
+    'two shared values' => [['ada', 'ada', 'grace', 'grace', 'linus'], 'The "users.username" column holds 2 values that several rows share'],
+    'empty strings' => [['', '', 'linus'], 'The "users.username" column holds 1 value that several rows share'],
+    'distinct and null' => [['ada', 'grace', null, null], null],
+]);
+
 it('stops on a users column Laraplate adds that exists with another type', function () use ($expectRefusal, $replaceUsersTable): void {
     $this->sandbox = InstallSandbox::create();
     $replaceUsersTable(function (Blueprint $table): void {
