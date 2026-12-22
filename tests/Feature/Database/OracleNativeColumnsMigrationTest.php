@@ -44,7 +44,9 @@ it('keeps the oracle vector invisible and in step with the json embedding', func
     $contents = File::get(module_path('Core', 'database/migrations/2024_11_05_233754_create_model_embeddings_table.php'));
 
     expect($contents)->toContain('VECTOR INVISIBLE')
-        ->and($contents)->toContain('BEFORE INSERT OR UPDATE OF {$embedding}')
+        // Not UPDATE OF {$embedding}: Oracle refuses a LOB or a JSON column there (ORA-25006).
+        ->and($contents)->toContain('BEFORE INSERT OR UPDATE ON {$wrapped_table}')
+        ->and($contents)->toContain('IF INSERTING OR UPDATING({$grammar->quoteString(mb_trim($embedding, \'"\'))}) THEN')
         ->and($contents)->toContain('SELECT TO_VECTOR(JSON_SERIALIZE(:NEW.{$embedding} RETURNING CLOB)) INTO :NEW.{$vector} FROM DUAL;');
 });
 
