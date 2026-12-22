@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\File;
 use Laraplate\Core\Support\SwaggerDocumentPaths;
+use Laraplate\Core\Tests\Support\FixtureTree;
 use Laraplate\Core\Tests\Support\UsesVendorLayoutFixture;
 
 uses(UsesVendorLayoutFixture::class);
@@ -11,11 +12,13 @@ uses(UsesVendorLayoutFixture::class);
 beforeEach(function (): void {
     $this->useVendorLayoutFixture();
     $this->applicationCopy = resource_path('swagger/Probe-swagger.json');
-    expect(file_exists($this->applicationCopy))->toBeFalse();
+    $this->staleCoreCopy = resource_path('swagger/Core-swagger.json');
+    expect(file_exists($this->applicationCopy))->toBeFalse()
+        ->and(file_exists($this->staleCoreCopy))->toBeFalse();
 });
 
 afterEach(function (): void {
-    File::delete($this->applicationCopy);
+    File::delete([$this->applicationCopy, $this->staleCoreCopy]);
 });
 
 it('writes a vendor module document into the application', function (): void {
@@ -47,4 +50,36 @@ it('falls back to the shipped document', function (): void {
     expect($paths->read('Probe'))->toBe(module_path('Probe', 'resources/swagger/Probe-swagger.json'))
         ->and($paths->read('Core'))->toBe(module_path('Core', 'resources/swagger/Core-swagger.json'))
         ->and(swagger_doc_path('Core'))->toBe(module_path('Core', 'resources/swagger/Core-swagger.json'));
+});
+
+it('reads the document of a host module where it writes it, past a stale application copy', function (): void {
+    File::ensureDirectoryExists(dirname($this->staleCoreCopy));
+    File::put($this->staleCoreCopy, '{}');
+    $paths = app(SwaggerDocumentPaths::class);
+
+    expect($paths->read('Core'))->toBe($paths->write('Core'))
+        ->and($paths->read('Core'))->toBe(module_path('Core', 'resources/swagger/Core-swagger.json'))
+        ->and(swagger_doc_path('Core'))->toBe(module_path('Core', 'resources/swagger/Core-swagger.json'));
+});
+
+it('writes the first document of a vendor module into the application and nothing into vendor', function (): void {
+    if (! is_array(config('laravel-swagger'))) {
+        config(['laravel-swagger' => require module_path('Core', 'config/laravel-swagger.php')]);
+    }
+
+    $vendor = FixtureTree::fingerprint($this->vendorLayoutRoot());
+    $environment = $this->app['env'];
+
+    // While testing the command refuses every document path; this one is the test's own and is deleted after it.
+    $this->app['env'] = 'local';
+
+    try {
+        $this->artisan('laravel-swagger:generate', ['--module' => 'Probe'])->assertExitCode(0);
+    } finally {
+        $this->app['env'] = $environment;
+    }
+
+    expect($this->applicationCopy)->toBeFile()
+        ->and(json_decode((string) file_get_contents($this->applicationCopy), true)['info']['title'] ?? null)->toContain('Probe module')
+        ->and(FixtureTree::fingerprint($this->vendorLayoutRoot()))->toBe($vendor);
 });

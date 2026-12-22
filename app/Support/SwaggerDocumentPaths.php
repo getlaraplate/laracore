@@ -13,14 +13,15 @@ final readonly class SwaggerDocumentPaths
     public function __construct(private ModuleWriteGuard $guard) {}
 
     /**
-     * The document to read: the application copy when there is one, else the one the module ships.
+     * The document to read, the one {@see write()} replaces: the module's own for a module of the host, and for a
+     * vendor module the application copy, or the document the module ships until a first generation wrote one.
      */
     public function read(string $module): string
     {
-        $application = $this->applicationPath($module);
+        $written = $this->write($module);
 
-        if ($module === 'App' || is_file($application)) {
-            return $application;
+        if ($module === 'App' || is_file($written)) {
+            return $written;
         }
 
         return $this->shippedPath($module);
