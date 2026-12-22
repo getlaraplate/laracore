@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Laraplate\Core\Filament\Support;
 
 use Filament\Contracts\Plugin;
+use Illuminate\Support\Facades\Log;
 use Laraplate\Core\Support\ModuleClassNames;
 use Nwidart\Modules\Contracts\RepositoryInterface;
 use ReflectionClass;
+use ReflectionMethod;
 
 /**
  * The Filament plugins of the enabled modules, found through the module repository.
@@ -57,6 +59,11 @@ final readonly class ModuleFilamentPlugins
         return mb_trim(is_string($path) && $path !== '' ? $path : 'app/Filament', '/');
     }
 
+    /**
+     * The plugin a file holds, built through its static `make()` as coolsam builds it, else through its constructor.
+     *
+     * A class that cannot be built without arguments is skipped with a warning, so one plugin never stops the panel.
+     */
     private function build(string $module, string $folder, string $file): ?Plugin
     {
         $class = $this->classNames->classFromPath($module, $folder, basename($file, '.php'));
@@ -71,8 +78,20 @@ final readonly class ModuleFilamentPlugins
             return null;
         }
 
-        if ($reflection->hasMethod('make') && $reflection->getMethod('make')->isStatic()) {
-            $made = $reflection->getMethod('make')->invoke(null);
+        $make = $reflection->hasMethod('make') && $reflection->getMethod('make')->isStatic() ? $reflection->getMethod('make') : null;
+        $builder = $make ?? $reflection->getConstructor();
+
+        if ($builder instanceof ReflectionMethod && $builder->getNumberOfRequiredParameters() > 0) {
+            Log::warning(sprintf('Skipped the Filament plugin %s of module %s: %s() has required parameters.', $class, $module, $builder->getName()), [
+                'class' => $class,
+                'module' => $module,
+            ]);
+
+            return null;
+        }
+
+        if ($make instanceof ReflectionMethod) {
+            $made = $make->invoke(null);
 
             return $made instanceof Plugin ? $made : null;
         }
