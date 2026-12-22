@@ -443,8 +443,9 @@ because a username is public.
   `users_username_UN`. A run that stops halfway completes on the next one.
 - An application's own `username` column is retyped to a string and gets the `users_username_UN` index. Its
   existing values are kept, and only null usernames are filled.
-- On Db2, a table that had rows keeps `username` nullable: Db2 cannot change a column. The unique index and the
-  model's validation still hold it.
+- On Db2 the column is made `NOT NULL` with SQL, because Db2's schema grammar cannot change a column. On Db2 for LUW
+  a `REORG TABLE` follows, and it commits the work done so far: the migration is not atomic there. If it fails after
+  the REORG, run `migrate` again: every step checks what is done, and the rerun completes it.
 - The backfill compares names lowercase. The check made for a new user and the unique index follow the column
   collation: on MySQL a `_ci` collation treats `Anna` and `anna` as the same name, a `_bin` one does not.
 

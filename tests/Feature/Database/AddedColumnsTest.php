@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Connection;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Laraplate\Core\Database\AddedColumns;
 use Laraplate\Core\Enums\CoreTables;
@@ -75,4 +76,50 @@ it('records a column of the application it makes required apart from the claims'
     added_columns()->forget('added_columns_scratch');
 
     expect(Schema::hasTable(CoreTables::AddedColumns->value))->toBeFalse();
+});
+
+it('records a run on the table that claims nothing, and reads a record without rows as no record', function (): void {
+    expect(added_columns()->recorded('added_columns_scratch'))->toBeFalse();
+
+    expect(added_columns()->claim('added_columns_scratch', ['kept']))->toBe([])
+        ->and(added_columns()->recorded('added_columns_scratch'))->toBeTrue()
+        ->and(added_columns()->claimed('added_columns_scratch'))->toBe([])
+        ->and(added_columns()->madeRequired('added_columns_scratch'))->toBe([])
+        ->and(added_columns()->recorded('another_table'))->toBeFalse();
+
+    // A rerun keeps one record of the run.
+    added_columns()->claim('added_columns_scratch', ['kept', 'added']);
+
+    expect(added_columns()->claimed('added_columns_scratch'))->toBe(['added'])
+        ->and(DB::table(CoreTables::AddedColumns->value)->where('table_name', 'added_columns_scratch')->count())->toBe(2);
+
+    added_columns()->forget('added_columns_scratch');
+
+    expect(added_columns()->recorded('added_columns_scratch'))->toBeFalse()
+        ->and(Schema::hasTable(CoreTables::AddedColumns->value))->toBeFalse();
+});
+
+it('reads a record table made before the change kinds as claims, and gives it the kind on the next write', function (): void {
+    // The shape the branch gave the record table before the change kinds existed: claims only.
+    Schema::create(CoreTables::AddedColumns->value, static function (Blueprint $table): void {
+        $table->id();
+        $table->string('table_name');
+        $table->string('column_name');
+        $table->unique(['table_name', 'column_name'], CoreTables::AddedColumns->value . '_UN');
+    });
+    DB::table(CoreTables::AddedColumns->value)->insert([
+        ['table_name' => 'added_columns_scratch', 'column_name' => 'first'],
+        ['table_name' => 'added_columns_scratch', 'column_name' => 'second'],
+    ]);
+
+    expect(added_columns()->claimed('added_columns_scratch'))->toBe(['first', 'second'])
+        ->and(added_columns()->madeRequired('added_columns_scratch'))->toBe([])
+        ->and(added_columns()->recorded('added_columns_scratch'))->toBeTrue();
+
+    expect(added_columns()->claim('added_columns_scratch', ['first', 'second', 'third']))->toBe(['first', 'second', 'third']);
+    added_columns()->recordRequired('added_columns_scratch', 'kept');
+
+    expect(Schema::hasColumn(CoreTables::AddedColumns->value, 'change_kind'))->toBeTrue()
+        ->and(added_columns()->claimed('added_columns_scratch'))->toBe(['first', 'second', 'third'])
+        ->and(added_columns()->madeRequired('added_columns_scratch'))->toBe(['kept']);
 });

@@ -50,7 +50,9 @@ return new class() extends Migration
         }
 
         // The table of an existing application already has rows: the username is added nullable, filled from the
-        // names and only then made required and unique, in steps a rerun completes.
+        // names and only then made required and unique, in steps a rerun completes. On Db2 for LUW the REORG that
+        // follows the NOT NULL commits everything done so far, so a failure after it leaves the claims, the column
+        // and the backfill in place, and the rerun goes on from there.
         new UsernameBackfill($connection)->complete($users_table);
 
         // SQLite adds a column to a table with rows only without a STORED expression and without a non-constant
@@ -166,11 +168,12 @@ return new class() extends Migration
 
         $made_required = $added_columns->madeRequired($users_table);
 
-        if ($claimed === null || ($claimed === [] && $made_required === [])) {
-            // No claim: the migration ran before claims were kept, or the database was loaded from a schema dump,
-            // which holds no rows. The explicit columns are Laraplate's, since a table that had one could not be
-            // migrated before the claims. The soft delete, lock and validity columns were always added only when
-            // missing, so an application's own may be among them: they are kept and named in a warning.
+        if (! $added_columns->recorded($users_table)) {
+            // No record: the migration ran before claims were kept, or the database was loaded from a schema dump,
+            // which holds no rows. A run that found every column in place recorded the table all the same, so it
+            // never comes here and drops nothing. The explicit columns are Laraplate's, since a table that had one
+            // could not be migrated before the claims. The soft delete, lock and validity columns were always added
+            // only when missing, so an application's own may be among them: they are kept and named in a warning.
             $ours = array_values(array_filter(['username', ...array_keys(UsersTableColumns::COLUMNS)], $is_present));
             $kept = array_values(array_filter(
                 [...array_diff($this->timestampColumns(), [Model::CREATED_AT, Model::UPDATED_AT]), 'is_locked'],
@@ -185,7 +188,7 @@ return new class() extends Migration
                 ));
             }
         } else {
-            $ours = array_values(array_filter($claimed, $is_present));
+            $ours = array_values(array_filter($claimed ?? [], $is_present));
         }
 
         $drops = static fn (string $column): bool => in_array($column, $ours, true);

@@ -205,3 +205,88 @@ it('gives a nullable username of the application its nullability back on rollbac
         ->and(DB::table($users)->orderBy('id')->pluck('username')->all())->toBe(['ada', 'grace-hopper'])
         ->and(Schema::hasTable(CoreTables::AddedColumns->value))->toBeFalse();
 });
+
+it('rolls back nothing on a users table that had every column, such as one restored from another Laraplate database', function (): void {
+    $users = CoreTables::Users->value;
+
+    // The users table of the test database has every column already, and no record of a run says so.
+    /** @var Migration $migration */
+    $migration = require dirname(__DIR__, 3) . '/database/migrations/2024_03_30_150000_integrate_users_table.php';
+    Schema::dropIfExists(CoreTables::AddedColumns->value);
+    $before = Schema::getColumnListing($users);
+
+    $migration->up();
+
+    expect(Schema::hasTable(CoreTables::AddedColumns->value))->toBeTrue();
+
+    $migration->down();
+
+    expect(Schema::getColumnListing($users))->toEqualCanonicalizing($before)
+        ->and(Schema::hasIndex($users, "{$users}_social_id_IDX"))->toBeTrue()
+        ->and(Schema::hasTable(CoreTables::AddedColumns->value))->toBeFalse();
+});
+
+it('rolls back the claims of a record table made before the change kinds existed', function (): void {
+    $users = CoreTables::Users->value;
+    $migration = integrate_users_application_table(static function (Blueprint $table): void {
+        $table->string('lang')->nullable();
+    });
+    $before = Schema::getColumnListing($users);
+    $migration->up();
+
+    // The record table as the earlier branch commits created it: the same claims, without a change kind.
+    $claims = DB::table(CoreTables::AddedColumns->value)->where('change_kind', 'added')->orderBy('id')->pluck('column_name')->all();
+    Schema::drop(CoreTables::AddedColumns->value);
+    Schema::create(CoreTables::AddedColumns->value, static function (Blueprint $table): void {
+        $table->id();
+        $table->string('table_name');
+        $table->string('column_name');
+        $table->unique(['table_name', 'column_name'], CoreTables::AddedColumns->value . '_UN');
+    });
+
+    foreach ($claims as $column) {
+        DB::table(CoreTables::AddedColumns->value)->insert(['table_name' => $users, 'column_name' => $column]);
+    }
+
+    $migration->down();
+
+    expect(Schema::getColumnListing($users))->toEqualCanonicalizing($before)
+        ->and(Schema::hasTable(CoreTables::AddedColumns->value))->toBeFalse();
+});
+
+it('completes a rerun after a failure past the username backfill, which the Db2 for LUW REORG commits', function (bool $applicationUsername): void {
+    $users = CoreTables::Users->value;
+    $migration = integrate_users_application_table(static function (Blueprint $table) use ($applicationUsername): void {
+        if ($applicationUsername) {
+            $table->string('username')->nullable();
+        }
+    });
+    $before = Schema::getColumnListing($users);
+    $nullable = static fn (): ?bool => collect(Schema::getColumns($users))->firstWhere('name', 'username')['nullable'] ?? null;
+
+    // The first run fails on the first column it adds after the backfill. On Db2 for LUW the REORG has committed the
+    // claims, the record of the nullable username and the backfill by then; here nothing is rolled back at all.
+    $armed = true;
+    Schema::getConnection()->beforeExecuting(static function (string $query) use (&$armed): void {
+        if ($armed && str_contains($query, 'add column "lang"')) {
+            $armed = false;
+
+            throw new RuntimeException('failed after the REORG');
+        }
+    });
+
+    expect(fn () => $migration->up())->toThrow(RuntimeException::class, 'failed after the REORG')
+        ->and($nullable())->toBeFalse()
+        ->and(Schema::hasColumn($users, 'lang'))->toBeFalse();
+
+    $migration->up();
+
+    expect(Schema::hasColumns($users, ['username', 'lang', 'license_id', 'valid_from']))->toBeTrue()
+        ->and(DB::table($users)->orderBy('id')->pluck('username')->all())->toBe(['ada-lovelace', 'grace-hopper']);
+
+    $migration->down();
+
+    expect(Schema::getColumnListing($users))->toEqualCanonicalizing($before)
+        ->and($nullable())->toBe($applicationUsername ? true : null)
+        ->and(Schema::hasTable(CoreTables::AddedColumns->value))->toBeFalse();
+})->with(['a username the migration adds' => false, 'a nullable username of the application' => true]);
