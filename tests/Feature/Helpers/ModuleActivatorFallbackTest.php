@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Laraplate\Core\Events\ModuleActivatorFellBack;
 use Laraplate\Core\Helpers\ModuleDatabaseActivator;
 use Laraplate\Core\Helpers\ModuleMultiActivator;
+use Laraplate\Core\Tests\Stubs\Install\ThrowingFallbackListener;
 use Laraplate\Core\Tests\Stubs\SoftDeletes\ModuleDatabaseActivatorAffinityModel;
 use Nwidart\Modules\Activators\FileActivator;
 
@@ -88,4 +89,14 @@ it('emits the event once the application has booted, for the listeners registere
     end($callbacks)($app);
 
     Event::assertDispatchedTimes(ModuleActivatorFellBack::class, 1);
+});
+
+it('goes on when a listener of the event throws, and names only the exception class', function (): void {
+    Event::swap(Event::getFacadeRoot()->dispatcher);
+    Event::listen(ModuleActivatorFellBack::class, [ThrowingFallbackListener::class, 'handle']);
+
+    expect(ModuleDatabaseActivator::checkModulesTable())->toBeFalse();
+
+    Log::shouldHaveReceived('warning', ['A listener of ' . ModuleActivatorFellBack::class . ' failed: ' . RuntimeException::class])->once();
+    Log::shouldNotHaveReceived('warning', [Mockery::on(static fn (string $message): bool => str_contains($message, 'secret-listener-detail'))]);
 });

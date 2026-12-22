@@ -326,7 +326,8 @@ final class ModuleDatabaseActivator implements ActivatorInterface
     /**
      * Reports, once per application and so once per process, that the check of the modules table failed: a warning
      * that names the error class and its message, and a {@see ModuleActivatorFellBack} event. The event waits for the
-     * boot, because the check runs while the providers register, before any listener exists.
+     * boot, because the check runs while the providers register, before any listener exists. A listener that throws
+     * is logged by its class only, so it cannot break the boot the fallback keeps going.
      */
     private static function reportFallback(Throwable $exception): void
     {
@@ -347,7 +348,11 @@ final class ModuleDatabaseActivator implements ActivatorInterface
         ), ['error' => $event->exceptionClass]);
 
         $app->booted(static function () use ($event): void {
-            event($event);
+            try {
+                event($event);
+            } catch (Throwable $exception) {
+                Log::warning(sprintf('A listener of %s failed: %s', ModuleActivatorFellBack::class, $exception::class));
+            }
         });
     }
 

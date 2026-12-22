@@ -11,6 +11,9 @@ use Illuminate\Foundation\Events\Dispatchable;
  * and reads the module statuses from the statuses file of the file activator instead. The boot goes on with the
  * file's statuses. It is emitted once per process, after the application has booted, so a listener registered while
  * it boots receives it. The message has the credentials of the database and Redis configuration masked.
+ *
+ * Listeners run during a degraded boot: the database, the cache or Redis, and so a queue on them, may be down. A
+ * listener should not rely on them. One that throws is logged by its exception class and the boot goes on.
  */
 final readonly class ModuleActivatorFellBack
 {
