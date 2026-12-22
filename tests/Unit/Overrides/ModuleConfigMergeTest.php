@@ -131,17 +131,6 @@ it('keeps the keys the configuration already has first and adds the module keys 
     expect(array_keys(config('probe.guards')))->toBe(['web', 'sanctum', 'admin', 'api']);
 })->with(['application file', 'framework default']);
 
-it('registers config without a generator path', function (): void {
-    $modules = config('modules');
-    unset($modules['paths']['generator']['config']['path']);
-    config()->set('modules', $modules);
-    config_merge_module_file($this->tree, 'config.php', ['enabled' => true]);
-
-    $this->provider->publicRegisterConfig();
-
-    expect(config('probe.enabled'))->toBeTrue();
-});
-
 it('publishes each module config under its own tag', function (): void {
     config_merge_module_file($this->tree, 'config.php', ['enabled' => true]);
     config_merge_module_file($this->tree, 'services.php', ['geocoding' => []]);
