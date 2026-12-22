@@ -344,9 +344,15 @@ return new class() extends Migration
     {
         $grammar = $connection->getQueryGrammar();
 
+        /** @var literal-string $created_at the grammar's quoting of a constant column name */
+        $created_at = $grammar->wrap(Model::CREATED_AT);
+
+        /** @var literal-string $updated_at the grammar's quoting of a constant column name */
+        $updated_at = $grammar->wrap(Model::UPDATED_AT);
+
         $connection->table($users_table)->whereNotNull(Model::CREATED_AT)->update([
-            HasValidity::validFromKey() => new Expression($grammar->wrap(Model::CREATED_AT)),
-            Model::UPDATED_AT => new Expression($grammar->wrap(Model::UPDATED_AT)),
+            HasValidity::validFromKey() => new Expression($created_at),
+            Model::UPDATED_AT => new Expression($updated_at),
         ]);
     }
 
