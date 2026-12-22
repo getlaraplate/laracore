@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Install\Contracts;
 
+use Closure;
 use Laraplate\Core\Install\ProcessResult;
 
 /**
@@ -12,9 +13,11 @@ use Laraplate\Core\Install\ProcessResult;
 interface ProcessRunner
 {
     /**
-     * Run the command in the directory and wait for it to end.
+     * Run the command in the directory and wait for it to end. Each chunk the child writes, to either stream,
+     * is handed to `$onOutput` as it arrives, so a slow command shows progress; the result still holds it all.
      *
      * @param  list<string>  $command
+     * @param  (Closure(string): void)|null  $onOutput
      */
-    public function run(array $command, string $cwd): ProcessResult;
+    public function run(array $command, string $cwd, ?Closure $onOutput = null): ProcessResult;
 }

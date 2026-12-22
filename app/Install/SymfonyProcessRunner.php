@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Install;
 
+use Closure;
 use Laraplate\Core\Install\Contracts\ProcessRunner;
 use Override;
 use Symfony\Component\Process\Process;
@@ -15,12 +16,13 @@ final readonly class SymfonyProcessRunner implements ProcessRunner
 {
     /**
      * @param  list<string>  $command
+     * @param  (Closure(string): void)|null  $onOutput
      */
     #[Override]
-    public function run(array $command, string $cwd): ProcessResult
+    public function run(array $command, string $cwd, ?Closure $onOutput = null): ProcessResult
     {
         $process = new Process($command, $cwd, null, null, null);
-        $process->run();
+        $process->run($onOutput instanceof Closure ? static fn (string $type, string $buffer) => $onOutput($buffer) : null);
 
         return new ProcessResult($process->getExitCode() ?? 1, $process->getOutput(), $process->getErrorOutput());
     }

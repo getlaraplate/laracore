@@ -4,13 +4,21 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Install\Console;
 
+use function Laravel\Prompts\confirm;
+use function Laravel\Prompts\multiselect;
+
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionResolverInterface;
+use InvalidArgumentException;
+use Laraplate\Core\Install\Contracts\ModuleDependencies;
 use Laraplate\Core\Install\Contracts\PlatformFacts;
+use Laraplate\Core\Install\Contracts\ProcessRunner;
 use Laraplate\Core\Install\InstallPreflight;
 use Laraplate\Core\Install\InstallReport;
+use Laraplate\Core\Install\ModuleCatalog;
 use Laraplate\Core\Overrides\Command;
 use Override;
+use RuntimeException;
 
 /**
  * Set up Laraplate in the host application: choose modules, publish files, migrate and prepare the first user.
@@ -37,8 +45,14 @@ final class InstallCommand extends Command
     /**
      * Execute the console command.
      */
-    public function handle(Application $app, PlatformFacts $facts, ConnectionResolverInterface $connections): int
-    {
+    public function handle(
+        Application $app,
+        PlatformFacts $facts,
+        ConnectionResolverInterface $connections,
+        ProcessRunner $runner,
+        ModuleCatalog $catalog,
+        ModuleDependencies $dependencies,
+    ): int {
         $reasons = new InstallPreflight($facts, $connections->connection()->getSchemaBuilder(), $app->basePath())->check();
 
         if ($reasons !== []) {
@@ -51,6 +65,32 @@ final class InstallCommand extends Command
 
         $report = new InstallReport();
 
+        try {
+            $packages = $this->option('continue')
+                ? $this->requestedPackages($catalog)
+                : $this->resolveWithRequirements($catalog, $dependencies, $this->chooseModules($catalog, $facts));
+        } catch (InvalidArgumentException|RuntimeException $exception) {
+            $this->components->error($exception->getMessage());
+
+            return self::FAILURE;
+        }
+
+        if (! $this->option('continue')) {
+            $missing = array_values(array_filter($packages, static fn (string $package): bool => ! $facts->isInstalled($package)));
+
+            if ($this->option('pretend')) {
+                $this->planRequire($report, $app, $packages, $missing);
+            } elseif ($missing !== []) {
+                $outcome = $this->requirePackages($runner, $app, $packages, $missing);
+
+                if ($outcome !== null) {
+                    return $outcome;
+                }
+            } else {
+                $this->components->info('Every chosen package is already installed.');
+            }
+        }
+
         if ($this->option('pretend')) {
             foreach ($report->lines() as $line) {
                 $this->line($line);
@@ -60,5 +100,183 @@ final class InstallCommand extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The optional modules named by `--modules`, or chosen in the prompt, or none when the command is not interactive.
+     *
+     *
+     * @throws InvalidArgumentException
+     *
+     * @return list<string>
+     */
+    private function chooseModules(ModuleCatalog $catalog, PlatformFacts $facts): array
+    {
+        $named = $this->option('modules');
+
+        if (is_string($named) && $named !== '') {
+            return $this->requestedPackages($catalog);
+        }
+
+        if (! $this->input->isInteractive()) {
+            return [];
+        }
+
+        $options = [];
+
+        foreach ($catalog->optional() as $package => $description) {
+            $options[$package] = $catalog->shortName($package) . ': ' . $description;
+        }
+
+        $chosen = multiselect(
+            label: 'Which modules do you want to install? Core is always installed.',
+            options: $options,
+            default: array_values(array_filter(array_keys($options), $facts->isInstalled(...))),
+            required: false,
+        );
+
+        return array_values(array_map(strval(...), $chosen));
+    }
+
+    /**
+     * The packages named by `--modules`, resolved to full names, Core first. Without the option only Core.
+     *
+     *
+     * @throws InvalidArgumentException
+     *
+     * @return list<string>
+     */
+    private function requestedPackages(ModuleCatalog $catalog): array
+    {
+        $named = $this->option('modules');
+        $packages = [ModuleCatalog::CORE];
+
+        foreach (is_string($named) ? explode(',', $named) : [] as $name) {
+            if (mb_trim($name) !== '') {
+                $packages[] = $catalog->resolve($name);
+            }
+        }
+
+        return array_values(array_unique($packages));
+    }
+
+    /**
+     * Core, the chosen modules in the order given, then every module they require, directly or not. Each added
+     * module is announced with the chosen modules that pulled it in.
+     *
+     * @param  list<string>  $chosen
+     *
+     * @throws RuntimeException when Composer cannot describe a package
+     *
+     * @return list<string>
+     */
+    private function resolveWithRequirements(ModuleCatalog $catalog, ModuleDependencies $dependencies, array $chosen): array
+    {
+        $chosen = array_values(array_unique(array_filter($chosen, static fn (string $package): bool => $package !== ModuleCatalog::CORE)));
+        $direct = [];
+        $pulledBy = [];
+
+        foreach ($chosen as $root) {
+            $queue = [$root];
+            $seen = [$root => true];
+
+            while ($queue !== []) {
+                $package = array_shift($queue);
+                $direct[$package] ??= array_values(array_filter($dependencies->requires($package), static fn (string $name): bool => $name !== ModuleCatalog::CORE));
+
+                foreach ($direct[$package] as $required) {
+                    if (isset($seen[$required])) {
+                        continue;
+                    }
+
+                    $seen[$required] = true;
+                    $queue[] = $required;
+
+                    if (! in_array($required, $chosen, true)) {
+                        $pulledBy[$required][] = $root;
+                    }
+                }
+            }
+        }
+
+        foreach ($pulledBy as $package => $roots) {
+            $this->components->info(sprintf('Adding %s: required by %s.', $package, implode(', ', $roots)));
+        }
+
+        return [ModuleCatalog::CORE, ...$chosen, ...array_keys($pulledBy)];
+    }
+
+    /**
+     * Print the composer command, ask when interactive, run it and then continue in a fresh PHP process.
+     * Returns the exit code to stop with, or null when the run goes on in this process.
+     *
+     * @param  list<string>  $packages
+     * @param  list<string>  $missing
+     */
+    private function requirePackages(ProcessRunner $runner, Application $app, array $packages, array $missing): ?int
+    {
+        $command = ['composer', 'require', ...$missing];
+        $this->line('  ' . implode(' ', $command));
+
+        if ($this->input->isInteractive() && ! confirm('Run this command now?', default: true)) {
+            $this->components->info('Nothing was installed. Run the command above, then: ' . implode(' ', $this->continueCommand($packages, '<fg=default>php artisan</>')));
+
+            return self::SUCCESS;
+        }
+
+        $stream = function (string $chunk): void {
+            $this->output->write($chunk);
+        };
+        $result = $runner->run($command, $app->basePath(), $stream);
+
+        if (! $result->successful()) {
+            $this->components->error(sprintf('composer require failed with exit code %d.', $result->exitCode));
+            $this->line(mb_trim($result->errorOutput !== '' ? $result->errorOutput : $result->output));
+
+            return self::FAILURE;
+        }
+
+        return $runner->run([PHP_BINARY, $app->basePath('artisan'), ...$this->continueCommand($packages)], $app->basePath(), $stream)->exitCode;
+    }
+
+    /**
+     * Under pretend: the composer command and the fresh process that would follow it, printed with the report.
+     *
+     * @param  list<string>  $packages
+     * @param  list<string>  $missing
+     */
+    private function planRequire(InstallReport $report, Application $app, array $packages, array $missing): void
+    {
+        if ($missing === []) {
+            $report->instruct('Every chosen package is already installed.');
+
+            return;
+        }
+
+        $report->instruct(implode(' ', ['composer', 'require', ...$missing]));
+        $report->instruct('then, in a fresh PHP process: ' . implode(' ', [PHP_BINARY, $app->basePath('artisan'), ...$this->continueCommand($packages)]));
+    }
+
+    /**
+     * The artisan arguments of the fresh process: the full resolved list and the options that matter later.
+     *
+     * @param  list<string>  $packages
+     * @return list<string>
+     */
+    private function continueCommand(array $packages, string $artisan = ''): array
+    {
+        $arguments = ['laraplate:install', '--continue', '--modules=' . implode(',', $packages)];
+
+        foreach (['migrate', 'patch-user'] as $option) {
+            if ($this->option($option)) {
+                $arguments[] = '--' . $option;
+            }
+        }
+
+        if (! $this->input->isInteractive()) {
+            $arguments[] = '--no-interaction';
+        }
+
+        return $artisan === '' ? $arguments : [$artisan, ...$arguments];
     }
 }

@@ -18,7 +18,7 @@ use Laraplate\Core\Tests\Support\InstallSandbox;
 
 beforeEach(function (): void {
     $this->sandbox = null;
-    $this->facts = new FakePlatformFacts();
+    $this->facts = new FakePlatformFacts(installedPackages: ['getlaraplate/laracore']);
     $this->app->instance(PlatformFacts::class, $this->facts);
 });
 
@@ -120,7 +120,7 @@ it('passes without a users table when a migration creates it, by file name or by
     Schema::dropIfExists('users');
     $this->sandbox->write('database/migrations/' . $file, $body);
 
-    $this->artisan('laraplate:install')->assertSuccessful();
+    $this->artisan('laraplate:install', ['--no-interaction' => true])->assertSuccessful();
 })->with([
     'by file name' => ['2020_01_01_000000_create_users_table.php', "<?php\n"],
     'by content' => ['2020_01_01_000000_people.php', "<?php\nSchema::create(\"users\", function () {});\n"],
@@ -165,7 +165,7 @@ it('passes a default Laravel application and writes nothing', function (): void 
     $this->sandbox = InstallSandbox::create();
     $before = $this->sandbox->hash();
 
-    $this->artisan('laraplate:install')->assertSuccessful();
+    $this->artisan('laraplate:install', ['--no-interaction' => true])->assertSuccessful();
 
     expect($this->sandbox->hash())->toBe($before);
 });
@@ -174,7 +174,7 @@ it('prints the report under --pretend and writes nothing', function (): void {
     $this->sandbox = InstallSandbox::create();
     $before = $this->sandbox->hash();
 
-    $this->artisan('laraplate:install', ['--pretend' => true])
+    $this->artisan('laraplate:install', ['--pretend' => true, '--no-interaction' => true])
         ->expectsOutputToContain('Pretend run: nothing was written.')
         ->assertSuccessful();
 

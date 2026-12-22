@@ -11,6 +11,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\TranslationServiceProvider;
 use Laraplate\Core\Install\Console\InstallCommand;
 use Laraplate\Core\Install\Console\QueuesCommand;
+use Laraplate\Core\Install\Contracts\ModuleDependencies;
 use Laraplate\Core\Install\Contracts\PlatformFacts;
 use Laraplate\Core\Install\Contracts\ProcessRunner;
 use Laraplate\Core\Providers\CoreServiceProvider;
@@ -40,6 +41,7 @@ final class LaraplateBootstrapServiceProvider extends ServiceProvider
     {
         $this->app->bind(PlatformFacts::class, RuntimePlatformFacts::class);
         $this->app->bind(ProcessRunner::class, SymfonyProcessRunner::class);
+        $this->app->bind(ModuleDependencies::class, ComposerModuleDependencies::class);
 
         foreach ([
             RedisServiceProvider::class,
