@@ -138,4 +138,49 @@ it('masks the credentials of the message', function (array $configuration, strin
         'Connection refused for mysql://user:p@ss@db.internal/app',
         'Connection refused for mysql://***@db.internal/app',
     ],
+    'an ODBC braced DSN value that holds a semicolon' => [
+        [],
+        'SQLSTATE[08001] DATABASE=app;UID=db2inst1;PWD={p;w}};x};HOSTNAME=db',
+        'SQLSTATE[08001] DATABASE=app;UID=db2inst1;PWD=***;HOSTNAME=db',
+    ],
+    'quoted DSN values that hold a space or a semicolon' => [
+        [],
+        "conninfo host=db password='abc def' user=bob and Password=\"x;y z\" end",
+        'conninfo host=db password=*** user=bob and Password=*** end',
+    ],
+    'a braced or quoted DSN value left open, masked to the end' => [
+        [],
+        "first PWD={p;w and then password='rest of it",
+        'first PWD=***',
+    ],
+    'a DSN key with a prefix joined by an underscore' => [
+        [],
+        'db_password=leak1;DB_PWD=leak2;user-password=leak3',
+        'db_password=***;DB_PWD=***;user-password=***',
+    ],
+    'a DSN pair with blanks around the equals sign' => [
+        [],
+        'password = leak4; pwd= leak5',
+        'password=***; pwd=***',
+    ],
+    'URL user information with a raw space' => [
+        [],
+        'Connection refused for mysql://u:p w@db.internal/app',
+        'Connection refused for mysql://***@db.internal/app',
+    ],
+    'URL user information with a raw space and a slash' => [
+        [],
+        'Connection refused for mysql://u:p /w@db.internal/app',
+        'Connection refused for mysql://***@db.internal/app',
+    ],
+    'two URLs with user information on one line, masked apart' => [
+        [],
+        'tried redis://a:b c@h1:6379 and then redis://d:e@h2:6379',
+        'tried redis://***@h1:6379 and then redis://***@h2:6379',
+    ],
+    'a URL without user information keeps its host' => [
+        [],
+        'Connection refused [tcp://127.0.0.1:6379]',
+        'Connection refused [tcp://127.0.0.1:6379]',
+    ],
 ]);

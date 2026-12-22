@@ -32,6 +32,21 @@ final class ModuleDatabaseActivator implements ActivatorInterface
     private const string FALLBACK_REPORTED_BINDING = 'laraplate.modules.activator-fell-back';
 
     /**
+     * A DSN pair whose key ends in `password` or `pwd`, with its value: braced the ODBC way (`}}` is a `}`), quoted,
+     * or bare up to a `;` or a blank. An open brace or quote runs to the end of the message.
+     */
+    private const string DSN_PASSWORD_PATTERN = <<<'REGEX'
+        ~(password|pwd)[ \t]*=[ \t]*(?:\{(?:[^}]|\}\})*+(?:\}|$)|'(?:[^'\\]|\\.|'')*+(?:'|$)|"(?:[^"\\]|\\.|"")*+(?:"|$)|[^;\s]*)~i
+        REGEX;
+
+    /**
+     * The scheme of a URL and its user information: everything up to the last `@` on the line before the next URL.
+     */
+    private const string URL_USER_INFORMATION_PATTERN = <<<'REGEX'
+        ~(?<![a-z0-9+.-])([a-z][a-z0-9+.-]*://)(?:(?![a-z][a-z0-9+.-]*://)[^\r\n])*@~i
+        REGEX;
+
+    /**
      * @var class-string<Model>
      */
     public static string $MODEL_NAME = ModuleRecord::class;
@@ -370,10 +385,16 @@ final class ModuleDatabaseActivator implements ActivatorInterface
     }
 
     /**
-     * The message with its credentials masked: every password of the database and Redis configuration, at any
-     * depth (`options.parameters`, `clusters`) and longest first, so a password that holds another one is masked
-     * whole; every `password=` and `pwd=` pair of a DSN; and the user information of every URL, up to the last `@`
-     * before the host, so an unencoded `/` or `@` in it is masked too. Usernames stay.
+     * The message with its credentials masked. Usernames stay.
+     *
+     * - Every password of the database and Redis configuration, at any depth (`options.parameters`, `clusters`)
+     *   and longest first, so a password that holds another one is masked whole.
+     * - Every DSN pair whose key ends in `password` or `pwd`, whatever joins a prefix to it (`db_password=`,
+     *   `user-password=`). An ODBC braced value (`PWD={p;w}`, `}}` inside) and a quoted value are masked whole; one
+     *   left open is masked to the end of the message.
+     * - The user information of every URL, up to the last `@` on its line before another URL, so an unencoded
+     *   `/`, `@` or blank in it is masked too. On a line that also holds an `@` after a URL without user
+     *   information, the mask runs to that `@`: it can hide more than the password, never less.
      */
     private static function withoutCredentials(string $message): string
     {
@@ -388,9 +409,9 @@ final class ModuleDatabaseActivator implements ActivatorInterface
         usort($passwords, static fn (string $first, string $second): int => mb_strlen($second) <=> mb_strlen($first));
 
         $message = str_replace($passwords, '***', $message);
-        $message = (string) preg_replace('~\\b(password|pwd)=[^;\\s]*~i', '$1=***', $message);
+        $message = (string) preg_replace(self::DSN_PASSWORD_PATTERN, '$1=***', $message);
 
-        return (string) preg_replace('~\\b([a-z][a-z0-9+.-]*://)\\S*@~i', '$1***@', $message);
+        return (string) preg_replace(self::URL_USER_INFORMATION_PATTERN, '$1***@', $message);
     }
 
     /**
