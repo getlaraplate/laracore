@@ -102,6 +102,8 @@ it('installs into a clean application', function (): void {
         ->and(array_column($this->runner->calls, 'command'))->toBe([
             ($this->artisanCommand)('route:list', '--json'),
             ($this->artisanCommand)('config:clear'),
+            ($this->artisanCommand)('route:clear'),
+            ($this->artisanCommand)('filament:assets'),
             ($this->artisanCommand)('route:list', '--json'),
             ($this->artisanCommand)('migrate:status', '--pending', '--no-ansi'),
             ($this->artisanCommand)('migrate', '--force'),
@@ -398,6 +400,8 @@ it('changes nothing on a second run', function (): void {
         ->and(array_column($this->runner->calls, 'command'))->toBe([
             ($this->artisanCommand)('route:list', '--json'),
             ($this->artisanCommand)('config:clear'),
+            ($this->artisanCommand)('route:clear'),
+            ($this->artisanCommand)('filament:assets'),
             ($this->artisanCommand)('route:list', '--json'),
             ($this->artisanCommand)('migrate:status', '--pending', '--no-ansi'),
         ]);

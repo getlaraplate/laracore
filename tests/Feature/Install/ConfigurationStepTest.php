@@ -26,10 +26,13 @@ beforeEach(function (): void {
         'route:list' => new ProcessResult(0, '[]'),
     ]);
     // The child processes of a run that changes nothing but the configuration: the routes listed before and after
-    // the module scan is enabled, and no migration is pending.
+    // the module scan is enabled, the caches cleared, the assets of the panel the run enables published, and no
+    // migration is pending.
     $this->childCommands = [
         [PHP_BINARY, $this->sandbox->path('artisan'), 'route:list', '--json'],
         [PHP_BINARY, $this->sandbox->path('artisan'), 'config:clear'],
+        [PHP_BINARY, $this->sandbox->path('artisan'), 'route:clear'],
+        [PHP_BINARY, $this->sandbox->path('artisan'), 'filament:assets'],
         [PHP_BINARY, $this->sandbox->path('artisan'), 'route:list', '--json'],
         [PHP_BINARY, $this->sandbox->path('artisan'), 'migrate:status', '--pending', '--no-ansi'],
     ];
@@ -319,6 +322,61 @@ it('fails when the configuration cannot be cleared', function (): void {
         ->assertExitCode(1);
 });
 
+it('fails when the route cache cannot be cleared', function (): void {
+    $this->runner->answers['route:clear'] = new ProcessResult(1, 'stale route cache');
+
+    $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true])
+        ->expectsOutputToContain('php artisan route:clear failed with exit code 1: stale route cache')
+        ->assertExitCode(1);
+
+    expect($this->runner->commandsWith('filament:assets'))->toBe([])
+        ->and($this->runner->commandsWith('migrate:status'))->toBe([]);
+});
+
+it('publishes the panel assets only when the application config enables the panel', function (string $laraplate, bool $published): void {
+    $this->sandbox->write('config/laraplate.php', $laraplate);
+
+    $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true])
+        ->assertSuccessful();
+
+    $commands = array_column($this->runner->calls, 'command');
+
+    expect($this->runner->commandsWith('filament:assets'))->toBe($published ? [[PHP_BINARY, $this->sandbox->path('artisan'), 'filament:assets']] : [])
+        ->and(array_search([PHP_BINARY, $this->sandbox->path('artisan'), 'route:clear'], $commands, true))
+        ->toBeGreaterThan(array_search([PHP_BINARY, $this->sandbox->path('artisan'), 'config:clear'], $commands, true));
+})->with([
+    'enabled' => ["<?php
+
+return ['panel' => ['enabled' => true, 'id' => 'admin']];
+", true],
+    'disabled' => ["<?php
+
+return ['panel' => ['enabled' => false]];
+", false],
+    'no panel key' => ['<?php
+
+return [];
+', false],
+]);
+
+it('does not publish the panel assets when the user declines the panel', function (): void {
+    $this->artisan('laraplate:install', $this->continue)
+        ->expectsConfirmation('Enable the Laraplate backoffice panel?', 'no')
+        ->assertSuccessful();
+
+    expect($this->runner->commandsWith('filament:assets'))->toBe([]);
+});
+
+it('warns and goes on when the panel assets cannot be published', function (): void {
+    $this->runner->answers['filament:assets'] = new ProcessResult(1, '', 'public is not writable');
+
+    $this->artisan('laraplate:install', [...$this->continue, '--no-interaction' => true])
+        ->expectsOutputToContain('The panel assets were not published: php artisan filament:assets failed with exit code 1: public is not writable. Run it again once the error is fixed.')
+        ->assertSuccessful();
+
+    expect($this->runner->commandsWith('migrate:status'))->toHaveCount(1);
+});
+
 it('prints the bootstrap app lines the application has not added', function (): void {
     $this->sandbox->write('bootstrap/app.php', "<?php\n\nreturn Application::configure(basePath: dirname(__DIR__))->create();\n");
 
@@ -363,6 +421,8 @@ it('writes nothing under pretend', function (): void {
         ->expectsOutputToContain('+++ b/modules_statuses.json')
         ->expectsOutputToContain('+++ b/composer.json')
         ->expectsOutputToContain('Would run: php artisan config:clear')
+        ->expectsOutputToContain('Would run: php artisan route:clear')
+        ->expectsOutputToContain('Would run, when the Laraplate panel is enabled in config/laraplate.php: php artisan filament:assets')
         ->expectsOutputToContain('Pretend run: nothing was written.')
         ->assertSuccessful();
 

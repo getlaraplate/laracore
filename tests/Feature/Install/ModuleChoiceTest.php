@@ -20,10 +20,13 @@ beforeEach(function (): void {
     $this->sandbox = InstallSandbox::create();
     $this->sandbox->write('app/Models/User.php', InstallSandbox::userModel('AlreadyCore'));
     // The child processes of a run that changes nothing but the configuration: the routes listed before and after
-    // the module scan is enabled, and no migration is pending.
+    // the module scan is enabled, the caches cleared, the assets of the panel the run enables published, and no
+    // migration is pending.
     $this->childCommands = [
         [PHP_BINARY, $this->sandbox->path('artisan'), 'route:list', '--json'],
         [PHP_BINARY, $this->sandbox->path('artisan'), 'config:clear'],
+        [PHP_BINARY, $this->sandbox->path('artisan'), 'route:clear'],
+        [PHP_BINARY, $this->sandbox->path('artisan'), 'filament:assets'],
         [PHP_BINARY, $this->sandbox->path('artisan'), 'route:list', '--json'],
         [PHP_BINARY, $this->sandbox->path('artisan'), 'migrate:status', '--pending', '--no-ansi'],
     ];
