@@ -164,6 +164,15 @@ final readonly class UsernameBackfill
     }
 
     /**
+     * Whether no row of the table, soft-deleted ones included, holds the username. It compares as the unique index
+     * `{table}_username_UN` does on the engine, so a free username can be inserted.
+     */
+    public function isFree(string $table, string $username): bool
+    {
+        return ! $this->connection->table($table)->where('username', $username)->exists();
+    }
+
+    /**
      * The slug of a name, or null when the name is null, slugs to nothing or contains `@` and may be an email.
      */
     public function baseOf(?string $name): ?string

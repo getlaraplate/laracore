@@ -61,3 +61,32 @@ test('a row with an invalid email is recorded as a failure and skipped', functio
         ->and($session->rowErrors()->first()->errors)->toHaveKey('email')
         ->and(User::query()->where('name', 'NoEmail')->exists())->toBeFalse();
 });
+
+test('a new user without a username gets the slug of its name, suffixed with the id on a clash, never the email', function (): void {
+    User::factory()->create(['name' => 'Someone Else', 'username' => 'anna-rossi']);
+    $session = userImportSession("name,email\nAda Lovelace,ada.private@example.test\nAnna Rossi,anna.private@example.test\n");
+
+    app(ImportRunner::class)->process($session);
+
+    $ada = User::query()->where('email', 'ada.private@example.test')->sole();
+    $anna = User::query()->where('email', 'anna.private@example.test')->sole();
+
+    expect($session->fresh()->created_rows)->toBe(2)
+        ->and($ada->username)->toBe('ada-lovelace')
+        ->and($anna->username)->toBe('anna-rossi-' . $anna->getKey())
+        ->and($ada->username . ' ' . $anna->username)->not->toContain('private');
+});
+
+test('a new user keeps the username its row gives when it is free, else takes the one of its name', function (): void {
+    User::factory()->create(['name' => 'Someone Else', 'username' => 'taken.handle']);
+    $session = userImportSession(
+        "name,email,username\nAda Lovelace,ada@example.test,ada.handle\nAlan Turing,alan@example.test,taken.handle\n",
+        ['name' => 'name', 'email' => 'email', 'username' => 'username'],
+    );
+
+    app(ImportRunner::class)->process($session);
+
+    expect($session->fresh()->created_rows)->toBe(2)
+        ->and(User::query()->where('email', 'ada@example.test')->value('username'))->toBe('ada.handle')
+        ->and(User::query()->where('email', 'alan@example.test')->value('username'))->toBe('alan-turing');
+});
