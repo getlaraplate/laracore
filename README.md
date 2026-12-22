@@ -65,7 +65,7 @@ The `laraplate` repository is the development host of the modules, where Core is
 
 ### Microsoft SQL Server
 
-The `sqlsrv` connection (`config/database.php`, `pdo_sqlsrv` and the ODBC Driver 18) runs every migration: `php artisan migrate:fresh` builds the whole schema. The application itself does not run on it yet, for example `insertOrIgnore` has no SQL Server grammar, so `ModuleDatabaseActivator` fails once the tables exist.
+The `sqlsrv` connection (`config/database.php`, `pdo_sqlsrv` and the ODBC Driver 18) runs every migration: `php artisan migrate:fresh` builds the whole schema. The `engines` test group and a fresh application build run on it. `insertOrIgnore` has no SQL Server grammar, so code that runs on every engine inserts a missing row through a check and an insert in a transaction instead, as `ModuleDatabaseActivator` does. `is_deleted` is a persisted computed column there, and `liveUniqueIndex()` a filtered unique index.
 
 SQL Server refuses two things the other engines accept, and the Core schema grammar (`Laraplate\Core\Database\SqlServer\SqlServerSchemaGrammar`, registered for the `sqlsrv` driver) rewrites them to `no action`:
 
@@ -1096,7 +1096,7 @@ Tagged tests:
 | application | `tests/Feature/Db2/Db2LuwCatalogTest` | after `migrate:fresh` no inoperative trigger and no table outside the migrations (LUW only) |
 | application | `tests/Feature/Db2/Db2TruncateTest` | `truncate()` after a write in a transaction fails with `25001` (LUW only) |
 | CMS | `Feature/Db2/Db2LiveUniqueKeyTest` | two soft-deleted rows with one natural key, one live row, restore over a live row refused |
-| Core | `Feature/Helpers/ModuleDatabaseActivatorChoicesTest` | `insertOrIgnore` through `ModuleDatabaseActivator` |
+| Core | `Feature/Helpers/ModuleDatabaseActivatorChoicesTest` | the module rows `ModuleDatabaseActivator` inserts when missing |
 | Core | `Feature/Authorization/InheritedPermissionTest` | permission and role columns |
 | Core | `Integration/SoftDeletes/SoftDeletesSwitchTest` | soft deletes with `is_deleted` |
 | CMS | `Feature/Models/CategoryTest` | taxonomy hierarchy and translation order |

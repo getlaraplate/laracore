@@ -262,7 +262,15 @@ is a case-insensitive `whereLike`, whose result depends on the column collation.
   over the Fortify two-factor columns.
 - `Modules/Core/tests/Feature/Bootstrap/`: `EarlyProvidersTest`, `DatabaseDriversTest`. The host's early hook has
   its own `tests/Feature/Bootstrap/DatabaseDriversHookTest.php`.
-- `UsernameBackfillTest` is in the `engines` group.
+- The `engines` group holds what differs between database engines: `UsernameBackfillTest` and the users
+  migration round trip, the `users.id` checks of `PreflightTest`, `ModuleDatabaseActivatorEnginesTest` (the module
+  rows inserted when missing, a concurrent insert included), `MigrateUtilsEnginesTest` (`is_deleted` and the live
+  unique index), `VersionInsertEnginesTest` (a version row, whose `sequence` column the Oracle driver would read as
+  a sequence name) and `ModelEmbeddingsVectorTest` (Oracle's VECTOR copy of an embedding). Run it with the engine's
+  `DB_*` variables and a copy of `phpunit.xml` without its `DB_HOST`, `DB_PORT` and `DB_URL` entries, which point
+  every test at an unreachable port: `vendor/bin/pest -c phpunit.engines.xml --group=engines`, as `engines.yml`
+  builds it. A test that cannot apply to an engine skips with the reason. On Oracle the CMS migrations need Oracle
+  Text (`CTXSYS.CONTEXT` indexes), which the `slim` images of `gvenzl/oracle-free` leave out.
 
 ### The fresh application in CI
 
