@@ -10,6 +10,7 @@ use Illuminate\Redis\RedisServiceProvider;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Translation\TranslationServiceProvider;
 use Laraplate\Core\Install\LaraplateBootstrapServiceProvider;
+use Laraplate\Core\Tests\Stubs\Install\InertModulesServiceProvider;
 
 it('is the only provider Core declares for discovery', function (): void {
     $manifest = json_decode((string) file_get_contents(dirname(__DIR__, 3) . '/composer.json'), true, 512, JSON_THROW_ON_ERROR);
@@ -86,3 +87,25 @@ it('registers Redis, the cache, the filesystem and the translator before itself,
         LaraplateBootstrapServiceProvider::class,
     ]);
 });
+
+it('says in the console when the module repository registered before the early providers', function (array $before, string $notice): void {
+    $stream = fopen('php://memory', 'w+');
+    $fresh = new Application(base_path());
+    $fresh->instance('config', new Repository([]));
+    $fresh->instance(LaraplateBootstrapServiceProvider::NOTICE_STREAM_BINDING, $stream);
+    $fresh->instance(LaraplateBootstrapServiceProvider::EXTENSION_CHECK_BINDING, static fn (string $extension): bool => false);
+
+    foreach ($before as $provider) {
+        $fresh->register($provider);
+    }
+
+    $fresh->register(LaraplateBootstrapServiceProvider::class);
+
+    rewind($stream);
+    expect(stream_get_contents($stream))->toBe($notice);
+})->with([
+    'the module repository first' => [[InertModulesServiceProvider::class], LaraplateBootstrapServiceProvider::LATE_NOTICE . PHP_EOL],
+    'the cache before it, Redis after it' => [[CacheServiceProvider::class, InertModulesServiceProvider::class, RedisServiceProvider::class], LaraplateBootstrapServiceProvider::LATE_NOTICE . PHP_EOL],
+    'Redis and the cache before it, as the host hook does' => [[RedisServiceProvider::class, CacheServiceProvider::class, InertModulesServiceProvider::class], ''],
+    'no module repository yet, as package discovery orders it' => [[], ''],
+]);

@@ -21,6 +21,7 @@ use Laraplate\Core\Install\Contracts\ModuleDependencies;
 use Laraplate\Core\Install\Contracts\PlatformFacts;
 use Laraplate\Core\Install\Contracts\ProcessRunner;
 use Laraplate\Core\Providers\CoreServiceProvider;
+use Nwidart\Modules\LaravelModulesServiceProvider;
 use Override;
 use Yajra\Oci8\Oci8ServiceProvider;
 use Yajra\Oci8\Oci8ValidationServiceProvider;
@@ -42,6 +43,11 @@ final class LaraplateBootstrapServiceProvider extends ServiceProvider
      * The line printed in the console while Core is not loaded.
      */
     public const string NOTICE = 'Laraplate is installed but not set up. Run: php artisan laraplate:install';
+
+    /**
+     * The line printed in the console when nwidart/laravel-modules registered before the early providers.
+     */
+    public const string LATE_NOTICE = 'Laraplate registered after nwidart/laravel-modules, so the module activator could not read the cache or the modules table. Register Redis and the cache before the package providers, in a beforeBootstrapping(RegisterProviders::class) hook in bootstrap/app.php.';
 
     /**
      * The container binding that overrides the check of a loaded PHP extension, a `Closure(string): bool`.
@@ -90,10 +96,23 @@ final class LaraplateBootstrapServiceProvider extends ServiceProvider
     /**
      * Register the early framework providers, in the order the application hook used to register them, then the
      * database drivers.
+     *
+     * Two of the four are load-bearing. The cache: the activator reads the module statuses through it, and the
+     * `database` activator fails without it while the `multi` one falls back to the statuses file. Redis: a Redis
+     * cache store needs it. The filesystem and the translator are kept for parity with the hook and do no harm.
+     *
+     * They come early only because Composer sorts `getlaraplate/laracore` before `nwidart/laravel-modules` in
+     * `vendor/composer/installed.json`, so package discovery registers this provider first. When the module
+     * repository has registered already and Redis or the cache did not come before it, the console prints
+     * {@see LATE_NOTICE}.
      */
     #[Override]
     public function register(): void
     {
+        if ($this->app->runningInConsole() && $this->cameAfterModules()) {
+            $this->announce(self::LATE_NOTICE);
+        }
+
         $this->app->bind(PlatformFacts::class, RuntimePlatformFacts::class);
         $this->app->bind(ProcessRunner::class, SymfonyProcessRunner::class);
         $this->app->bind(ModuleDependencies::class, ComposerModuleDependencies::class);
@@ -119,16 +138,52 @@ final class LaraplateBootstrapServiceProvider extends ServiceProvider
         $this->commands([InstallCommand::class, QueuesCommand::class]);
 
         if ($this->app->runningInConsole() && ! $this->app->providerIsLoaded(CoreServiceProvider::class)) {
-            $this->announce();
+            $this->announce(self::NOTICE);
         }
     }
 
-    private function announce(): void
+    /**
+     * Write the line to stderr, or to the stream bound as {@see NOTICE_STREAM_BINDING}.
+     */
+    private function announce(string $line): void
     {
         $stream = $this->app->bound(self::NOTICE_STREAM_BINDING) ? $this->app->make(self::NOTICE_STREAM_BINDING) : STDERR;
 
         if (is_resource($stream)) {
-            fwrite($stream, self::NOTICE . PHP_EOL);
+            fwrite($stream, $line . PHP_EOL);
         }
+    }
+
+    /**
+     * Whether nwidart/laravel-modules registered before Redis or the cache, or without them, so its activator read the
+     * module statuses too early.
+     */
+    private function cameAfterModules(): bool
+    {
+        $registered = array_values($this->app->getProviders(ServiceProvider::class));
+        $position = static function (string $class) use ($registered): ?int {
+            foreach ($registered as $index => $provider) {
+                if ($provider instanceof $class) {
+                    return $index;
+                }
+            }
+
+            return null;
+        };
+        $modules = $position(LaravelModulesServiceProvider::class);
+
+        if ($modules === null) {
+            return false;
+        }
+
+        foreach ([RedisServiceProvider::class, CacheServiceProvider::class] as $early) {
+            $index = $position($early);
+
+            if ($index === null || $index > $modules) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
