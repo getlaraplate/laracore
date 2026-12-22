@@ -2,9 +2,13 @@
 
 declare(strict_types=1);
 
+use Illuminate\Cache\CacheServiceProvider;
 use Illuminate\Config\Repository;
+use Illuminate\Filesystem\FilesystemServiceProvider;
 use Illuminate\Foundation\Application;
+use Illuminate\Redis\RedisServiceProvider;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Translation\TranslationServiceProvider;
 use Laraplate\Core\Install\LaraplateBootstrapServiceProvider;
 
 it('is the only provider Core declares for discovery', function (): void {
@@ -61,4 +65,24 @@ it('registers the early providers once', function (): void {
 
     expect(app()->register(LaraplateBootstrapServiceProvider::class))->toBe($first)
         ->and(count(app()->getLoadedProviders()))->toBe($before);
+});
+
+it('registers Redis, the cache, the filesystem and the translator before itself, in that order', function (): void {
+    $fresh = new Application(base_path());
+    $fresh->instance('config', new Repository([]));
+    $fresh->instance(LaraplateBootstrapServiceProvider::NOTICE_STREAM_BINDING, fopen('php://memory', 'w+'));
+    // No database driver extension: only the early framework providers are registered.
+    $fresh->instance(LaraplateBootstrapServiceProvider::EXTENSION_CHECK_BINDING, static fn (string $extension): bool => false);
+
+    $fresh->register(LaraplateBootstrapServiceProvider::class);
+
+    // The application's base providers come first. Each early provider is registered by the bootstrap provider's
+    // register(), which the application marks loaded once it returns: the four, then the bootstrap provider.
+    expect(array_slice(array_keys($fresh->getLoadedProviders()), -5))->toBe([
+        RedisServiceProvider::class,
+        CacheServiceProvider::class,
+        FilesystemServiceProvider::class,
+        TranslationServiceProvider::class,
+        LaraplateBootstrapServiceProvider::class,
+    ]);
 });
