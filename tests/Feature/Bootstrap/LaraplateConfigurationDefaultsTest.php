@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\ServiceProvider;
 use Laraplate\Core\Helpers\ModuleDatabaseActivator;
 use Laraplate\Core\Helpers\ModuleMultiActivator;
+use Laraplate\Core\Tests\Stubs\Overrides\CoreConfigWithoutApplicationFilesServiceProvider;
 use Nwidart\Modules\Activators\FileActivator;
 
 it('publishes the install templates under laraplate-install-config', function (): void {
@@ -78,9 +79,25 @@ it('lets the application file win for the panel keys it sets and keeps Core for 
     ]);
 });
 
-it('adds the Laraplate database and Redis connections', function (): void {
-    expect(config('database.connections'))->toHaveKeys(['oracle', 'db2', 'db2_luw'])
-        ->and(config('database.redis'))->toHaveKeys(['cache', 'queues', 'sessions'])
+it('adds the Laraplate database and Redis connections to an application that keeps the stock files', function (): void {
+    // The stock files of the framework, as a new application has them: the host's own files have every key already.
+    foreach (['database', 'cache', 'app'] as $key) {
+        config([$key => require base_path('vendor/laravel/framework/config/' . $key . '.php')]);
+    }
+
+    expect(config('database.connections'))->not->toHaveKeys(['oracle', 'db2', 'db2_luw'])
+        ->and(config('database.redis'))->not->toHaveKeys(['queues', 'sessions'])
+        ->and(config('cache'))->not->toHaveKey('duration')
+        ->and(config('app'))->not->toHaveKey('default_locale');
+
+    $provider = new CoreConfigWithoutApplicationFilesServiceProvider(app());
+
+    foreach (['database', 'cache', 'app'] as $key) {
+        $provider->mergeCoreFile($key);
+    }
+
+    expect(config('database.connections'))->toHaveKeys(['sqlite', 'mysql', 'pgsql', 'oracle', 'db2', 'db2_luw'])
+        ->and(config('database.redis'))->toHaveKeys(['default', 'cache', 'queues', 'sessions'])
         ->and(config('cache.duration'))->toHaveKeys(['short', 'medium', 'long', 'day', 'forever'])
         ->and(config('app.default_locale'))->not->toBeNull();
 });
