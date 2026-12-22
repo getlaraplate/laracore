@@ -146,6 +146,18 @@ it('writes nothing into the modules table under pretend', function (): void {
     expect(($this->active)())->toBe($before);
 });
 
+it('says under pretend that a module the run would require is enabled once it is installed', function (): void {
+    unlink($this->sandbox->path('Modules/Mes/module.json'));
+    unlink($this->sandbox->path('Modules/Mes/composer.json'));
+    $this->app->instance(PlatformFacts::class, new FakePlatformFacts(installedPackages: ['getlaraplate/laracore', 'getlaraplate/laracms']));
+
+    $this->artisan('laraplate:install', ['--modules' => 'getlaraplate/laracore,getlaraplate/larames', '--pretend' => true])
+        ->expectsOutputToContain('composer require getlaraplate/larames')
+        ->expectsOutputToContain('Would enable the module of getlaraplate/larames in modules_statuses.json once composer require has installed it.')
+        ->doesntExpectOutputToContain('getlaraplate/larames has no module.json on disk')
+        ->assertSuccessful();
+});
+
 it('seeds new rows from the statuses file when there is one', function (): void {
     $file = $this->sandbox->path('seed-statuses.json');
     file_put_contents($file, '{"Core": true, "CMS": true, "ERP": false}');

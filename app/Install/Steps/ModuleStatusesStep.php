@@ -51,6 +51,8 @@ final class ModuleStatusesStep implements InstallStep
 
     /**
      * @param  list<string>  $packages  Core and the chosen module packages.
+     * @param  list<string>  $pending  The packages the run requires with Composer before this step runs: under
+     *                                 `--pretend` they are not on disk yet.
      */
     public function __construct(
         private readonly InstallConsole $console,
@@ -58,6 +60,7 @@ final class ModuleStatusesStep implements InstallStep
         private readonly LocalPackages $local,
         private readonly array $packages,
         private readonly ModuleCatalog $catalog,
+        private readonly array $pending = [],
     ) {
         $this->core = dirname(__DIR__, 3);
     }
@@ -91,7 +94,9 @@ final class ModuleStatusesStep implements InstallStep
         foreach ($this->packages as $package) {
             $name = $this->moduleName($package);
 
-            if ($name === null) {
+            if ($name === null && in_array($package, $this->pending, true)) {
+                $report->describe(sprintf('Would enable the module of %s in %s once composer require has installed it.', $package, $path));
+            } elseif ($name === null) {
                 $report->instruct(sprintf('%s has no module.json on disk, so its module is not enabled in %s. Install the package, then run php artisan laraplate:install again.', $package, $path));
             } else {
                 $statuses[$name] = true;

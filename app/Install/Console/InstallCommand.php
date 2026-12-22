@@ -103,6 +103,8 @@ final class InstallCommand extends Command
             return self::FAILURE;
         }
 
+        $missing = [];
+
         if (! $this->option('continue')) {
             $missing = array_values(array_filter($packages, static fn (string $package): bool => ! $facts->isInstalled($package)));
 
@@ -118,7 +120,7 @@ final class InstallCommand extends Command
         $console = new InstallConsole($this->output, $this->input->isInteractive() && ! $this->option('pretend'));
 
         try {
-            foreach ($this->steps($app, $runner, $local, $catalog, $config, $console, $packages, $connection) as $step) {
+            foreach ($this->steps($app, $runner, $local, $catalog, $config, $console, $packages, $missing, $connection) as $step) {
                 $mark = $report->mark();
                 $step->plan($report);
 
@@ -161,14 +163,15 @@ final class InstallCommand extends Command
      * migrations see the enabled modules. After the migrations the statuses go into the modules table they created.
      *
      * @param  list<string>  $packages
+     * @param  list<string>  $missing  The packages a pretend run plans to `composer require` first, else none.
      * @return list<InstallStep>
      */
-    private function steps(Application $app, ProcessRunner $runner, LocalPackages $local, ModuleCatalog $catalog, Repository $config, InstallConsole $console, array $packages, Connection $connection): array
+    private function steps(Application $app, ProcessRunner $runner, LocalPackages $local, ModuleCatalog $catalog, Repository $config, InstallConsole $console, array $packages, array $missing, Connection $connection): array
     {
         $basePath = $app->basePath();
 
         $applicationRoutes = new ApplicationRoutesStep($runner, $basePath);
-        $statuses = new ModuleStatusesStep($console, $basePath, $local, $packages, $catalog);
+        $statuses = new ModuleStatusesStep($console, $basePath, $local, $packages, $catalog, $missing);
 
         return [
             new UserModelStep($console, $basePath, new UserModelPatcher(), (bool) $this->option('patch-user')),
