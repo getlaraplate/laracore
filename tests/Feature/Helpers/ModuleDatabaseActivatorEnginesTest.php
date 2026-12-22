@@ -74,7 +74,14 @@ it('keeps the row a concurrent session wrote between the check and the insert, a
         $this->markTestSkipped('An in-memory SQLite database belongs to one connection: no second session can write to it.');
     }
 
-    config()->set('database.connections.activator_race', $this->connection->getConfig());
+    $race_config = $this->connection->getConfig();
+
+    // PHP's oci_connect() hands a second connection with the same credentials the session it already has.
+    if ($this->connection->getDriverName() === 'oracle') {
+        $race_config['options'] = [...($race_config['options'] ?? []), 'cached' => false];
+    }
+
+    config()->set('database.connections.activator_race', $race_config);
     $race = DB::connection('activator_race');
     $written = false;
 

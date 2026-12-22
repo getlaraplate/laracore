@@ -6,6 +6,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Schema;
 use Laraplate\Core\Database\AddedColumns;
 use Laraplate\Core\Database\UsernameBackfill;
@@ -52,9 +53,17 @@ function username_backfill_connection(): Connection
 /**
  * Reverts Core's users migration, which leaves the users table a stock Laravel 13 application creates, and returns
  * the migration.
+ *
+ * Oracle commits the test transaction at each DDL statement, like MySQL, but yajra/laravel-oci8 still reports it
+ * open, so RefreshDatabase does not see the commit and would leave the next test this users table: the database is
+ * marked for a fresh migration instead.
  */
 function username_backfill_stock_users_table(): Migration
 {
+    if (username_backfill_connection()->getDriverName() === 'oracle') {
+        RefreshDatabaseState::$migrated = false;
+    }
+
     /** @var Migration $migration */
     $migration = require dirname(__DIR__, 3) . '/database/migrations/2024_03_30_150000_integrate_users_table.php';
     $migration->down();
@@ -72,12 +81,14 @@ function username_backfill_stock_users_table(): Migration
 function username_backfill_insert_users(array $rows): array
 {
     $ids = [];
+    $users = username_backfill_connection()->table(CoreTables::Users->value);
 
+    // Not insertGetId(): yajra/laravel-oci8 compiles it by reading the object of the caller's caller from the
+    // backtrace, which a plain function like this one does not have.
     foreach ($rows as $index => $row) {
-        $ids[] = (int) username_backfill_connection()->table(CoreTables::Users->value)->insertGetId($row + [
-            'email' => "stock-{$index}@example.test",
-            'password' => 'secret',
-        ]);
+        $email = "stock-{$index}@example.test";
+        $users->clone()->insert($row + ['email' => $email, 'password' => 'secret']);
+        $ids[] = (int) $users->clone()->where('email', $email)->value('id');
     }
 
     return $ids;
