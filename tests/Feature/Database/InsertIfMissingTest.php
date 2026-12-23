@@ -6,6 +6,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Laraplate\Core\Database\InsertIfMissing;
+use Laraplate\Core\Support\Db2Drivers;
 use Laraplate\Core\Tests\Stubs\Database\SqliteGrammarWithoutInsertOrIgnore;
 
 /*
@@ -52,7 +53,7 @@ it('inserts a row whose key is free and keeps the row that holds a taken key', f
     $again = $insert->insert('insert_if_missing_probes', ['code' => 'a', 'scope' => 'x', 'label' => 'second'], ['code', 'scope']);
     $other = $insert->insert('insert_if_missing_probes', ['code' => 'a', 'scope' => 'y', 'label' => 'other'], ['code', 'scope']);
 
-    expect($insert->compilesInsertOrIgnore())->toBe(! $withoutInsertOrIgnore && ! in_array($driver, ['sqlsrv', 'db2', 'db2_luw'], true))
+    expect($insert->compilesInsertOrIgnore())->toBe(! $withoutInsertOrIgnore && $driver !== 'sqlsrv' && ! Db2Drivers::is($driver))
         ->and([$first, $again, $other])->toBe([true, false, true])
         ->and($this->connection->table('insert_if_missing_probes')->orderBy('id')->pluck('label')->all())->toBe(['first', 'other']);
 })->with('grammars')->group('engines');
