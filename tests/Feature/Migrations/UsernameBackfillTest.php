@@ -53,25 +53,14 @@ function username_backfill_connection(): Connection
 
 /**
  * Drops the username of the scratch table, so that it stands for an application table that never had one. On Db2 for
- * LUW a dropped column leaves the table reorg-pending, and every later read or write of it fails with SQL0668N reason
- * code 7; a table that never had the column is not in that state, so a REORG follows the drop there.
+ * LUW the schema grammar reorganises the table after the drop, which commits the test transaction: the scratch table
+ * outlives the test there, and the next `beforeEach()` drops it.
  */
 function username_backfill_drop_username(): void
 {
     Schema::table(username_backfill_table(), static function (Blueprint $table): void {
         $table->dropColumn('username');
     });
-
-    $connection = username_backfill_connection();
-
-    if (! Db2Drivers::isLuw($connection->getDriverName())) {
-        return;
-    }
-
-    $schema = $connection->getConfig('schema');
-    $qualified = $connection->getQueryGrammar()->wrapTable(is_string($schema) && $schema !== '' ? mb_strtoupper($schema) . '.' . username_backfill_table() : username_backfill_table());
-
-    $connection->statement(sprintf("CALL SYSPROC.ADMIN_CMD('REORG TABLE %s')", str_replace("'", "''", $qualified)));
 }
 
 /**
@@ -90,11 +79,14 @@ function username_backfill_valid_from_is_creation(object $row): bool
  *
  * Oracle commits the test transaction at each DDL statement, like MySQL, but yajra/laravel-oci8 still reports it
  * open, so RefreshDatabase does not see the commit and would leave the next test this users table: the database is
- * marked for a fresh migration instead.
+ * marked for a fresh migration instead. Db2 for LUW does the same for the REORG that follows each dropped column and
+ * the NOT NULL of the username, which commits the rows the test inserted too.
  */
 function username_backfill_stock_users_table(): Migration
 {
-    if (username_backfill_connection()->getDriverName() === 'oracle') {
+    $driver = username_backfill_connection()->getDriverName();
+
+    if ($driver === 'oracle' || Db2Drivers::isLuw($driver)) {
         RefreshDatabaseState::$migrated = false;
     }
 
