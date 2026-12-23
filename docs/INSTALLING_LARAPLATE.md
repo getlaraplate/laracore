@@ -197,7 +197,21 @@ database user the right to create the extension, or the extension created before
 - `DB_SERVER_VERSION` defaults to `11g`. With it yajra/laravel-oci8 feeds each key from a sequence through a trigger,
   and the preflight accepts a `users.id` fed that way.
 - yajra creates a boolean as `char(1)` and a date and time as `date`. The preflight and the users migration accept
-  both on Oracle.
+  both on Oracle. A date and time with a precision, such as MES's millisecond columns, is a `timestamp(p)`: Core
+  compiles it so, because a `date` holds whole seconds.
+- Core sets the session's `NLS_TIMESTAMP_FORMAT` to `YYYY-MM-DD HH24:MI:SS.FF3`, so a timestamp keeps its
+  milliseconds. Raw SQL and tools then print a timestamp with three digits, `2026-01-02 10:11:12.000`, and a `date`
+  without them. A connection's own `sessionVars` or `session` entry for `NLS_TIMESTAMP_FORMAT` wins.
+- yajra's `config/oracle.php`, the one `php artisan vendor:publish --tag=oracle` copies, sets
+  `NLS_TIMESTAMP_FORMAT` to `YYYY-MM-DD HH24:MI:SS`, without a fraction. A connection configured from it refuses
+  MES's milliseconds (ORA-01830) and reads them back without a fraction. Drop `NLS_TIMESTAMP_FORMAT` from the
+  connection's `sessionVars` and `session`, or set it to `YYYY-MM-DD HH24:MI:SS.FF3`. A second connection
+  configured from it, with the same credentials as the default, changes the default's format too: the driver gives
+  both one session, and the format set last applies.
+- `skip_session_vars` makes yajra set no session variable at all, so the database's own `NLS_TIMESTAMP_FORMAT`
+  applies, which on a stock instance refuses Laravel's dates. Remove the key, or set the format on the database.
+- The command warns, without stopping, when MES is installed and the default connection is Oracle with either
+  setting.
 - The application's own `config/database.php` must declare the `oracle` connection when it is the default: copy it
   from `vendor/getlaraplate/laracore/config/database.php`. The command prints it, see
   [`config/database.php`](#configdatabasephp).
