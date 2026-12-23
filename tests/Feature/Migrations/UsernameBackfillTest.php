@@ -40,10 +40,16 @@ beforeEach(function (): void {
         $table->string('username')->nullable();
         $table->timestamp('deleted_at')->nullable();
     });
-});
 
-afterEach(function (): void {
-    Schema::dropIfExists(username_backfill_table());
+    // Registered after RefreshDatabase's rollback, so it runs after it, outside the test transaction: a scratch table
+    // that a commit inside the test kept (the REORG of Db2 for LUW) is dropped, the last one too. The rollback
+    // disconnected the connection, so it connects again and disconnects as the rollback left it.
+    $this->beforeApplicationDestroyed(static function (): void {
+        $connection = username_backfill_connection();
+        $connection->reconnectIfMissingConnection();
+        $connection->getSchemaBuilder()->dropIfExists(username_backfill_table());
+        $connection->disconnect();
+    });
 });
 
 function username_backfill_connection(): Connection
@@ -54,7 +60,7 @@ function username_backfill_connection(): Connection
 /**
  * Drops the username of the scratch table, so that it stands for an application table that never had one. On Db2 for
  * LUW the schema grammar reorganises the table after the drop, which commits the test transaction: the scratch table
- * outlives the test there, and the next `beforeEach()` drops it.
+ * outlives the rollback there, and the callback that `beforeEach()` registers drops it.
  */
 function username_backfill_drop_username(): void
 {
@@ -98,6 +104,32 @@ function username_backfill_stock_users_table(): Migration
         ->toEqualCanonicalizing(['id', 'name', 'email', 'email_verified_at', 'password', 'remember_token', 'created_at', 'updated_at']);
 
     return $migration;
+}
+
+/**
+ * Makes the name of the stock users table nullable. Every engine but Db2 changes the column through the schema builder;
+ * the Db2 grammar of easi-power/laravel-db2 has no `compileChange()`, so Db2 drops the NOT NULL with SQL, and Db2 for LUW
+ * reorganises the table the alter leaves reorg-pending, as {@see UsernameBackfill::makeNullable()} does.
+ */
+function username_backfill_make_users_name_nullable(): void
+{
+    $connection = username_backfill_connection();
+    $users = CoreTables::Users->value;
+
+    if (! Db2Drivers::is($connection->getDriverName())) {
+        Schema::table($users, static function (Blueprint $table): void {
+            $table->string('name')->nullable()->change();
+        });
+
+        return;
+    }
+
+    $grammar = $connection->getQueryGrammar();
+    $connection->statement(sprintf('ALTER TABLE %s ALTER COLUMN %s DROP NOT NULL', $grammar->wrapTable($users), $grammar->wrap('name')));
+
+    if (Db2Drivers::isLuw($connection->getDriverName())) {
+        $connection->statement(sprintf("CALL SYSPROC.ADMIN_CMD('REORG TABLE %s')", str_replace("'", "''", $grammar->wrapTable($users))));
+    }
 }
 
 /**
@@ -485,8 +517,8 @@ it('completes on a stock users table with rows', function (): void {
     $migration = username_backfill_stock_users_table();
 
     // An application with soft deletes and a nullable name: the rows of the review's fixture.
+    username_backfill_make_users_name_nullable();
     Schema::table($users, static function (Blueprint $table): void {
-        $table->string('name')->nullable()->change();
         $table->softDeletes();
     });
 
