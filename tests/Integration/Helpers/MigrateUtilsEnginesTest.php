@@ -8,6 +8,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Laraplate\Core\Helpers\MigrateUtils;
+use Laraplate\Core\Support\Db2Drivers;
 
 /*
  * The soft delete columns and the live unique index MigrateUtils builds, on the database the suite runs on. Each
@@ -49,13 +50,23 @@ function migrate_utils_engines_deleted_flags(): array
         ->map(static fn (mixed $flag): bool => (bool) (int) $flag)->all();
 }
 
+/*
+ * On Db2 the table is created in a transaction, as a migration creates it: MigrateUtils adds the is_deleted triggers
+ * after the commit, and without a transaction of its own that is at once, before the blueprint creates the table.
+ */
 beforeEach(function (): void {
     Schema::dropIfExists(migrate_utils_engines_table());
-    Schema::create(migrate_utils_engines_table(), static function (Blueprint $table): void {
-        $table->id();
-        $table->string('code');
-        MigrateUtils::timestamps($table, hasSoftDelete: true);
-    });
+    $create = static function (): void {
+        Schema::create(migrate_utils_engines_table(), static function (Blueprint $table): void {
+            $table->id();
+            $table->string('code');
+            MigrateUtils::timestamps($table, hasSoftDelete: true);
+        });
+    };
+
+    $connection = migrate_utils_engines_connection();
+
+    Db2Drivers::is($connection->getDriverName()) ? $connection->transaction($create) : $create();
 });
 
 // MySQL, MariaDB and Oracle commit the table with the DDL, so the test transaction does not take it away.
