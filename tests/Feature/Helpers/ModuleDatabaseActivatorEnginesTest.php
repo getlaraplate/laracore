@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\DB;
 use Laraplate\Core\Database\InsertIfMissing;
 use Laraplate\Core\Helpers\ModuleDatabaseActivator;
 use Laraplate\Core\Models\Module;
-use Laraplate\Core\Tests\Stubs\Database\RuntimeConnection;
 use Laraplate\Core\Tests\Stubs\Database\SqliteGrammarWithoutInsertOrIgnore;
 
 /*
@@ -86,7 +85,8 @@ function activator_race_session(object $test): Connection
         $race_config['options'] = [...($race_config['options'] ?? []), 'cached' => false];
     }
 
-    $race = RuntimeConnection::declare('activator_race', $race_config);
+    config()->set('database.connections.activator_race', $race_config);
+    $race = DB::connection('activator_race');
     $table = $test->table;
 
     (function () use ($race, $table): void {

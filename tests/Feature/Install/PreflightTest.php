@@ -18,7 +18,6 @@ use Laraplate\Core\Install\InstallReport;
 use Laraplate\Core\Install\ProcessResult;
 use Laraplate\Core\Install\RuntimePlatformFacts;
 use Laraplate\Core\Install\SymfonyProcessRunner;
-use Laraplate\Core\Tests\Stubs\Database\RuntimeConnection;
 use Laraplate\Core\Tests\Stubs\Install\FakePlatformFacts;
 use Laraplate\Core\Tests\Stubs\Install\FakeProcessRunner;
 use Laraplate\Core\Tests\Stubs\Install\ThrowingSchemaBuilder;
@@ -70,7 +69,8 @@ $replaceUsersTable = function (Closure $key): void {
  */
 $ownUsersTable = function (Closure $key): Builder {
     $default = Schema::getConnection();
-    $schema = RuntimeConnection::declare('preflight_users', [...$default->getConfig(), 'prefix' => $default->getTablePrefix() . 'pf_'])->getSchemaBuilder();
+    config()->set('database.connections.preflight_users', [...$default->getConfig(), 'prefix' => $default->getTablePrefix() . 'pf_']);
+    $schema = DB::connection('preflight_users')->getSchemaBuilder();
     $schema->dropIfExists('users');
     $schema->create('users', function (Blueprint $table) use ($key): void {
         $key($table);
@@ -489,7 +489,8 @@ it('warns about the session format of a connection configured from yajra\'s conf
 
     // A connection of the same credentials would share the session of the suite's (oci_connect() caches it), and
     // its session variables would apply to both: `cached` opens a session of its own.
-    $yajra = RuntimeConnection::declare('preflight_yajra', [...(array) config('database.connections.' . $default->getName()), 'sessionVars' => $yajraSessionVars(), 'options' => ['cached' => false]]);
+    config()->set('database.connections.preflight_yajra', [...(array) config('database.connections.' . $default->getName()), 'sessionVars' => $yajraSessionVars(), 'options' => ['cached' => false]]);
+    $yajra = DB::connection('preflight_yajra');
     $format = static fn (Connection $connection): mixed => $connection->scalar("select value from nls_session_parameters where parameter = 'NLS_TIMESTAMP_FORMAT'");
 
     try {
@@ -510,7 +511,8 @@ it('prints the warning about the Oracle session format and goes on, on Oracle', 
     }
 
     $this->sandbox = InstallSandbox::create();
-    RuntimeConnection::declare('preflight_yajra', [...(array) config('database.connections.' . $default->getName()), 'sessionVars' => $yajraSessionVars(), 'options' => ['cached' => false]]);
+    config()->set('database.connections.preflight_yajra', [...(array) config('database.connections.' . $default->getName()), 'sessionVars' => $yajraSessionVars(), 'options' => ['cached' => false]]);
+    DB::connection('preflight_yajra');
     $name = config('database.default');
     config()->set('database.default', 'preflight_yajra');
 
