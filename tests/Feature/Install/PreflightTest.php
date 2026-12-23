@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\Connection;
 use Illuminate\Database\PostgresConnection;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
@@ -22,6 +23,8 @@ use Laraplate\Core\Tests\Stubs\Install\FakePlatformFacts;
 use Laraplate\Core\Tests\Stubs\Install\FakeProcessRunner;
 use Laraplate\Core\Tests\Stubs\Install\ThrowingSchemaBuilder;
 use Laraplate\Core\Tests\Support\InstallSandbox;
+use Yajra\Oci8\Oci8Connection;
+use Yajra\Oci8\Oci8ServiceProvider;
 
 beforeEach(function (): void {
     $this->sandbox = null;
@@ -80,6 +83,30 @@ $ownUsersTable = function (Closure $key): Builder {
     });
 
     return $schema;
+};
+
+/**
+ * The preflight of an Oracle connection configured so, over a PDO that is never opened: the warnings read the
+ * configuration only.
+ *
+ * @param  array<string, mixed>  $config
+ */
+$oraclePreflight = function (array $config): InstallPreflight {
+    $connection = new Oci8Connection(static fn (): never => throw new LogicException('No Oracle server in this test.'), '', '', ['driver' => 'oracle', 'name' => 'oracle', ...$config]);
+
+    return new InstallPreflight($this->facts, $connection->getSchemaBuilder(), base_path());
+};
+
+/**
+ * The `sessionVars` of the `oracle` connection yajra/laravel-oci8 packages and publishes as `config/oracle.php`.
+ *
+ * @return array<string, string>
+ */
+$yajraSessionVars = static function (): array {
+    /** @var array{oracle: array{sessionVars: array<string, string>}} $config */
+    $config = require dirname((string) new ReflectionClass(Oci8ServiceProvider::class)->getFileName(), 2) . '/config/oracle.php';
+
+    return $config['oracle']['sessionVars'];
 };
 
 it('stops on PHP older than 8.5', function () use ($expectRefusal): void {
@@ -412,6 +439,90 @@ it('accepts a pgsql identity column', function () use ($ownUsersTable): void {
     $schema = $ownUsersTable->call($this, static fn (Blueprint $table): mixed => $table->bigIncrements('id')->generatedAs()->always());
 
     expect(new InstallPreflight($this->facts, $schema, $this->sandbox->path())->check())->toBe([]);
+})->group('engines');
+
+it('warns when MES is installed on an Oracle connection whose session format has no fraction', function (array $config, string $warning) use ($oraclePreflight, $yajraSessionVars): void {
+    if (($config['sessionVars'] ?? null) === 'yajra') {
+        $config['sessionVars'] = $yajraSessionVars();
+    }
+
+    $warnings = $oraclePreflight->call($this, $config)->warnings(['getlaraplate/laracore', 'getlaraplate/larames']);
+
+    expect($warnings)->toHaveCount(1)
+        ->and($warnings[0])->toContain('The database connection "oracle" ' . $warning)
+        ->and($warnings[0])->toContain('YYYY-MM-DD HH24:MI:SS.FF3');
+})->with([
+    'the sessionVars of yajra\'s config/oracle.php' => [['sessionVars' => 'yajra'], 'sets NLS_TIMESTAMP_FORMAT to "YYYY-MM-DD HH24:MI:SS", without a fraction'],
+    'no sessionVars, yajra\'s default' => [[], 'sets NLS_TIMESTAMP_FORMAT to "YYYY-MM-DD HH24:MI:SS", without a fraction'],
+    'session over sessionVars' => [['sessionVars' => ['NLS_TIMESTAMP_FORMAT' => 'YYYY-MM-DD HH24:MI:SS.FF3'], 'session' => ['NLS_TIMESTAMP_FORMAT' => 'YYYY-MM-DD HH24:MI:SS']], 'sets NLS_TIMESTAMP_FORMAT to "YYYY-MM-DD HH24:MI:SS", without a fraction'],
+    'a key in lower case' => [['sessionVars' => ['NLS_TIMESTAMP_FORMAT' => 'YYYY-MM-DD HH24:MI:SS.FF3', 'nls_timestamp_format' => 'DD.MM.YYYY HH24:MI:SS']], 'sets NLS_TIMESTAMP_FORMAT to "DD.MM.YYYY HH24:MI:SS", without a fraction'],
+    'skip_session_vars' => [['sessionVars' => ['NLS_TIMESTAMP_FORMAT' => 'YYYY-MM-DD HH24:MI:SS.FF3'], 'skip_session_vars' => true], 'sets "skip_session_vars"'],
+]);
+
+it('does not warn about the Oracle session format with a fraction, without MES or on another engine', function (array $config, array $packages) use ($oraclePreflight): void {
+    expect($oraclePreflight->call($this, $config)->warnings($packages))->toBe([]);
+})->with([
+    'the format Core sets' => [['sessionVars' => ['NLS_TIMESTAMP_FORMAT' => 'YYYY-MM-DD HH24:MI:SS.FF3']], ['getlaraplate/larames']],
+    'microseconds in session over whole seconds' => [['sessionVars' => ['NLS_TIMESTAMP_FORMAT' => 'YYYY-MM-DD HH24:MI:SS'], 'session' => ['NLS_TIMESTAMP_FORMAT' => 'YYYY-MM-DD HH24:MI:SS.FF6']], ['getlaraplate/larames']],
+    'whole seconds without MES' => [['sessionVars' => ['NLS_TIMESTAMP_FORMAT' => 'YYYY-MM-DD HH24:MI:SS']], ['getlaraplate/laracore', 'getlaraplate/laracms']],
+    'skip_session_vars without MES' => [['skip_session_vars' => true], ['getlaraplate/laracore']],
+]);
+
+it('does not warn about a session format on a connection that is not Oracle', function (): void {
+    config()->set('database.connections.preflight_whole_seconds', ['driver' => 'sqlite', 'database' => ':memory:', 'sessionVars' => ['NLS_TIMESTAMP_FORMAT' => 'YYYY-MM-DD HH24:MI:SS']]);
+
+    try {
+        $schema = DB::connection('preflight_whole_seconds')->getSchemaBuilder();
+
+        expect(new InstallPreflight($this->facts, $schema, base_path())->warnings(['getlaraplate/larames']))->toBe([]);
+    } finally {
+        DB::purge('preflight_whole_seconds');
+    }
+});
+
+it('warns about the session format of a connection configured from yajra\'s config/oracle.php, and not about Core\'s, on Oracle', function () use ($yajraSessionVars): void {
+    $default = Schema::getConnection();
+
+    if ($default->getDriverName() !== 'oracle') {
+        $this->markTestSkipped('Oracle sessions only.');
+    }
+
+    // A connection of the same credentials would share the session of the suite's (oci_connect() caches it), and
+    // its session variables would apply to both: `cached` opens a session of its own.
+    $yajra = RuntimeConnection::declare('preflight_yajra', [...(array) config('database.connections.' . $default->getName()), 'sessionVars' => $yajraSessionVars(), 'options' => ['cached' => false]]);
+    $format = static fn (Connection $connection): mixed => $connection->scalar("select value from nls_session_parameters where parameter = 'NLS_TIMESTAMP_FORMAT'");
+
+    try {
+        expect($format($yajra))->toBe('YYYY-MM-DD HH24:MI:SS')
+            ->and(new InstallPreflight($this->facts, $yajra->getSchemaBuilder(), base_path())->warnings(['getlaraplate/larames']))->toHaveCount(1)
+            ->and($format($default))->toBe('YYYY-MM-DD HH24:MI:SS.FF3')
+            ->and(new InstallPreflight($this->facts, $default->getSchemaBuilder(), base_path())->warnings(['getlaraplate/larames']))->toBe([]);
+    } finally {
+        DB::purge('preflight_yajra');
+    }
+})->group('engines');
+
+it('prints the warning about the Oracle session format and goes on, on Oracle', function () use ($yajraSessionVars): void {
+    $default = Schema::getConnection();
+
+    if ($default->getDriverName() !== 'oracle') {
+        $this->markTestSkipped('Oracle sessions only.');
+    }
+
+    $this->sandbox = InstallSandbox::create();
+    RuntimeConnection::declare('preflight_yajra', [...(array) config('database.connections.' . $default->getName()), 'sessionVars' => $yajraSessionVars(), 'options' => ['cached' => false]]);
+    $name = config('database.default');
+    config()->set('database.default', 'preflight_yajra');
+
+    try {
+        $this->artisan('laraplate:install', ['--continue' => true, '--pretend' => true, '--no-interaction' => true, '--modules' => 'getlaraplate/laracore,getlaraplate/larames'])
+            ->expectsOutputToContain('The database connection "preflight_yajra" sets NLS_TIMESTAMP_FORMAT to "YYYY-MM-DD HH24:MI:SS"')
+            ->expectsOutputToContain('Pretend run: nothing was written.')
+            ->assertSuccessful();
+    } finally {
+        config()->set('database.default', $name);
+        DB::purge('preflight_yajra');
+    }
 })->group('engines');
 
 it('binds the runtime contracts without registering the bootstrap provider again', function (): void {

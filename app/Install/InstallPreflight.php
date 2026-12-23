@@ -7,6 +7,7 @@ namespace Laraplate\Core\Install;
 use Illuminate\Database\LostConnectionException;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Builder;
+use Laraplate\Core\Database\Oracle\OracleConnectionResolver;
 use Laraplate\Core\Database\UsersTableColumns;
 use Laraplate\Core\Install\Contracts\PlatformFacts;
 use PDOException;
@@ -40,6 +41,19 @@ final readonly class InstallPreflight
      * @var list<string>
      */
     public const array STARTER_KITS = ['laravel/breeze', 'laravel/jetstream'];
+
+    /**
+     * The modules whose columns keep milliseconds. On Oracle they need a session whose `NLS_TIMESTAMP_FORMAT` has a
+     * fraction of a second.
+     *
+     * @var list<string>
+     */
+    public const array MILLISECOND_MODULES = ['getlaraplate/larames'];
+
+    /**
+     * The `NLS_TIMESTAMP_FORMAT` yajra/laravel-oci8 sets when the connection's `sessionVars` and `session` name none.
+     */
+    public const string ORACLE_DEFAULT_TIMESTAMP_FORMAT = 'YYYY-MM-DD HH24:MI:SS';
 
     /**
      * @param  string  $basePath  The application root, which the reasons name paths relative to.
@@ -125,6 +139,28 @@ final readonly class InstallPreflight
     }
 
     /**
+     * The `NLS_TIMESTAMP_FORMAT` yajra/laravel-oci8 sets on a session of the Oracle connection configured so: the
+     * connection's `sessionVars` over yajra's default, and `session` over both. A key is matched in any case, and
+     * the last one set wins, as in the `ALTER SESSION` statements yajra runs in order.
+     *
+     * @param  array<array-key, mixed>  $config
+     */
+    public static function oracleTimestampFormat(array $config): string
+    {
+        $format = self::ORACLE_DEFAULT_TIMESTAMP_FORMAT;
+
+        foreach ([$config['sessionVars'] ?? null, $config['session'] ?? null] as $variables) {
+            foreach (is_array($variables) ? $variables : [] as $name => $value) {
+                if (is_string($name) && mb_strtoupper($name) === 'NLS_TIMESTAMP_FORMAT' && is_string($value)) {
+                    $format = $value;
+                }
+            }
+        }
+
+        return $format;
+    }
+
+    /**
      * Check the application and return the reasons it is refused. An empty list means it passes.
      *
      * @return list<string>
@@ -137,6 +173,60 @@ final readonly class InstallPreflight
             ...$this->checkStarterKits(),
             ...$this->checkUsersTable(),
         ];
+    }
+
+    /**
+     * Check the application for what it runs with but should change, given the packages the run installs. Unlike
+     * the reasons of {@see check()}, a warning does not stop the run. An empty list means there is nothing to change.
+     *
+     * @param  list<string>  $packages  The full names of the packages the run installs.
+     * @return list<string>
+     */
+    public function warnings(array $packages): array
+    {
+        return [
+            ...$this->warnOracleTimestampFormat($packages),
+        ];
+    }
+
+    /**
+     * @param  list<string>  $packages
+     * @return list<string>
+     */
+    private function warnOracleTimestampFormat(array $packages): array
+    {
+        $connection = $this->schema->getConnection();
+
+        if ($connection->getDriverName() !== 'oracle' || array_intersect(self::MILLISECOND_MODULES, $packages) === []) {
+            return [];
+        }
+
+        $config = (array) $connection->getConfig();
+        $name = (string) $connection->getName();
+        $consequence = 'MES stores milliseconds, which Oracle then refuses on write (ORA-01830) and drops on read.';
+
+        if (! empty($config['skip_session_vars'])) {
+            return [sprintf(
+                'The database connection "%s" sets "skip_session_vars", so its sessions keep the database\'s NLS_TIMESTAMP_FORMAT. %s Remove "skip_session_vars", or set NLS_TIMESTAMP_FORMAT to %s on the database or in a logon trigger.',
+                $name,
+                $consequence,
+                OracleConnectionResolver::TIMESTAMP_FORMAT,
+            )];
+        }
+
+        $format = self::oracleTimestampFormat($config);
+
+        if (str_contains(mb_strtoupper($format), 'FF')) {
+            return [];
+        }
+
+        return [sprintf(
+            'The database connection "%s" sets NLS_TIMESTAMP_FORMAT to "%s", without a fraction of a second. %s Remove NLS_TIMESTAMP_FORMAT from its "sessionVars" and "session", or set it to "%s". yajra/laravel-oci8\'s config/oracle.php sets the whole-second format.',
+            $name,
+            $format,
+            $consequence,
+            OracleConnectionResolver::TIMESTAMP_FORMAT,
+        )];
     }
 
     /**

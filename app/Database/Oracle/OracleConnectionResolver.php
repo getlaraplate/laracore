@@ -11,8 +11,8 @@ use ReflectionFunction;
 use Yajra\Oci8\Oci8Connection;
 
 /**
- * Wraps the `oracle` connection resolver of yajra/laravel-oci8, so that every Oracle connection stores and reads
- * milliseconds.
+ * Wraps the `oracle` connection resolver of yajra/laravel-oci8, so that an Oracle connection stores and reads
+ * milliseconds unless its own configuration sets the session format.
  *
  * - The connection compiles migrations with {@see OracleSchemaGrammar}, so a `dateTime()` with a precision is a
  *   `timestamp(p)`.
@@ -22,7 +22,15 @@ use Yajra\Oci8\Oci8Connection;
  *   column of `timestamps()` and `softDeletes()`, reads as `2026-01-02 10:11:12.000`, which Eloquent parses as it
  *   parses any date. DATE columns follow `NLS_DATE_FORMAT`, which is not changed.
  *
- * A connection's own `sessionVars` or `session` entry for `NLS_TIMESTAMP_FORMAT` still wins.
+ * A connection's own `sessionVars` or `session` entry for `NLS_TIMESTAMP_FORMAT` still wins. yajra's
+ * `config/oracle.php`, packaged or published, sets one without a fraction, so a connection configured from it keeps
+ * whole seconds. With `skip_session_vars` yajra sets no session variable at all, and the database's own format
+ * applies. The grammar is set either way. The install preflight warns in both cases when MES is installed.
+ *
+ * The grammar is set on the connection instance. `Connection::__clone()` gives a clone the default schema grammar
+ * again, yajra's, so a clone compiles a `dateTime()` with a precision as a `date`. Nothing in Laraplate clones a
+ * connection. A subclass of `Oci8Connection` overriding `getDefaultSchemaGrammar()` would survive a clone, at the
+ * price of repeating yajra's resolver body: accepted as a limitation.
  */
 final readonly class OracleConnectionResolver
 {

@@ -74,7 +74,8 @@ final class LaraplateBootstrapServiceProvider extends ServiceProvider
      * survives that rebind, so it keeps Oracle's case-insensitive presence verifier in place of Illuminate's default.
      *
      * The oci8 connection resolver is wrapped by {@see OracleConnectionResolver} at once, before the activator opens a
-     * connection, so that every Oracle connection stores and reads milliseconds.
+     * connection, so that an Oracle connection stores and reads milliseconds unless its own configuration sets the
+     * session's timestamp format.
      */
     public static function registerDatabaseDrivers(Application $app, bool $afterCoreConfiguration = false): void
     {

@@ -84,7 +84,8 @@ final class InstallCommand extends Command
             return self::FAILURE;
         }
 
-        $reasons = new InstallPreflight($facts, $connection->getSchemaBuilder(), $app->basePath(), $app->databasePath('migrations'))->check();
+        $preflight = new InstallPreflight($facts, $connection->getSchemaBuilder(), $app->basePath(), $app->databasePath('migrations'));
+        $reasons = $preflight->check();
 
         if ($reasons !== []) {
             foreach ($reasons as $reason) {
@@ -119,6 +120,10 @@ final class InstallCommand extends Command
         }
 
         $console = new InstallConsole($this->output, $this->input->isInteractive() && ! $this->option('pretend'));
+
+        foreach ($preflight->warnings($packages) as $warning) {
+            $console->warn($warning);
+        }
 
         if (! $this->option('pretend') && $this->hasUsers($connection)) {
             $console->warn('The users table has rows. Put the application down (php artisan down) before you go on: from the change to App\\Models\\User until the migrations ran, it cannot load its users.');
