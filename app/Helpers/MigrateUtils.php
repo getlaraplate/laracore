@@ -629,7 +629,10 @@ final class MigrateUtils
      * upsert compiles to.
      *
      * The triggers are added to the blueprint as one of its commands ({@see BlueprintStatements}), after the column
-     * they write, so they run once the blueprint has created the table or added the column.
+     * they write, so they run once the blueprint has created the table or added the column. A trigger fires only on
+     * the rows written after it, so on a table the blueprint does not create an update follows them: it sets the
+     * column on the rows the table holds already, a soft-deleted row of an application's table included, as the
+     * generated column of the other engines does.
      */
     private static function createBooleanTriggers(Blueprint $table, string $suffix, Connection $connection): void
     {
@@ -639,16 +642,29 @@ final class MigrateUtils
             return;
         }
 
+        $grammar = $connection->getQueryGrammar();
         $source_column = $suffix . '_at';
-        $expression = sprintf('CASE WHEN N.%s IS NULL THEN 0 ELSE 1 END', $connection->getQueryGrammar()->wrap($source_column));
-
-        BlueprintStatements::add($table, self::db2TriggerStatements(
+        $wrapped_source = $grammar->wrap($source_column);
+        $expression = sprintf('CASE WHEN N.%s IS NULL THEN 0 ELSE 1 END', $wrapped_source);
+        $statements = self::db2TriggerStatements(
             $table->getTable(),
             'is_' . $suffix,
             $expression,
             $connection,
             Db2Drivers::isLuw($driver_name) ? $source_column : null,
-        ));
+        );
+
+        if (! $table->creating()) {
+            $statements[] = sprintf(
+                'UPDATE %s SET %s = CASE WHEN %s IS NULL THEN 0 ELSE 1 END WHERE %s IS NOT NULL',
+                $grammar->wrapTable($table->getTable()),
+                $grammar->wrap('is_' . $suffix),
+                $wrapped_source,
+                $wrapped_source,
+            );
+        }
+
+        BlueprintStatements::add($table, $statements);
     }
 
     private static function dropBooleanTriggers(Blueprint $table, string $suffix, Connection $connection): void

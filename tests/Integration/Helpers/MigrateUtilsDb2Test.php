@@ -204,6 +204,31 @@ it('adds the is_deleted triggers after the column it adds to an existing Db2 tab
         ->and($position('widgets_is_deleted_update_trigger'))->toBeGreaterThan($position('widgets_is_deleted_insert_trigger'));
 });
 
+it('sets is_deleted on the rows an existing Db2 table holds when it adds the column, after its triggers', function (string $driver): void {
+    $sql = Db2PretendConnection::capture(function (): void {
+        Schema::table('widgets', function (Blueprint $table): void {
+            MigrateUtils::timestamps($table, hasCreateUpdate: false, hasSoftDelete: true);
+        });
+    }, $driver);
+
+    $backfill = 'UPDATE widgets SET is_deleted = CASE WHEN deleted_at IS NULL THEN 0 ELSE 1 END WHERE deleted_at IS NOT NULL';
+    $position = static fn (string $needle): int|string|false => array_key_first(array_filter($sql, static fn (string $statement): bool => str_contains($statement, $needle)));
+
+    expect($sql)->toContain($backfill)
+        ->and($position('UPDATE widgets SET is_deleted'))->toBeGreaterThan($position('widgets_is_deleted_update_trigger'));
+})->with(['db2_ibmi_odbc', 'db2_expressc_odbc']);
+
+it('updates no row of a Db2 table it creates with is_deleted', function (): void {
+    $sql = Db2PretendConnection::capture(function (): void {
+        Schema::create('widgets', function (Blueprint $table): void {
+            $table->id();
+            MigrateUtils::timestamps($table, hasSoftDelete: true);
+        });
+    }, 'db2_expressc_odbc');
+
+    expect(implode("\n", $sql))->not->toContain('UPDATE widgets');
+});
+
 it('tolerates dropping a Db2 trigger that does not exist, however the driver reports it', function (?string $sql_state, string $message, bool $tolerated): void {
     $previous = new PDOException($message);
     $previous->errorInfo = [$sql_state, -204, $message];
