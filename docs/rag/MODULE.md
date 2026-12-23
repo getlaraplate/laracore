@@ -730,6 +730,9 @@ What differs from Db2 for i:
 - Unique keys over nullable columns are unique indexes with `EXCLUDE NULL KEYS`: a single nullable column takes any number of NULLs, a compound key with NULL beside a value is compared. Live unique keys use `live_key`.
 - `timestamp` is `TIMESTAMP(0)`; `date` and `immutable_date` casts are stored as `Y-m-d` on every driver (`StoresDatesInApplicationTimezone`, applied by `Overrides\Model`, `Overrides\Pivot` and `User`); JSON path keys are bare; `whereJsonContains` and `whereJsonLength` do not work yet; `truncate()` must be the first statement of a transaction (`SQL0428N`, `25001`); the DSN carries `IgnoreWarnings=1`; `->change()` is not supported.
 - `pdo_odbc` (like Oracle) returns integer columns as strings: a model with `$incrementing = false` and integer columns compared strictly need an `integer` cast.
+- A dropped column leaves the table reorg-pending (`SQL0668N` reason code 7): the driver follows `dropColumn()` (consecutive drops of one blueprint once) with `CALL SYSPROC.ADMIN_CMD('REORG TABLE ...')`, which commits the open unit of work, so a `down()` that drops columns is not atomic on LUW. The `ALTER COLUMN ... SET NOT NULL` of `UsernameBackfill` keeps its own REORG.
+- The `is_deleted` triggers of `MigrateUtils` are a blueprint command (`Database\BlueprintStatements`) and the validity indexes plain blueprint indexes, so both run after their columns exist with or without a migration transaction, on Db2 for i too.
+- A Db2 connection resolves whatever its name and whenever it is declared: the driver registers its resolvers by driver name (copies such as `db:copy`'s `<name>__copy_source` included).
 
 ## Built-in abstractions used by other modules
 
