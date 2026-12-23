@@ -22,12 +22,11 @@ use Yajra\Oci8\Validation\Oci8DatabasePresenceVerifier;
 /**
  * An application double whose extension check answers `$loaded` for every extension.
  */
-function database_drivers_application(bool $loaded, bool $db2Registered = false, bool $oci8ValidationRegistered = false): Application&Mockery\MockInterface
+function database_drivers_application(bool $loaded, bool $oci8ValidationRegistered = false): Application&Mockery\MockInterface
 {
     $app = Mockery::mock(Application::class);
     $app->shouldReceive('bound')->with(LaraplateBootstrapServiceProvider::EXTENSION_CHECK_BINDING)->andReturnTrue();
     $app->shouldReceive('make')->with(LaraplateBootstrapServiceProvider::EXTENSION_CHECK_BINDING)->andReturn(static fn (string $extension): bool => $loaded);
-    $app->shouldReceive('getProviders')->with(DB2ServiceProvider::class)->andReturn($db2Registered ? [new stdClass] : []);
     $app->shouldReceive('getProviders')->with(Oci8ValidationServiceProvider::class)->andReturn($oci8ValidationRegistered ? [new stdClass] : []);
 
     return $app;
@@ -63,20 +62,21 @@ it('registers each driver whose extension is loaded', function (): void {
     $app->shouldReceive('register')->once()->with(Oci8ServiceProvider::class);
     $app->shouldReceive('register')->once()->with(Oci8ValidationServiceProvider::class);
     $app->shouldReceive('extend')->once()->with('validation.presence', Mockery::type(Closure::class));
-    $app->shouldReceive('register')->once()->with(DB2ServiceProvider::class, false);
+    $app->shouldReceive('register')->once()->with(DB2ServiceProvider::class);
 
     LaraplateBootstrapServiceProvider::registerDatabaseDrivers($app);
 });
 
-it('registers the Db2 provider again once Core configuration is merged', function (bool $registered): void {
-    $app = database_drivers_application(loaded: true, db2Registered: $registered, oci8ValidationRegistered: true);
+it('never forces a second registration of the Db2 provider, which resolves its connections by driver', function (): void {
+    $app = database_drivers_application(loaded: true, oci8ValidationRegistered: true);
     $app->shouldReceive('register')->once()->with(Oci8ServiceProvider::class);
     $app->shouldNotReceive('register')->with(Oci8ValidationServiceProvider::class);
     $app->shouldNotReceive('extend');
-    $app->shouldReceive('register')->once()->with(DB2ServiceProvider::class, $registered);
+    $app->shouldReceive('register')->once()->with(DB2ServiceProvider::class);
+    $app->shouldNotReceive('register')->with(DB2ServiceProvider::class, true);
 
-    LaraplateBootstrapServiceProvider::registerDatabaseDrivers($app, afterCoreConfiguration: true);
-})->with(['registered early' => [true], 'not registered yet' => [false]]);
+    LaraplateBootstrapServiceProvider::registerDatabaseDrivers($app);
+});
 
 it('keeps the Oracle presence verifier whenever Illuminate validation provider registers', function (bool $illuminateFirst): void {
     $resolvers = new ReflectionProperty(Connection::class, 'resolvers');

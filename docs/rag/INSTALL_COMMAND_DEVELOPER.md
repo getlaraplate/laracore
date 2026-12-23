@@ -68,7 +68,7 @@ the order in the host.
 
 ### Database drivers
 
-`registerDatabaseDrivers(Application $app, bool $afterCoreConfiguration = false)` registers:
+`registerDatabaseDrivers(Application $app)` registers:
 
 - `Oci8ServiceProvider` and `Oci8ValidationServiceProvider` when `oci8` is loaded and `yajra/laravel-oci8` is
   installed;
@@ -80,8 +80,9 @@ lists both packages itself, because Core is replaced there and its list is never
 
 They register early because the activator opens the default connection while the module repository registers. A
 Db2 or Oracle default connection needs its driver before that. `CoreServiceProvider::registerDatabaseDrivers()`
-calls the same method with `$afterCoreConfiguration` true once Core's `config/database.php` is merged, so the Db2
-provider registers again and extends the connections only Core declares.
+calls the same method from Core's own registration, for an application where neither early path ran; elsewhere each
+provider is registered already and Laravel does not register it again. The Db2 provider resolves its connections by
+driver, so the connections only Core's `config/database.php` declares need no second registration.
 
 Registered early, `Oci8ValidationServiceProvider` no longer replaces Illuminate's deferred
 `ValidationServiceProvider`, which rebinds `validation.presence` the first time `validator` is resolved. A container

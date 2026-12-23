@@ -260,13 +260,13 @@ final class CoreServiceProvider extends ModuleServiceProvider
     }
 
     /**
-     * The database drivers once Core's configuration is merged. The bootstrap provider, or the host's early hook,
-     * registered them before the module repository; this pass lets the Db2 provider see the connections only Core's
-     * `config/database.php` declares. {@see LaraplateBootstrapServiceProvider::registerDatabaseDrivers()}.
+     * The database drivers, for an application where neither the bootstrap provider nor the host's early hook
+     * registered them before the module repository. Where one did, each provider is registered already and Laravel
+     * returns it without registering it again. {@see LaraplateBootstrapServiceProvider::registerDatabaseDrivers()}.
      */
     public function registerDatabaseDrivers(): void
     {
-        LaraplateBootstrapServiceProvider::registerDatabaseDrivers($this->app, afterCoreConfiguration: true);
+        LaraplateBootstrapServiceProvider::registerDatabaseDrivers($this->app);
     }
 
     /**

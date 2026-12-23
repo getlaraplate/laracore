@@ -64,9 +64,9 @@ final class LaraplateBootstrapServiceProvider extends ServiceProvider
      * which lists this provider in `bootstrap/providers.php` after the package providers, from its early hook in
      * `bootstrap/app.php`.
      *
-     * The Db2 provider extends the connections it finds in the configuration by name. With `$afterCoreConfiguration`,
-     * once Core's `config/database.php` is merged, a Db2 provider registered earlier registers again, so the
-     * connections only Core declares get their driver too.
+     * The Db2 provider resolves its connections by driver, whatever their name and whenever they are declared, so the
+     * connections only Core's `config/database.php` declares need no second registration. A provider registered
+     * already is not registered again.
      *
      * The oci8 validation provider extends Illuminate's deferred `ValidationServiceProvider`. Discovered, it replaced
      * Illuminate's as the deferred owner of `validator` and `validation.presence`; registered here, Illuminate's still
@@ -77,7 +77,7 @@ final class LaraplateBootstrapServiceProvider extends ServiceProvider
      * connection, so that an Oracle connection stores and reads milliseconds unless its own configuration sets the
      * session's timestamp format.
      */
-    public static function registerDatabaseDrivers(Application $app, bool $afterCoreConfiguration = false): void
+    public static function registerDatabaseDrivers(Application $app): void
     {
         $check = $app->bound(self::EXTENSION_CHECK_BINDING) ? $app->make(self::EXTENSION_CHECK_BINDING) : null;
         $loaded = $check instanceof Closure ? $check : extension_loaded(...);
@@ -95,7 +95,7 @@ final class LaraplateBootstrapServiceProvider extends ServiceProvider
         }
 
         if ($loaded('pdo_odbc') && class_exists(DB2ServiceProvider::class)) {
-            $app->register(DB2ServiceProvider::class, $afterCoreConfiguration && $app->getProviders(DB2ServiceProvider::class) !== []);
+            $app->register(DB2ServiceProvider::class);
         }
     }
 
