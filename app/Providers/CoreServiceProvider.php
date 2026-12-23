@@ -74,6 +74,7 @@ use Laraplate\Core\Contracts\ICacheLabelIndex;
 use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Laraplate\Core\Contracts\OutboxPublisher;
 use Laraplate\Core\Contracts\RefreshesConfigCache;
+use Laraplate\Core\Database\BlueprintStatements;
 use Laraplate\Core\Database\SqlServer\SqlServerConnection;
 use Laraplate\Core\Enums\CoreTables;
 use Laraplate\Core\Exceptions\ConfigurationException;
@@ -247,6 +248,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->configureUrls();
         $this->configureFilamentDefaults();
         $this->registerModuleMacros();
+        BlueprintStatements::register();
         $this->registerValidationOverrides();
         $this->registerCacheWarmOnBoot();
         $this->registerImportEntities();
