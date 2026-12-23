@@ -160,21 +160,48 @@ it('defers afterCommit callbacks to the end of a captured migration, as a transa
         ->and(DB::connection()->transactionLevel())->toBeLessThan(2);
 });
 
-it('creates the trigger and the validity indexes after the table inside a migration transaction on Db2', function (): void {
-    $sql = Db2PretendConnection::captureMigration(function (): void {
+/*
+ * The order below was a maintainer ruling while the triggers and the validity indexes ran after the commit of the
+ * migration (group H). They are commands of the blueprint now, so they run in its order, inside a migration
+ * transaction or without one; the expected statements changed with that and need the maintainer's ack.
+ */
+it('creates the triggers and the validity indexes in the order of the blueprint, in a migration transaction or not, on Db2', function (string $capture): void {
+    $sql = Db2PretendConnection::{$capture}(function (): void {
         Schema::create('widgets', function (Blueprint $table): void {
             $table->id();
             MigrateUtils::timestamps($table, hasSoftDelete: true, hasValidity: true);
         });
     });
 
-    $positions = static fn (string $needle): array => array_keys(array_filter($sql, static fn (string $statement): bool => str_contains($statement, $needle)));
+    $ddl = array_values(array_filter($sql, static fn (string $statement): bool => ! str_starts_with($statement, 'select') && ! str_starts_with($statement, 'SET SCHEMA')));
+    $derived = 'REFERENCING NEW AS N FOR EACH ROW SET N.is_deleted = CASE WHEN N.deleted_at IS NULL THEN 0 ELSE 1 END';
 
-    expect($positions('create table widgets'))->toHaveCount(1)
-        ->and($positions('widgets_is_deleted_insert_trigger'))->toHaveCount(1)
-        ->and($positions('widgets_is_deleted_insert_trigger')[0])->toBeGreaterThan($positions('create table widgets')[0])
-        ->and($sql)->toContain('CREATE INDEX widgets_validity_idx ON widgets (valid_from, valid_to)')
-        ->and($sql)->toContain('CREATE INDEX widgets_validity_deleted_idx ON widgets (valid_from, valid_to, is_deleted)');
+    expect($ddl)->toHaveCount(9)
+        ->and($ddl[0])->toStartWith('create table widgets (')
+        ->and(array_slice($ddl, 1))->toBe([
+            'create index widgets_created_at_idx on widgets(created_at)',
+            "CREATE OR REPLACE TRIGGER widgets_is_deleted_insert_trigger NO CASCADE BEFORE INSERT ON widgets {$derived}",
+            "CREATE OR REPLACE TRIGGER widgets_is_deleted_update_trigger NO CASCADE BEFORE UPDATE ON widgets {$derived}",
+            'create index widgets_valid_from_idx on widgets(valid_from)',
+            'create index widgets_valid_to_idx on widgets(valid_to)',
+            'create index widgets_validity_idx on widgets(valid_from, valid_to)',
+            'create index widgets_validity_deleted_idx on widgets(valid_from, valid_to, is_deleted)',
+            'create index widgets_is_deleted_idx on widgets(is_deleted)',
+        ]);
+})->with(['without a transaction' => 'capture', 'in a migration transaction' => 'captureMigration']);
+
+it('adds the is_deleted triggers after the column it adds to an existing Db2 table, without a transaction', function (): void {
+    $sql = Db2PretendConnection::capture(function (): void {
+        Schema::table('widgets', function (Blueprint $table): void {
+            MigrateUtils::timestamps($table, hasCreateUpdate: false, hasSoftDelete: true);
+        });
+    }, 'db2_expressc_odbc');
+
+    $position = static fn (string $needle): int|string|false => array_key_first(array_filter($sql, static fn (string $statement): bool => str_contains($statement, $needle)));
+
+    expect($position('add column is_deleted'))->toBeInt()
+        ->and($position('widgets_is_deleted_insert_trigger'))->toBeGreaterThan($position('add column is_deleted'))
+        ->and($position('widgets_is_deleted_update_trigger'))->toBeGreaterThan($position('widgets_is_deleted_insert_trigger'));
 });
 
 it('tolerates dropping a Db2 trigger that does not exist, however the driver reports it', function (?string $sql_state, string $message, bool $tolerated): void {

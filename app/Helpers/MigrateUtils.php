@@ -12,6 +12,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder as SchemaBuilder;
 use InvalidArgumentException;
+use Laraplate\Core\Database\BlueprintStatements;
 use Laraplate\Core\Enums\CoreTables;
 use Laraplate\Core\Locking\Locked;
 use Laraplate\Core\Models\Concerns\HasValidity;
@@ -510,11 +511,10 @@ final class MigrateUtils
 
                     break;
                 case Db2Drivers::FAMILY:
-                    // Db2 has no expression-based generated columns: a trigger keeps the column
+                    // Db2 has no expression-based generated columns: a trigger keeps the column. The triggers are a
+                    // command of the blueprint, so they run once it has added the column, in a transaction or not.
                     $table->boolean('is_deleted')->default(false)->index($table->getTable() . '_is_deleted_idx')->comment('Whether the entity is deleted');
-                    $connection->afterCommit(function () use ($connection, $table): void {
-                        self::createBooleanTriggers($table, 'deleted', $connection);
-                    });
+                    self::createBooleanTriggers($table, 'deleted', $connection);
 
                     break;
                 default:
@@ -627,6 +627,9 @@ final class MigrateUtils
      * writes: on LUW the update trigger is `BEFORE UPDATE OF {suffix}_at`, on every table. An AFTER trigger that
      * updates the row would do too, but Db2 refuses it inside a MERGE on the same table (SQL0907N), which is what an
      * upsert compiles to.
+     *
+     * The triggers are added to the blueprint as one of its commands ({@see BlueprintStatements}), after the column
+     * they write, so they run once the blueprint has created the table or added the column.
      */
     private static function createBooleanTriggers(Blueprint $table, string $suffix, Connection $connection): void
     {
@@ -639,13 +642,13 @@ final class MigrateUtils
         $source_column = $suffix . '_at';
         $expression = sprintf('CASE WHEN N.%s IS NULL THEN 0 ELSE 1 END', $connection->getQueryGrammar()->wrap($source_column));
 
-        self::createDb2Triggers(
+        BlueprintStatements::add($table, self::db2TriggerStatements(
             $table->getTable(),
             'is_' . $suffix,
             $expression,
             $connection,
             Db2Drivers::isLuw($driver_name) ? $source_column : null,
-        );
+        ));
     }
 
     private static function dropBooleanTriggers(Blueprint $table, string $suffix, Connection $connection): void
@@ -690,18 +693,28 @@ final class MigrateUtils
      */
     private static function createDb2Triggers(string $table, string $column, string $expression, Connection $connection, ?string $updateOfColumn = null): void
     {
+        foreach (self::db2TriggerStatements($table, $column, $expression, $connection, $updateOfColumn) as $statement) {
+            $connection->unprepared($statement);
+        }
+    }
+
+    /**
+     * The statements of {@see createDb2Triggers()}, one per event.
+     *
+     * @return non-empty-list<string>
+     */
+    private static function db2TriggerStatements(string $table, string $column, string $expression, Connection $connection, ?string $updateOfColumn = null): array
+    {
         $grammar = $connection->getQueryGrammar();
 
-        foreach (self::DB2_TRIGGER_EVENTS as $event) {
-            $connection->unprepared(sprintf(
-                'CREATE OR REPLACE TRIGGER %s NO CASCADE BEFORE %s ON %s REFERENCING NEW AS N FOR EACH ROW SET N.%s = %s',
-                $grammar->wrap($table . '_' . $column . '_' . $event . '_trigger'),
-                $event === 'update' && $updateOfColumn !== null ? 'UPDATE OF ' . $grammar->wrap($updateOfColumn) : mb_strtoupper($event),
-                $grammar->wrapTable($table),
-                $grammar->wrap($column),
-                $expression,
-            ));
-        }
+        return array_map(static fn (string $event): string => sprintf(
+            'CREATE OR REPLACE TRIGGER %s NO CASCADE BEFORE %s ON %s REFERENCING NEW AS N FOR EACH ROW SET N.%s = %s',
+            $grammar->wrap($table . '_' . $column . '_' . $event . '_trigger'),
+            $event === 'update' && $updateOfColumn !== null ? 'UPDATE OF ' . $grammar->wrap($updateOfColumn) : mb_strtoupper($event),
+            $grammar->wrapTable($table),
+            $grammar->wrap($column),
+            $expression,
+        ), self::DB2_TRIGGER_EVENTS);
     }
 
     /**
@@ -766,38 +779,20 @@ final class MigrateUtils
      * Index the validity columns, as a command of the blueprint that adds them, so it runs after they exist in a
      * migration transaction, without one, and inside a test's transaction alike.
      *
-     * PostgreSQL leads with `valid_from DESC`, which the blueprint cannot express but as a raw index; the other engines
-     * get a plain index. Db2 keeps its statement after the commit, which runs before the blueprint when no migration
-     * transaction defers it.
+     * PostgreSQL leads with `valid_from DESC`, which the blueprint cannot express but as a raw index; the other engines,
+     * Db2 included, get a plain index.
      *
      * @param  non-empty-list<string>  $columns  `valid_from` first.
      */
     private static function createValidityIndex(Blueprint $table, array $columns, string $indexName, Connection $connection): void
     {
-        $driver_name = $connection->getDriverName();
-        $grammar = $connection->getQueryGrammar();
-        $wrapped = array_map($grammar->wrap(...), $columns);
-
-        if (Db2Drivers::is($driver_name)) {
-            // Kept as the Db2 migration tests pin it: a statement after the migration commits.
-            $connection->afterCommit(static function () use ($connection, $grammar, $table, $wrapped, $indexName): void {
-                $connection->statement(sprintf(
-                    'CREATE INDEX %s ON %s (%s)',
-                    $grammar->wrap($indexName),
-                    $grammar->wrapTable($table->getTable()),
-                    implode(', ', $wrapped),
-                ));
-            });
-
-            return;
-        }
-
-        if ($driver_name !== 'pgsql') {
+        if ($connection->getDriverName() !== 'pgsql') {
             $table->index($columns, $indexName);
 
             return;
         }
 
+        $wrapped = array_map($connection->getQueryGrammar()->wrap(...), $columns);
         $wrapped[0] .= ' DESC';
 
         $table->rawIndex(implode(', ', $wrapped), $indexName);
