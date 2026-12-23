@@ -17,6 +17,7 @@ use Laraplate\Core\Install\InstallReport;
 use Laraplate\Core\Install\ProcessResult;
 use Laraplate\Core\Install\RuntimePlatformFacts;
 use Laraplate\Core\Install\SymfonyProcessRunner;
+use Laraplate\Core\Tests\Stubs\Database\RuntimeConnection;
 use Laraplate\Core\Tests\Stubs\Install\FakePlatformFacts;
 use Laraplate\Core\Tests\Stubs\Install\FakeProcessRunner;
 use Laraplate\Core\Tests\Stubs\Install\ThrowingSchemaBuilder;
@@ -66,8 +67,7 @@ $replaceUsersTable = function (Closure $key): void {
  */
 $ownUsersTable = function (Closure $key): Builder {
     $default = Schema::getConnection();
-    config()->set('database.connections.preflight_users', [...$default->getConfig(), 'prefix' => $default->getTablePrefix() . 'pf_']);
-    $schema = DB::connection('preflight_users')->getSchemaBuilder();
+    $schema = RuntimeConnection::declare('preflight_users', [...$default->getConfig(), 'prefix' => $default->getTablePrefix() . 'pf_'])->getSchemaBuilder();
     $schema->dropIfExists('users');
     $schema->create('users', function (Blueprint $table) use ($key): void {
         $key($table);
