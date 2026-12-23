@@ -12,6 +12,7 @@ use Laraplate\Core\Database\AddedColumns;
 use Laraplate\Core\Database\UsernameBackfill;
 use Laraplate\Core\Enums\CoreTables;
 use Laraplate\Core\Helpers\MigrateUtils;
+use Laraplate\Core\Support\Db2Drivers;
 
 /*
  * When Laraplate is installed into an existing application, its users table already has rows and no username. The
@@ -48,6 +49,29 @@ afterEach(function (): void {
 function username_backfill_connection(): Connection
 {
     return app('db')->connection();
+}
+
+/**
+ * Drops the username of the scratch table, so that it stands for an application table that never had one. On Db2 for
+ * LUW a dropped column leaves the table reorg-pending, and every later read or write of it fails with SQL0668N reason
+ * code 7; a table that never had the column is not in that state, so a REORG follows the drop there.
+ */
+function username_backfill_drop_username(): void
+{
+    Schema::table(username_backfill_table(), static function (Blueprint $table): void {
+        $table->dropColumn('username');
+    });
+
+    $connection = username_backfill_connection();
+
+    if (! Db2Drivers::isLuw($connection->getDriverName())) {
+        return;
+    }
+
+    $schema = $connection->getConfig('schema');
+    $qualified = $connection->getQueryGrammar()->wrapTable(is_string($schema) && $schema !== '' ? mb_strtoupper($schema) . '.' . username_backfill_table() : username_backfill_table());
+
+    $connection->statement(sprintf("CALL SYSPROC.ADMIN_CMD('REORG TABLE %s')", str_replace("'", "''", $qualified)));
 }
 
 /**
@@ -360,9 +384,7 @@ it('plans the counts', function (): void {
 })->group('db2');
 
 it('plans the counts on a table without the column, writing nothing', function (): void {
-    Schema::table(username_backfill_table(), static function (Blueprint $table): void {
-        $table->dropColumn('username');
-    });
+    username_backfill_drop_username();
     username_backfill_insert_rows([
         ['id' => 1, 'name' => 'Anna Rossi', 'deleted_at' => null],
         ['id' => 2, 'name' => 'Anna Rossi', 'deleted_at' => '2026-01-01 00:00:00'],
@@ -432,9 +454,7 @@ it('makes the column required on Db2 after a backfill of a table with rows', fun
 })->skip(! extension_loaded('pdo_odbc'), 'The Db2 connection needs pdo_odbc; the Db2 workflow loads it.')->group('db2');
 
 it('adds the column to a table without it, filled from the names', function (): void {
-    Schema::table(username_backfill_table(), static function (Blueprint $table): void {
-        $table->dropColumn('username');
-    });
+    username_backfill_drop_username();
     username_backfill_insert_rows([['id' => 1, 'name' => 'Anna Rossi'], ['id' => 2, 'name' => null]]);
 
     username_backfill()->complete(username_backfill_table());
@@ -443,9 +463,7 @@ it('adds the column to a table without it, filled from the names', function (): 
 })->group('db2');
 
 it('gives an empty table without the column a required, unique username in one step', function (): void {
-    Schema::table(username_backfill_table(), static function (Blueprint $table): void {
-        $table->dropColumn('username');
-    });
+    username_backfill_drop_username();
 
     $filled = username_backfill()->complete(username_backfill_table());
     $column = collect(Schema::getColumns(username_backfill_table()))->firstWhere('name', 'username');
