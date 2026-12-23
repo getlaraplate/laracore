@@ -204,8 +204,8 @@ it('never writes geolocation on Db2', function (): void {
         ->and(mb_strtolower(implode("\n", $sql)))->not->toContain('geolocation');
 });
 
-it('keeps the taxonomies triggers and validity indexes when the migration runs in a transaction on Db2', function (): void {
-    $sql = Db2PretendConnection::captureMigration(static function (): void {
+it('creates the taxonomies triggers and validity indexes with the table, in a migration transaction or not, on Db2', function (string $capture): void {
+    $sql = Db2PretendConnection::{$capture}(static function (): void {
         $migration = require base_path('Modules/Core/database/migrations/2024_11_28_225853_create_taxonomies_table.php');
         $migration->up();
     });
@@ -219,11 +219,14 @@ it('keeps the taxonomies triggers and validity indexes when the migration runs i
 
     core_db2_assert_portable($sql);
 
-    expect($first('core_taxonomies_is_deleted_insert_trigger'))->toBeGreaterThan($first('create table core_taxonomies '))
-        ->and($first('core_taxonomies_validity_idx'))->toBeGreaterThan($first('create table core_taxonomies '))
-        ->and($sql)->toContain('CREATE INDEX core_taxonomies_validity_idx ON core_taxonomies (valid_from, valid_to)')
-        ->and($sql)->toContain('CREATE INDEX core_taxonomies_validity_deleted_idx ON core_taxonomies (valid_from, valid_to, is_deleted)');
-});
+    expect($sql)->toContain('create index core_taxonomies_validity_idx on core_taxonomies(valid_from, valid_to)')
+        ->and($sql)->toContain('create index core_taxonomies_validity_deleted_idx on core_taxonomies(valid_from, valid_to, is_deleted)')
+        ->and($first('core_taxonomies_is_deleted_insert_trigger'))->toBeGreaterThan($first('create table core_taxonomies '))
+        ->and($first('core_taxonomies_is_deleted_update_trigger'))->toBeGreaterThan($first('core_taxonomies_is_deleted_insert_trigger'))
+        ->and($first('core_taxonomies_validity_idx'))->toBeGreaterThan($first('core_taxonomies_is_deleted_update_trigger'))
+        ->and($first('core_taxonomies_validity_deleted_idx'))->toBeGreaterThan($first('core_taxonomies_validity_idx'))
+        ->and($first('core_taxonomies_parent_id_check'))->toBeGreaterThan($first('core_taxonomies_validity_deleted_idx'));
+})->with(['without a transaction' => 'capture', 'in a migration transaction' => 'captureMigration']);
 
 it('sets a deleted taxonomy parent to null on both Db2 variants', function (string $driver): void {
     $foreign_key = core_db2_normalised(

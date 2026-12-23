@@ -161,9 +161,9 @@ it('defers afterCommit callbacks to the end of a captured migration, as a transa
 });
 
 /*
- * The order below was a maintainer ruling while the triggers and the validity indexes ran after the commit of the
- * migration (group H). They are commands of the blueprint now, so they run in its order, inside a migration
- * transaction or without one; the expected statements changed with that and need the maintainer's ack.
+ * The triggers and the validity indexes are commands of the blueprint, so they run in its order, inside a migration
+ * transaction or without one: an afterCommit() callback would move them before the table without a transaction, and
+ * after its last index inside one.
  */
 it('creates the triggers and the validity indexes in the order of the blueprint, in a migration transaction or not, on Db2', function (string $capture): void {
     $sql = Db2PretendConnection::{$capture}(function (): void {
