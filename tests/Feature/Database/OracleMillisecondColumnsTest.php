@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use Illuminate\Database\Connection;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\Schema\ColumnDefinition;
 use Laraplate\Core\Database\Oracle\OracleConnectionResolver;
 use Laraplate\Core\Database\Oracle\OracleSchemaGrammar;
+use Laraplate\Core\Install\LaraplateBootstrapServiceProvider;
 use Yajra\Oci8\Oci8Connection;
 use Yajra\Oci8\Schema\Grammars\OracleGrammar;
 
@@ -61,18 +63,18 @@ it('compiles a dateTime with a precision as a timestamp of that precision on Ora
 
     expect($sql)->toContain($type);
 })->with([
-    'milliseconds' => [static fn (Blueprint $table): mixed => $table->dateTime('at', 3), '"AT" timestamp(3) not null'],
-    'nullable milliseconds' => [static fn (Blueprint $table): mixed => $table->dateTime('at', 3)->nullable(), '"AT" timestamp(3) null'],
-    'microseconds' => [static fn (Blueprint $table): mixed => $table->dateTime('at', 6), '"AT" timestamp(6) not null'],
-    'whole seconds stay a date' => [static fn (Blueprint $table): mixed => $table->dateTime('at'), '"AT" date not null'],
-    'precision 0 stays a date' => [static fn (Blueprint $table): mixed => $table->dateTime('at', 0), '"AT" date not null'],
-    'timestamp unchanged' => [static fn (Blueprint $table): mixed => $table->timestamp('at'), '"AT" timestamp(0) not null'],
-    'date unchanged' => [static fn (Blueprint $table): mixed => $table->date('at'), '"AT" date not null'],
-    'timestamp with time zone unchanged' => [static fn (Blueprint $table): mixed => $table->dateTimeTz('at', 3), '"AT" timestamp(3) with time zone not null'],
+    'milliseconds' => [static fn (Blueprint $table): ColumnDefinition => $table->dateTime('at', 3), '"AT" timestamp(3) not null'],
+    'nullable milliseconds' => [static fn (Blueprint $table): ColumnDefinition => $table->dateTime('at', 3)->nullable(), '"AT" timestamp(3) null'],
+    'microseconds' => [static fn (Blueprint $table): ColumnDefinition => $table->dateTime('at', 6), '"AT" timestamp(6) not null'],
+    'whole seconds stay a date' => [static fn (Blueprint $table): ColumnDefinition => $table->dateTime('at'), '"AT" date not null'],
+    'precision 0 stays a date' => [static fn (Blueprint $table): ColumnDefinition => $table->dateTime('at', 0), '"AT" date not null'],
+    'timestamp unchanged' => [static fn (Blueprint $table): ColumnDefinition => $table->timestamp('at'), '"AT" timestamp(0) not null'],
+    'date unchanged' => [static fn (Blueprint $table): ColumnDefinition => $table->date('at'), '"AT" date not null'],
+    'timestamp with time zone unchanged' => [static fn (Blueprint $table): ColumnDefinition => $table->dateTimeTz('at', 3), '"AT" timestamp(3) with time zone not null'],
 ]);
 
 it('compiles a dateTime with a precision as a date with the grammar of yajra alone', function (): void {
-    expect(oracle_create_sql(OracleGrammar::class, static fn (Blueprint $table): mixed => $table->dateTime('at', 3)))->toContain('"AT" date not null');
+    expect(oracle_create_sql(OracleGrammar::class, static fn (Blueprint $table): ColumnDefinition => $table->dateTime('at', 3)))->toContain('"AT" date not null');
 });
 
 it('gives the connection the millisecond grammar and the millisecond session format', function (): void {
@@ -105,17 +107,25 @@ it('keeps a timestamp format the connection configures itself', function (): voi
 it('wraps the registered oracle resolver once', function (): void {
     with_connection_resolvers(static function (): void {
         $calls = new ArrayObject;
-        Connection::resolverFor('oracle', static function (Closure|PDO $pdo, string $database, string $prefix, array $config) use ($calls): Connection {
+        $driver = static function (Closure|PDO $pdo, string $database, string $prefix, array $config) use ($calls): Connection {
             $calls[] = $config['sessionVars'];
 
             return unopened_oracle_connection($config);
-        });
+        };
+        Connection::resolverFor('oracle', $driver);
 
         OracleConnectionResolver::wrapRegistered();
         OracleConnectionResolver::wrapRegistered();
-        $connection = Connection::getResolver('oracle')?->__invoke(static fn (): null => null, '', '', ['driver' => 'oracle']);
+        $registered = Connection::getResolver('oracle');
+        $connection = $registered?->__invoke(static fn (): null => null, '', '', ['driver' => 'oracle']);
 
-        expect($connection?->getSchemaGrammar())->toBeInstanceOf(OracleSchemaGrammar::class)
+        // A second wrapper over the first would set the same session format, so only the closure the outer
+        // wrapper calls tells one wrap from two.
+        $wrapper = $registered === null ? null : new ReflectionFunction($registered)->getClosureThis();
+
+        expect($wrapper)->toBeInstanceOf(OracleConnectionResolver::class)
+            ->and(new ReflectionProperty(OracleConnectionResolver::class, 'resolver')->getValue($wrapper))->toBe($driver)
+            ->and($connection?->getSchemaGrammar())->toBeInstanceOf(OracleSchemaGrammar::class)
             ->and($calls->getArrayCopy())->toBe([['NLS_TIMESTAMP_FORMAT' => 'YYYY-MM-DD HH24:MI:SS.FF3']]);
     });
 });
@@ -133,16 +143,16 @@ it('registers no oracle resolver when the driver registered none', function (): 
 
 it('wraps the oracle resolver when Core registers the oci8 driver', function (): void {
     with_connection_resolvers(static function (): void {
-        app()->instance(Laraplate\Core\Install\LaraplateBootstrapServiceProvider::EXTENSION_CHECK_BINDING, static fn (string $extension): bool => $extension === 'oci8');
+        app()->instance(LaraplateBootstrapServiceProvider::EXTENSION_CHECK_BINDING, static fn (string $extension): bool => $extension === 'oci8');
 
         try {
-            Laraplate\Core\Install\LaraplateBootstrapServiceProvider::registerDatabaseDrivers(app());
+            LaraplateBootstrapServiceProvider::registerDatabaseDrivers(app());
             $resolver = Connection::getResolver('oracle');
 
             expect($resolver)->not->toBeNull()
                 ->and(new ReflectionFunction($resolver)->getClosureThis())->toBeInstanceOf(OracleConnectionResolver::class);
         } finally {
-            app()->forgetInstance(Laraplate\Core\Install\LaraplateBootstrapServiceProvider::EXTENSION_CHECK_BINDING);
+            app()->forgetInstance(LaraplateBootstrapServiceProvider::EXTENSION_CHECK_BINDING);
         }
     });
 });

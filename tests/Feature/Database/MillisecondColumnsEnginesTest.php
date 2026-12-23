@@ -88,7 +88,8 @@ it('declares the columns and prints the values Oracle reads back', function (): 
             'at_ms' => '2026-01-02 10:11:12.345',
             'at' => '2026-01-02 10:11:12',
             'day' => '2026-01-02 00:00:00',
-            // A TIMESTAMP(0) prints three zero digits; a fraction written to it is rounded, as on the other engines.
+            // A TIMESTAMP(0) prints three zero digits; a fraction written to it is rounded, as on MySQL and
+            // PostgreSQL. SQL Server's datetime keeps it, SQLite keeps the text.
             'created_at' => '2026-01-02 10:11:12.000',
             'deleted_at' => '2026-01-02 10:11:13.000',
         ]);

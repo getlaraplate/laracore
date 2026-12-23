@@ -88,7 +88,8 @@ it('keeps through a rollback the Fortify columns a users table already had, with
     expect(Schema::getColumnListing($users))->toEqualCanonicalizing($before)
         ->and($ada?->two_factor_secret)->toBe('encrypted-secret')
         ->and($ada?->two_factor_recovery_codes)->toBe('encrypted-codes')
-        ->and($ada?->two_factor_confirmed_at)->toBe('2026-12-01 10:00:00')
+        // Oracle prints a raw TIMESTAMP(0) with three zero digits: compare to the second.
+        ->and(mb_substr((string) $ada?->two_factor_confirmed_at, 0, 19))->toBe('2026-12-01 10:00:00')
         ->and(Schema::hasTable(CoreTables::AddedColumns->value))->toBeFalse();
 
     // The table is back as the application had it, so the install can run again.
