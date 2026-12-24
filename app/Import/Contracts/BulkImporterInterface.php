@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Contracts;
+namespace Laraplate\Core\Import\Contracts;
 
 use Symfony\Component\Console\Output\OutputInterface;
 

@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Filament\Schemas\Schema;
-use Modules\Core\Filament\Resources\ACLS\ACLResource;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
+use Laraplate\Core\Filament\Resources\ACLS\ACLResource;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
 
 beforeEach(function (): void {
     $this->admin = User::factory()->create([

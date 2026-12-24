@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Events\ModelRequiresIndexing;
-use Modules\Core\Events\ModificationRequiresModeration;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Events\ModelRequiresIndexing;
+use Laraplate\Core\Events\ModificationRequiresModeration;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\Setting;
 
 /**
  * The listeners of every module write the event of a model under this key and the finalize listener reads it

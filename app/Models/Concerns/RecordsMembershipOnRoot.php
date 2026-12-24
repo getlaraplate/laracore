@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Concerns;
+namespace Laraplate\Core\Models\Concerns;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Support\Arr;
-use Modules\Core\Contracts\IVersionedModel;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Versioning\Contracts\VersionSetManagerInterface;
-use Modules\Core\Versioning\Contracts\VersionWriterInterface;
-use Modules\Core\Versioning\Data\RelationDescriptor;
-use Modules\Core\Versioning\Data\VersionChange;
+use Laraplate\Core\Contracts\IVersionedModel;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Versioning\Contracts\VersionSetManagerInterface;
+use Laraplate\Core\Versioning\Contracts\VersionWriterInterface;
+use Laraplate\Core\Versioning\Data\RelationDescriptor;
+use Laraplate\Core\Versioning\Data\VersionChange;
 
 /**
  * A custom pivot whose events record the membership of a versioned relation on its root (D42): a link made writes a

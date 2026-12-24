@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Crud;
+namespace Laraplate\Core\Tests\Stubs\Crud;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\IRestrictsReadableColumns;
+use Laraplate\Core\Contracts\IRestrictsReadableColumns;
 
 /**
  * The orders of the aggregate tests read by a caller who may read their amounts but not their currency: every

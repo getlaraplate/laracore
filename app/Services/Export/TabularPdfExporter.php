@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Export;
+namespace Laraplate\Core\Services\Export;
 
 /**
  * Renders explicit tabular recordsets to a minimal, self-contained PDF string.

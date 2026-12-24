@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Seeding;
+namespace Laraplate\Core\Tests\Stubs\Seeding;
 
-use Modules\Core\Overrides\Seeder;
-use Modules\Core\Tests\Stubs\Seeding\RunBenchmarkRootStubSeeder as RootSeeder;
+use Laraplate\Core\Overrides\Seeder;
+use Laraplate\Core\Tests\Stubs\Seeding\RunBenchmarkRootStubSeeder as RootSeeder;
 
 /**
  * Test double for SeedingRunBenchmarkTest: a Core seeder that records whether it started a

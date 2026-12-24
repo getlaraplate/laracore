@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Import\Enums\ImportFailureKind;
-use Modules\Core\Import\Enums\ImportFailureStage;
-use Modules\Core\Import\Exceptions\ImportRunStoppedException;
-use Modules\Core\Import\Support\ImportFailureReport;
-use Modules\Core\Import\ValueObjects\ImportFailure;
+use Laraplate\Core\Import\Enums\ImportFailureKind;
+use Laraplate\Core\Import\Enums\ImportFailureStage;
+use Laraplate\Core\Import\Exceptions\ImportRunStoppedException;
+use Laraplate\Core\Import\Support\ImportFailureReport;
+use Laraplate\Core\Import\ValueObjects\ImportFailure;
 use Symfony\Component\Console\Output\BufferedOutput;
 
 function reportFailure(

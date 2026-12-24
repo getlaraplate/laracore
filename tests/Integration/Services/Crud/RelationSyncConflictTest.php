@@ -6,22 +6,22 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\ModifyRequestData;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Models\ACL;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Services\Crud\QueryBuilder;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Tests\Fixtures\CrudSyncRelChild;
-use Modules\Core\Tests\Fixtures\CrudSyncRelParent;
-use Modules\Core\Versioning\Exceptions\MembershipConflictException;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\ModifyRequestData;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Fixtures\CrudSyncRelChild;
+use Laraplate\Core\Tests\Fixtures\CrudSyncRelParent;
+use Laraplate\Core\Versioning\Exceptions\MembershipConflictException;
 
 /*
  * A form that shows relations sends, with the new membership of a relation, the membership it loaded: the update is

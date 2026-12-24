@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Graph\GraphStatsCalculator;
+use Laraplate\Core\Graph\GraphStatsCalculator;
 
 it('calculates totals and distributions from expanded graph data', function (): void {
     $graph = [

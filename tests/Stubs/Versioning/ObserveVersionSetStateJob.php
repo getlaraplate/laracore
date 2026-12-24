@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Versioning;
+namespace Laraplate\Core\Tests\Stubs\Versioning;
 
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Modules\Core\Versioning\Contracts\VersionSetManagerInterface;
+use Laraplate\Core\Versioning\Contracts\VersionSetManagerInterface;
 
 final class ObserveVersionSetStateJob implements ShouldQueue
 {

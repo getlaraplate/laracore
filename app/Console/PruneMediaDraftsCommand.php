@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function config;
 
-use Modules\Core\Models\MediaDraft;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Models\MediaDraft;
+use Laraplate\Core\Overrides\Command;
 use Override;
 
 /**
@@ -27,7 +27,7 @@ final class PruneMediaDraftsCommand extends Command
      * The console command description.
      */
     #[Override]
-    protected $description = 'Prune stale pending media drafts and their staged media <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Prune stale pending media drafts and their staged media <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * Execute the console command.

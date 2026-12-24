@@ -5,10 +5,10 @@ declare(strict_types=1);
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Console\QueuedCommand;
 use Illuminate\Support\Facades\Bus;
-use Modules\Core\Exceptions\InvalidSettingActionException;
-use Modules\Core\Models\Setting;
-use Modules\Core\Services\SettingActionRunner;
-use Modules\Core\Tests\Stubs\Console\SettingActionProbeCommand;
+use Laraplate\Core\Exceptions\InvalidSettingActionException;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Services\SettingActionRunner;
+use Laraplate\Core\Tests\Stubs\Console\SettingActionProbeCommand;
 
 beforeEach(function (): void {
     SettingActionProbeCommand::$calls = [];

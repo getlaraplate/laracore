@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Search;
+namespace Laraplate\Core\Tests\Stubs\Search;
 
-use Modules\Core\Search\Contracts\ISearchPlanner;
+use Laraplate\Core\Search\Contracts\ISearchPlanner;
 
 /**
  * Planner stand-in that always asks for vector retrieval.

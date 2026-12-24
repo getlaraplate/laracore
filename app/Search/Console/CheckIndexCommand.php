@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Console;
+namespace Laraplate\Core\Search\Console;
 
 use function Laravel\Prompts\confirm;
 
 use Exception;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
-use Modules\Core\Contracts\ISearchableModel;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Search\Jobs\ReindexSearchJob;
-use Modules\Core\Search\Services\SearchIndexInspector;
-use Modules\Core\Search\Traits\Searchable;
-use Modules\Core\Search\Traits\SearchableCommandUtils;
+use Laraplate\Core\Contracts\ISearchableModel;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Search\Jobs\ReindexSearchJob;
+use Laraplate\Core\Search\Services\SearchIndexInspector;
+use Laraplate\Core\Search\Traits\Searchable;
+use Laraplate\Core\Search\Traits\SearchableCommandUtils;
 use Override;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 
@@ -26,7 +26,7 @@ final class CheckIndexCommand extends Command
     protected $signature = 'scout:check-index {model? : The model to check}';
 
     #[Override]
-    protected $description = 'Check indexes in Search Engine <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Check indexes in Search Engine <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * Execute the console command.

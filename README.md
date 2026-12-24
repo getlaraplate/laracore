@@ -42,37 +42,32 @@ The Core Module contains all the necessary functionalities to build a new Larave
 -   [Dates and timezones](docs/rag/TIMEZONES_DEVELOPER.md): UTC storage and API, the per-user timezone, the Filament display timezone, the profile page and `DateFormatter`. The user-facing side is in [docs/rag/USER_PREFERENCES_USER.md](docs/rag/USER_PREFERENCES_USER.md).
 -   [Module import framework](docs/IMPORT_FRAMEWORK.md): abstract command and neutral services for module-owned external importers.
 -   [Plan status](docs/PLAN_STATUS.md): the `plan-status` script, its options, the git dates and the module rules.
+-   [Installing Laraplate](docs/INSTALLING_LARAPLATE.md): requirements, the Composer plugins, `laraplate:install` and its options, the global helpers, the configuration left to the application, the username backfill and the database drivers.
+-   [The install command](docs/rag/INSTALL_COMMAND_DEVELOPER.md): the bootstrap provider and the early providers, the step order, the contracts the tests fake, the user model patcher and the fresh-application CI job.
+-   [Module namespaces](docs/rag/MODULE_NAMESPACES_DEVELOPER.md): the `Laraplate` and application roots, `IModuleNamespaceResolver`, the architecture gate, the vendor layout (names from `module.json`, the write guard, the Swagger paths), the legacy alias and the skip-file marker.
+-   [Upgrading to the Laraplate namespace](docs/UPGRADING_TO_LARAPLATE_NAMESPACE.md): the upgrade order, the stored class names the migrations rewrite, and the rollback.
 
 ## Installation
 
-If you want to add this module to your project, you can use the `joshbrw/laravel-module-installer` package.
-
-Add repository to your `composer.json` file:
-
-```json
-"repositories": [
-    {
-        "type": "composer",
-        "url": "https://github.com/getlaraplate/laracore.git"
-    }
-]
-```
+Core is a Composer package. In a Laravel 13 application:
 
 ```bash
-composer require joshbrw/laravel-module-installer getlaraplate/laracore
+composer config allow-plugins.php-http/discovery true
+composer config allow-plugins.wikimedia/composer-merge-plugin false
+composer require getlaraplate/laracore
+php artisan laraplate:install --pretend   # on an existing application: see what would change
+php artisan laraplate:install
 ```
 
-Then, you can install the module by running the following command:
+`laraplate:install` checks the requirements, offers the optional modules from Core's `suggest` and requires them, publishes the configuration Laraplate needs, enables the module scan of `vendor/getlaraplate/*`, rebases `App\Models\User` on Core's `User`, runs the migrations and writes the chosen module statuses into the `modules` table. It prints, key by key, what the application's own configuration files take from Laraplate, without their values. Its options are `--modules=`, `--pretend`, `--migrate` and `--patch-user`; a run without interaction needs `--migrate --patch-user` to migrate and to patch the user model, and stops with a non-zero status when it cannot enable the module scan. Core declares 21 global helper functions that an application must not redeclare. The whole procedure, the configuration it leaves to the application and the username backfill are in [docs/INSTALLING_LARAPLATE.md](docs/INSTALLING_LARAPLATE.md); how the command is built is in [docs/rag/INSTALL_COMMAND_DEVELOPER.md](docs/rag/INSTALL_COMMAND_DEVELOPER.md).
 
-```bash
-php artisan module:install Core
-```
+The `laraplate` repository is the development host of the modules, where Core is a submodule under `Modules/`. It is not an install path.
 
 ### Microsoft SQL Server
 
-The `sqlsrv` connection (`config/database.php`, `pdo_sqlsrv` and the ODBC Driver 18) runs every migration: `php artisan migrate:fresh` builds the whole schema. The application itself does not run on it yet, for example `insertOrIgnore` has no SQL Server grammar, so `ModuleDatabaseActivator` fails once the tables exist.
+The `sqlsrv` connection (`config/database.php`, `pdo_sqlsrv` and the ODBC Driver 18) runs every migration: `php artisan migrate:fresh` builds the whole schema. The `engines` test group and a fresh application build run on it. `insertOrIgnore` has no SQL Server grammar, so code that runs on every engine inserts a missing row through `Laraplate\Core\Database\InsertIfMissing`, which falls back to a check and an insert in a transaction there, as `ModuleDatabaseActivator` does. `is_deleted` is a persisted computed column there, and `liveUniqueIndex()` a filtered unique index.
 
-SQL Server refuses two things the other engines accept, and the Core schema grammar (`Modules\Core\Database\SqlServer\SqlServerSchemaGrammar`, registered for the `sqlsrv` driver) rewrites them to `no action`:
+SQL Server refuses two things the other engines accept, and the Core schema grammar (`Laraplate\Core\Database\SqlServer\SqlServerSchemaGrammar`, registered for the `sqlsrv` driver) rewrites them to `no action`:
 
 -   `restrict`, which it does not have;
 -   a cascading action (`cascade`, `set null`) on a key that would reach a table by two paths or close a cycle: a key to its own table, the two columns of a closure table, a table reached both directly and through another one. The first key keeps its action, the next ones become `no action`. Deleting a parent that still has children is then refused, so the code has to detach or delete the children first (the history compactor already clears `reverted_from_set_id` before it deletes a set).
@@ -97,7 +92,7 @@ To use it:
 
 What differs on Db2:
 
--   Columns derived from other columns (`is_deleted`, `live_key`, the permission name parts) are plain columns kept by a pair of `BEFORE INSERT` and `BEFORE UPDATE` triggers (`<table>_<column>_insert_trigger` and `_update_trigger`; the permission name parts share one pair, `<table>_name_parts_insert_trigger` and `_update_trigger`), because Db2 has no expression-based generated columns and Db2 for LUW refuses `BEFORE INSERT OR UPDATE`. A write that bypasses the database (a copy at file level) does not run them. On Db2 for i the `is_deleted` update trigger fires on any update; on Db2 for LUW it is `BEFORE UPDATE OF deleted_at` (see below).
+-   Columns derived from other columns (`is_deleted`, `live_key`, the permission name parts) are plain columns kept by a pair of `BEFORE INSERT` and `BEFORE UPDATE` triggers (`<table>_<column>_insert_trigger` and `_update_trigger`; the permission name parts share one pair, `<table>_name_parts_insert_trigger` and `_update_trigger`), because Db2 has no expression-based generated columns and Db2 for LUW refuses `BEFORE INSERT OR UPDATE`. A write that bypasses the database (a copy at file level) does not run them. When `MigrateUtils` adds `is_deleted` to a table that has rows, an `UPDATE` after the triggers sets it on those rows, a soft-deleted row included. On Db2 for i the `is_deleted` update trigger fires on any update; on Db2 for LUW it is `BEFORE UPDATE OF deleted_at` (see below).
 -   A unique key over live rows (`MigrateUtils::liveUniqueIndex()`) is a plain unique index over the key and `live_key`, a `BIGINT NOT NULL DEFAULT 0` column that is 0 on a live row and the row id on a deleted one, so deleted duplicates are accepted and a live duplicate is refused.
 -   Reserved words used as column names (`position`, `type`, `value`, `locale` and others) are quoted, upper case, in the schema and in Laraplate's raw SQL.
 -   Not supported: semantic and hybrid search (vector columns and indexes), full-text indexes, fuzzy indexes and spatial columns. Database search falls back to the portable `LIKE` match; `places` has no `geolocation` column and keeps the point in `latitude`/`longitude`, as on SQLite. Neuron's database chat and workflow stores write `ON CONFLICT` upserts that Db2 refuses: do not configure them on a Db2 connection.
@@ -160,6 +155,8 @@ What differs on Db2 for LUW, on top of the Db2 for i list above:
 -   **JSON.** Path keys are bare (`$.meta.erp_role`), because LUW reads a quoted key as a name that includes the quotes. A key with whitespace, a dot or a quote cannot be addressed. `whereJsonContains()` and `whereJsonLength()` do not work on LUW yet.
 -   **`truncate()`** compiles to `truncate table ... immediate` and must be the first statement of its unit of work: after any write in the same transaction LUW fails with `SQL0428N` (SQLSTATE `25001`) and the `QueryException` reaches the caller. Nothing turns it into a `DELETE`.
 -   **Warnings.** The DSN carries `IgnoreWarnings=1`, because `pdo_odbc` raises every CLI warning as an exception (SQLSTATE `01003` on a `max()` over a nullable column). It also hides truncation warnings; override with `'odbc_keywords' => ['IgnoreWarnings' => 0]`.
+-   **Dropped columns.** A dropped column leaves a LUW table reorg-pending, refusing inserts, deletes and new indexes (`SQL0668N` reason code 7). The driver follows every `dropColumn()` (a run of consecutive drops of one blueprint once) with `CALL SYSPROC.ADMIN_CMD('REORG TABLE ...')`, so a `migrate:rollback` leaves the users table, and every other table whose `down()` drops columns, usable. The REORG commits the open unit of work, so such a `down()` is not atomic on LUW: a failure after it leaves the earlier steps done.
+-   **Triggers and indexes of `MigrateUtils`.** The `is_deleted` triggers and the validity indexes are commands of the blueprint that adds their columns (`Laraplate\Core\Database\BlueprintStatements` for the triggers), so they run after the table or column exists, inside a migration transaction or without one (`schema_transactions` off, `$withinTransaction = false`, a `Schema::create()` outside the migrator). The blueprint runs them as prepared statements; this is verified on LUW only, not on Db2 for i.
 -   **`migrate:fresh`** drops foreign keys, then triggers, then tables, so no inoperative trigger is left behind (`SYSCAT.TRIGGERS.VALID = 'X'`). Catalog queries read `SYSCAT`, not `information_schema`.
 
 Developer note: through `pdo_odbc` (as through Oracle) integer columns come back as strings. A model with `$incrementing = false`, whose key Eloquent does not cast, and any integer column compared strictly, need an `integer` cast.
@@ -200,10 +197,25 @@ DB2_ODBC_DRIVER={IBM i Access ODBC Driver}		#db2: name of the installed ODBC dri
 DB2_COMMIT_MODE=2								#db2: ODBC CommitMode, 2 = *CHG (commitment control; use *CHG or stricter)
 DB2_SERVER_VERSION=7.5							#db2: server version reported to the framework, spares a PDO server-version read
 DB2_CCSID=1208									#db2: CCSID of new char, varchar, text, enum and set columns (1208 = UTF-8); lengths stay in bytes, so a multi-byte character takes more than one; empty leaves the system default
+DB_TNS=											#oracle: TNS descriptor
+DB_SERVICE_NAME=								#oracle: service name
+DB_CHARSET=AL32UTF8								#oracle: client character set
+DB_PREFIX=										#oracle and db2: table prefix
+DB_SCHEMA_PREFIX=								#oracle: schema prefix
+DB_EDITION=ora$base								#oracle: edition
+DB_SERVER_VERSION=11g							#oracle: server version
+DB_LOAD_BALANCE=yes								#oracle: load balancing
+ORA_MAX_NAME_LEN=128								#oracle: longest identifier the server accepts; a database migrated with another value keeps it, or a rollback misses the names it made
+REDIS_CACHE_DB=1								#redis: database of the `cache` connection Core defines
+REDIS_QUEUE_DB=2								#redis: database of the `queues` connection Core defines
+REDIS_SESSION_DB=3								#redis: database of the `sessions` connection Core defines
+REDIS_PREFIX=									#redis: key prefix of the three connections; unset, each gets `<slug of APP_NAME>:cache:`, `:queues:` or `:sessions:`
+MODULES_ACTIVATOR=multi							#module activator: multi (the modules table once it exists, else modules_statuses.json), database or file
 DB2_LUW_ODBC_DRIVER=									#db2_luw: optional name of the ODBC driver; the ibm-db2 build of pdo_odbc ignores it, it is needed only through unixODBC with an ODBC64 libdb2o.so
 
 #https
 FORCE_HTTPS=false								#enables HTTPS
+TRUSTED_PROXIES=								#comma separated proxy IPs trusted for the X-Forwarded-* headers (* = the calling IP); unset, Core leaves TrustProxies to the application. Set it behind a reverse proxy, or HTTPS requests build http URLs
 
 #logging
 GRAYLOG_LEVEL=error								#log level for graylog
@@ -211,8 +223,8 @@ GRAYLOG_URL=									#graylog url
 GRAYLOG_PORT=12201								#graylog port
 
 #permission
-PERMISSION_MODEL=Modules\Core\Models\Permission	#permission model
-ROLE_MODEL=Modules\Core\Models\Role				#role model
+PERMISSION_MODEL=Laraplate\Core\Models\Permission	#permission model
+ROLE_MODEL=Laraplate\Core\Models\Role				#role model
 SUPERADMIN_ROLE=superadmin						#superadmin role name
 ADMIN_ROLE=admin								#admin role name
 GUEST_ROLE=guest								#guest role name
@@ -323,6 +335,24 @@ SLACK_OPENID_CLIENT_SECRET=						#slack openid client secret
 SOCIALITE_REDIRECT= 							#socialite redirect
 ```
 
+### The backoffice panel (`config/laraplate.php`)
+
+Core ships the Filament backoffice panel (`Laraplate\Core\Filament\LaraplatePanelProvider`), registered only when `laraplate.panel.enabled` is true; it is off by default, so an application opts in. `laraplate:install` publishes `config/laraplate.php` with `laraplate.panel.enabled` true when the panel is accepted, and `laraplate.panel.default` true when the application has no panel of its own. `laraplate.panel.provider` must name `LaraplatePanelProvider` or a subclass of it, otherwise the boot stops with an `InvalidArgumentException`. The application's own `config/laraplate.php` wins for every key it sets:
+
+```php
+'panel' => [
+    'enabled' => true,                       // register the panel
+    'default' => true,                       // make it the application's default Filament panel
+    'id' => 'admin',
+    'path' => 'admin',
+    'guard' => 'admin',                      // Core defines the `admin` and `api` guards
+    'vite_theme' => 'resources/css/app.css', // the application's Vite theme entry, or null
+    'provider' => App\Providers\MyPanelProvider::class, // optional: a subclass of LaraplatePanelProvider
+],
+```
+
+The panel carries the plugins of every enabled module and discovers the application's own `app/Filament/Resources` and `app/Filament/Pages`. Its stylesheet and scripts live in `resources/dist/` and are published by `php artisan filament:assets` under the package name `getlaraplate/laracore` (`public/css/getlaraplate/laracore/admin-css.css`, `public/js/getlaraplate/laracore/sidebar-*.js`); the host commits them, as it does Filament's own.
+
 ### Elasticsearch client against a server of another major (hack, testing only)
 
 The Elasticsearch client of the stack (`elasticsearch/elasticsearch` 9) writes `compatible-with=9` into the `Accept` and `Content-Type` headers of every request, and a server of major 8 refuses it with a `400 media_type_header_exception` ("Accept version must be either version 8 or 7, but found 9"). The supported setup is a server and a client of the same major.
@@ -429,7 +459,7 @@ The command prints, per table, the row count on the source and on the target, an
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\Concerns\HasVersions;
 
 class ... extends Model
 {
@@ -465,7 +495,7 @@ Orchestrated search also reads the query before it reaches the engines. A date i
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Search\Traits\Searchable;
+use Laraplate\Core\Search\Traits\Searchable;
 
 class ... extends Model
 {
@@ -496,7 +526,7 @@ class ... extends Model
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\Concerns\HasValidations;
+use Laraplate\Core\Models\Concerns\HasValidations;
 
 class ... extends Model
 {
@@ -519,7 +549,7 @@ class ... extends Model
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\Concerns\HasValidity;
+use Laraplate\Core\Models\Concerns\HasValidity;
 
 class ... extends Model
 {
@@ -595,6 +625,10 @@ If you need to override the Core Module or dependencies configs you can publish 
 
 ## Upgrade notes
 
+### Laraplate namespace
+
+-   **The modules moved from the `Modules` root to `Laraplate`** (`Laraplate\Core`, `Laraplate\CMS` and the others). Only the root changed; `config('modules.namespace')` stays `Modules` for the application's own modules. Stored class names are rewritten by migrations, and old names in queued jobs and caches load through a legacy alias until a later major version. Follow [docs/UPGRADING_TO_LARAPLATE_NAMESPACE.md](docs/UPGRADING_TO_LARAPLATE_NAMESPACE.md): it gives the order, and a user model or `config/modules.php` that still names an old class stops the application from booting.
+
 ### API access control (guards, tokens, related records)
 
 -   **The API switch is renamed.** The seeded setting `crud.expose_api` (config `core.crud.expose_api`) is now `expose_api` (config `core.expose_api`, default `false`). It gates every `/api` route of Core and of the modules, not only the CRUD routes: with it off, ERP provider callbacks, SAO webhooks and MES machine data answer `403`. Anything that writes the old key literally (scripts, tests) must write the new one; `CrudApiExposure::enable()` already does.
@@ -604,7 +638,7 @@ If you need to override the Core Module or dependencies configs you can publish 
 
 ### Vector search owned by the AI module
 
--   **Core has no `search.vector.*` settings.** Core defines `Modules\Core\Search\DTOs\VectorProfile` (`modelKey`, `dimensions`, `similarity` and the optional `minSimilarity` floor) and `Modules\Core\Search\Contracts\IVectorProfileProvider::current(): ?VectorProfile`. The default binding, `NullVectorProfileProvider`, returns `null`: no vector field is indexed and search is keyword-only. Vector search is available only when a module binds a provider that returns a profile; the AI module does (`ActiveEmbeddingProfileProvider`, from `features.embeddings.enabled` and `features.embeddings.serving_model`). The search engines, `FallbackSearchPlanner`, `AdvancedSearchService`, `VectorSearchAvailability` and the `Searchable` trait read the profile through `VectorProfileContext::get()`. Dimensions, similarity and the floor belong to the embedding profile (`ai.features.embeddings.models.*`), not to settings. The floor is on the scale of the similarity function, not the engine score; on MySQL and SQLite a `cosine` profile with a floor replaces the built-in 0.7 cut of the database engine.
+-   **Core has no `search.vector.*` settings.** Core defines `Laraplate\Core\Search\DTOs\VectorProfile` (`modelKey`, `dimensions`, `similarity` and the optional `minSimilarity` floor) and `Laraplate\Core\Search\Contracts\IVectorProfileProvider::current(): ?VectorProfile`. The default binding, `NullVectorProfileProvider`, returns `null`: no vector field is indexed and search is keyword-only. Vector search is available only when a module binds a provider that returns a profile; the AI module does (`ActiveEmbeddingProfileProvider`, from `features.embeddings.enabled` and `features.embeddings.serving_model`). The search engines, `FallbackSearchPlanner`, `AdvancedSearchService`, `VectorSearchAvailability` and the `Searchable` trait read the profile through `VectorProfileContext::get()`. Dimensions, similarity and the floor belong to the embedding profile (`ai.features.embeddings.models.*`), not to settings. The floor is on the scale of the similarity function, not the engine score; on MySQL and SQLite a `cosine` profile with a floor replaces the built-in 0.7 cut of the database engine.
 -   **No migration.** On an existing database delete the five obsolete rows, seed the AI module so `features.embeddings.serving_model` exists, and flush the settings cache. A fresh install or `php artisan migrate:fresh --seed` needs nothing.
 
     ```sql
@@ -612,7 +646,7 @@ If you need to override the Core Module or dependencies configs you can publish 
     ```
 
     ```bash
-    php artisan db:seed --class="Modules\AI\Database\Seeders\AIDatabaseSeeder"
+    php artisan db:seed --class="Laraplate\AI\Database\Seeders\AIDatabaseSeeder"
     ```
 
     Without the `serving_model` row, `ai:embeddings:switch` fails in its `activate` phase: seed and resume.
@@ -639,7 +673,7 @@ public function getAttribute($key): mixed
 ## Seeding and reconciliation
 
 Production seeders run on **every release**, against a database that already has real operator
-data in it. `Modules\Core\Seeding` (`Modules/Core/app/Seeding/`) is the mechanism that makes that
+data in it. `Laraplate\Core\Seeding` (`Modules/Core/app/Seeding/`) is the mechanism that makes that
 safe: it orders seeders by declared dependency instead of a flat priority number, reconciles rows
 without clobbering values an operator changed after seeding, and removes settings whose owning
 module is gone — never anything else.
@@ -650,15 +684,15 @@ A seeder opts into explicit ordering by implementing `DeclaresSeedDependencies`:
 
 ```php
 <?php
-namespace Modules\ERP\Database\Seeders;
+namespace Laraplate\ERP\Database\Seeders;
 
-use Modules\Core\Seeding\Contracts\DeclaresSeedDependencies;
+use Laraplate\Core\Seeding\Contracts\DeclaresSeedDependencies;
 
 final class ErpDatabaseSeeder extends Seeder implements DeclaresSeedDependencies
 {
     public static function dependsOn(): array
     {
-        return [\Modules\Core\Database\Seeders\CoreDatabaseSeeder::class];
+        return [\Laraplate\Core\Database\Seeders\CoreDatabaseSeeder::class];
     }
 }
 ```
@@ -746,7 +780,7 @@ opens the step (`Creating default <table>` or `Updating default <table>`); `logO
 $realigned, $unchanged)` closes it with `nothing to update` when no row changed, otherwise with the
 three counts. `logReconciliation($outcome)` does the same for a `ReconciliationOutcome`, counting
 restored rows as realigned. Both come from `HasSeedersUtils`, so a module seeder extending
-`Modules\Core\Overrides\Seeder` reports in the same shape as Core. Row names are not printed. The
+`Laraplate\Core\Overrides\Seeder` reports in the same shape as Core. Row names are not printed. The
 only detail beyond the counts is the superadmin password, shown once, when that user is created.
 Warnings about a missing prerequisite (a role or permission a step needs) are still printed.
 
@@ -784,7 +818,7 @@ rather than an array lookup — see [Gotchas](#gotchas-for-seeder-and-test-autho
 `SeedOrchestrator::run()` executes every node in graph order inside its own transaction, stops at
 the **first** failure (a release must not apply half a configuration), and records progress per
 node in the `core_seed_runs` ledger (`SeedLedger`, table `CoreTables::SeedRuns`). `db:seed --resume`
-(declared by `Modules\Core\Console\SeedCommand`) re-runs the last failed `run_id` and skips any node
+(declared by `Laraplate\Core\Console\SeedCommand`) re-runs the last failed `run_id` and skips any node
 already marked `succeeded` under it, so a fix-and-retry does not repeat completed work.
 
 `--skip-unchanged` is deliberately **not implemented**. The ledger already records a `content_hash`
@@ -796,10 +830,10 @@ hashes the node's actual definitions.
 
 ### Dev data and volume scaling
 
-`db:seed --dev` (declared by `Modules\Core\Console\SeedCommand`) runs the `Dev*` seeders instead of
+`db:seed --dev` (declared by `Laraplate\Core\Console\SeedCommand`) runs the `Dev*` seeders instead of
 the production graph: it dispatches `DevDatabaseSeeder`, which discovers every enabled module's
 `database/seeders/Dev*.php` class and fills the database with fake bulk data. These seeders extend
-`Modules\Core\Helpers\BatchSeeder` and pass a hardcoded target count (their "max" size) to
+`Laraplate\Core\Helpers\BatchSeeder` and pass a hardcoded target count (their "max" size) to
 `createInBatches()` / `createInParallelBatches()`.
 
 Four mutually-exclusive flags scale that fake volume without editing the seeders:
@@ -829,9 +863,9 @@ Four mutually-exclusive flags scale that fake volume without editing the seeders
   container key is never published.
 
 The same flags work per module: `module:seed <Module> --dev [--pico|--micro|--min|--mid|--max]`
-(`Modules\Core\Console\ModuleSeedCommand`, an override of nwidart's `module:seed`) runs that module's
+(`Laraplate\Core\Console\ModuleSeedCommand`, an override of nwidart's `module:seed`) runs that module's
 `Dev{Module}DatabaseSeeder` alone, publishing the scale the same way. Both commands share
-`Modules\Core\Console\Concerns\ResolvesDevSeedScale` so the flag set, precedence, and container
+`Laraplate\Core\Console\Concerns\ResolvesDevSeedScale` so the flag set, precedence, and container
 publishing live in one place.
 
 ### Per-node atomicity — what "rolled back" does and does not mean
@@ -906,8 +940,8 @@ The Core Module utilizes several packages to enhance its functionality. Below is
 -   **Media:**
 
     -   [spatie/laravel-medialibrary](https://github.com/spatie/laravel-medialibrary): Media handling for models.
-    -   Core owns the media foundation: the shared `vend_media` table (guarded migration), the app-wide `media_model` (`Modules\Core\Models\Media`, soft-delete + version aware with a computed `expires_at`), the `file_namer` (`Modules\Core\Helpers\MediaFileNamer`), and the generic soft-delete-aware lifecycle trait `Modules\Core\Helpers\HasMedia`. Any module that needs attachments uses `HasMedia`; rows live in `vend_media`. The full `config/media-library.php` is Core-owned.
-    -   Core also exposes a generic media HTTP API (`core.crud.media.*`) with a token-keyed pending bucket (`Modules\Core\Models\MediaDraft`, table `core_media_drafts`) for CREATE forms; stale drafts are pruned daily by `core:prune-media-drafts`.
+    -   Core owns the media foundation: the shared `vend_media` table (guarded migration), the app-wide `media_model` (`Laraplate\Core\Models\Media`, soft-delete + version aware with a computed `expires_at`), the `file_namer` (`Laraplate\Core\Helpers\MediaFileNamer`), and the generic soft-delete-aware lifecycle trait `Laraplate\Core\Helpers\HasMedia`. Any module that needs attachments uses `HasMedia`; rows live in `vend_media`. The full `config/media-library.php` is Core-owned.
+    -   Core also exposes a generic media HTTP API (`core.crud.media.*`) with a token-keyed pending bucket (`Laraplate\Core\Models\MediaDraft`, table `core_media_drafts`) for CREATE forms; stale drafts are pruned daily by `core:prune-media-drafts`.
     -   Env: `MEDIA_DISK` (default `media-library`), `MAX_FILE_SIZE` (bytes, default 10MB), `MEDIA_QUEUE` (default `media-library`), `QUEUE_CONVERSIONS_BY_DEFAULT`, `QUEUE_CONVERSIONS_AFTER_DB_COMMIT`, `IMAGE_DRIVER` (default `imagick`), `FFMPEG_PATH`, `FFPROBE_PATH`, `MEDIA_DOWNLOADER_SSL`, `MEDIA_PREFIX`.
     -   Setting `media.draft_ttl_hours` (group `media`, default 24): hours a pending-media draft is kept before `core:prune-media-drafts` removes it; `0` (or a negative value) disables pruning.
 
@@ -1064,7 +1098,7 @@ Tagged tests:
 | application | `tests/Feature/Db2/Db2LuwCatalogTest` | after `migrate:fresh` no inoperative trigger and no table outside the migrations (LUW only) |
 | application | `tests/Feature/Db2/Db2TruncateTest` | `truncate()` after a write in a transaction fails with `25001` (LUW only) |
 | CMS | `Feature/Db2/Db2LiveUniqueKeyTest` | two soft-deleted rows with one natural key, one live row, restore over a live row refused |
-| Core | `Feature/Helpers/ModuleDatabaseActivatorChoicesTest` | `insertOrIgnore` through `ModuleDatabaseActivator` |
+| Core | `Feature/Helpers/ModuleDatabaseActivatorChoicesTest` | the module rows `ModuleDatabaseActivator` inserts when missing |
 | Core | `Feature/Authorization/InheritedPermissionTest` | permission and role columns |
 | Core | `Integration/SoftDeletes/SoftDeletesSwitchTest` | soft deletes with `is_deleted` |
 | CMS | `Feature/Models/CategoryTest` | taxonomy hierarchy and translation order |

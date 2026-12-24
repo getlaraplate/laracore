@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Exceptions;
+namespace Laraplate\Core\Search\Exceptions;
 
 use Exception;
 
 /**
- * Unwinds a {@see \Modules\Core\Search\DeferredSearchIndexing} run stopped on
+ * Unwinds a {@see \Laraplate\Core\Search\DeferredSearchIndexing} run stopped on
  * request (an import interrupted with Ctrl+C), so the run indexes what it
  * recorded on its way out.
  *

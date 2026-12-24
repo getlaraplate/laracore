@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Fields\Schemas;
+namespace Laraplate\Core\Filament\Resources\Fields\Schemas;
 
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
-use Modules\Core\Casts\FieldType;
-use Modules\Core\Filament\Utils\HasForm;
+use Laraplate\Core\Casts\FieldType;
+use Laraplate\Core\Filament\Utils\HasForm;
 
 final class FieldForm
 {

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud\DTOs;
+namespace Laraplate\Core\Services\Crud\DTOs;
 
 /**
  * How an open facet's value page is ordered: by the grouped count, by the group

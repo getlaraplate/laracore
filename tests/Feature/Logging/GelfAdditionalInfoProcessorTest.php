@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
-use Modules\Core\Logging\GelfAdditionalInfoProcessor;
-use Modules\Core\Logging\GelfErrorFingerprintResolver;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Fixtures\GelfProcessorInvoker;
+use Laraplate\Core\Logging\GelfAdditionalInfoProcessor;
+use Laraplate\Core\Logging\GelfErrorFingerprintResolver;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Fixtures\GelfProcessorInvoker;
 use Monolog\Level;
 use Monolog\LogRecord;
 

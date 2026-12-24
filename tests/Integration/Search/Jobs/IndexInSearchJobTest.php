@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
-use Modules\Core\Search\Jobs\IndexInSearchJob;
-use Modules\Core\Tests\Fixtures\StubSearchableModel;
-use Modules\Core\Tests\Stubs\Search\IndexInSearchModelWithoutTimestamp;
-use Modules\Core\Tests\Stubs\Search\IndexInSearchModelWithTimestamp;
+use Laraplate\Core\Search\Jobs\IndexInSearchJob;
+use Laraplate\Core\Tests\Fixtures\StubSearchableModel;
+use Laraplate\Core\Tests\Stubs\Search\IndexInSearchModelWithoutTimestamp;
+use Laraplate\Core\Tests\Stubs\Search\IndexInSearchModelWithTimestamp;
 
 beforeEach(function (): void {
     config(['scout.queue.queue' => 'indexing', 'scout.queue.tries' => 3, 'scout.queue.timeout' => 120, 'scout.queue.backoff' => [30, 60, 180]]);
@@ -44,7 +44,7 @@ it('returns middleware with RateLimited, behind the one that makes an unreachabl
     $job = new IndexInSearchJob(new StubSearchableModel);
     $middleware = $job->middleware();
     expect($middleware)->toHaveCount(2);
-    expect($middleware[0])->toBeInstanceOf(Modules\Core\Search\Jobs\Middleware\FailWhenSearchEngineUnreachable::class);
+    expect($middleware[0])->toBeInstanceOf(Laraplate\Core\Search\Jobs\Middleware\FailWhenSearchEngineUnreachable::class);
     expect($middleware[1])->toBeInstanceOf(Illuminate\Queue\Middleware\RateLimited::class);
 });
 

@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Services;
+namespace Laraplate\Core\Search\Services;
 
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\RelationFilter;
-use Modules\Core\Casts\ScopeFilter;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Contracts\IExtendableModel;
-use Modules\Core\Contracts\IExtendsModel;
-use Modules\Core\Search\Extensions\HidesExtendedRows;
-use Modules\Core\Search\Exceptions\UnsupportedSearchEngineException;
-use Modules\Core\Search\Schema\FieldDefinition;
-use Modules\Core\Search\Schema\IndexType;
-use Modules\Core\Search\Schema\SchemaDefinition;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\RelationFilter;
+use Laraplate\Core\Casts\ScopeFilter;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Contracts\IExtendableModel;
+use Laraplate\Core\Contracts\IExtendsModel;
+use Laraplate\Core\Search\Exceptions\UnsupportedSearchEngineException;
+use Laraplate\Core\Search\Extensions\HidesExtendedRows;
+use Laraplate\Core\Search\Schema\FieldDefinition;
+use Laraplate\Core\Search\Schema\IndexType;
+use Laraplate\Core\Search\Schema\SchemaDefinition;
 use ReflectionMethod;
 
 final readonly class ScoutSearchConstraintApplier
@@ -77,7 +77,7 @@ final readonly class ScoutSearchConstraintApplier
      * run the builder's query callback. The filters decide which extended rows come back; a search that asks for none
      * keeps the scope.
      *
-     * @param  array<int, \Modules\Core\Casts\Sort>  $sort
+     * @param  array<int, \Laraplate\Core\Casts\Sort>  $sort
      */
     public function apply(mixed $builder, Model $model, ?FiltersGroup $filters = null, array $sort = []): void
     {

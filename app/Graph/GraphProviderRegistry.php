@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Graph;
+namespace Laraplate\Core\Graph;
 
 use Illuminate\Support\Str;
-use Modules\Core\Graph\Contracts\GraphProviderInterface;
-use Modules\Core\Graph\Contracts\GraphProviderRegistryInterface;
+use Laraplate\Core\Graph\Contracts\GraphProviderInterface;
+use Laraplate\Core\Graph\Contracts\GraphProviderRegistryInterface;
 use Override;
 
 final class GraphProviderRegistry implements GraphProviderRegistryInterface

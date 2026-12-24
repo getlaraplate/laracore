@@ -4,25 +4,25 @@ declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\ScopeFilter;
-use Modules\Core\Casts\SearchMode;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Search\DTOs\AdvancedSearchResult;
-use Modules\Core\Search\Services\AdvancedSearchService;
-use Modules\Core\Search\Services\EnsembleSearchService;
-use Modules\Core\Search\Services\FallbackSearchPlanner;
-use Modules\Core\Search\Services\ScoutSearchConstraintApplier;
-use Modules\Core\Search\Services\SimpleQueryIntentParser;
-use Modules\Core\Search\Support\DefaultSearchFilters;
-use Modules\Core\Search\Support\ScoutWheres;
-use Modules\Core\Tests\Stubs\Search\DefaultFilteredSearchStub;
-use Modules\Core\Tests\Stubs\Search\EngineBoundStubModel;
-use Modules\Core\Tests\Stubs\Search\FixedSearchStrategyResolver;
-use Modules\Core\Tests\Support\DefaultFilteredSearchFixture;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\ScopeFilter;
+use Laraplate\Core\Casts\SearchMode;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Search\DTOs\AdvancedSearchResult;
+use Laraplate\Core\Search\Services\AdvancedSearchService;
+use Laraplate\Core\Search\Services\EnsembleSearchService;
+use Laraplate\Core\Search\Services\FallbackSearchPlanner;
+use Laraplate\Core\Search\Services\ScoutSearchConstraintApplier;
+use Laraplate\Core\Search\Services\SimpleQueryIntentParser;
+use Laraplate\Core\Search\Support\DefaultSearchFilters;
+use Laraplate\Core\Search\Support\ScoutWheres;
+use Laraplate\Core\Tests\Stubs\Search\DefaultFilteredSearchStub;
+use Laraplate\Core\Tests\Stubs\Search\EngineBoundStubModel;
+use Laraplate\Core\Tests\Stubs\Search\FixedSearchStrategyResolver;
+use Laraplate\Core\Tests\Support\DefaultFilteredSearchFixture;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 /*
  * A model's default search filters (ProvidesDefaultSearchFilters) apply to every search path, not only the basic

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Utils;
+namespace Laraplate\Core\Filament\Utils;
 
-use Modules\Core\Filament\FilamentTraitResolver;
+use Laraplate\Core\Filament\FilamentTraitResolver;
 
 /**
  * Strips computed/appended attributes from Filament form state before Livewire hydration and before a write.

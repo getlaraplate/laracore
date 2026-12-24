@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Concerns;
+namespace Laraplate\Core\Models\Concerns;
 
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -14,23 +14,23 @@ use Illuminate\Database\Eloquent\SoftDeletes as EloquentSoftDeletes;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use InvalidArgumentException;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Approvals\PendingDeletionLock;
+use Laraplate\Core\Approvals\PendingDeletionStrategy;
+use Laraplate\Core\Cache\Labels\CacheLabelInvalidator;
+use Laraplate\Core\Casts\CrudExecutor;
+use Laraplate\Core\Contracts\ITranslatableModel;
+use Laraplate\Core\Enums\RevertMode;
+use Laraplate\Core\Helpers\ModelKey;
+use Laraplate\Core\Models\Approval;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Services\Crud\RelationAuthorizer;
+use Laraplate\Core\Services\ModificationVoteService;
+use Laraplate\Core\SoftDeletes\SoftDeletes;
+use Laraplate\Core\Support\PermissionName;
 use LogicException;
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Approvals\PendingDeletionLock;
-use Modules\Core\Approvals\PendingDeletionStrategy;
-use Modules\Core\Cache\Labels\CacheLabelInvalidator;
-use Modules\Core\Casts\CrudExecutor;
-use Modules\Core\Contracts\ITranslatableModel;
-use Modules\Core\Enums\RevertMode;
-use Modules\Core\Helpers\ModelKey;
-use Modules\Core\Models\Approval;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Services\Crud\RelationAuthorizer;
-use Modules\Core\Services\ModificationVoteService;
-use Modules\Core\SoftDeletes\SoftDeletes;
-use Modules\Core\Support\PermissionName;
 use TypeError;
 
 /**
@@ -594,7 +594,7 @@ trait HasApprovals
     /**
      * The change set a capture decides on. `getDirty()` for most models; a model whose write
      * goes through a staging area (translations, pending scores) folds it in here, as
-     * {@see \Modules\CMS\Models\Comment::getDirtyForApproval()} does.
+     * {@see \Laraplate\CMS\Models\Comment::getDirtyForApproval()} does.
      *
      * @return array<string, mixed>
      */

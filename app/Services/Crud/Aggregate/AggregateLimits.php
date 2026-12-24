@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud\Aggregate;
+namespace Laraplate\Core\Services\Crud\Aggregate;
 
-use Modules\Core\Enums\AggregateErrorCode;
-use Modules\Core\Exceptions\AggregateException;
+use Laraplate\Core\Enums\AggregateErrorCode;
+use Laraplate\Core\Exceptions\AggregateException;
 
 /**
  * The ceilings of one aggregate request and of the assistant tool built on it, read from `core.aggregate.*`.

@@ -5,15 +5,15 @@ declare(strict_types=1);
 use Carbon\CarbonImmutable;
 use Easi\DB2\Database\ReservedWords;
 use Illuminate\Console\OutputStyle;
+use Laraplate\Core\Console\HandleLicensesCommand;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Overrides\Command;
 use Laravel\Prompts\ConfirmPrompt;
 use Laravel\Prompts\Prompt;
 use Laravel\Prompts\SelectPrompt;
 use Laravel\Prompts\TextPrompt;
-use Modules\Core\Console\HandleLicensesCommand;
-use Modules\Core\Models\License;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Overrides\Command;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 
@@ -36,7 +36,7 @@ it('command exists and has correct signature', function (): void {
 it('command class has correct properties', function (): void {
     $reflection = new ReflectionClass(HandleLicensesCommand::class);
 
-    expect($reflection->getName())->toBe('Modules\Core\Console\HandleLicensesCommand');
+    expect($reflection->getName())->toBe('Laraplate\Core\Console\HandleLicensesCommand');
     expect($reflection->isSubclassOf(Command::class))->toBeTrue();
 });
 
@@ -50,7 +50,7 @@ it('command can be instantiated', function (): void {
 it('command has correct namespace', function (): void {
     $reflection = new ReflectionClass(HandleLicensesCommand::class);
 
-    expect($reflection->getNamespaceName())->toBe('Modules\Core\Console');
+    expect($reflection->getNamespaceName())->toBe('Laraplate\Core\Console');
     expect($reflection->getShortName())->toBe('HandleLicensesCommand');
 });
 

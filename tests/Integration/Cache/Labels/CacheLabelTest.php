@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\CacheLabel;
 
 it('builds the label strings', function (): void {
     expect(CacheLabel::table('core_users'))->toBe('table:core_users')
@@ -20,7 +20,7 @@ it('recognises row labels and maps them to their table', function (): void {
 });
 
 it('adds labels to dependencies', function (): void {
-    $dependencies = new Modules\Core\Cache\Labels\CacheDependencies(['a'], ['t']);
+    $dependencies = new Laraplate\Core\Cache\Labels\CacheDependencies(['a'], ['t']);
     $more = $dependencies->withLabels('b');
 
     expect($more->labels)->toBe(['a', 'b'])
@@ -30,7 +30,7 @@ it('adds labels to dependencies', function (): void {
 });
 
 it('stores an entry under the labels found after the query, adding the rows label of row labels only', function (): void {
-    $dependencies = new Modules\Core\Cache\Labels\CacheDependencies(['crud'], ['core_roles']);
+    $dependencies = new Laraplate\Core\Cache\Labels\CacheDependencies(['crud'], ['core_roles']);
 
     expect(CacheLabel::storedUnder($dependencies, ['row:core_users:5', 'table:cms_contents']))->toEqualCanonicalizing([
         'crud',

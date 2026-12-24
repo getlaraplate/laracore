@@ -5,11 +5,11 @@ declare(strict_types=1);
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Helpers\HelpersCache;
-use Modules\Core\Jobs\PurgeTrashedRowsJob;
-use Modules\Core\Models\Setting;
-use Modules\Core\SoftDeletes\SoftDeletesSettingConfirmation;
-use Modules\Core\Tests\Stubs\SoftDeletes\PinnedSoftDeletesStubModel;
+use Laraplate\Core\Helpers\HelpersCache;
+use Laraplate\Core\Jobs\PurgeTrashedRowsJob;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\SoftDeletes\SoftDeletesSettingConfirmation;
+use Laraplate\Core\Tests\Stubs\SoftDeletes\PinnedSoftDeletesStubModel;
 
 /*
  * A model that pins soft deletes on in code keeps using them whatever its setting says: switching the setting off

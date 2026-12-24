@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Cache;
+namespace Laraplate\Core\Tests\Stubs\Cache;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Modules\Core\Models\Role;
+use Laraplate\Core\Models\Role;
 
 /**
  * A model whose default eager loads name a `belongsTo` and the model itself, a cycle the cache dependency resolver

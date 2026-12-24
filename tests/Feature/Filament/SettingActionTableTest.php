@@ -5,11 +5,11 @@ declare(strict_types=1);
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Console\QueuedCommand;
 use Illuminate\Support\Facades\Bus;
+use Laraplate\Core\Filament\Resources\Settings\Pages\ListSettings;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Tests\Stubs\Console\SettingActionProbeCommand;
+use Laraplate\Core\Tests\Support\HttpContext;
 use Livewire\Livewire;
-use Modules\Core\Filament\Resources\Settings\Pages\ListSettings;
-use Modules\Core\Models\Setting;
-use Modules\Core\Tests\Stubs\Console\SettingActionProbeCommand;
-use Modules\Core\Tests\Support\HttpContext;
 
 beforeEach(function (): void {
     SettingActionProbeCommand::$calls = [];

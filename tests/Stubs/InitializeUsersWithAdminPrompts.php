@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs;
+namespace Laraplate\Core\Tests\Stubs;
 
-use Modules\Core\Console\InitializeUsers;
+use Laraplate\Core\Console\InitializeUsers;
 use Override;
 
 /**

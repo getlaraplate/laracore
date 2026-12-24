@@ -2,21 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Concerns;
+namespace Laraplate\Core\Models\Concerns;
 
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Arr;
-use Modules\Core\Casts\FieldType;
-use Modules\Core\Contracts\IDynamicEntityTypable;
-use Modules\Core\Helpers\ModelKey;
-use Modules\Core\Models\Entity;
-use Modules\Core\Models\Field;
-use Modules\Core\Models\Pivot\Presettable;
-use Modules\Core\Models\Preset;
-use Modules\Core\Services\DynamicContentsService;
+use Laraplate\Core\Casts\FieldType;
+use Laraplate\Core\Contracts\IDynamicEntityTypable;
+use Laraplate\Core\Helpers\ModelKey;
+use Laraplate\Core\Models\Entity;
+use Laraplate\Core\Models\Field;
+use Laraplate\Core\Models\Pivot\Presettable;
+use Laraplate\Core\Models\Preset;
+use Laraplate\Core\Services\DynamicContentsService;
+use Laraplate\Core\Support\ModuleClassNames;
 use Override;
 use stdClass;
 
@@ -86,9 +87,9 @@ trait HasDynamicContents
      */
     public static function getPresettableClass(): string
     {
-        // getModuleModelClass rewrites the namespace by hand, so what comes back is
-        // a class name the analyser cannot tie to anything: a module that has not
-        // defined its own falls back to Core's.
+        // getModuleModelClass builds the name from the module's namespace root, so
+        // what comes back is a class name the analyser cannot tie to anything: a
+        // module that has not defined its own falls back to Core's.
         $class = static::getModuleModelClass(Presettable::class);
 
         return is_a($class, Presettable::class, true) ? $class : Presettable::class;
@@ -551,15 +552,12 @@ trait HasDynamicContents
         return null;
     }
 
+    /**
+     * The counterpart of a Core class in the module of the using model, or in the application.
+     */
     private static function getModuleModelClass(string $class): string
     {
-        $module = class_module(self::class);
-
-        if ($module !== 'App') {
-            return str_replace('Core', $module, $class);
-        }
-
-        return str_replace('Modules\\Core', $module, $class);
+        return resolve(ModuleClassNames::class)->counterpartOfCoreClass(class_module(self::class), $class);
     }
 
     /**

@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Support;
+namespace Laraplate\Core\Tests\Support;
 
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\App;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\PermissionName;
 use Mockery;
 use Mockery\MockInterface;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Support\PermissionName;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -21,7 +21,7 @@ use Spatie\Permission\PermissionRegistrar;
  * A test that exercises capture has to pretend an HTTP request, which means swapping the
  * container for a partial mock whose runningInConsole() answers false. Lives here rather
  * than in a module's Pest.php because the approvals tests of Core, CMS and AI all need it,
- * and PSR-4 under Modules\Core\Tests\ reaches every suite through the merged autoload-dev.
+ * and PSR-4 under Laraplate\Core\Tests\ reaches every suite through the merged autoload-dev.
  */
 final class HttpContext
 {

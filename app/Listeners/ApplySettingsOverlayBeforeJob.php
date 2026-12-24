@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Listeners;
+namespace Laraplate\Core\Listeners;
 
 use Illuminate\Queue\Events\JobProcessing;
-use Modules\Core\Services\DatabaseConfigOverlay;
-use Modules\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Services\DatabaseConfigOverlay;
+use Laraplate\Core\Services\PerModelSettingResolver;
 
 /**
  * Re-applies database settings to config before every queued job.

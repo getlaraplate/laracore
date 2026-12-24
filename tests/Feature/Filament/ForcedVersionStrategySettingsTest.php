@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use Filament\Schemas\Schema;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Filament\Resources\Settings\SettingResource;
-use Modules\Core\Models\Setting;
-use Modules\Core\Services\ForcedVersionStrategySettings;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Filament\Resources\Settings\SettingResource;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Services\ForcedVersionStrategySettings;
 
 uses(RefreshDatabase::class);
 

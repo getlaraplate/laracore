@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Locking;
+namespace Laraplate\Core\Tests\Stubs\Locking;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Locking\Traits\HasLocks;
+use Laraplate\Core\Locking\Traits\HasLocks;
 
 /**
  * A lockable model that declares no attribute writable while locked.

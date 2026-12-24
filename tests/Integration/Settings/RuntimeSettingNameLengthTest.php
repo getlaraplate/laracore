@@ -2,15 +2,17 @@
 
 declare(strict_types=1);
 
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+
 /**
  * Every module seeder that defines runtime settings follows the `{Module}DatabaseSeeder`
- * convention, so this holds for whichever modules are installed.
+ * convention under the root the module declares, so this holds for whichever modules are installed.
  */
 it('keeps the runtime setting names of every installed module within the Setting model name limit', function (): void {
     $names = [];
 
     foreach (modules(prioritySort: false) as $module) {
-        $seeder = sprintf('Modules\\%s\\Database\\Seeders\\%sDatabaseSeeder', $module, $module);
+        $seeder = resolve(IModuleNamespaceResolver::class)->classIn($module, sprintf('Database\\Seeders\\%sDatabaseSeeder', $module));
 
         if (! class_exists($seeder) || ! method_exists($seeder, 'runtimeSettingDefinitions')) {
             continue;

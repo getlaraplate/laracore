@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\Support\RerankerTexts;
-use Modules\Core\Tests\Stubs\Search\FusionFixtureSearchBuilder;
-use Modules\Core\Tests\Stubs\Search\FusionFixtureSearchModel;
-use Modules\Core\Tests\Stubs\Search\FusionFixtureTranslatedSearchModel;
+use Laraplate\Core\Search\Support\RerankerTexts;
+use Laraplate\Core\Tests\Stubs\Search\FusionFixtureSearchBuilder;
+use Laraplate\Core\Tests\Stubs\Search\FusionFixtureSearchModel;
+use Laraplate\Core\Tests\Stubs\Search\FusionFixtureTranslatedSearchModel;
 
 beforeEach(function (): void {
     FusionFixtureTranslatedSearchModel::reset();

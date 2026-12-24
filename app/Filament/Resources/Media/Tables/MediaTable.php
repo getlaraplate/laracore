@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Media\Tables;
+namespace Laraplate\Core\Filament\Resources\Media\Tables;
 
 use Closure;
 use Filament\Tables\Columns\TextColumn;
@@ -10,10 +10,10 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Number;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Cache\Labels\LabelledCache;
-use Modules\Core\Filament\Utils\HasTable;
-use Modules\Core\Models\Media;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\LabelledCache;
+use Laraplate\Core\Filament\Utils\HasTable;
+use Laraplate\Core\Models\Media;
 
 /**
  * The gallery listing (M22): a filterable, read-only table of claimed media. The

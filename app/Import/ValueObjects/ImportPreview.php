@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\ValueObjects;
+namespace Laraplate\Core\Import\ValueObjects;
 
 /**
  * The payload the mapping UI renders: the detected source columns, the first N

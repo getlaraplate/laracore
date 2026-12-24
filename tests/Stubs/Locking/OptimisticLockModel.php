@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Locking;
+namespace Laraplate\Core\Tests\Stubs\Locking;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\IOptimisticLockableModel;
-use Modules\Core\Locking\Traits\HasOptimisticLocking;
+use Laraplate\Core\Contracts\IOptimisticLockableModel;
+use Laraplate\Core\Locking\Traits\HasOptimisticLocking;
 
 /**
  * @property int $id

@@ -6,8 +6,8 @@ use Illuminate\Translation\ArrayLoader;
 use Illuminate\Translation\Translator;
 use Illuminate\Validation\Factory;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Concurrency\BatchOutcome;
-use Modules\Core\Concurrency\Exceptions\BatchExecutionFailedException;
+use Laraplate\Core\Concurrency\BatchOutcome;
+use Laraplate\Core\Concurrency\Exceptions\BatchExecutionFailedException;
 
 it('builds a successful outcome', function (): void {
     $outcome = BatchOutcome::success(taskId: 'task_1', units: 50, duration: 0.42, output: 'ok');

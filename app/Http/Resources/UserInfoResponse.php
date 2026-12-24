@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Resources;
+namespace Laraplate\Core\Http\Resources;
 
 use Illuminate\Http\Resources\Json\JsonResource;
-use Modules\Core\Models\Module;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Models\Module;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
 use Override;
 
 final class UserInfoResponse extends JsonResource

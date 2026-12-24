@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 /**
- * Contract checks for {@see Modules\Core\Models\Concerns\HasVersions} and the overtrue versionable
- * integration. Uses reflection only (no DB): runtime values depend on {@see Modules\Core\Models\Setting}
+ * Contract checks for {@see Laraplate\Core\Models\Concerns\HasVersions} and the overtrue versionable
+ * integration. Uses reflection only (no DB): runtime values depend on {@see Laraplate\Core\Models\Setting}
  * and cache; {@see false} means versioning is disabled for that table in settings.
  */
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Tests\Unit\Helpers\VersionableStub;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Tests\Unit\Helpers\VersionableStub;
 
 it('exposes getVersionStrategy as public so external version creation can call it on the model', function (): void {
     $method = new ReflectionMethod(VersionableStub::class, 'getVersionStrategy');

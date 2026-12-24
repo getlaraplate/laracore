@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning;
+namespace Laraplate\Core\Versioning;
 
-use Modules\Core\Contracts\INeverVersionedModel;
-use Modules\Core\Services\Translation\Definitions\ITranslated;
+use Laraplate\Core\Contracts\INeverVersionedModel;
+use Laraplate\Core\Services\Translation\Definitions\ITranslated;
 
 /**
  * The models that stay out of the history whatever their per-table setting says: comments and ratings, which

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Events;
+namespace Laraplate\Core\Events;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;

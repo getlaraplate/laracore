@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning;
+namespace Laraplate\Core\Versioning;
 
+use Laraplate\Core\Enums\VersionCaptureQuality;
+use Laraplate\Core\Versioning\Data\VersionSetRoot;
 use LogicException;
-use Modules\Core\Enums\VersionCaptureQuality;
-use Modules\Core\Versioning\Data\VersionSetRoot;
 
 /**
  * What the outermost run() of the version-set manager opened: one transaction on one connection, the version set

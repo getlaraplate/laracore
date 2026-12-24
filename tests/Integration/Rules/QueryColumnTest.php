@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Rules\QueryColumn;
+use Laraplate\Core\Rules\QueryColumn;
 
 it('passes for string value', function (): void {
     $rule = new QueryColumn;

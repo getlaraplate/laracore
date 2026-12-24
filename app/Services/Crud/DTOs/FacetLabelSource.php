@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud\DTOs;
+namespace Laraplate\Core\Services\Crud\DTOs;
 
 /**
  * A DB-materialized label source for an open facet, declared by a model when the
@@ -13,7 +13,7 @@ namespace Modules\Core\Services\Crud\DTOs;
  * real single-hop BelongsTo.
  *
  * The alias under which a model registers this source (see {@see
- * \Modules\Core\Contracts\ProvidesFacetLabelSources}) is the `relation` segment a
+ * \Laraplate\Core\Contracts\ProvidesFacetLabelSources}) is the `relation` segment a
  * facet's `fields`/`labelField` refer to: registering `entity` mapping to
  * `entity_id` makes `entity.name` resolvable for a facet grouped by `entity_id`.
  */

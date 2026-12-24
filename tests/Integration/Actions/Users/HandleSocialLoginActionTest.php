@@ -6,12 +6,13 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
+use Laraplate\Core\Actions\Users\HandleSocialLoginAction;
+use Laraplate\Core\Events\SocialLoginCompleted;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Stubs\HandleSocialLoginActionTestUserDouble;
 use Laravel\Socialite\Contracts\Factory as SocialiteFactory;
 use Laravel\Socialite\Contracts\User as SocialUser;
-use Modules\Core\Actions\Users\HandleSocialLoginAction;
-use Modules\Core\Events\SocialLoginCompleted;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Stubs\HandleSocialLoginActionTestUserDouble;
+use Laravel\Socialite\Two\User as SocialiteTwoUser;
 use Symfony\Component\HttpFoundation\Response;
 
 afterEach(function (): void {
@@ -331,3 +332,72 @@ it('refuses a social user whose email belongs to another account and does not lo
         ->and(session('errors')->first('social'))->toBe('User already registered with another account type');
     Event::assertNotDispatched(SocialLoginCompleted::class);
 });
+
+/**
+ * A socialite factory whose driver returns the social user once.
+ */
+function handle_social_login_socialite(SocialiteTwoUser $socialUser): SocialiteFactory
+{
+    $driver = Mockery::mock();
+    $driver->shouldReceive('user')->once()->andReturn($socialUser);
+    $socialite = Mockery::mock(SocialiteFactory::class);
+    $socialite->shouldReceive('driver')->with('github')->andReturn($driver);
+
+    return $socialite;
+}
+
+it('keeps the username of a known social user when a later login brings no nickname', function (): void {
+    $known = User::factory()->create(['name' => 'Known Social', 'username' => 'kept-username', 'social_id' => 'social-known']);
+    $socialUser = (new SocialiteTwoUser)
+        ->map(['id' => 'social-known', 'name' => 'Known Social', 'nickname' => null, 'email' => $known->email])
+        ->setToken('token-known');
+    config(['core.auth.registration.enabled' => false]);
+    Event::fake([SocialLoginCompleted::class]);
+
+    (new HandleSocialLoginAction(socialite: handle_social_login_socialite($socialUser)))('github');
+
+    expect($known->fresh()?->username)->toBe('kept-username')
+        ->and(Auth::id())->toBe($known->getKey());
+    Event::assertDispatched(SocialLoginCompleted::class);
+});
+
+it('gives a new social user whose nickname is taken a username from the name', function (): void {
+    User::factory()->create(['name' => 'Nickname Holder', 'username' => 'taken_nick']);
+    $socialUser = (new SocialiteTwoUser)
+        ->map(['id' => 'social-taken-nick', 'name' => 'Fresh Face', 'nickname' => 'taken_nick', 'email' => 'fresh-face@example.test'])
+        ->setToken('token-taken-nick');
+    config(['core.auth.registration.enabled' => true]);
+    Event::fake([SocialLoginCompleted::class]);
+
+    (new HandleSocialLoginAction(socialite: handle_social_login_socialite($socialUser)))('github');
+
+    expect(user_class()::query()->where('social_id', 'social-taken-nick')->value('username'))->toBe('fresh-face');
+});
+
+it('derives the username from the name when a concurrent first login takes the free nickname before the insert', function (bool $afterValidation): void {
+    $socialUser = (new SocialiteTwoUser)
+        ->map(['id' => 'social-race', 'name' => 'Racing Face', 'nickname' => 'race_nick', 'email' => 'racing-face@example.test'])
+        ->setToken('token-race');
+    config(['core.auth.registration.enabled' => true]);
+    $taken = false;
+
+    // The nickname is free when the action checks it; another login inserts it before the model validates it, or
+    // after, right before the insert. A model booted first runs its own creating listener, the validation, first.
+    if ($afterValidation) {
+        new (user_class())();
+    }
+
+    user_class()::creating(static function (User $user) use (&$taken): void {
+        if (! $taken && $user->getAttribute('username') === 'race_nick') {
+            $taken = true;
+            User::factory()->create(['name' => 'Other Racer', 'username' => 'race_nick']);
+        }
+    });
+    Event::fake([SocialLoginCompleted::class]);
+
+    (new HandleSocialLoginAction(socialite: handle_social_login_socialite($socialUser)))('github');
+
+    // The save of the first attempt rolls the competing row back with it: a real concurrent login commits its own.
+    expect($taken)->toBeTrue()
+        ->and(user_class()::query()->where('social_id', 'social-race')->value('username'))->toBe('racing-face');
+})->with(['before the validation' => [false], 'between the validation and the insert' => [true]]);

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Modules;
+namespace Laraplate\Core\Filament\Resources\Modules;
 
 use BackedEnum;
 use Coolsam\Modules\Resource;
@@ -12,12 +12,12 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Filament\Resources\Modules\Pages\EditModule;
-use Modules\Core\Filament\Resources\Modules\Pages\ListModules;
-use Modules\Core\Filament\Resources\Modules\Schemas\ModuleForm;
-use Modules\Core\Filament\Resources\Modules\Tables\ModulesTable;
-use Modules\Core\Filament\Utils\HasTranslatedResourceLabels;
-use Modules\Core\Models\Module;
+use Laraplate\Core\Filament\Resources\Modules\Pages\EditModule;
+use Laraplate\Core\Filament\Resources\Modules\Pages\ListModules;
+use Laraplate\Core\Filament\Resources\Modules\Schemas\ModuleForm;
+use Laraplate\Core\Filament\Resources\Modules\Tables\ModulesTable;
+use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Models\Module;
 use Override;
 use UnitEnum;
 

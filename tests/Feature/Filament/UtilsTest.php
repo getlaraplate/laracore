@@ -10,14 +10,14 @@ use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
-use Modules\Core\Casts\ActionEnum;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Tests\Stubs\Filament\HasFormHarness;
-use Modules\Core\Tests\Stubs\Filament\HasRecordsHarness;
+use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Stubs\Filament\HasFormHarness;
+use Laraplate\Core\Tests\Stubs\Filament\HasRecordsHarness;
 
 beforeEach(function (): void {
     $this->admin = User::factory()->create([

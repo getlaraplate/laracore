@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Laraplate\Core\Authorization\ResolvingAuthorization;
+use Laraplate\Core\Cache\CacheManager;
+use Laraplate\Core\Cache\Labels\CacheDependencies;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\CacheLookup;
+use Laraplate\Core\Cache\Labels\LabelledCache;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
 use LogicException;
-use Modules\Core\Authorization\ResolvingAuthorization;
-use Modules\Core\Cache\CacheManager;
-use Modules\Core\Cache\Labels\CacheDependencies;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Cache\Labels\CacheLookup;
-use Modules\Core\Cache\Labels\LabelledCache;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Models\ACL;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
 
 /**
  * Service for resolving effective ACLs for users based on their roles and permissions.
@@ -200,7 +200,7 @@ final class AclResolverService
      * Flush every cached ACL resolution across all users and permissions: every one carries the `acl` label.
      *
      * Needed when an ACL write must invalidate entries whose exact keys are not known (e.g. role-scoped ACLs
-     * affecting many users). The flush is immediate; {@see \Modules\Core\Observers\AclObserver} flushes the same
+     * affecting many users). The flush is immediate; {@see \Laraplate\Core\Observers\AclObserver} flushes the same
      * label after the transaction of the ACL write commits.
      */
     public function flushCache(): void

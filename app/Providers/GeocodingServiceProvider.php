@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Providers;
+namespace Laraplate\Core\Providers;
 
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
-use Modules\Core\Contracts\Geocoding\IGeocodingService;
-use Modules\Core\Services\Geocoding\GoogleMapsService;
-use Modules\Core\Services\Geocoding\NominatimService;
+use Laraplate\Core\Contracts\Geocoding\IGeocodingService;
+use Laraplate\Core\Services\Geocoding\GoogleMapsService;
+use Laraplate\Core\Services\Geocoding\NominatimService;
 use Override;
 
 final class GeocodingServiceProvider extends ServiceProvider

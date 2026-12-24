@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
 /**
  * Opt-in contract for models whose many-to-many relations may be reassigned

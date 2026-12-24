@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
+use Laraplate\Core\Events\ModelRequiresIndexing;
+use Laraplate\Core\Tests\Stubs\Search\SyncSearchStubModel;
 use Laravel\Scout\Jobs\RemoveFromSearch;
-use Modules\Core\Events\ModelRequiresIndexing;
-use Modules\Core\Tests\Stubs\Search\SyncSearchStubModel;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 
 beforeEach(function (): void {

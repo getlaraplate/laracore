@@ -6,10 +6,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Authorization\RetrievedSelectGuard;
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Stubs\CrudOperationsHarness;
+use Laraplate\Core\Authorization\RetrievedSelectGuard;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Stubs\CrudOperationsHarness;
 
 /**
  * @param  array<string, mixed>  $props

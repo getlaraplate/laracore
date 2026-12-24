@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Helpers;
+namespace Laraplate\Core\Helpers;
 
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
  * Groups flat closure-table rows into a tree.
  *
  * A node is any object carrying the closure-table columns: an Eloquent model of a
- * {@see \Modules\Core\Models\Concerns\HasClosureTable} hierarchy, wrapped here
+ * {@see \Laraplate\Core\Models\Concerns\HasClosureTable} hierarchy, wrapped here
  * explicitly, or a stdClass when it comes from a raw query. `children` and `total_articles_count`
  * are written here onto whichever object arrived, so no declared type
  * describes a node and the members stay dynamic.

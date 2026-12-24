@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Filament;
+namespace Laraplate\Core\Tests\Stubs\Filament;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Filament\Contracts\IResourceSchemaContributor;
-use Modules\Core\Tests\Stubs\Search\StubSearchableModel;
+use Laraplate\Core\Filament\Contracts\IResourceSchemaContributor;
+use Laraplate\Core\Tests\Stubs\Search\StubSearchableModel;
 
 /**
  * Test contributor that adds one infolist section and one record action to

@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Filesystem\Filesystem;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\Template;
-use Modules\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\Template;
+use Laraplate\Core\Services\PerModelSettingResolver;
 
 beforeEach(function (): void {
     // The commands write a migration file: keep it in memory, read the stub from disk.
@@ -25,7 +25,7 @@ dataset('lock add commands', [
 it('stores the lock setting of the model table', function (string $command, string $prefix): void {
     $table = new Template()->getTable();
 
-    $this->artisan($command, ['model' => 'Template', '--namespace' => 'Modules\\Core\\Models'])->assertSuccessful();
+    $this->artisan($command, ['model' => 'Template', '--namespace' => 'Laraplate\\Core\\Models'])->assertSuccessful();
 
     $setting = Setting::query()->where('name', PerModelSettingResolver::nameFor($prefix, $table))->first();
 
@@ -39,10 +39,10 @@ it('switches an existing lock setting back on', function (string $command, strin
     $table = new Template()->getTable();
     $name = PerModelSettingResolver::nameFor($prefix, $table);
 
-    $this->artisan($command, ['model' => 'Template', '--namespace' => 'Modules\\Core\\Models'])->assertSuccessful();
+    $this->artisan($command, ['model' => 'Template', '--namespace' => 'Laraplate\\Core\\Models'])->assertSuccessful();
     Setting::query()->where('name', $name)->update(['value' => json_encode(false)]);
 
-    $this->artisan($command, ['model' => 'Template', '--namespace' => 'Modules\\Core\\Models'])->assertSuccessful();
+    $this->artisan($command, ['model' => 'Template', '--namespace' => 'Laraplate\\Core\\Models'])->assertSuccessful();
 
     expect(Setting::query()->where('name', $name)->count())->toBe(1)
         ->and(Setting::query()->where('name', $name)->first()?->value)->toBeTrue();

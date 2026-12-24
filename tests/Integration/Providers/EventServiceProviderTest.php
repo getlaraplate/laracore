@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Models\CronJob;
-use Modules\Core\Models\Setting;
-use Modules\Core\Providers\EventServiceProvider;
-use Modules\Core\Tests\Stubs\Cache\RecordingLabelIndex;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Models\CronJob;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Providers\EventServiceProvider;
+use Laraplate\Core\Tests\Stubs\Cache\RecordingLabelIndex;
 
 beforeEach(function (): void {
     $this->provider = new EventServiceProvider(app());
@@ -18,8 +18,8 @@ it('has listen array for model indexing events', function (): void {
     $prop = $ref->getProperty('listen');
     $listen = $prop->getValue($this->provider);
 
-    expect($listen)->toHaveKey(Modules\Core\Events\ModelRequiresIndexing::class);
-    expect($listen)->toHaveKey(Modules\Core\Events\ModelPreProcessingCompleted::class);
+    expect($listen)->toHaveKey(Laraplate\Core\Events\ModelRequiresIndexing::class);
+    expect($listen)->toHaveKey(Laraplate\Core\Events\ModelPreProcessingCompleted::class);
 });
 
 it('boot runs without throwing', function (): void {

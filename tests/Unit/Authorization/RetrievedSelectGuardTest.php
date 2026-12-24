@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Authorization\RetrievedSelectGuard;
+use Laraplate\Core\Authorization\RetrievedSelectGuard;
 
 it('suppresses only within the callback scope', function (): void {
     expect(RetrievedSelectGuard::isSuppressed('Acme\\Foo'))->toBeFalse();

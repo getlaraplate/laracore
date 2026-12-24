@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Services;
+namespace Laraplate\Core\Search\Services;
 
-use Modules\Core\Search\DTOs\AnalyzedSearchToken;
-use Modules\Core\Search\DTOs\SearchQueryAnalysis;
-use Modules\Core\Search\Enums\SearchTokenKind;
+use Laraplate\Core\Search\DTOs\AnalyzedSearchToken;
+use Laraplate\Core\Search\DTOs\SearchQueryAnalysis;
+use Laraplate\Core\Search\Enums\SearchTokenKind;
 
 /**
  * Reads a keyword query: its tokens, which of them carry meaning, and which are codes to keep exact.

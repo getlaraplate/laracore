@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Extensions;
+namespace Laraplate\Core\Search\Extensions;
 
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\RelationFilter;
+use Laraplate\Core\Casts\ScopeFilter;
+use Laraplate\Core\Casts\Sort;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Contracts\IExtendableModel;
+use Laraplate\Core\Contracts\IExtendsModel;
+use Laraplate\Core\Search\Services\ScoutSearchConstraintApplier;
 use LogicException;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\RelationFilter;
-use Modules\Core\Casts\ScopeFilter;
-use Modules\Core\Casts\Sort;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Contracts\IExtendableModel;
-use Modules\Core\Contracts\IExtendsModel;
-use Modules\Core\Search\Services\ScoutSearchConstraintApplier;
 
 /**
  * Translates the filters, the ACL and the sort of an extender to the index of its host, by one rule

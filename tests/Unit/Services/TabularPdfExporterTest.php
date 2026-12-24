@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Services\Export\TabularPdfExporter;
+use Laraplate\Core\Services\Export\TabularPdfExporter;
 
 it('renders explicit tabular columns as a pdf document', function (): void {
     $service = new TabularPdfExporter;

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\User;
-use Modules\Core\Support\PermissionName;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\PermissionName;
 
 it('builds a name from an explicit connection, table and operation', function (): void {
     expect(PermissionName::build('tenant_a', 'erp_invoices', 'update'))

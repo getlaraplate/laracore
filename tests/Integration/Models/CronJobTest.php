@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\CronJob;
+use Laraplate\Core\Models\CronJob;
 
 it('cron job model has correct structure', function (): void {
     $reflection = new ReflectionClass(CronJob::class);
@@ -22,8 +22,8 @@ it('cron job model uses correct traits', function (): void {
     $reflection = new ReflectionClass(CronJob::class);
     $traits = $reflection->getTraitNames();
 
-    expect($traits)->toContain('Modules\\Core\\Models\\Concerns\\HasActivation');
-    expect($traits)->toContain('Modules\\Core\\Locking\\Traits\\HasLocks');
+    expect($traits)->toContain('Laraplate\\Core\\Models\\Concerns\\HasActivation');
+    expect($traits)->toContain('Laraplate\\Core\\Locking\\Traits\\HasLocks');
 });
 
 it('cron job model has required methods', function (): void {

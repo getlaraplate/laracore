@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Settings\Pages;
+namespace Laraplate\Core\Filament\Resources\Settings\Pages;
 
 use Filament\Actions\Action;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Support\HtmlString;
-use Modules\Core\Filament\Resources\Settings\SettingResource;
-use Modules\Core\Filament\Utils\HasCloseOrCancelFormAction;
-use Modules\Core\Filament\Utils\ReportsApprovalOutcome;
-use Modules\Core\Models\Setting;
-use Modules\Core\Services\SettingChangeConfirmations;
+use Laraplate\Core\Filament\Resources\Settings\SettingResource;
+use Laraplate\Core\Filament\Utils\HasCloseOrCancelFormAction;
+use Laraplate\Core\Filament\Utils\ReportsApprovalOutcome;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Services\SettingChangeConfirmations;
 use Override;
 
 /**

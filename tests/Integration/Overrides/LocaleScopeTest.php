@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Models\Setting;
-use Modules\Core\Overrides\LocaleScope;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Tests\Fixtures\FakeTranslatableModel;
-use Modules\Core\Tests\Fixtures\FakeTranslatableModelTranslation;
-use Modules\Core\Tests\Stubs\Database\Db2PretendConnection;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Overrides\LocaleScope;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Tests\Fixtures\FakeTranslatableModel;
+use Laraplate\Core\Tests\Fixtures\FakeTranslatableModelTranslation;
+use Laraplate\Core\Tests\Stubs\Database\Db2PretendConnection;
 
 function configureFakeTranslatableFallback(bool $enabled): void
 {

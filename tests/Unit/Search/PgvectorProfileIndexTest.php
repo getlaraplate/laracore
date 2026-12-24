@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\Support\PgvectorProfileIndex;
+use Laraplate\Core\Search\Support\PgvectorProfileIndex;
 
 const PGV_KEY = 'openai_compatible:all-MiniLM-L6-v2';
 

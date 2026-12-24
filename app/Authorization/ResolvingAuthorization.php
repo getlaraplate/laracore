@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Authorization;
+namespace Laraplate\Core\Authorization;
 
 /**
  * Marks the window in which the acting user's own roles and permissions are being resolved.
  *
  * Deciding whether somebody may read a row means asking what they are allowed to do, and answering
  * that hydrates rows from the permission tables. Those models carry the same per-row guard
- * (see {@see \Modules\Core\Models\Concerns\HasValidations}), so the question asks itself: reading a
+ * (see {@see \Laraplate\Core\Models\Concerns\HasValidations}), so the question asks itself: reading a
  * role requires being a superadmin, and knowing whether you are one requires reading your roles.
  *
  * The rule is that the authorization machinery does not authorize itself. A read taken while an

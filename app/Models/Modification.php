@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,10 +11,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Contracts\RestrictsCrudWrites;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Concerns\DeniesGenericCrudWrites;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Contracts\RestrictsCrudWrites;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Concerns\DeniesGenericCrudWrites;
 use Override;
 
 /**

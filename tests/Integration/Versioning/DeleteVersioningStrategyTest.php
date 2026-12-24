@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Models\Version;
-use Modules\Core\Tests\Stubs\Versioning\HardDeletedVersionedArticle;
-use Modules\Core\Tests\Stubs\Versioning\SoftDeletedVersionedArticle;
-use Modules\Core\Tests\Stubs\Versioning\VersionedArticle;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Tests\Stubs\Versioning\HardDeletedVersionedArticle;
+use Laraplate\Core\Tests\Stubs\Versioning\SoftDeletedVersionedArticle;
+use Laraplate\Core\Tests\Stubs\Versioning\VersionedArticle;
 
 beforeEach(function (): void {
     config()->set('versionable.version_model', Version::class);

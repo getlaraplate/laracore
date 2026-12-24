@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\SoftDeletes;
+namespace Laraplate\Core\SoftDeletes;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes as EloquentSoftDeletes;
-use Modules\Core\Cache\Labels\CacheLabelInvalidator;
-use Modules\Core\Locking\Locked;
-use Modules\Core\Support\PlainTableModel;
-use Modules\Core\Support\TableModels;
+use Laraplate\Core\Cache\Labels\CacheLabelInvalidator;
+use Laraplate\Core\Locking\Locked;
+use Laraplate\Core\Support\PlainTableModel;
+use Laraplate\Core\Support\TableModels;
 
 /**
  * Deletes for good the rows of a table that sit in the bin: the purge that follows switching soft deletes off (the
- * setting, {@see \Modules\Core\Jobs\PurgeTrashedRowsJob}) or removing them (`model:soft-deletes-remove` and the
+ * setting, {@see \Laraplate\Core\Jobs\PurgeTrashedRowsJob}) or removing them (`model:soft-deletes-remove` and the
  * migration it writes).
  *
  * A row is in the bin when `deleted_at` is set or `is_deleted` is true, whichever of the two columns the table has, so

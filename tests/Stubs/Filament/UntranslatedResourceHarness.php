@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Filament;
+namespace Laraplate\Core\Tests\Stubs\Filament;
 
 use Filament\Resources\Resource;
-use Modules\Core\Filament\Utils\HasTranslatedResourceLabels;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Models\Setting;
 
 /**
  * A resource whose `entities` key does not exist, to prove the labels fall back to Filament's own.

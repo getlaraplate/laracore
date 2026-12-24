@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Concerns;
+namespace Laraplate\Core\Models\Concerns;
 
 /**
  * Denies every generic CRUD write operation. Use on models that may only be mutated
- * through their owning service. Implement {@see \Modules\Core\Contracts\RestrictsCrudWrites}.
+ * through their owning service. Implement {@see \Laraplate\Core\Contracts\RestrictsCrudWrites}.
  */
 trait DeniesGenericCrudWrites
 {

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Data\ModerationRequest;
-use Modules\Core\Models\Modification;
+use Laraplate\Core\Data\ModerationRequest;
+use Laraplate\Core\Models\Modification;
 
 interface ModerationAdapter
 {

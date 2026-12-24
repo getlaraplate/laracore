@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Rules\QueryBuilder;
+use Laraplate\Core\Rules\QueryBuilder;
 
 it('fails when value is not array', function (): void {
     $rule = new QueryBuilder;

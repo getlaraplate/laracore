@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Seeding\Contracts;
+namespace Laraplate\Core\Seeding\Contracts;
 
 interface DeclaresSeedDependencies
 {

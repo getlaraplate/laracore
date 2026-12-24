@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\ValueObjects;
+namespace Laraplate\Core\Import\ValueObjects;
 
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;

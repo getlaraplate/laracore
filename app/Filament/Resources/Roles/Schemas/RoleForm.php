@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Roles\Schemas;
+namespace Laraplate\Core\Filament\Resources\Roles\Schemas;
 
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
-use Modules\Core\Authorization\PermissionEnforcement;
-use Modules\Core\Authorization\PermissionNote;
-use Modules\Core\Filament\Utils\HasForm;
-use Modules\Core\Models\Permission;
+use Laraplate\Core\Authorization\PermissionEnforcement;
+use Laraplate\Core\Authorization\PermissionNote;
+use Laraplate\Core\Filament\Utils\HasForm;
+use Laraplate\Core\Models\Permission;
 
 final class RoleForm
 {

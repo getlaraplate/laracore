@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Console;
+namespace Laraplate\Core\Search\Console;
 
 use function in_array;
 
 use Exception;
 use Illuminate\Support\Facades\Log;
+use Laraplate\Core\Console\Concerns\HasBenchmark;
+use Laraplate\Core\Search\Traits\SearchableCommandUtils;
 use Laravel\Scout\Console\DeleteIndexCommand as BaseDeleteIndexCommand;
 use Laravel\Scout\EngineManager;
-use Modules\Core\Console\Concerns\HasBenchmark;
-use Modules\Core\Search\Traits\SearchableCommandUtils;
 use Override;
 use Symfony\Component\Console\Command\Command;
 
@@ -24,7 +24,7 @@ final class DeleteIndexCommand extends BaseDeleteIndexCommand
     protected $signature = 'scout:delete-index {model : The model to delete the index for}';
 
     #[Override]
-    protected $description = 'Delete an index for a model <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Delete an index for a model <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     #[Override]
     public function handle(EngineManager $manager): int

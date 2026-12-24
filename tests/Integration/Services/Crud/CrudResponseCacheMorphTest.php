@@ -8,25 +8,25 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Cache\Labels\CacheLabelIndexFactory;
-use Modules\Core\Cache\Repository;
-use Modules\Core\Casts\DetailRequestData;
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Casts\SelectRequestData;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Helpers\HelpersCache;
-use Modules\Core\Http\Requests\DetailRequest;
-use Modules\Core\Http\Requests\ListRequest;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Version;
-use Modules\Core\Services\Crud\Cache\CrudResponseCache;
-use Modules\Core\Services\Crud\DTOs\CrudResult;
-use Modules\Core\Tests\Stubs\Cache\CacheMorphStubModel;
-use Modules\Core\Tests\Stubs\Cache\RedisLabelIndexFactory;
-use Modules\Core\Tests\Stubs\Cache\SpyLabelIndex;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocument;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\CacheLabelIndexFactory;
+use Laraplate\Core\Cache\Repository;
+use Laraplate\Core\Casts\DetailRequestData;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Casts\SelectRequestData;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Helpers\HelpersCache;
+use Laraplate\Core\Http\Requests\DetailRequest;
+use Laraplate\Core\Http\Requests\ListRequest;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Services\Crud\Cache\CrudResponseCache;
+use Laraplate\Core\Services\Crud\DTOs\CrudResult;
+use Laraplate\Core\Tests\Stubs\Cache\CacheMorphStubModel;
+use Laraplate\Core\Tests\Stubs\Cache\RedisLabelIndexFactory;
+use Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocument;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
 use Symfony\Component\HttpFoundation\Response;
 
 /*
@@ -79,7 +79,7 @@ afterEach(function (): void {
 /**
  * The stores of CRUD responses, leaving out anything else the index keeps.
  *
- * @return list<array{lookup: Modules\Core\Cache\Labels\CacheLookup, value: mixed, ttl: int, row_labels: list<string>, stored: bool}>
+ * @return list<array{lookup: Laraplate\Core\Cache\Labels\CacheLookup, value: mixed, ttl: int, row_labels: list<string>, stored: bool}>
  */
 function crudMorphCacheStores(SpyLabelIndex $index): array
 {

@@ -5,12 +5,12 @@ declare(strict_types=1);
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Inspector\Entities\Column;
-use Modules\Core\Inspector\Entities\ForeignKey;
-use Modules\Core\Inspector\Entities\Index;
-use Modules\Core\Inspector\SchemaInspector;
-use Modules\Core\Models\DynamicEntity;
-use Modules\Core\Services\DynamicEntityService;
+use Laraplate\Core\Inspector\Entities\Column;
+use Laraplate\Core\Inspector\Entities\ForeignKey;
+use Laraplate\Core\Inspector\Entities\Index;
+use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Models\DynamicEntity;
+use Laraplate\Core\Services\DynamicEntityService;
 
 beforeEach(function (): void {
     DynamicEntityService::reset();
@@ -23,7 +23,7 @@ it('tryResolveModel returns null when no model matches', function (): void {
 it('tryResolveModel returns class string when connection is compatible', function (): void {
     $resolved = DynamicEntity::tryResolveModel('setting', null);
 
-    expect($resolved)->toBe(Modules\Core\Models\Setting::class);
+    expect($resolved)->toBe(Laraplate\Core\Models\Setting::class);
 });
 
 it('tryResolveModel returns null when request connection does not match model connection', function (): void {
@@ -92,13 +92,13 @@ it('getFillable derives names from inspected columns excluding autoincrement', f
         new Column('title', collect([]), null, 'string'),
         new Column('description', collect(['nullable']), null, 'text'),
     ]);
-    $table = new Modules\Core\Inspector\Entities\Table('derived_fillable_table', $columns, collect([]), collect([]), 'main', config('database.default'));
+    $table = new Laraplate\Core\Inspector\Entities\Table('derived_fillable_table', $columns, collect([]), collect([]), 'main', config('database.default'));
 
     $inspector = SchemaInspector::getInstance();
     $tables = new ReflectionProperty($inspector, 'tables');
     $tables->setAccessible(true);
     $cache = $tables->getValue($inspector);
-    $cache[Modules\Core\Inspector\Inspect::keyName('derived_fillable_table', config('database.default'))] = $table;
+    $cache[Laraplate\Core\Inspector\Inspect::keyName('derived_fillable_table', config('database.default'))] = $table;
     $tables->setValue($inspector, $cache);
 
     $fillable = $entity->getFillable();

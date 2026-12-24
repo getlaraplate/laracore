@@ -6,12 +6,12 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Helpers\HelpersCache;
-use Modules\Core\Jobs\PurgeTrashedRowsJob;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\SoftDeletes\TrashedRowsPurger;
-use Modules\Core\Tests\Stubs\SoftDeletes\LockedSoftDeletesStubModel;
+use Laraplate\Core\Helpers\HelpersCache;
+use Laraplate\Core\Jobs\PurgeTrashedRowsJob;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\SoftDeletes\TrashedRowsPurger;
+use Laraplate\Core\Tests\Stubs\SoftDeletes\LockedSoftDeletesStubModel;
 
 /*
  * A row in the bin can still carry a lock (its holder deleted it, and nothing clears the lock columns). The purge is a
@@ -74,7 +74,7 @@ it('purges a row in the bin locked by another user through model:soft-deletes-re
     $files->shouldReceive('put')->andReturn(1);
     app()->instance(Filesystem::class, $files);
 
-    $this->artisan('model:soft-deletes-remove', ['model' => 'LockedSoftDeletesStubModel', '--namespace' => 'Modules\\Core\\Tests\\Stubs\\SoftDeletes'])
+    $this->artisan('model:soft-deletes-remove', ['model' => 'LockedSoftDeletesStubModel', '--namespace' => 'Laraplate\\Core\\Tests\\Stubs\\SoftDeletes'])
         ->expectsConfirmation('Purge those records with hard delete before removing soft delete columns?', 'yes')
         ->assertSuccessful()
         ->run();

@@ -5,13 +5,13 @@ declare(strict_types=1);
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
+use Laraplate\Core\Filament\Resources\Settings\Pages\EditSetting;
+use Laraplate\Core\Jobs\PurgeTrashedRowsJob;
+use Laraplate\Core\Jobs\ReleaseLocksJob;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
 use Livewire\Livewire;
-use Modules\Core\Filament\Resources\Settings\Pages\EditSetting;
-use Modules\Core\Jobs\PurgeTrashedRowsJob;
-use Modules\Core\Jobs\ReleaseLocksJob;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
 
 uses(RefreshDatabase::class);
 

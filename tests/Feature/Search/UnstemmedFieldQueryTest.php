@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use Laraplate\Core\Search\Engines\ElasticsearchEngine;
+use Laraplate\Core\Search\Engines\ElasticsearchLocaleTextFields;
+use Laraplate\Core\Search\Services\TextMatchOptionsResolver;
+use Laraplate\Core\Tests\Stubs\Search\NestedVectorLocaleStubModel;
 use Laravel\Scout\Builder as ScoutBuilder;
-use Modules\Core\Search\Engines\ElasticsearchEngine;
-use Modules\Core\Search\Engines\ElasticsearchLocaleTextFields;
-use Modules\Core\Search\Services\TextMatchOptionsResolver;
-use Modules\Core\Tests\Stubs\Search\NestedVectorLocaleStubModel;
 
 /**
  * A stemming analyzer reduces a proper name to a stem it may share with common words ("Rossi" and "rosso").

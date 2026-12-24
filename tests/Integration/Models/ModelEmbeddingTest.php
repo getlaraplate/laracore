@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Modules\Core\Models\ModelEmbedding;
+use Laraplate\Core\Models\ModelEmbedding;
 
 function modelEmbeddingsMigrationSource(): string
 {

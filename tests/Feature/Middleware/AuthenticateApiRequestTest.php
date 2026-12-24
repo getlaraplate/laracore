@@ -9,12 +9,12 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
-use Modules\Core\Http\Middleware\AuthenticateApiRequest;
-use Modules\Core\Http\Middleware\SelfAuthenticatedApiRoute;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Support\CrudApiExposure;
+use Laraplate\Core\Http\Middleware\AuthenticateApiRequest;
+use Laraplate\Core\Http\Middleware\SelfAuthenticatedApiRoute;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\CrudApiExposure;
 
 const API_ACCESS_ENTITY_PERMISSION = 'default.users.select';
 

@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Support;
+namespace Laraplate\Core\Tests\Support;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Inspector\SchemaInspector;
-use Modules\Core\Models\ACL;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Tests\Stubs\Crud\AggregateCustomerStubModel;
-use Modules\Core\Tests\Stubs\Crud\AggregateCustomerTranslationStubModel;
-use Modules\Core\Tests\Stubs\Crud\AggregateOrderStubModel;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Stubs\Crud\AggregateCustomerStubModel;
+use Laraplate\Core\Tests\Stubs\Crud\AggregateCustomerTranslationStubModel;
+use Laraplate\Core\Tests\Stubs\Crud\AggregateOrderStubModel;
 use ReflectionClass;
 use ReflectionProperty;
 

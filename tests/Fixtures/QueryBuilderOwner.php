@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Fixtures;
+namespace Laraplate\Core\Tests\Fixtures;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Modules\Core\Models\License;
+use Laraplate\Core\Models\License;
 
 final class QueryBuilderOwner extends Model
 {

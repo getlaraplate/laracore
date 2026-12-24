@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Fixtures;
+namespace Laraplate\Core\Tests\Fixtures;
 
 use DateTimeImmutable;
-use Modules\Core\Logging\GelfErrorFingerprintResolver;
+use Laraplate\Core\Logging\GelfErrorFingerprintResolver;
 use Monolog\Level;
 use Monolog\LogRecord;
 

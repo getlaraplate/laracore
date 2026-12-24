@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\User;
 
 function notificationFor(User $user, ?DateTimeInterface $read_at): DatabaseNotification
 {

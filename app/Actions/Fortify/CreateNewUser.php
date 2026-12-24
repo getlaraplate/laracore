@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Actions\Fortify;
+namespace Laraplate\Core\Actions\Fortify;
 
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -36,7 +36,7 @@ final class CreateNewUser implements CreatesNewUsers
 
         return $user_class::query()->create([
             'name' => $input['name'],
-            'username' => $input['username'],
+            'username' => $input['username'] ?? null,
             'email' => $input['email'],
             'password' => $input['password'],
         ]);

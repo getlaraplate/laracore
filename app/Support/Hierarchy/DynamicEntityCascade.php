@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support\Hierarchy;
+namespace Laraplate\Core\Support\Hierarchy;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Entity;
+use Laraplate\Core\Models\Pivot\Presettable;
+use Laraplate\Core\Models\Preset;
+use Laraplate\Core\Models\Template;
 use LogicException;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Entity;
-use Modules\Core\Models\Pivot\Presettable;
-use Modules\Core\Models\Preset;
-use Modules\Core\Models\Template;
 
 /**
  * The rows a hard delete of a dynamic-entity owner takes along by cascade from a table that carries `entity_id`

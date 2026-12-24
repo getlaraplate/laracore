@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Support\CrudApiExposure;
-use Modules\Core\Versioning\VersionStrategyCache;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Support\CrudApiExposure;
+use Laraplate\Core\Versioning\VersionStrategyCache;
 
 beforeEach(function (): void {
     CrudApiExposure::enable();

@@ -5,11 +5,11 @@ declare(strict_types=1);
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Models\Role;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Services\Crud\DTOs\FacetQuery;
-use Modules\Core\Tests\Stubs\Crud\BlackListedManyRelationStubModel;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Services\Crud\DTOs\FacetQuery;
+use Laraplate\Core\Tests\Stubs\Crud\BlackListedManyRelationStubModel;
 
 function facet_blacklist_run(User $actor, FacetQuery $facet): mixed
 {

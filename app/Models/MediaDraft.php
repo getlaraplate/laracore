@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Database\Factories\MediaDraftFactory;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Helpers\HasMedia;
+use Laraplate\Core\Database\Factories\MediaDraftFactory;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Helpers\HasMedia;
 use Override;
 use Spatie\MediaLibrary\HasMedia as SpatieHasMedia;
 

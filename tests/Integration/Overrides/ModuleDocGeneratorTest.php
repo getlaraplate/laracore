@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Overrides {
+namespace Laraplate\Core\Overrides {
     function routes(bool $with_details = true, ?string $module = null): array
     {
         return $GLOBALS['__module_doc_routes'] ?? [];
@@ -11,14 +11,14 @@ namespace Modules\Core\Overrides {
 
 namespace {
     use Illuminate\Routing\Route;
-    use Modules\Core\Overrides\ModuleDocGenerator;
-    use Modules\Core\Overrides\ModuleDocRoute;
-    use Modules\Core\Tests\Stubs\DummyFormRequest;
-    use Modules\Core\Tests\Stubs\Overrides\AbstractModuleDocFormRequest;
+    use Laraplate\Core\Overrides\ModuleDocGenerator;
+    use Laraplate\Core\Overrides\ModuleDocRoute;
+    use Laraplate\Core\Tests\Stubs\DummyFormRequest;
+    use Laraplate\Core\Tests\Stubs\Overrides\AbstractModuleDocFormRequest;
 
     it('generateCombinations returns empty combination for empty parameters', function (): void {
         $config = ['ignoredRoutes' => []];
-        $generator = new ModuleDocGenerator($config, 'Modules\\Core', null);
+        $generator = new ModuleDocGenerator($config, 'Core', null);
 
         $ref = new ReflectionMethod(ModuleDocGenerator::class, 'generateCombinations');
 
@@ -29,7 +29,7 @@ namespace {
 
     it('generateCombinations builds cartesian product of parameter values', function (): void {
         $config = ['ignoredRoutes' => []];
-        $generator = new ModuleDocGenerator($config, 'Modules\\Core', null);
+        $generator = new ModuleDocGenerator($config, 'Core', null);
 
         $ref = new ReflectionMethod(ModuleDocGenerator::class, 'generateCombinations');
 
@@ -51,7 +51,7 @@ namespace {
 
     it('iterateWheres collects parameter values from wheres array', function (): void {
         $config = ['ignoredRoutes' => []];
-        $generator = new ModuleDocGenerator($config, 'Modules\\Core', null);
+        $generator = new ModuleDocGenerator($config, 'Core', null);
 
         $ref = new ReflectionMethod(ModuleDocGenerator::class, 'iterateWheres');
 
@@ -78,7 +78,7 @@ namespace {
                 'debug*',
             ],
         ];
-        $generator = new ModuleDocGenerator($config, 'Modules\\Core', null);
+        $generator = new ModuleDocGenerator($config, 'Core', null);
 
         $ref = new ReflectionMethod(ModuleDocGenerator::class, 'shouldIgnoreRoute');
 
@@ -93,7 +93,7 @@ namespace {
 
     it('iterateCombinations clones routes and replaces parameters', function (): void {
         $config = ['ignoredRoutes' => []];
-        $generator = new ModuleDocGenerator($config, 'Modules\\Core', null);
+        $generator = new ModuleDocGenerator($config, 'Core', null);
 
         // Simula una route con parametri in wheres come atteso dal generator
         $route = new Route(['GET'], '/posts/{status}/{locale}', ['as' => 'posts.index']);
@@ -116,7 +116,7 @@ namespace {
 
     it('getFormRules returns rules from non-abstract FormRequest parameter', function (): void {
         $config = ['ignoredRoutes' => []];
-        $generator = new ModuleDocGenerator($config, 'Modules\\Core', null);
+        $generator = new ModuleDocGenerator($config, 'Core', null);
 
         $controller = new class()
         {
@@ -146,7 +146,7 @@ namespace {
 
     it('getAppRoutes expands wheres combinations and ignores configured routes', function (): void {
         $config = ['ignoredRoutes' => ['ignored.*']];
-        $generator = new ModuleDocGenerator($config, 'Modules\\Core', null);
+        $generator = new ModuleDocGenerator($config, 'Core', null);
 
         $plain = new Route(['GET'], '/app/plain', ['as' => 'app.plain']);
         $with_wheres = new Route(['GET'], '/api/posts/{status}', ['as' => 'posts.index']);
@@ -163,7 +163,7 @@ namespace {
     });
 
     it('getAppRoutes ignores redirect and view routes', function (): void {
-        $generator = new ModuleDocGenerator(['ignoredRoutes' => []], 'Modules\\Core', null);
+        $generator = new ModuleDocGenerator(['ignoredRoutes' => []], 'Core', null);
 
         $redirect = new Route(['GET', 'POST'], '/', '\\Illuminate\\Routing\\RedirectController');
         $view = new Route(['GET'], '/landing', '\\Illuminate\\Routing\\ViewController');
@@ -183,7 +183,7 @@ namespace {
             'ignoredRoutes' => [],
             'parseDocBlock' => false,
         ];
-        $generator = new ModuleDocGenerator($config, 'Modules\\Core', null);
+        $generator = new ModuleDocGenerator($config, 'Core', null);
         $controller = new class()
         {
             public function health(): void {}
@@ -201,13 +201,13 @@ namespace {
         $entry = $docs['paths']['/up']['get'];
 
         expect($entry)->toHaveKey('operationId')
-            ->and($entry)->toHaveKey('tags')
+            ->and($entry['tags'])->toBe(['Others', 'Core'])
             ->and($entry['responses']['200']['content'])->toHaveKey('text/html');
     });
 
     it('getFormRules skips abstract and built-in typed parameters', function (): void {
         $config = ['ignoredRoutes' => []];
-        $generator = new ModuleDocGenerator($config, 'Modules\\Core', null);
+        $generator = new ModuleDocGenerator($config, 'Core', null);
 
         $controller = new class()
         {
@@ -226,7 +226,7 @@ namespace {
     });
 
     it('shouldIgnoreRoute returns false when ignoredRoutes is not configured', function (): void {
-        $generator = new ModuleDocGenerator([], 'Modules\\Core', null);
+        $generator = new ModuleDocGenerator([], 'Core', null);
         $route = new Route(['GET'], '/app/home', ['as' => 'app.home']);
         $ref = new ReflectionMethod(ModuleDocGenerator::class, 'shouldIgnoreRoute');
 
@@ -234,7 +234,7 @@ namespace {
     });
 
     it('shouldIgnoreRoute ignores unnamed underscore and static asset routes', function (): void {
-        $generator = new ModuleDocGenerator(['ignoredRoutes' => []], 'Modules\\Core', null);
+        $generator = new ModuleDocGenerator(['ignoredRoutes' => []], 'Core', null);
         $ref = new ReflectionMethod(ModuleDocGenerator::class, 'shouldIgnoreRoute');
         $underscore = new Route(['GET'], '/_debug', ['as' => '']);
         $asset = new Route(['GET'], '/app.js', ['as' => 'asset']);
@@ -245,7 +245,7 @@ namespace {
 
     it('getAppRoutes keeps route when wheres exist but no valid parameter values', function (): void {
         $config = ['ignoredRoutes' => []];
-        $generator = new ModuleDocGenerator($config, 'Modules\\Core', null);
+        $generator = new ModuleDocGenerator($config, 'Core', null);
         $route = new Route(['GET'], '/api/item/{id}', ['as' => 'items.show']);
         $route->wheres = ['id' => 123];
         $GLOBALS['__module_doc_routes'] = [$route];
@@ -258,7 +258,7 @@ namespace {
     });
 
     it('iterateWheres ignores invalid non string and non array where values', function (): void {
-        $generator = new ModuleDocGenerator(['ignoredRoutes' => []], 'Modules\\Core', null);
+        $generator = new ModuleDocGenerator(['ignoredRoutes' => []], 'Core', null);
         $ref = new ReflectionMethod(ModuleDocGenerator::class, 'iterateWheres');
         $parameter_values = [];
 
@@ -268,7 +268,7 @@ namespace {
     });
 
     it('getFormRules skips parameters with union type', function (): void {
-        $generator = new ModuleDocGenerator(['ignoredRoutes' => []], 'Modules\\Core', null);
+        $generator = new ModuleDocGenerator(['ignoredRoutes' => []], 'Core', null);
         $controller = new class()
         {
             public function store(DummyFormRequest|string $request): void {}

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Models\Approval;
-use Modules\Core\Models\Disapproval;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Stubs\HasApprovalsStubModel;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Models\Approval;
+use Laraplate\Core\Models\Disapproval;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Stubs\HasApprovalsStubModel;
 
 it('returns latest automated vote meta from approval or disapproval', function (): void {
     $user = User::factory()->create();

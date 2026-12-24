@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Helpers\MigrationModuleResolver;
+use Laraplate\Core\Helpers\MigrationModuleResolver;
 
-uses(Modules\Core\Tests\ApplicationTestCase::class);
+uses(Laraplate\Core\Tests\ApplicationTestCase::class);
 
 it('resolves module from migration file path', function (): void {
     $path = module_path('Core', 'database/migrations/2024_11_28_224400_create_presettables_table.php');

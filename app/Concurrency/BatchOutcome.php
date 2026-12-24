@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Concurrency;
+namespace Laraplate\Core\Concurrency;
 
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Helpers\ValidationExceptionDescriber;
+use Laraplate\Core\Helpers\ValidationExceptionDescriber;
 use Throwable;
 
 /**

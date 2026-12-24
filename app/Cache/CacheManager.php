@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Cache;
+namespace Laraplate\Core\Cache;
 
 use Illuminate\Cache\CacheManager as BaseCacheManager;
 use Illuminate\Contracts\Cache\Store;

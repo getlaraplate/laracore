@@ -5,11 +5,11 @@ declare(strict_types=1);
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Stubs\Approvals\SoftDeletableApprovalModel;
-use Modules\Core\Tests\Support\HttpContext;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Stubs\Approvals\SoftDeletableApprovalModel;
+use Laraplate\Core\Tests\Support\HttpContext;
 
 beforeEach(function (): void {
     Schema::create('approvals_soft_stub', function (Blueprint $table): void {

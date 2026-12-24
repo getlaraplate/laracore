@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Services;
+namespace Laraplate\Core\Search\Services;
 
-use Modules\Core\Search\Contracts\ISearchStrategyResolver;
-use Modules\Core\Search\DTOs\SearchStrategy;
-use Modules\Core\Search\Enums\SearchMode;
+use Laraplate\Core\Search\Contracts\ISearchStrategyResolver;
+use Laraplate\Core\Search\DTOs\SearchStrategy;
+use Laraplate\Core\Search\Enums\SearchMode;
 use Override;
 
 /**

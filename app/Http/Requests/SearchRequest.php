@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Requests;
+namespace Laraplate\Core\Http\Requests;
 
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Modules\Core\Casts\SearchMode;
-use Modules\Core\Casts\SearchRequestData;
-use Modules\Core\Search\Enums\TextMatchPreference;
+use Laraplate\Core\Casts\SearchMode;
+use Laraplate\Core\Casts\SearchRequestData;
+use Laraplate\Core\Search\Enums\TextMatchPreference;
 use Override;
 
 /**

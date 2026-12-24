@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Cache;
+namespace Laraplate\Core\Tests\Stubs\Cache;
 
-use Modules\Core\Cache\Labels\CacheDependencies;
-use Modules\Core\Cache\Labels\CacheLookup;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Contracts\IReportsCacheEvictionPolicy;
+use Laraplate\Core\Cache\Labels\CacheDependencies;
+use Laraplate\Core\Cache\Labels\CacheLookup;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Contracts\IReportsCacheEvictionPolicy;
 use Override;
 
 /**

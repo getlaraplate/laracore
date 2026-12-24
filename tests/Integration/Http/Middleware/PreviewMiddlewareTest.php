@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
-use Modules\Core\Http\Middleware\PreviewMiddleware;
+use Laraplate\Core\Http\Middleware\PreviewMiddleware;
 use Symfony\Component\HttpFoundation\Response;
 
 beforeEach(function (): void {

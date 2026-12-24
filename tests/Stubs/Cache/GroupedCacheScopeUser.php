@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Cache;
+namespace Laraplate\Core\Tests\Stubs\Cache;
 
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\User;
 
 /**
- * A user declaring the group relations {@see \Modules\Core\Cache\Labels\CacheScope} reads when they are loaded. The
+ * A user declaring the group relations {@see \Laraplate\Core\Cache\Labels\CacheScope} reads when they are loaded. The
  * tests set their records with setRelation(); the methods only have to exist.
  */
 final class GroupedCacheScopeUser extends User

@@ -10,16 +10,23 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Lang;
-use Modules\Core\Filament\Utils\AttributeLabelResolver;
-use Modules\Core\Models\User;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Filament\Utils\AttributeLabelResolver;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 
 /**
  * Filament labels an attribute from the owning module's `fields` keys, then from the shared `app.fields`,
- * and only then from the attribute name. The model of a field or entry here is a class name in a module
- * namespace that does not exist: the resolver reads the namespace, never the class, so the test needs no
- * module but Core.
+ * and only then from the attribute name. The model of a field or entry here is a class name that does not
+ * exist, under the root of a Demo module the test declares: the resolver reads the module from the root,
+ * never the class, so the test needs no module but Core.
  */
 beforeEach(function (): void {
+    app()->instance(IModuleNamespaceResolver::class, new FakeModuleNamespaceResolver(
+        ['Demo' => 'Modules\\Demo'],
+        fallback: app(IModuleNamespaceResolver::class),
+    ));
+
     Lang::addLines([
         'demo.fields.planned_start_at' => 'Planned start',
         'demo.fields.work_center' => 'Work center',
@@ -117,7 +124,7 @@ it('uses app for components without a model', function (): void {
 it('maps a model class to its module lang group', function (?string $model, string $group): void {
     expect(app(AttributeLabelResolver::class)->groupFor($model))->toBe($group);
 })->with([
-    'module model' => ['Modules\\MES\\Models\\ProductionOrder', 'mes'],
+    'module model' => ['Laraplate\\MES\\Models\\ProductionOrder', 'mes'],
     'core model' => [User::class, 'app'],
     'application model' => ['App\\Models\\User', 'app'],
     'no model' => [null, 'app'],

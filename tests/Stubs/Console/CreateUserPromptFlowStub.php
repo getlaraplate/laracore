@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Console;
+namespace Laraplate\Core\Tests\Stubs\Console;
 
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\User;
 
 final class CreateUserPromptFlowStub extends User
 {

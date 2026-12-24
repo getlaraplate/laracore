@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
 /**
  * Marks a model whose serialization for some callers returns only part of its columns (the media projection of the

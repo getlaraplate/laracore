@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud\Aggregate;
+namespace Laraplate\Core\Services\Crud\Aggregate;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Expression;
-use Modules\Core\Enums\TimeBucket;
-use Modules\Core\Exceptions\AggregateException;
-use Modules\Core\Support\DayTruncation;
+use Laraplate\Core\Enums\TimeBucket;
+use Laraplate\Core\Exceptions\AggregateException;
+use Laraplate\Core\Support\DayTruncation;
 use UnexpectedValueException;
 
 /**

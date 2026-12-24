@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Licenses\Pages;
+namespace Laraplate\Core\Filament\Resources\Licenses\Pages;
 
 use Filament\Resources\Pages\CreateRecord;
-use Modules\Core\Filament\Resources\Licenses\LicenseResource;
-use Modules\Core\Filament\Utils\HasCloseOrCancelFormAction;
+use Laraplate\Core\Filament\Resources\Licenses\LicenseResource;
+use Laraplate\Core\Filament\Utils\HasCloseOrCancelFormAction;
 use Override;
 
 final class CreateLicense extends CreateRecord

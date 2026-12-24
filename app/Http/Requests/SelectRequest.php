@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Requests;
+namespace Laraplate\Core\Http\Requests;
 
-use Modules\Core\Casts\SelectRequestData;
-use Modules\Core\Rules\QueryColumn;
+use Laraplate\Core\Casts\SelectRequestData;
+use Laraplate\Core\Rules\QueryColumn;
 use Override;
 
 /**

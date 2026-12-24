@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Enums\VersionCaptureQuality;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Locking\Exceptions\LockedModelException;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Tests\Stubs\Versioning\VersionedArticle;
-use Modules\Core\Tests\Stubs\Versioning\VersionedDocument;
-use Modules\Core\Tests\Stubs\Versioning\VersionedLockableDocument;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Enums\VersionCaptureQuality;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Locking\Exceptions\LockedModelException;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Tests\Stubs\Versioning\VersionedArticle;
+use Laraplate\Core\Tests\Stubs\Versioning\VersionedDocument;
+use Laraplate\Core\Tests\Stubs\Versioning\VersionedLockableDocument;
 
 /**
  * `delete()` and `forceDelete()` of every versioned model run inside the revision scope of the record: the delete,

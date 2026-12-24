@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\Services\DateExpressionResolver;
+use Laraplate\Core\Search\Services\DateExpressionResolver;
 
 it('maps a date expression of the query to an inclusive interval', function (string $query, string $locale, array $expected): void {
     $now = new DateTimeImmutable('2026-11-02 10:30:00');

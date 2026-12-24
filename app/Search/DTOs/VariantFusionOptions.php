@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\DTOs;
+namespace Laraplate\Core\Search\DTOs;
 
 /**
  * How a search fuses the original query with its variants, read from the `core.search.variants.*` settings.

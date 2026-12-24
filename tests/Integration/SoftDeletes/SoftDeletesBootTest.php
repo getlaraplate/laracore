@@ -5,10 +5,10 @@ declare(strict_types=1);
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Helpers\ModuleDatabaseActivator;
-use Modules\Core\Overrides\CustomSoftDeletingScope;
-use Modules\Core\Tests\Stubs\SoftDeletes\ModuleDatabaseActivatorAffinityModel;
-use Modules\Core\Tests\Stubs\SoftDeletesStubModel;
+use Laraplate\Core\Helpers\ModuleDatabaseActivator;
+use Laraplate\Core\Overrides\CustomSoftDeletingScope;
+use Laraplate\Core\Tests\Stubs\SoftDeletes\ModuleDatabaseActivatorAffinityModel;
+use Laraplate\Core\Tests\Stubs\SoftDeletesStubModel;
 
 it('boots soft deletes trait without a database connection resolver', function (): void {
     Model::clearBootedModels();

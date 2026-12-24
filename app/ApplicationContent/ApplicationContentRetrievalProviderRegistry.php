@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\ApplicationContent;
+namespace Laraplate\Core\ApplicationContent;
 
 use InvalidArgumentException;
-use Modules\Core\ApplicationContent\Contracts\ApplicationContentRetrievalProviderInterface;
-use Modules\Core\ApplicationContent\Contracts\ApplicationContentRetrievalProviderRegistryInterface;
-use Modules\Core\ApplicationContent\Data\ApplicationContentSourceDescriptor;
-use Modules\Core\ApplicationContent\Exceptions\DuplicateApplicationContentSourceException;
+use Laraplate\Core\ApplicationContent\Contracts\ApplicationContentRetrievalProviderInterface;
+use Laraplate\Core\ApplicationContent\Contracts\ApplicationContentRetrievalProviderRegistryInterface;
+use Laraplate\Core\ApplicationContent\Data\ApplicationContentSourceDescriptor;
+use Laraplate\Core\ApplicationContent\Exceptions\DuplicateApplicationContentSourceException;
 
 final class ApplicationContentRetrievalProviderRegistry implements ApplicationContentRetrievalProviderRegistryInterface
 {

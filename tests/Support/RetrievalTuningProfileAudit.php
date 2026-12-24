@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Support;
+namespace Laraplate\Core\Tests\Support;
 
-use Modules\Core\Search\Enums\QueryClass;
+use Laraplate\Core\Search\Enums\QueryClass;
 
 /**
  * Checks that a committed retrieval tuning profile is backed by a measurement.

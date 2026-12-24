@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Import\Enums\OnMissingRelation;
-use Modules\Core\Import\Exceptions\RowImportException;
-use Modules\Core\Import\Support\RelationValueResolver;
-use Modules\Core\Import\ValueObjects\ImportRelationField;
+use Laraplate\Core\Import\Enums\OnMissingRelation;
+use Laraplate\Core\Import\Exceptions\RowImportException;
+use Laraplate\Core\Import\Support\RelationValueResolver;
+use Laraplate\Core\Import\ValueObjects\ImportRelationField;
 
 function relationField(OnMissingRelation $onMissing, bool $multiple = true, string $separator = ','): ImportRelationField
 {

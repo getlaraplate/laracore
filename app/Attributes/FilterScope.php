@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Attributes;
+namespace Laraplate\Core\Attributes;
 
 use Attribute;
 
@@ -11,7 +11,7 @@ use Attribute;
  *
  * Put it on the scope method itself, either a `#[Scope]` method or a legacy `scopeXxx` method; a scope declared
  * in a trait is declared for every model using the trait. The name and the parameter types are read from the
- * method signature by {@see \Modules\Core\Support\ScopeGuard}, so the declaration cannot drift from the code.
+ * method signature by {@see \Laraplate\Core\Support\ScopeGuard}, so the declaration cannot drift from the code.
  *
  * Only scopes that add where conditions qualify: one that joins, orders, selects, groups or limits is refused
  * when used even if declared.

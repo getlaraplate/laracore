@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs;
+namespace Laraplate\Core\Tests\Stubs;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\Version;
+use Laraplate\Core\Models\Version;
 
 /**
  * Simple fake versioned model used only for testing VersioningService.

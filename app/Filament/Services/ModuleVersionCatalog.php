@@ -2,28 +2,39 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Services;
+namespace Laraplate\Core\Filament\Services;
 
-use Illuminate\Support\Str;
-use Modules\Core\Filament\Data\ModuleVersionEntry;
+use Laraplate\Core\Filament\Data\ModuleVersionEntry;
+use Nwidart\Modules\Contracts\RepositoryInterface;
 use Nwidart\Modules\Facades\Module;
 
 final readonly class ModuleVersionCatalog
 {
     /**
+     * @param  array<string, string>  $module_directories  module name => module directory
      * @param  callable(string): bool  $is_module_enabled
      */
     public function __construct(
         private string $app_composer_path,
-        private string $modules_path,
+        private array $module_directories,
         private mixed $is_module_enabled,
     ) {}
 
+    /**
+     * The installed modules as the module repository finds them, in every scanned path: a module's name comes from
+     * its `module.json`, its version from the `composer.json` beside it, whatever its directory is called.
+     */
     public static function make(): self
     {
+        $directories = [];
+
+        foreach (app(RepositoryInterface::class)->all() as $module) {
+            $directories[$module->getName()] = $module->getPath();
+        }
+
         return new self(
             base_path('composer.json'),
-            (string) config('modules.paths.modules', base_path('Modules')),
+            $directories,
             static fn (string $name): bool => Module::isEnabled($name),
         );
     }
@@ -42,8 +53,11 @@ final readonly class ModuleVersionCatalog
             ),
         ];
 
-        foreach ($this->installedModuleNames() as $name) {
-            $composer_path = $this->modules_path . DIRECTORY_SEPARATOR . $name . DIRECTORY_SEPARATOR . 'composer.json';
+        $names = array_keys($this->module_directories);
+        sort($names, SORT_STRING);
+
+        foreach ($names as $name) {
+            $composer_path = $this->module_directories[$name] . DIRECTORY_SEPARATOR . 'composer.json';
             $enabled = (bool) ($this->is_module_enabled)($name);
 
             $entries[] = new ModuleVersionEntry(
@@ -54,26 +68,6 @@ final readonly class ModuleVersionCatalog
         }
 
         return $entries;
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function installedModuleNames(): array
-    {
-        if (! is_dir($this->modules_path)) {
-            return [];
-        }
-
-        $names = [];
-
-        foreach (glob($this->modules_path . DIRECTORY_SEPARATOR . '*', GLOB_ONLYDIR) ?: [] as $path) {
-            $names[] = Str::afterLast($path, DIRECTORY_SEPARATOR);
-        }
-
-        sort($names, SORT_STRING);
-
-        return $names;
     }
 
     private function readComposerVersion(string $composer_json_path): string

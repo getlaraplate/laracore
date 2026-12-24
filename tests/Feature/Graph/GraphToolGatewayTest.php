@@ -5,13 +5,13 @@ declare(strict_types=1);
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
-use Modules\Core\Graph\Data\GraphExpandToolInput;
-use Modules\Core\Graph\Data\GraphSearchToolInput;
-use Modules\Core\Graph\Data\GraphStatsToolInput;
-use Modules\Core\Graph\GraphService;
-use Modules\Core\Graph\GraphToolGateway;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Crud\DTOs\CrudResult;
+use Laraplate\Core\Graph\Data\GraphExpandToolInput;
+use Laraplate\Core\Graph\Data\GraphSearchToolInput;
+use Laraplate\Core\Graph\Data\GraphStatsToolInput;
+use Laraplate\Core\Graph\GraphService;
+use Laraplate\Core\Graph\GraphToolGateway;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Crud\DTOs\CrudResult;
 
 it('exposes bounded read-only input DTOs without identity or query internals', function (): void {
     $search = new GraphSearchToolInput('Core', 'users', 'alice', ['roles'], 1, 5, 5);

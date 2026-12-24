@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Overrides;
+namespace Laraplate\Core\Overrides;
 
 use Illuminate\Foundation\Console\RouteListCommand as BaseRouteListCommand;
 use Illuminate\Routing\Router;
@@ -14,7 +14,7 @@ use Symfony\Component\Console\Input\InputOption;
 #[AsCommand(name: 'route:list')]
 final class RouteListCommand extends BaseRouteListCommand
 {
-    protected $description = 'List all registered routes <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'List all registered routes <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function __construct(Router $router)
     {

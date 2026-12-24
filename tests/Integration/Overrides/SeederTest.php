@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Database\DatabaseManager;
-use Modules\Core\Overrides\Seeder;
+use Laraplate\Core\Overrides\Seeder;
 
 afterEach(function (): void {
     putenv(Seeder::PARALLEL_BATCH_WORKER_ENV);

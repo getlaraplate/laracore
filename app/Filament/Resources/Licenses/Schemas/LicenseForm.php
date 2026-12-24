@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Licenses\Schemas;
+namespace Laraplate\Core\Filament\Resources\Licenses\Schemas;
 
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
-use Modules\Core\Filament\Utils\HasForm;
+use Laraplate\Core\Filament\Utils\HasForm;
 
 final class LicenseForm
 {

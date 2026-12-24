@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Versioning;
+namespace Laraplate\Core\Tests\Stubs\Versioning;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Modules\Core\Contracts\IVersionedModel;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Models\Concerns\HasVersionedRelations;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
-use Modules\Core\Versioning\Data\RelationDescriptor;
+use Laraplate\Core\Contracts\IVersionedModel;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Models\Concerns\HasVersionedRelations;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
+use Laraplate\Core\Versioning\Data\RelationDescriptor;
 
 /**
  * A versioned record that versions every column but `notes`, and registers the relations a test gives it: its schema

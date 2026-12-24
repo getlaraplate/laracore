@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event;
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Events\ModificationRequiresModeration;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\User;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Events\ModificationRequiresModeration;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\User;
 
 it('emits ModificationRequiresModeration when an active modification is created', function (): void {
     Event::fake([ModificationRequiresModeration::class]);

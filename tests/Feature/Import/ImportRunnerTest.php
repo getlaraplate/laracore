@@ -6,14 +6,14 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
-use Modules\Core\Import\Enums\ImportSessionStatus;
-use Modules\Core\Import\Enums\ImportSourceFormat;
-use Modules\Core\Import\Events\ImportSessionCompleted;
-use Modules\Core\Import\Support\EntityImporterRegistry;
-use Modules\Core\Import\Support\ImportRunner;
-use Modules\Core\Models\ImportSession;
-use Modules\Core\Tests\Support\Import\StubWidget;
-use Modules\Core\Tests\Support\Import\StubWidgetImporter;
+use Laraplate\Core\Import\Enums\ImportSessionStatus;
+use Laraplate\Core\Import\Enums\ImportSourceFormat;
+use Laraplate\Core\Import\Events\ImportSessionCompleted;
+use Laraplate\Core\Import\Support\EntityImporterRegistry;
+use Laraplate\Core\Import\Support\ImportRunner;
+use Laraplate\Core\Models\ImportSession;
+use Laraplate\Core\Tests\Support\Import\StubWidget;
+use Laraplate\Core\Tests\Support\Import\StubWidgetImporter;
 
 beforeEach(function (): void {
     Storage::fake('local');

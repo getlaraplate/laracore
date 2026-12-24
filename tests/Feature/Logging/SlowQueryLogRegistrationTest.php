@@ -6,8 +6,8 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
-use Modules\Core\Logging\SlowQueryLogger;
-use Modules\Core\Providers\CoreServiceProvider;
+use Laraplate\Core\Logging\SlowQueryLogger;
+use Laraplate\Core\Providers\CoreServiceProvider;
 use Psr\Log\LoggerInterface;
 
 /**

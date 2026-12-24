@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Helpers;
+namespace Laraplate\Core\Helpers;
 
 use function Laravel\Prompts\progress;
 
@@ -16,16 +16,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use Illuminate\Validation\ValidationException;
+use Laraplate\Core\Concurrency\BatchTask;
+use Laraplate\Core\Concurrency\ErrorPolicy;
+use Laraplate\Core\Concurrency\Exceptions\BatchExecutionFailedException;
+use Laraplate\Core\Concurrency\ParallelTaskRunner;
+use Laraplate\Core\Concurrency\Reporters\ProgressBarReporter;
+use Laraplate\Core\Overrides\Seeder;
+use Laraplate\Core\Search\Traits\Searchable;
+use Laraplate\Core\Services\DynamicContentsService;
 use Laravel\Prompts\Progress;
 use LogicException;
-use Modules\Core\Concurrency\BatchTask;
-use Modules\Core\Concurrency\ErrorPolicy;
-use Modules\Core\Concurrency\Exceptions\BatchExecutionFailedException;
-use Modules\Core\Concurrency\ParallelTaskRunner;
-use Modules\Core\Concurrency\Reporters\ProgressBarReporter;
-use Modules\Core\Overrides\Seeder;
-use Modules\Core\Search\Traits\Searchable;
-use Modules\Core\Services\DynamicContentsService;
 use ReflectionClass;
 use Spatie\Permission\PermissionRegistrar;
 use Throwable;
@@ -33,7 +33,7 @@ use Throwable;
 abstract class BatchSeeder extends Seeder
 {
     /**
-     * Container key under which {@see \Modules\Core\Console\SeedCommand} publishes
+     * Container key under which {@see \Laraplate\Core\Console\SeedCommand} publishes
      * the resolved dev-seed volume multiplier. Read here rather than off the
      * console command, whose input the nested module:seed -> db:seed calls mutate.
      */
@@ -442,7 +442,7 @@ abstract class BatchSeeder extends Seeder
 
     /**
      * Resolve the dev-seed volume multiplier published by
-     * {@see \Modules\Core\Console\SeedCommand}. Absent (any non dev run) the
+     * {@see \Laraplate\Core\Console\SeedCommand}. Absent (any non dev run) the
      * target count is used in full.
      */
     private function resolveSeedScale(): float

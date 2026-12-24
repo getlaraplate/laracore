@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Overrides;
+namespace Laraplate\Core\Overrides;
 
 use Illuminate\Console\View\Components\Task;
 use Illuminate\Console\View\Components\TwoColumnDetail;
 use Illuminate\Database\Migrations\Migrator as BaseMigrator;
-use Modules\Core\Console\View\Components\MigrationTask;
-use Modules\Core\Helpers\MigrationModuleResolver;
+use Laraplate\Core\Console\View\Components\MigrationTask;
+use Laraplate\Core\Helpers\MigrationModuleResolver;
 use Override;
 
 class Migrator extends BaseMigrator

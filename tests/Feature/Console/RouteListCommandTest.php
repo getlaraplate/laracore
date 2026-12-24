@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
-use Modules\Core\Overrides\RouteListCommand as CoreRouteListCommand;
+use Laraplate\Core\Overrides\RouteListCommand as CoreRouteListCommand;
 use Symfony\Component\Console\Command\Command;
 
 it('binds the framework route list command to the Core override', function (): void {
     $command = app(Illuminate\Foundation\Console\RouteListCommand::class);
 
     expect($command)->toBeInstanceOf(CoreRouteListCommand::class)
-        ->and($command->getDescription())->toContain('<fg=green>(⚡ Modules\Core)</fg=green>');
+        ->and($command->getDescription())->toContain('<fg=green>(⚡ Laraplate\Core)</fg=green>');
 });
 
 it('filters route list to internal app and api routes', function (): void {

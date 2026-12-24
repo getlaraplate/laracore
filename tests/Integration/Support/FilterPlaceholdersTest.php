@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Carbon;
-use Modules\Core\Models\User;
-use Modules\Core\Support\FilterPlaceholders;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\FilterPlaceholders;
 
 afterEach(function (): void {
     Carbon::setTestNow();

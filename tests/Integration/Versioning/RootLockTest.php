@@ -5,11 +5,11 @@ declare(strict_types=1);
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Locking\Exceptions\StaleModelLockingException;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Tests\Stubs\Versioning\OptimisticVersionSetArticle;
-use Modules\Core\Versioning\Contracts\VersionSetManagerInterface;
-use Modules\Core\Versioning\Data\VersionSetRoot;
+use Laraplate\Core\Locking\Exceptions\StaleModelLockingException;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Tests\Stubs\Versioning\OptimisticVersionSetArticle;
+use Laraplate\Core\Versioning\Contracts\VersionSetManagerInterface;
+use Laraplate\Core\Versioning\Data\VersionSetRoot;
 
 /**
  * When a version set locks its root, the instance keeps the optimistic lock version it carries, so a stale one is

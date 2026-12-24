@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Listeners;
+namespace Laraplate\Core\Listeners;
 
-use Modules\Core\Events\ModificationRequiresModeration;
+use Laraplate\Core\Events\ModificationRequiresModeration;
 
 /**
  * No-op when AI does not handle moderation; humans continue the approval workflow.

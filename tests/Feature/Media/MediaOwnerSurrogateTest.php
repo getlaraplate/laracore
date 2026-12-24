@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Models\Media;
-use Modules\Core\Search\SearchableContributorRegistry;
-use Modules\Core\Tests\Stubs\Search\MediaOwnerStubModel;
-use Modules\Core\Tests\Stubs\Search\StubTranscriptMediaContributor;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Models\Media;
+use Laraplate\Core\Search\SearchableContributorRegistry;
+use Laraplate\Core\Tests\Stubs\Search\MediaOwnerStubModel;
+use Laraplate\Core\Tests\Stubs\Search\StubTranscriptMediaContributor;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 beforeEach(function (): void {
     FakeVectorProfile::none();

@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning;
+namespace Laraplate\Core\Versioning;
 
 use Illuminate\Database\Eloquent\Model;
+use Laraplate\Core\Enums\VersionCaptureQuality;
+use Laraplate\Core\Enums\VersionSetKind;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Versioning\Data\VersionSetOptions;
+use Laraplate\Core\Versioning\Data\VersionSetRoot;
+use Laraplate\Core\Versioning\Exceptions\PendingVersionSequenceException;
+use Laraplate\Core\Versioning\Exceptions\VersionSequenceMismatchException;
 use LogicException;
-use Modules\Core\Enums\VersionCaptureQuality;
-use Modules\Core\Enums\VersionSetKind;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Versioning\Data\VersionSetOptions;
-use Modules\Core\Versioning\Data\VersionSetRoot;
-use Modules\Core\Versioning\Exceptions\PendingVersionSequenceException;
-use Modules\Core\Versioning\Exceptions\VersionSequenceMismatchException;
 
 /**
  * The version set of one root inside a scope of the version-set manager: its options, its row, written lazily on

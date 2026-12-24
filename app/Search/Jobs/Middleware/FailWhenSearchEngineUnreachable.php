@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Jobs\Middleware;
+namespace Laraplate\Core\Search\Jobs\Middleware;
 
 use Closure;
-use Modules\Core\Support\SearchEngineAvailability;
+use Laraplate\Core\Support\SearchEngineAvailability;
 
 /**
  * Makes a queued search job fail when the engine cannot be reached.

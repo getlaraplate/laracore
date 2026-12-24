@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Models\User;
-use Modules\Core\Versioning\VersionActorResolver;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Versioning\VersionActorResolver;
 
 /**
  * The username of the system service account, the way the application configures it.

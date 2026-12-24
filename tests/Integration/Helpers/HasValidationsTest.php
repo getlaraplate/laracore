@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Authorization\PermissionExistenceMemo;
-use Modules\Core\Models\Concerns\HasValidations;
+use Laraplate\Core\Authorization\PermissionExistenceMemo;
+use Laraplate\Core\Models\Concerns\HasValidations;
 
 it('trait can be used', function (): void {
     $trait = new class
@@ -233,7 +233,7 @@ it('uses and caches the permission model connection independently of the authori
             ]);
         }
 
-        $user = Mockery::mock(Modules\Core\Models\User::class)->makePartial();
+        $user = Mockery::mock(Laraplate\Core\Models\User::class)->makePartial();
         $user->shouldReceive('isSuperAdmin')->andReturn(false);
         $user->shouldReceive('hasPermission')->with($permission_name, 'web')->andReturn(false);
         $user->shouldReceive('hasPermission')->with($affinity_permission_name, 'web')->andReturn(false);

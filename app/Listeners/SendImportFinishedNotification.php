@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Listeners;
+namespace Laraplate\Core\Listeners;
 
-use Modules\Core\Import\Events\ImportSessionCompleted;
-use Modules\Core\Import\Events\ImportSessionFailed;
-use Modules\Core\Notifications\ImportFinishedNotification;
+use Laraplate\Core\Import\Events\ImportSessionCompleted;
+use Laraplate\Core\Import\Events\ImportSessionFailed;
+use Laraplate\Core\Notifications\ImportFinishedNotification;
 
 /**
  * Turns the terminal import events into an in-app notification for the user who

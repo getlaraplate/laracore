@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support\Hierarchy;
+namespace Laraplate\Core\Support\Hierarchy;
 
 use Closure;
 use Illuminate\Database\ConnectionInterface;
@@ -11,10 +11,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Exceptions\HierarchyCycleException;
+use Laraplate\Core\Exceptions\HierarchyWriteConflictException;
 use LogicException;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Exceptions\HierarchyCycleException;
-use Modules\Core\Exceptions\HierarchyWriteConflictException;
 
 /**
  * Owns every set-based statement on a closure table: `{table}_closure` with `ancestor_id`, `descendant_id` and
@@ -63,7 +63,7 @@ final readonly class ClosureTableMaintainer
     /**
      * A maintainer on the model's connection, table, closure table, key and parent columns.
      *
-     * @throws LogicException When the model does not use {@see \Modules\Core\Models\Concerns\HasClosureTable}
+     * @throws LogicException When the model does not use {@see \Laraplate\Core\Models\Concerns\HasClosureTable}
      */
     public static function forModel(Model $model): self
     {
@@ -332,7 +332,7 @@ final readonly class ClosureTableMaintainer
      * statement (PostgreSQL, SQL Server and Oracle under READ COMMITTED, SQLite) always see them agree.
      *
      * Each write of this class takes it itself. Call it first in a transaction that reads the hierarchy and writes
-     * from what it read, as {@see \Modules\Core\Models\Concerns\HasClosureTable} does before reading what a delete
+     * from what it read, as {@see \Laraplate\Core\Models\Concerns\HasClosureTable} does before reading what a delete
      * will detach.
      *
      * @throws LogicException When no transaction is open: the lock would end with the statement; or when the lock

@@ -6,19 +6,19 @@ use Filament\Facades\Filament;
 use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Laraplate\Core\Filament\Resources\Media\Pages\ListMedia;
+use Laraplate\Core\Models\Media;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 use Livewire\Livewire;
-use Modules\Core\Filament\Resources\Media\Pages\ListMedia;
-use Modules\Core\Models\Media;
-use Modules\Core\Tests\Support\FakeVectorProfile;
 
-function mediaOptionsUser(): Modules\Core\Models\User
+function mediaOptionsUser(): Laraplate\Core\Models\User
 {
     if (! class_exists(App\Models\User::class)) {
-        class_alias(Modules\Core\Models\User::class, App\Models\User::class);
+        class_alias(Laraplate\Core\Models\User::class, App\Models\User::class);
     }
 
-    $user = App\Models\User::query()->create(Modules\Core\Models\User::factory()->raw());
-    $user->assignRole(Modules\Core\Models\Role::findOrCreate(config('permission.roles.superadmin'), 'web'));
+    $user = App\Models\User::query()->create(Laraplate\Core\Models\User::factory()->raw());
+    $user->assignRole(Laraplate\Core\Models\Role::findOrCreate(config('permission.roles.superadmin'), 'web'));
 
     return $user;
 }
@@ -33,7 +33,7 @@ function newMediaRow(string $mime, string $collection = 'default'): Media
         'mime_type' => $mime,
         'disk' => 'public',
         'size' => 10,
-        'model_type' => Modules\Core\Models\User::class,
+        'model_type' => Laraplate\Core\Models\User::class,
         'model_id' => 1,
         'custom_properties' => [],
         'manipulations' => [],

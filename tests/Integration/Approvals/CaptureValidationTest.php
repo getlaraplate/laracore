@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Support\HttpContext;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Support\HttpContext;
 
 /**
  * Model validation runs on creating/updating, which a captured write never reaches. The capture

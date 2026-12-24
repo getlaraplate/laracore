@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\ApplicationContent\Contracts;
+namespace Laraplate\Core\ApplicationContent\Contracts;
 
-use Modules\Core\ApplicationContent\Data\ApplicationContentAuthorization;
-use Modules\Core\ApplicationContent\Data\EvidenceEntity;
+use Laraplate\Core\ApplicationContent\Data\ApplicationContentAuthorization;
+use Laraplate\Core\ApplicationContent\Data\EvidenceEntity;
 
 /**
  * Opt-in companion to {@see ApplicationContentRetrievalProviderInterface}: a provider that can name the entities

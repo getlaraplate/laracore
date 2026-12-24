@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Enums\VersionCaptureQuality;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Enums\VersionSetKind;
-use Modules\Core\Locking\Exceptions\StaleModelLockingException;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocument;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
-use Modules\Core\Versioning\ApplicationTransactions;
+use Laraplate\Core\Enums\VersionCaptureQuality;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Enums\VersionSetKind;
+use Laraplate\Core\Locking\Exceptions\StaleModelLockingException;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocument;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
+use Laraplate\Core\Versioning\ApplicationTransactions;
 
 /**
  * The save of a versioned root with translations opens its revision scope before its SQL, so the root and its

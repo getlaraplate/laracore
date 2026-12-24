@@ -2,6 +2,6 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Exceptions;
+namespace Laraplate\Core\Search\Exceptions;
 
 final class ElasticsearchException extends SearchException {}

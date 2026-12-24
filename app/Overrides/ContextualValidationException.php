@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Overrides;
+namespace Laraplate\Core\Overrides;
 
 use Exception;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Helpers\ValidationExceptionDescriber;
+use Laraplate\Core\Helpers\ValidationExceptionDescriber;
 
 final class ContextualValidationException extends ValidationException
 {

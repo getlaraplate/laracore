@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Utils;
+namespace Laraplate\Core\Filament\Utils;
 
 use Filament\Forms\Components\Field;
 use Filament\Infolists\Components\Entry;
@@ -10,6 +10,7 @@ use Filament\Tables\Columns\Column;
 use Filament\Tables\Filters\BaseFilter;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 
 /**
  * Labels Filament components after the attribute they show, from the lang file of the module that owns
@@ -106,7 +107,7 @@ final class AttributeLabelResolver
     }
 
     /**
-     * The lang group of the module a model belongs to: `Modules\MES\...` reads `mes`; Core, the application
+     * The lang group of the installed module a model belongs to: an MES model reads `mes`; Core, the application
      * and anything outside a module read `app`.
      */
     public function groupFor(?string $model_class): string
@@ -115,9 +116,12 @@ final class AttributeLabelResolver
             return 'app';
         }
 
-        return $this->groups[$model_class] ??= preg_match('/^Modules\\\\([^\\\\]+)\\\\/', $model_class, $matches) === 1
-            && mb_strtolower($matches[1]) !== 'core'
-                ? mb_strtolower($matches[1])
-                : 'app';
+        if (isset($this->groups[$model_class])) {
+            return $this->groups[$model_class];
+        }
+
+        $module = mb_strtolower(resolve(IModuleNamespaceResolver::class)->moduleOfClass($model_class) ?? 'core');
+
+        return $this->groups[$model_class] = $module === 'core' ? 'app' : $module;
     }
 }

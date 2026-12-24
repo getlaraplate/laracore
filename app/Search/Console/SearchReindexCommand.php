@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Console;
+namespace Laraplate\Core\Search\Console;
 
 use function in_array;
 
 use Exception;
 use Illuminate\Support\Facades\Log;
-use Modules\Core\Search\Jobs\ReindexSearchJob;
-use Modules\Core\Search\Traits\SearchableCommandUtils;
+use Laraplate\Core\Search\Jobs\ReindexSearchJob;
+use Laraplate\Core\Search\Traits\SearchableCommandUtils;
 use Override;
 use Symfony\Component\Console\Command\Command;
 
-final class SearchReindexCommand extends \Modules\Core\Overrides\Command
+final class SearchReindexCommand extends \Laraplate\Core\Overrides\Command
 {
     use SearchableCommandUtils;
 
@@ -21,7 +21,7 @@ final class SearchReindexCommand extends \Modules\Core\Overrides\Command
     protected $signature = 'scout:reindex {model? : The model to reindex}';
 
     #[Override]
-    protected $description = 'Reindex documents in Search Engine <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Reindex documents in Search Engine <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(): int
     {

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\App;
-use Modules\Core\Helpers\LocaleContext;
+use Laraplate\Core\Helpers\LocaleContext;
 
 it('reads and writes locale context', function (): void {
     App::setLocale('it');

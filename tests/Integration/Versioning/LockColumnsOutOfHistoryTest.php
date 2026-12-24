@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Models\User;
-use Modules\Core\Models\Version;
-use Modules\Core\Tests\Stubs\Versioning\VersionedLockableDocument;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Tests\Stubs\Versioning\VersionedLockableDocument;
 
 /**
  * The lock columns are coordination state, not part of the record: they stay out of every version row, so a

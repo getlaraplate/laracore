@@ -7,9 +7,9 @@ use App\Models\Author;
 use App\Models\Entity;
 use App\Models\Pivot\Presettable;
 use App\Models\Preset;
-use Modules\Core\Casts\FieldType;
-use Modules\Core\Models\Field;
-use Modules\Core\Services\DynamicContentsService;
+use Laraplate\Core\Casts\FieldType;
+use Laraplate\Core\Models\Field;
+use Laraplate\Core\Services\DynamicContentsService;
 
 beforeEach(function (): void {
     // Base table stores shared_components; translated `components` live on the translations table.
@@ -394,13 +394,13 @@ describe('Integration with HasTranslations', function (): void {
         ]);
         $author->save();
 
-        Modules\Core\Helpers\LocaleContext::set('it');
+        Laraplate\Core\Helpers\LocaleContext::set('it');
         $author->unsetRelation('translation');
         expect($author->text_field)->toBe('Testo Italiano');
 
         $enTranslation = $author->getTranslation('en');
         expect($enTranslation->components['text_field'])->toBe('English Text');
 
-        Modules\Core\Helpers\LocaleContext::set(config('app.locale'));
+        Laraplate\Core\Helpers\LocaleContext::set(config('app.locale'));
     });
 });

@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning;
+namespace Laraplate\Core\Versioning;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Enums\VersionCaptureQuality;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Enums\VersionSetKind;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Versioning\Data\VersionSetRoot;
+use Laraplate\Core\Enums\VersionCaptureQuality;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Enums\VersionSetKind;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Versioning\Data\VersionSetRoot;
 
 /**
  * Where the history of one record can be read from: its sets, its complete anchors (D45, D47, D53), and the rows of a

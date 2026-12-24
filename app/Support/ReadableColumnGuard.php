@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support;
+namespace Laraplate\Core\Support;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -10,9 +10,9 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
-use Modules\Core\Contracts\IHidesAttributesFromAnonymous;
-use Modules\Core\Contracts\IRestrictsReadableColumns;
-use Modules\Core\Models\User;
+use Laraplate\Core\Contracts\IHidesAttributesFromAnonymous;
+use Laraplate\Core\Contracts\IRestrictsReadableColumns;
+use Laraplate\Core\Models\User;
 
 /**
  * Whether the current caller may read a column through a query, where the serialization cannot remove it: a facet

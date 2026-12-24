@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Middleware;
+namespace Laraplate\Core\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;

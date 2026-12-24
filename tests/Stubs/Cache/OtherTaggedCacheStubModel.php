@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Cache;
+namespace Laraplate\Core\Tests\Stubs\Cache;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Cache\HasCache;
+use Laraplate\Core\Cache\HasCache;
 
 /**
  * A second cacheable model, so a test can prove that clearing one table leaves another cached.

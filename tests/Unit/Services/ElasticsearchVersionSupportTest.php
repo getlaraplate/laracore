@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Services\ElasticsearchService;
+use Laraplate\Core\Services\ElasticsearchService;
 
 it('accepts a major version within the supported range', function (): void {
     expect(ElasticsearchService::majorIsSupported(8, 8, 8))->toBeTrue()

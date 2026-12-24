@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Requests;
+namespace Laraplate\Core\Http\Requests;
 
 use Carbon\CarbonInterface;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Date;
-use Modules\Core\Rules\NetworkAddress;
-use Modules\Core\Services\ApiTokenService;
+use Laraplate\Core\Rules\NetworkAddress;
+use Laraplate\Core\Services\ApiTokenService;
 
 /**
  * Shape of a personal API token to create. What the values may be (abilities among the api permissions the

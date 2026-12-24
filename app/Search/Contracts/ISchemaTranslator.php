@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Contracts;
+namespace Laraplate\Core\Search\Contracts;
 
-use Modules\Core\Search\Schema\SchemaDefinition;
+use Laraplate\Core\Search\Schema\SchemaDefinition;
 
 interface ISchemaTranslator
 {

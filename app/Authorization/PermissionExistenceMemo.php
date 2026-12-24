@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Authorization;
+namespace Laraplate\Core\Authorization;
 
 use Illuminate\Container\Container;
 use Illuminate\Database\Eloquent\Model;
@@ -14,12 +14,12 @@ use WeakReference;
  * The answers live in a static array. PHP-FPM resets all static state at the end of every request, so the memo is
  * request-scoped there (the application does not run under Octane). A long-running process keeps its answers until
  * {@see self::flush()}, which runs when a permission is saved or deleted
- * ({@see \Modules\Core\Providers\EventServiceProvider}) and before every queued job
- * ({@see \Modules\Core\Listeners\FlushAuthorizationMemosBeforeJob}). The memo is also dropped whenever a different
+ * ({@see \Laraplate\Core\Providers\EventServiceProvider}) and before every queued job
+ * ({@see \Laraplate\Core\Listeners\FlushAuthorizationMemosBeforeJob}). The memo is also dropped whenever a different
  * application instance is the one asking, so a test suite booting an application per test never reads an answer
  * from the previous one.
  *
- * It lives in a final class rather than inline in {@see \Modules\Core\Models\Concerns\HasValidations} because a
+ * It lives in a final class rather than inline in {@see \Laraplate\Core\Models\Concerns\HasValidations} because a
  * trait's static properties are copied into every composing model: the answer depends on the permission name alone,
  * so it must be shared by all of them.
  */

@@ -2,14 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
-use Modules\Core\Models\Field;
-use Modules\Core\Models\Pivot\Presettable;
-use Modules\Core\Models\Preset;
+use Laraplate\Core\Models\Field;
+use Laraplate\Core\Models\Pivot\Presettable;
+use Laraplate\Core\Models\Preset;
+use Laraplate\Core\Support\ModuleClassNames;
 
 /**
- * @phpstan-import-type FieldSnapshot from \Modules\Core\Models\Pivot\Presettable
+ * @phpstan-import-type FieldSnapshot from \Laraplate\Core\Models\Pivot\Presettable
  */
 final class PresetVersioningService
 {
@@ -20,14 +21,7 @@ final class PresetVersioningService
      */
     public function createVersion(Preset $preset): Presettable
     {
-        $preset_class = $preset::class;
-        $module = class_module($preset_class);
-
-        if ($module !== 'App') {
-            $presettable_class = str_replace('Core', $module, Presettable::class);
-        } else {
-            $presettable_class = str_replace('Modules\\Core', $module, Presettable::class);
-        }
+        $presettable_class = resolve(ModuleClassNames::class)->counterpartOfCoreClass(class_module($preset::class), Presettable::class);
 
         /** @var Presettable $presettable_model */
         $presettable_model = new $presettable_class;

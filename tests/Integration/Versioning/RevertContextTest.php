@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Enums\VersionSetKind;
-use Modules\Core\Events\TranslatedModelSaved;
-use Modules\Core\Models\Version;
-use Modules\Core\Tests\Stubs\Versioning\VersionedDocument;
-use Modules\Core\Versioning\Contracts\VersionSetManagerInterface;
-use Modules\Core\Versioning\Data\VersionSetOptions;
-use Modules\Core\Versioning\Data\VersionSetRoot;
+use Laraplate\Core\Enums\VersionSetKind;
+use Laraplate\Core\Events\TranslatedModelSaved;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Tests\Stubs\Versioning\VersionedDocument;
+use Laraplate\Core\Versioning\Contracts\VersionSetManagerInterface;
+use Laraplate\Core\Versioning\Data\VersionSetOptions;
+use Laraplate\Core\Versioning\Data\VersionSetRoot;
 
 /*
  * The revert context is the version set of kind `Revert` in progress (D36): the translation event emitted during it

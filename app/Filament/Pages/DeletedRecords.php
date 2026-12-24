@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Pages;
+namespace Laraplate\Core\Filament\Pages;
 
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -19,11 +19,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Models\User;
-use Modules\Core\Models\Version;
-use Modules\Core\Versioning\Exceptions\RecoveryRefusedException;
-use Modules\Core\Versioning\HardDeleteRecovery;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Versioning\Exceptions\RecoveryRefusedException;
+use Laraplate\Core\Versioning\HardDeleteRecovery;
 use Override;
 use UnitEnum;
 

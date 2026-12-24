@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\Services\RankFusion;
+use Laraplate\Core\Search\Services\RankFusion;
 
 /**
  * @param  list<array{0: string, 1: float}>  $ranking

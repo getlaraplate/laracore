@@ -2,26 +2,26 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Rules;
+namespace Laraplate\Core\Rules;
 
 use Closure;
 use Illuminate\Contracts\Validation\DataAwareRule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\FiltersGroupCast;
-use Modules\Core\Casts\ScopeFilter;
-use Modules\Core\Exceptions\ScopeFilterException;
-use Modules\Core\Models\ACL;
-use Modules\Core\Support\AclScopeCheck;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Support\ScopeGuard;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\FiltersGroupCast;
+use Laraplate\Core\Casts\ScopeFilter;
+use Laraplate\Core\Exceptions\ScopeFilterException;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Support\AclScopeCheck;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Support\ScopeGuard;
 use Override;
 
 /**
  * Checks, when an ACL is saved, that every scope node names a scope the filtered model can run as a filter: declared
- * with {@see \Modules\Core\Attributes\FilterScope}, with parameters that fit (placeholders allowed where their
+ * with {@see \Laraplate\Core\Attributes\FilterScope}, with parameters that fit (placeholders allowed where their
  * type fits) and adding nothing but where conditions ({@see ScopeGuard::assertStorable()}). A scope node at any
  * depth is checked against the entity the ACL's permission is about, and inside a relation filter against the
  * related entity, and against each morph type of a morph relation.

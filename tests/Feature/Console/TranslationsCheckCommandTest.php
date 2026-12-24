@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use Illuminate\Console\OutputStyle;
 use Illuminate\Support\Facades\Process;
-use Modules\Core\Cache\Labels\CacheDependencies;
-use Modules\Core\Console\TranslationsCheckCommand;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Tests\Stubs\Cache\SpyLabelIndex;
+use Laraplate\Core\Cache\Labels\CacheDependencies;
+use Laraplate\Core\Console\TranslationsCheckCommand;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 

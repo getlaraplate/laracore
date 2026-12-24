@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Jobs;
+namespace Laraplate\Core\Search\Jobs;
 
 use Exception;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
+use Laraplate\Core\Contracts\ISearchableModel;
 use Laravel\Scout\Searchable;
-use Modules\Core\Contracts\ISearchableModel;
 
 /**
  * Job for reindexing all models of a specified class

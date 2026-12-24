@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support;
+namespace Laraplate\Core\Support;
 
-use Modules\Core\Enums\AggregateErrorCode;
-use Modules\Core\Exceptions\AggregateException;
+use Laraplate\Core\Enums\AggregateErrorCode;
+use Laraplate\Core\Exceptions\AggregateException;
 
 /**
  * The one driver-specific piece of SQL of the aggregate: "truncate a timestamp to its day".

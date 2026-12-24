@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud;
+namespace Laraplate\Core\Services\Crud;
 
 use BadMethodCallException;
 use DomainException;
@@ -12,16 +12,16 @@ use Illuminate\Database\RecordsNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
-use Modules\Core\Approvals\PendingDeletionLock;
-use Modules\Core\Exceptions\CrudWriteNotAllowedException;
-use Modules\Core\Locking\Exceptions\CannotUnlockException;
-use Modules\Core\Locking\Exceptions\LockedModelException;
-use Modules\Core\Locking\Exceptions\MissingLockVersionException;
-use Modules\Core\Locking\Exceptions\StaleModelLockingException;
-use Modules\Core\Services\Crud\DTOs\BulkOutcome;
-use Modules\Core\Services\Crud\DTOs\BulkOutcomeStatus;
-use Modules\Core\Versioning\Exceptions\MembershipConflictException;
-use Modules\Core\Versioning\Exceptions\RevisionConflictException;
+use Laraplate\Core\Approvals\PendingDeletionLock;
+use Laraplate\Core\Exceptions\CrudWriteNotAllowedException;
+use Laraplate\Core\Locking\Exceptions\CannotUnlockException;
+use Laraplate\Core\Locking\Exceptions\LockedModelException;
+use Laraplate\Core\Locking\Exceptions\MissingLockVersionException;
+use Laraplate\Core\Locking\Exceptions\StaleModelLockingException;
+use Laraplate\Core\Services\Crud\DTOs\BulkOutcome;
+use Laraplate\Core\Services\Crud\DTOs\BulkOutcomeStatus;
+use Laraplate\Core\Versioning\Exceptions\MembershipConflictException;
+use Laraplate\Core\Versioning\Exceptions\RevisionConflictException;
 use Throwable;
 use UnexpectedValueException;
 

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Schema;
+namespace Laraplate\Core\Search\Schema;
 
 use DateTimeInterface;
-use Modules\Core\Inspector\Types\DoctrineTypeEnum;
+use Laraplate\Core\Inspector\Types\DoctrineTypeEnum;
 
 enum FieldType: string
 {

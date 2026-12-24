@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Translations;
+namespace Laraplate\Core\Models\Translations;
 
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Concerns\HasSlug;
-use Modules\Core\Models\Concerns\RecordsChangesOnOwner;
-use Modules\Core\Models\Concerns\TouchesOwnerOnChange;
-use Modules\Core\Overrides\Model;
-use Modules\Core\Services\Translation\Definitions\ITranslated;
-use Modules\Core\Support\OwnerTimestamp;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Concerns\HasSlug;
+use Laraplate\Core\Models\Concerns\RecordsChangesOnOwner;
+use Laraplate\Core\Models\Concerns\TouchesOwnerOnChange;
+use Laraplate\Core\Overrides\Model;
+use Laraplate\Core\Services\Translation\Definitions\ITranslated;
+use Laraplate\Core\Support\OwnerTimestamp;
 use Override;
 
 /**

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Database\Copy;
+namespace Laraplate\Core\Database\Copy;
 
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Facades\Config;
 use InvalidArgumentException;
-use Modules\Core\Support\Db2Drivers;
+use Laraplate\Core\Support\Db2Drivers;
 use RuntimeException;
 use Throwable;
 
@@ -36,8 +36,7 @@ final readonly class DatabaseCopier
 
         $this->assertCopyable($source_name, $source_config, $target_name, $target_config, $options->force);
 
-        // The target keeps its own name: drivers such as Db2's are registered per connection name when the
-        // application boots, so a connection created now under a new name would have none.
+        // The target keeps its own name, and its configuration is restored after the run.
         $original = config('database.connections.' . $target_name);
         // The same connection may be both: another database on the same server. The source then keeps its own
         // configuration under a second name for the run.

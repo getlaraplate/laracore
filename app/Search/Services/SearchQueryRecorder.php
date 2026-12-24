@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Services;
+namespace Laraplate\Core\Search\Services;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Casts\ActionEnum;
-use Modules\Core\Casts\SearchRequestData;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Models\User;
-use Modules\Core\Search\Jobs\RecordSearchQueryJob;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Services\Crud\DTOs\CrudResult;
-use Modules\Core\Support\PermissionName;
+use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Casts\SearchRequestData;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Search\Jobs\RecordSearchQueryJob;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Services\Crud\DTOs\CrudResult;
+use Laraplate\Core\Support\PermissionName;
 
 /**
  * Decides whether a search enters the registry and queues it. The criterion is the person, not the route: guests

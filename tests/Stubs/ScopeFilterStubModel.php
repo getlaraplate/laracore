@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs;
+namespace Laraplate\Core\Tests\Stubs;
 
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
-use Modules\Core\Attributes\FilterScope;
+use Laraplate\Core\Attributes\FilterScope;
 
 /**
  * A model whose scopes only add where conditions, declared and undeclared, for the ScopeGuard tests.

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Controllers;
+namespace Laraplate\Core\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Laraplate\Core\Http\Requests\CreateApiTokenRequest;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\ApiTokenService;
 use Laravel\Sanctum\PersonalAccessToken;
-use Modules\Core\Http\Requests\CreateApiTokenRequest;
-use Modules\Core\Models\User;
-use Modules\Core\Services\ApiTokenService;
 use Symfony\Component\HttpFoundation\Response;
 
 /**

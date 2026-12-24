@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Filesystem\Filesystem;
-use Modules\Core\Console\VendorPublishCommand;
+use Laraplate\Core\Console\VendorPublishCommand;
 use Symfony\Component\Console\Input\ArrayInput;
 
 it('resolves vendor publish module migration and config targets via reflection', function (): void {

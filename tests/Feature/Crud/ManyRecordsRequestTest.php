@@ -5,12 +5,12 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Casts\ManyRecordsData;
-use Modules\Core\Http\Requests\ModifyRequest;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Support\CrudReadCaps;
+use Laraplate\Core\Casts\ManyRecordsData;
+use Laraplate\Core\Http\Requests\ModifyRequest;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\CrudReadCaps;
 
 beforeEach(function (): void {
     $actor = User::factory()->create();

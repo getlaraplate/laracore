@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Enums\RevertMode;
-use Modules\Core\Enums\VersionCaptureQuality;
-use Modules\Core\Enums\VersionSetKind;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationRoot;
-use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
-use Modules\Core\Versioning\Exceptions\MissingRevertSubjectException;
-use Modules\Core\Versioning\Exceptions\RevertRefusedException;
-use Modules\Core\Versioning\Exceptions\RevisionConflictException;
+use Laraplate\Core\Enums\RevertMode;
+use Laraplate\Core\Enums\VersionCaptureQuality;
+use Laraplate\Core\Enums\VersionSetKind;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\VersionedRelationRoot;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
+use Laraplate\Core\Versioning\Exceptions\MissingRevertSubjectException;
+use Laraplate\Core\Versioning\Exceptions\RevertRefusedException;
+use Laraplate\Core\Versioning\Exceptions\RevisionConflictException;
 
 /*
  * The link revert puts back the membership of the registered `reference` relations as of a revision, replayed from

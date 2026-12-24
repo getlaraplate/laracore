@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\License;
+use Laraplate\Core\Models\License;
 
 it('license model has correct structure', function (): void {
     $reflection = new ReflectionClass(License::class);
@@ -17,8 +17,8 @@ it('license model uses correct traits', function (): void {
     $traits = class_uses_recursive(License::class);
 
     expect($traits)->toHaveKey('Illuminate\\Database\\Eloquent\\Factories\\HasFactory')
-        ->and($traits)->toHaveKey('Modules\\Core\\Models\\Concerns\\HasValidations')
-        ->and($traits)->toHaveKey('Modules\\Core\\Models\\Concerns\\HasValidity');
+        ->and($traits)->toHaveKey('Laraplate\\Core\\Models\\Concerns\\HasValidations')
+        ->and($traits)->toHaveKey('Laraplate\\Core\\Models\\Concerns\\HasValidity');
 });
 
 it('license model has required methods', function (): void {

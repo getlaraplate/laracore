@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Cache\Labels\ArrayLabelIndex;
-use Modules\Core\Cache\Labels\CacheLabelIndexFactory;
-use Modules\Core\Cache\Labels\FailoverLabelIndex;
-use Modules\Core\Cache\Labels\MeasuredLabelIndex;
-use Modules\Core\Cache\Labels\NullLabelIndex;
-use Modules\Core\Cache\Labels\VersionCounterLabelIndex;
-use Modules\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Cache\Labels\ArrayLabelIndex;
+use Laraplate\Core\Cache\Labels\CacheLabelIndexFactory;
+use Laraplate\Core\Cache\Labels\FailoverLabelIndex;
+use Laraplate\Core\Cache\Labels\MeasuredLabelIndex;
+use Laraplate\Core\Cache\Labels\NullLabelIndex;
+use Laraplate\Core\Cache\Labels\VersionCounterLabelIndex;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
 
 beforeEach(function (): void {
     config()->set('cache.stores.file_labels', ['driver' => 'file', 'path' => storage_path('framework/cache/data-labels')]);
@@ -63,9 +63,9 @@ it('lets writes succeed and caches nothing while a plain redis store is down', f
     app()->instance(ICacheLabelIndex::class, $index);
 
     try {
-        $role = Modules\Core\Models\Role::factory()->create(['name' => 'redis_down_' . uniqid(), 'guard_name' => 'web']);
+        $role = Laraplate\Core\Models\Role::factory()->create(['name' => 'redis_down_' . uniqid(), 'guard_name' => 'web']);
         $role->forceFill(['description' => 'updated while redis is down'])->save();
-        $lookup = $index->lookup('k', new Modules\Core\Cache\Labels\CacheDependencies(['table:core_roles']));
+        $lookup = $index->lookup('k', new Laraplate\Core\Cache\Labels\CacheDependencies(['table:core_roles']));
 
         expect($lookup->hit)->toBeFalse()
             ->and($index->store($lookup, 'v', 60))->toBeFalse()
@@ -82,7 +82,7 @@ it('binds the measured index of the default store', function (): void {
 
 it('guards the version counter index of a plain memcached store, whose refused flush would otherwise fail the write', function (): void {
     $store = Mockery::mock(Illuminate\Cache\MemcachedStore::class);
-    $index = CacheLabelIndexFactory::forStore(new Modules\Core\Cache\Repository($store));
+    $index = CacheLabelIndexFactory::forStore(new Laraplate\Core\Cache\Repository($store));
 
     expect($index)->toBeInstanceOf(FailoverLabelIndex::class);
 });

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud\DTOs;
+namespace Laraplate\Core\Services\Crud\DTOs;
 
 /**
  * How a paginated list response was counted, so the client can render the right

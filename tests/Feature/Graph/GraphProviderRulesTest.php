@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Graph\GraphEntityResolver;
-use Modules\Core\Graph\GraphProviderRegistry;
-use Modules\Core\Graph\GraphProviderRuleEnforcer;
-use Modules\Core\Tests\Stubs\Graphs\GraphProviderRulesModel;
-use Modules\Core\Tests\Stubs\Graphs\GraphProviderRulesTestProvider;
+use Laraplate\Core\Graph\GraphEntityResolver;
+use Laraplate\Core\Graph\GraphProviderRegistry;
+use Laraplate\Core\Graph\GraphProviderRuleEnforcer;
+use Laraplate\Core\Tests\Stubs\Graphs\GraphProviderRulesModel;
+use Laraplate\Core\Tests\Stubs\Graphs\GraphProviderRulesTestProvider;
 
 it('rejects requested relation paths outside provider allow lists', function (): void {
     $registry = new GraphProviderRegistry();

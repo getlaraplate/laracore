@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
-use Modules\Core\Search\Contracts\ISearchPlanner;
-use Modules\Core\Search\DTOs\VectorProfile;
-use Modules\Core\Search\Services\FallbackSearchPlanner;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Search\Contracts\ISearchPlanner;
+use Laraplate\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\Services\FallbackSearchPlanner;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 beforeEach(function (): void {
     $container = Container::getInstance();

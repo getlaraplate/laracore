@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Import;
+namespace Laraplate\Core\Tests\Stubs\Import;
 
 use Illuminate\Support\Facades\DB;
+use Laraplate\Core\Import\Contracts\BulkImporterInterface;
+use Laraplate\Core\Import\Enums\ImportFailureStage;
+use Laraplate\Core\Import\Exceptions\RowImportException;
+use Laraplate\Core\Import\Support\ImportFailureClassifier;
+use Laraplate\Core\Import\Support\ImportFailureReport;
 use LogicException;
-use Modules\Core\Import\Contracts\BulkImporterInterface;
-use Modules\Core\Import\Enums\ImportFailureStage;
-use Modules\Core\Import\Exceptions\RowImportException;
-use Modules\Core\Import\Support\ImportFailureClassifier;
-use Modules\Core\Import\Support\ImportFailureReport;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**

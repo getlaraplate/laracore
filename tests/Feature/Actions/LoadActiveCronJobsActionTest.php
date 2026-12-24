@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Actions\Cron\LoadActiveCronJobsAction;
-use Modules\Core\Models\CronJob;
+use Laraplate\Core\Actions\Cron\LoadActiveCronJobsAction;
+use Laraplate\Core\Models\CronJob;
 
 it('lists only the active cron rows with parameters and both flags', function (): void {
     CronJob::factory()->create(['command' => 'cron-probe:prune', 'schedule' => '*/5 * * * *', 'is_active' => true]);

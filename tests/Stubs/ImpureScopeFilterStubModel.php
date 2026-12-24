@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs;
+namespace Laraplate\Core\Tests\Stubs;
 
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Modules\Core\Attributes\FilterScope;
+use Laraplate\Core\Attributes\FilterScope;
 
 /**
  * A model whose declared scopes do more than add where conditions, so the guard must refuse each of them.

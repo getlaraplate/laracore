@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Fixtures;
+namespace Laraplate\Core\Tests\Fixtures;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\ProvidesFacetLabelSources;
-use Modules\Core\Models\License;
-use Modules\Core\Services\Crud\DTOs\FacetLabelSource;
+use Laraplate\Core\Contracts\ProvidesFacetLabelSources;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Services\Crud\DTOs\FacetLabelSource;
 use Override;
 
 /**

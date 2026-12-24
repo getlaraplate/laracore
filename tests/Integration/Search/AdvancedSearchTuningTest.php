@@ -3,18 +3,18 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Search\Contracts\IReranker;
-use Modules\Core\Search\Contracts\ISearchEngine;
-use Modules\Core\Search\DTOs\AdvancedSearchResult;
-use Modules\Core\Search\Services\AdvancedSearchService;
-use Modules\Core\Search\Services\EnsembleSearchService;
-use Modules\Core\Search\Services\FallbackSearchPlanner;
-use Modules\Core\Search\Services\RetrievalTuningProfile;
-use Modules\Core\Search\Services\SimpleQueryIntentParser;
-use Modules\Core\Tests\Stubs\Search\EngineBoundStubModel;
-use Modules\Core\Tests\Stubs\Search\FixedSearchStrategyResolver;
-use Modules\Core\Tests\Stubs\Search\FusionFixtureSearchModel;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Search\Contracts\IReranker;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
+use Laraplate\Core\Search\DTOs\AdvancedSearchResult;
+use Laraplate\Core\Search\Services\AdvancedSearchService;
+use Laraplate\Core\Search\Services\EnsembleSearchService;
+use Laraplate\Core\Search\Services\FallbackSearchPlanner;
+use Laraplate\Core\Search\Services\RetrievalTuningProfile;
+use Laraplate\Core\Search\Services\SimpleQueryIntentParser;
+use Laraplate\Core\Tests\Stubs\Search\EngineBoundStubModel;
+use Laraplate\Core\Tests\Stubs\Search\FixedSearchStrategyResolver;
+use Laraplate\Core\Tests\Stubs\Search\FusionFixtureSearchModel;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 /**
  * Runs one advanced search and returns the plan the ensemble received.

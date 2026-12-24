@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Logging\GelfErrorFingerprintResolver;
-use Modules\Core\Tests\Fixtures\GelfFingerprintExceptionFixture;
-use Modules\Core\Tests\Fixtures\GelfFingerprintLogFixture;
+use Laraplate\Core\Logging\GelfErrorFingerprintResolver;
+use Laraplate\Core\Tests\Fixtures\GelfFingerprintExceptionFixture;
+use Laraplate\Core\Tests\Fixtures\GelfFingerprintLogFixture;
 use Monolog\Level;
 use Monolog\LogRecord;
 

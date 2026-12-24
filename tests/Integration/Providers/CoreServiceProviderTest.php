@@ -10,19 +10,19 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rules\Password;
+use Laraplate\Core\Http\Controllers\DocsController;
+use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Locking\Locked;
+use Laraplate\Core\Models\CronJob;
+use Laraplate\Core\Performance\BootTime;
+use Laraplate\Core\Providers\CoreServiceProvider;
+use Laraplate\Core\Providers\FortifyServiceProvider;
+use Laraplate\Core\Providers\RouteServiceProvider;
+use Laraplate\Core\Search\Engines\ElasticsearchEngine;
+use Laraplate\Core\Search\Engines\TypesenseEngine;
+use Laraplate\Core\SoftDeletes\SoftDeletes;
+use Laraplate\Core\Tests\Stubs\UserForcedSuperRole;
 use Laravel\Scout\EngineManager;
-use Modules\Core\Http\Controllers\DocsController;
-use Modules\Core\Inspector\SchemaInspector;
-use Modules\Core\Locking\Locked;
-use Modules\Core\Models\CronJob;
-use Modules\Core\Performance\BootTime;
-use Modules\Core\Providers\CoreServiceProvider;
-use Modules\Core\Providers\FortifyServiceProvider;
-use Modules\Core\Providers\RouteServiceProvider;
-use Modules\Core\Search\Engines\ElasticsearchEngine;
-use Modules\Core\Search\Engines\TypesenseEngine;
-use Modules\Core\SoftDeletes\SoftDeletes;
-use Modules\Core\Tests\Stubs\UserForcedSuperRole;
 use Typesense\Client as TypesenseClient;
 use Wotz\SwaggerUi\Http\Controllers\OpenApiJsonController;
 
@@ -271,7 +271,7 @@ it('loadCronJobsFromDatabase reads parameters that were stored as a JSON string'
 it('registerCommandSchedules passes the parameters of a cron row to its command, escaped by Laravel', function (): void {
     CronJob::factory()->create([
         'command' => 'cron-probe:prune',
-        'parameters' => ['--all', '--model=Modules\\AI\\Models\\ContextualSuggestion', '--limit=10'],
+        'parameters' => ['--all', '--model=Laraplate\\AI\\Models\\ContextualSuggestion', '--limit=10'],
         'is_active' => true,
     ]);
 
@@ -280,7 +280,7 @@ it('registerCommandSchedules passes the parameters of a cron row to its command,
     expect(scheduledCronProbe()->command)
         ->toContain('cron-probe:prune')
         ->toContain(' --all')
-        ->toContain("--model='Modules\\AI\\Models\\ContextualSuggestion'")
+        ->toContain("--model='Laraplate\\AI\\Models\\ContextualSuggestion'")
         ->toContain('--limit=10');
 });
 
@@ -360,8 +360,8 @@ it('registerCommandSchedules reads cached cron jobs without database calls', fun
 });
 
 it('registerCommandSchedules serves the cron list from the index and reloads it after a cron job is saved', function (): void {
-    $index = new Modules\Core\Tests\Stubs\Cache\SpyLabelIndex();
-    app()->instance(Modules\Core\Contracts\ICacheLabelIndex::class, $index);
+    $index = new Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex();
+    app()->instance(Laraplate\Core\Contracts\ICacheLabelIndex::class, $index);
     $cron = CronJob::factory()->create(['command' => 'cron-probe:prune', 'is_active' => true]);
     $index->stores = [];
 
@@ -382,10 +382,10 @@ it('registerCommandSchedules serves the cron list from the index and reloads it 
 });
 
 it('registerCommandSchedules schedules the cron list found in the index without reading the database', function (): void {
-    $index = new Modules\Core\Tests\Stubs\Cache\SpyLabelIndex();
-    app()->instance(Modules\Core\Contracts\ICacheLabelIndex::class, $index);
+    $index = new Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex();
+    app()->instance(Laraplate\Core\Contracts\ICacheLabelIndex::class, $index);
     $cache_key = (new ReflectionClass(CronJob::class))->newInstanceWithoutConstructor()->getTable();
-    $lookup = $index->lookup($cache_key, new Modules\Core\Cache\Labels\CacheDependencies([Modules\Core\Cache\Labels\CacheLabel::table($cache_key)]));
+    $lookup = $index->lookup($cache_key, new Laraplate\Core\Cache\Labels\CacheDependencies([Laraplate\Core\Cache\Labels\CacheLabel::table($cache_key)]));
     $index->store($lookup, [['command' => 'cron-probe:prune', 'schedule' => '* * * * *']], 60);
 
     invokePrivate($this->provider, 'registerCommandSchedules');

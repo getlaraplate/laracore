@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Performance;
+namespace Laraplate\Core\Performance;
 
 /**
  * Result of running an operation through the {@see BenchmarkRunner}.

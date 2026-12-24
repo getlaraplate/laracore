@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Carbon;
-use Modules\Core\Models\SearchQueryStat;
+use Laraplate\Core\Models\SearchQueryStat;
 
 function searchStatOnDay(string $query, DateTimeInterface $day): SearchQueryStat
 {

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Cache;
+namespace Laraplate\Core\Cache;
 
-use Modules\Core\Cache\Labels\CacheLabelInvalidator;
+use Laraplate\Core\Cache\Labels\CacheLabelInvalidator;
 
 /**
  * Opts a model into the CRUD response cache. Its writes are invalidated by the label listener like any other model's.

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
-use Modules\Core\Contracts\ModerationAdapter;
-use Modules\Core\Data\ModerationRequest;
-use Modules\Core\Models\Modification;
+use Laraplate\Core\Contracts\ModerationAdapter;
+use Laraplate\Core\Data\ModerationRequest;
+use Laraplate\Core\Models\Modification;
 
 final class ModerationAdapterRegistry
 {

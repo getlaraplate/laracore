@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Graph\Contracts;
+namespace Laraplate\Core\Graph\Contracts;
 
 interface GraphProviderRegistryInterface
 {

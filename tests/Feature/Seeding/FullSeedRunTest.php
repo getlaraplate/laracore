@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\Setting;
-use Modules\Core\Seeding\SeedOrchestrator;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Seeding\SeedOrchestrator;
 
 it('completes a full seed run and is idempotent', function (): void {
     expect(app(SeedOrchestrator::class)->run())->toBe(0);

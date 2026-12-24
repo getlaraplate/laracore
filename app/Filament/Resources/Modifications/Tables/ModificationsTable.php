@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Modifications\Tables;
+namespace Laraplate\Core\Filament\Resources\Modifications\Tables;
 
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -13,17 +13,17 @@ use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Laraplate\Core\Filament\Utils\HasTable;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\ModerationAdapterRegistry;
+use Laraplate\Core\Services\ModificationVoteService;
+use Laraplate\Core\Versioning\Exceptions\MembershipConflictException;
+use Laraplate\Core\Versioning\Exceptions\MissingRevertSubjectException;
+use Laraplate\Core\Versioning\Exceptions\MissingVersionAnchorException;
+use Laraplate\Core\Versioning\Exceptions\RevertRefusedException;
+use Laraplate\Core\Versioning\Exceptions\RevisionConflictException;
 use LogicException;
-use Modules\Core\Filament\Utils\HasTable;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\User;
-use Modules\Core\Services\ModerationAdapterRegistry;
-use Modules\Core\Services\ModificationVoteService;
-use Modules\Core\Versioning\Exceptions\MembershipConflictException;
-use Modules\Core\Versioning\Exceptions\MissingRevertSubjectException;
-use Modules\Core\Versioning\Exceptions\MissingVersionAnchorException;
-use Modules\Core\Versioning\Exceptions\RevertRefusedException;
-use Modules\Core\Versioning\Exceptions\RevisionConflictException;
 
 final class ModificationsTable
 {

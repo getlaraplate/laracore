@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Listeners;
+namespace Laraplate\Core\Listeners;
 
 use Illuminate\Auth\Events\Logout;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\User;
 
 final class TrackUserLogout
 {

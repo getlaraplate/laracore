@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Cache\Labels\CacheScope;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Stubs\Cache\GroupedCacheScopeUser;
+use Laraplate\Core\Cache\Labels\CacheScope;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Stubs\Cache\GroupedCacheScopeUser;
 
 function cacheScopeRecord(int $id): Role
 {

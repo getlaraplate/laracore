@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Routing\Router;
-use Modules\Core\Http\Middleware\AddContext;
-use Modules\Core\Http\Middleware\ApplyDatabaseSettingsOverlay;
-use Modules\Core\Http\Middleware\LocalizationMiddleware;
+use Laraplate\Core\Http\Middleware\AddContext;
+use Laraplate\Core\Http\Middleware\ApplyDatabaseSettingsOverlay;
+use Laraplate\Core\Http\Middleware\LocalizationMiddleware;
 
 /**
  * The middleware of a route group, with the closures Laravel Boost appends dropped.

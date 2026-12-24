@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Users\Pages;
+namespace Laraplate\Core\Filament\Resources\Users\Pages;
 
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Support\Str;
-use Modules\Core\Filament\Resources\Users\UserResource;
-use Modules\Core\Filament\Utils\HasCloseOrCancelFormAction;
-use Modules\Core\Filament\Utils\HasRecordLease;
+use Laraplate\Core\Filament\Resources\Users\UserResource;
+use Laraplate\Core\Filament\Utils\HasCloseOrCancelFormAction;
+use Laraplate\Core\Filament\Utils\HasRecordLease;
 use Override;
 
 final class EditUser extends EditRecord

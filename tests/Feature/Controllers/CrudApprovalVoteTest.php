@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
 
 /**
  * @return array{module: string, entity: string}

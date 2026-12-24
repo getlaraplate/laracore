@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support;
+namespace Laraplate\Core\Support;
 
 use DateTimeZone;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\User;
 
 /**
  * The timezone a person reads dates in.

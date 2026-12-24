@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Artisan;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Models\Setting;
-use Modules\Core\Services\DatabaseConfigOverlay;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Services\SettingsCacheCoordinator;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Services\DatabaseConfigOverlay;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Services\SettingsCacheCoordinator;
 
 beforeEach(function (): void {
     Artisan::call('db:seed', ['--class' => CoreDatabaseSeeder::class, '--no-interaction' => true]);

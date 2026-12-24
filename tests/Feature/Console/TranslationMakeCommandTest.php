@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Console\TranslationMakeCommand;
-use Modules\Core\Models\User;
+use Laraplate\Core\Console\TranslationMakeCommand;
+use Laraplate\Core\Models\User;
 
 it('resolves translation stub paths and builds model and migration stubs', function (): void {
     $command = app(TranslationMakeCommand::class);
@@ -55,7 +55,7 @@ it('resolves translation stub paths and builds model and migration stubs', funct
         $command,
         User::class,
         'User',
-        'Modules\\Core\\Models\\Translations\\UserTranslation',
+        'Laraplate\\Core\\Models\\Translations\\UserTranslation',
         ["'title'"],
         ['title' => "'title' => 'string'"],
         ["'password'"],

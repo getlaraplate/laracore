@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Graph\GraphRelationInspector;
-use Modules\Core\Tests\Stubs\Graphs\GraphInspectorChild;
-use Modules\Core\Tests\Stubs\Graphs\GraphInspectorParent;
+use Laraplate\Core\Graph\GraphRelationInspector;
+use Laraplate\Core\Tests\Stubs\Graphs\GraphInspectorChild;
+use Laraplate\Core\Tests\Stubs\Graphs\GraphInspectorParent;
 
 it('inspects normal eloquent relations', function (): void {
     $relation = (new GraphRelationInspector())->inspect(new GraphInspectorParent(), 'children');

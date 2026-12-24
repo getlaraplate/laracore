@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Contracts;
+namespace Laraplate\Core\Import\Contracts;
 
 /**
  * Reads a tabular source file into headers and a streamed sequence of associative
- * rows. Implementations exist per {@see \Modules\Core\Import\Enums\ImportSourceFormat}
+ * rows. Implementations exist per {@see \Laraplate\Core\Import\Enums\ImportSourceFormat}
  * and must stream — never load a whole large file into memory — so an import can
  * scale past what fits in RAM.
  */

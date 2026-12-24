@@ -6,13 +6,13 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Models\Concerns\HasApprovals;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Tests\Stubs\HasApprovalsStubModel;
-use Modules\Core\Tests\Support\HttpContext;
+use Laraplate\Core\Models\Concerns\HasApprovals;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Stubs\HasApprovalsStubModel;
+use Laraplate\Core\Tests\Support\HttpContext;
 
 beforeEach(function (): void {
     Schema::create('has_approvals_stub', function (Blueprint $table): void {

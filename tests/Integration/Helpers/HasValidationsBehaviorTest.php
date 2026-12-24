@@ -11,15 +11,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Once;
 use Illuminate\Validation\Rule;
-use Modules\Core\Casts\CrudExecutor;
-use Modules\Core\Models\Concerns\HasDynamicContents;
-use Modules\Core\Models\Concerns\HasValidations;
-use Modules\Core\Models\CronJob;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Overrides\ContextualValidationException;
-use Modules\Core\Overrides\Model;
-use Modules\Core\Tests\Stubs\FakeVersionedModel;
+use Laraplate\Core\Casts\CrudExecutor;
+use Laraplate\Core\Models\Concerns\HasDynamicContents;
+use Laraplate\Core\Models\Concerns\HasValidations;
+use Laraplate\Core\Models\CronJob;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Overrides\ContextualValidationException;
+use Laraplate\Core\Overrides\Model;
+use Laraplate\Core\Tests\Stubs\FakeVersionedModel;
 
 it('skips validateWithRules when validation is disabled', function (): void {
     $model = CronJob::factory()->make([
@@ -76,7 +76,7 @@ it('encodes dynamic json components before validating json rules', function (): 
 
         protected $table = 'dynamic_validation_table';
 
-        public static function getEntityType(): Modules\Core\Contracts\IDynamicEntityTypable
+        public static function getEntityType(): Laraplate\Core\Contracts\IDynamicEntityTypable
         {
             return EntityType::Pages;
         }

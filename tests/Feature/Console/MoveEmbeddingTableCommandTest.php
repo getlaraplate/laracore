@@ -7,8 +7,8 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Console\MoveEmbeddingTable;
-use Modules\Core\Enums\CoreTables;
+use Laraplate\Core\Console\MoveEmbeddingTable;
+use Laraplate\Core\Enums\CoreTables;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 

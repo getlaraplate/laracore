@@ -8,21 +8,21 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\SQLiteConnection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Enums\AggregateErrorCode;
-use Modules\Core\Enums\TimeBucket;
-use Modules\Core\Exceptions\AggregateException;
-use Modules\Core\Inspector\SchemaInspector;
-use Modules\Core\Services\Crud\Aggregate\AggregateLimits;
-use Modules\Core\Services\Crud\Aggregate\AggregateQuery;
-use Modules\Core\Services\Crud\Aggregate\AggregateResult;
-use Modules\Core\Services\Crud\Aggregate\PeriodPlan;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Support\Db2Drivers;
-use Modules\Core\Tests\Stubs\Crud\AggregateCustomerStubModel;
-use Modules\Core\Tests\Stubs\Crud\AggregateOrderStubModel;
-use Modules\Core\Tests\Support\AggregateTestKit;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Enums\AggregateErrorCode;
+use Laraplate\Core\Enums\TimeBucket;
+use Laraplate\Core\Exceptions\AggregateException;
+use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Services\Crud\Aggregate\AggregateLimits;
+use Laraplate\Core\Services\Crud\Aggregate\AggregateQuery;
+use Laraplate\Core\Services\Crud\Aggregate\AggregateResult;
+use Laraplate\Core\Services\Crud\Aggregate\PeriodPlan;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Support\Db2Drivers;
+use Laraplate\Core\Tests\Stubs\Crud\AggregateCustomerStubModel;
+use Laraplate\Core\Tests\Stubs\Crud\AggregateOrderStubModel;
+use Laraplate\Core\Tests\Support\AggregateTestKit;
 
 beforeEach(function (): void {
     // Five measures, so that one request reads every function of a column.

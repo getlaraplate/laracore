@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Seeding;
+namespace Laraplate\Core\Seeding;
 
 use function module_path;
 use function modules;
 
 use Illuminate\Support\Str;
-use Modules\Core\Seeding\Contracts\DeclaresSeedDependencies;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Seeding\Contracts\DeclaresSeedDependencies;
 use Nwidart\Modules\Facades\Module;
 
 final class SeedGraphBuilder
@@ -67,7 +68,7 @@ final class SeedGraphBuilder
                     continue;
                 }
 
-                $class = "Modules\\{$module}\\Database\\Seeders\\{$basename}";
+                $class = resolve(IModuleNamespaceResolver::class)->classIn($module, 'Database\\Seeders\\' . $basename);
 
                 if (class_exists($class)) {
                     $classes[] = $class;

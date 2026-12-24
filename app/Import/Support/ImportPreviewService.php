@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Support;
+namespace Laraplate\Core\Import\Support;
 
 use Illuminate\Support\Facades\Storage;
-use Modules\Core\Import\ValueObjects\ImportField;
-use Modules\Core\Import\ValueObjects\ImportPreview;
-use Modules\Core\Models\ImportSession;
+use Laraplate\Core\Import\ValueObjects\ImportField;
+use Laraplate\Core\Import\ValueObjects\ImportPreview;
+use Laraplate\Core\Models\ImportSession;
 
 /**
  * Builds the interactive mapping preview for a session: reads the source columns

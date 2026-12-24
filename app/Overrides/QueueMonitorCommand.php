@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Overrides;
+namespace Laraplate\Core\Overrides;
 
 use Illuminate\Queue\Console\MonitorCommand as BaseMonitorCommand;
 use Illuminate\Support\Collection;
-use Modules\Core\Console\Concerns\HasBenchmark;
+use Laraplate\Core\Console\Concerns\HasBenchmark;
 use Override;
 
 /**
@@ -30,7 +30,7 @@ final class QueueMonitorCommand extends BaseMonitorCommand
     /**
      * @var string
      */
-    protected $description = 'Monitor queue sizes; --all covers every Horizon queue <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Monitor queue sizes; --all covers every Horizon queue <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * Laravel's MonitorCommand::handle() declares no return type and returns nothing,

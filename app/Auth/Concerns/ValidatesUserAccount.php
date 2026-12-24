@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Auth\Concerns;
+namespace Laraplate\Core\Auth\Concerns;
 
 use App\Models\User;
 use Illuminate\Auth\MustVerifyEmail;
-use Modules\Core\Models\License;
+use Laraplate\Core\Models\License;
 
 trait ValidatesUserAccount
 {

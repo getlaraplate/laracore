@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Observers;
+namespace Laraplate\Core\Observers;
 
-use Modules\Core\Media\MediaMetadataService;
-use Modules\Core\Models\Media;
+use Laraplate\Core\Media\MediaMetadataService;
+use Laraplate\Core\Models\Media;
 
 /**
  * Fills a media's deterministic embedded metadata into `custom_properties` when

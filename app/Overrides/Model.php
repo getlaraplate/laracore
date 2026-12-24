@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Overrides;
+namespace Laraplate\Core\Overrides;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model as BaseModel;
-use Modules\Core\Contracts\ISoftDeletableModel;
-use Modules\Core\Contracts\IVersionedModel;
-use Modules\Core\Models\Concerns\HasPrefixedTableName;
-use Modules\Core\Models\Concerns\HasValidations;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Models\Concerns\ReturnsVersionedRelations;
-use Modules\Core\Models\Concerns\StoresDatesInApplicationTimezone;
-use Modules\Core\SoftDeletes\SoftDeletes;
+use Laraplate\Core\Contracts\ISoftDeletableModel;
+use Laraplate\Core\Contracts\IVersionedModel;
+use Laraplate\Core\Models\Concerns\HasPrefixedTableName;
+use Laraplate\Core\Models\Concerns\HasValidations;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\Concerns\ReturnsVersionedRelations;
+use Laraplate\Core\Models\Concerns\StoresDatesInApplicationTimezone;
+use Laraplate\Core\SoftDeletes\SoftDeletes;
 
 /**
  * @mixin \Eloquent

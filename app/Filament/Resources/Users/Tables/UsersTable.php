@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Users\Tables;
+namespace Laraplate\Core\Filament\Resources\Users\Tables;
 
 use App\Models\User;
 use Filament\Actions\Action;
@@ -15,8 +15,8 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Password;
-use Modules\Core\Filament\Utils\HasTable;
-use Modules\Core\Models\Role;
+use Laraplate\Core\Filament\Utils\HasTable;
+use Laraplate\Core\Models\Role;
 
 final class UsersTable
 {

@@ -3,18 +3,18 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
+use Laraplate\Core\Search\Contracts\ISearchPlanner;
+use Laraplate\Core\Search\Contracts\ITextEmbedder;
+use Laraplate\Core\Search\DTOs\AdvancedSearchResult;
+use Laraplate\Core\Search\Services\AdvancedSearchService;
+use Laraplate\Core\Search\Services\EnsembleSearchService;
+use Laraplate\Core\Search\Services\FallbackSearchPlanner;
+use Laraplate\Core\Search\Services\SimpleQueryIntentParser;
+use Laraplate\Core\Tests\Stubs\Search\FixedSearchStrategyResolver;
 use Laravel\Scout\Engines\Engine;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Search\Contracts\ISearchEngine;
-use Modules\Core\Search\Contracts\ISearchPlanner;
-use Modules\Core\Search\Contracts\ITextEmbedder;
-use Modules\Core\Search\DTOs\AdvancedSearchResult;
-use Modules\Core\Search\Services\AdvancedSearchService;
-use Modules\Core\Search\Services\EnsembleSearchService;
-use Modules\Core\Search\Services\FallbackSearchPlanner;
-use Modules\Core\Search\Services\SimpleQueryIntentParser;
-use Modules\Core\Tests\Stubs\Search\FixedSearchStrategyResolver;
 
 function advanced_search_service_with_ensemble(EnsembleSearchService $ensemble): AdvancedSearchService
 {

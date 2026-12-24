@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Inspector;
+namespace Laraplate\Core\Inspector;
 
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Cache\CacheManager;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Cache\Labels\LabelledCache;
-use Modules\Core\Inspector\Entities\Column;
-use Modules\Core\Inspector\Entities\ForeignKey;
-use Modules\Core\Inspector\Entities\Index;
-use Modules\Core\Inspector\Entities\Table;
+use Laraplate\Core\Cache\CacheManager;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\LabelledCache;
+use Laraplate\Core\Inspector\Entities\Column;
+use Laraplate\Core\Inspector\Entities\ForeignKey;
+use Laraplate\Core\Inspector\Entities\Index;
+use Laraplate\Core\Inspector\Entities\Table;
 
 final class Inspect
 {

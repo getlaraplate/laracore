@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Gate;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Providers\HorizonServiceProvider;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Providers\HorizonServiceProvider;
 
 beforeEach(function (): void {
     $this->provider = new HorizonServiceProvider(app());

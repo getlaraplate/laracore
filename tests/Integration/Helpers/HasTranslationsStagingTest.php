@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Models\Concerns\HasTranslations;
-use Modules\Core\Tests\Fixtures\FakeTranslatableModel;
+use Laraplate\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Tests\Fixtures\FakeTranslatableModel;
 
 beforeEach(function (): void {
     HasTranslations::resetLocaleCache();

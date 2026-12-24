@@ -6,14 +6,14 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Database\Seeders\Concerns\HasSeedersUtils;
-use Modules\Core\Models\User;
-use Modules\Core\Seeding\ReconciliationOutcome;
-use Modules\Core\Tests\Stubs\Seeders\SeedersApprovalBulkStubModel;
-use Modules\Core\Tests\Stubs\Seeders\SeedersRelationParentStubModel;
-use Modules\Core\Tests\Stubs\Seeders\SeedersRelationTagStubModel;
-use Modules\Core\Tests\Stubs\Seeders\SeedersUtilsTestSeeder;
-use Modules\Core\Tests\Stubs\SeedersBulkStubModel;
+use Laraplate\Core\Database\Seeders\Concerns\HasSeedersUtils;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Seeding\ReconciliationOutcome;
+use Laraplate\Core\Tests\Stubs\Seeders\SeedersApprovalBulkStubModel;
+use Laraplate\Core\Tests\Stubs\Seeders\SeedersRelationParentStubModel;
+use Laraplate\Core\Tests\Stubs\Seeders\SeedersRelationTagStubModel;
+use Laraplate\Core\Tests\Stubs\Seeders\SeedersUtilsTestSeeder;
+use Laraplate\Core\Tests\Stubs\SeedersBulkStubModel;
 
 beforeEach(function (): void {
     Schema::create('seeders_bulk_stub', function (Blueprint $table): void {

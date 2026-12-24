@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\multiselect;
@@ -12,11 +12,11 @@ use function Laravel\Prompts\text;
 
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Str;
-use Modules\Core\Console\Concerns\HasCommandUtils;
-use Modules\Core\Console\Concerns\PromptsForPassword;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Console\Concerns\HasCommandUtils;
+use Laraplate\Core\Console\Concerns\PromptsForPassword;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Overrides\Command;
 use Override;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 use Throwable;
@@ -36,7 +36,7 @@ final class CreateUserCommand extends Command
      * The console command description.
      */
     #[Override]
-    protected $description = 'Create new user <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Create new user <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * Execute the console command.

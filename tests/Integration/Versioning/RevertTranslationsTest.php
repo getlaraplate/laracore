@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Enums\RevertMode;
-use Modules\Core\Enums\VersionCaptureQuality;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocument;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
-use Modules\Core\Versioning\Exceptions\RevertRefusedException;
-use Modules\Core\Versioning\RevisionReverter;
+use Laraplate\Core\Enums\RevertMode;
+use Laraplate\Core\Enums\VersionCaptureQuality;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocument;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
+use Laraplate\Core\Versioning\Exceptions\RevertRefusedException;
+use Laraplate\Core\Versioning\RevisionReverter;
 
 /*
  * The owned-part revert puts the translations back by locale as of a revision: a changed one gets its fields back, one

@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Support;
+namespace Laraplate\Core\Import\Support;
 
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Facades\Storage;
-use Modules\Core\Import\Contracts\EntityImporterInterface;
-use Modules\Core\Import\Enums\ImportSessionStatus;
-use Modules\Core\Import\Events\ImportSessionCompleted;
-use Modules\Core\Import\Exceptions\RowImportException;
-use Modules\Core\Models\ImportSession;
+use Laraplate\Core\Import\Contracts\EntityImporterInterface;
+use Laraplate\Core\Import\Enums\ImportSessionStatus;
+use Laraplate\Core\Import\Events\ImportSessionCompleted;
+use Laraplate\Core\Import\Exceptions\RowImportException;
+use Laraplate\Core\Models\ImportSession;
 use Throwable;
 
 /**

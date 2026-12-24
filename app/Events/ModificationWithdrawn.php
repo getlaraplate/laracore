@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Events;
+namespace Laraplate\Core\Events;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\Modification;
+use Laraplate\Core\Models\Modification;
 
 /**
  * The author withdrew a request before its decision. The modification and its votes are

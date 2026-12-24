@@ -17,8 +17,8 @@ SubprocessBootSampler / BootSampler  # cold-boot samples via fresh processes
 BootTime            # boot duration: LARAVEL_START to providers booted
 ```
 
-All live in `Modules\Core\Performance` (+ the `BootSampler` contract in
-`Modules\Core\Contracts`). They are reusable directly from tests or tinker.
+All live in `Laraplate\Core\Performance` (+ the `BootSampler` contract in
+`Laraplate\Core\Contracts`). They are reusable directly from tests or tinker.
 
 ## Commands
 
@@ -124,14 +124,14 @@ Which of the three to reach for:
 **Intentionally process-level. Do not convert these** — memoizing them per request
 throws away the benefit and makes the application slower:
 
-- `Modules\Core\Inspector\SchemaInspector` — table/column introspection
-- `Modules\Core\Inspector\ModelMetadataRegistry` — reflection metadata
-- `Modules\Core\Helpers\HelpersCache` — model class map
-- `Modules\Core\Services\Crud\CrudService` — reflection cache for method parameters
-- `Modules\Core\Models\Concerns\HasTranslations::$cached_translatable_fields`
-- `Modules\Core\Helpers\LocaleContext::$cached_default_locale`
-- `Modules\Core\Cache\CacheManager::$app_name`
-- `Modules\Core\Services\FlagCDNService` — static country/flag map
+- `Laraplate\Core\Inspector\SchemaInspector` — table/column introspection
+- `Laraplate\Core\Inspector\ModelMetadataRegistry` — reflection metadata
+- `Laraplate\Core\Helpers\HelpersCache` — model class map
+- `Laraplate\Core\Services\Crud\CrudService` — reflection cache for method parameters
+- `Laraplate\Core\Models\Concerns\HasTranslations::$cached_translatable_fields`
+- `Laraplate\Core\Helpers\LocaleContext::$cached_default_locale`
+- `Laraplate\Core\Cache\CacheManager::$app_name`
+- `Laraplate\Core\Services\FlagCDNService` — static country/flag map
 
 **Converted to request scope. Do not optimize these back into statics** (the permission memos below are the deliberate exception):
 
@@ -150,7 +150,7 @@ after the previous object is freed: two different users can collide on one key, 
 in an authorization path means one user receiving another's decision. Where an object
 must be captured, have its class implement
 `Illuminate\Contracts\Support\HasOnceHash` and return a stable identity — that is why
-`Modules\Core\Models\User::onceHash()` exists.
+`Laraplate\Core\Models\User::onceHash()` exists.
 
 The key also includes the closure's **called class**. A closure created inside a trait
 method that models invoke as `static::method()` therefore gets one memo per composing

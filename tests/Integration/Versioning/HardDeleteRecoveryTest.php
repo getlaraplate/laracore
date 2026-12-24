@@ -4,24 +4,24 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Enums\VersionSetKind;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\RecordOrigin;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Tests\Stubs\Versioning\RecoveryDocument;
-use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationRoot;
-use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocument;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
-use Modules\Core\Tests\Stubs\Versioning\VersionedDocument;
-use Modules\Core\Versioning\Exceptions\RecoveryRefusedException;
-use Modules\Core\Versioning\HardDeleteCoordinator;
-use Modules\Core\Versioning\HardDeleteRecovery;
-use Modules\Core\Versioning\HardDeleteSnapshots;
+use Laraplate\Core\Enums\VersionSetKind;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\RecordOrigin;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Stubs\Versioning\RecoveryDocument;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\VersionedRelationRoot;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocument;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
+use Laraplate\Core\Tests\Stubs\Versioning\VersionedDocument;
+use Laraplate\Core\Versioning\Exceptions\RecoveryRefusedException;
+use Laraplate\Core\Versioning\HardDeleteCoordinator;
+use Laraplate\Core\Versioning\HardDeleteRecovery;
+use Laraplate\Core\Versioning\HardDeleteSnapshots;
 
 /*
  * A record deleted for good is recreated from its snapshot (D29, D55): the same key, its columns, its locales, its

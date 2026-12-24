@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
 
 return [
     'models' => [
@@ -122,7 +122,7 @@ return [
 
     /*
      * Fire Spatie's attach and detach events when a role or permission is assigned or revoked. Core listens to them
-     * to drop its remembered select decisions (see Modules\Core\Authorization\PermissionDecisionMemo).
+     * to drop its remembered select decisions (see Laraplate\Core\Authorization\PermissionDecisionMemo).
      */
     'events_enabled' => true,
 

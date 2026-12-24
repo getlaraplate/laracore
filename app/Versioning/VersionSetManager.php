@@ -2,27 +2,27 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning;
+namespace Laraplate\Core\Versioning;
 
 use Closure;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Laraplate\Core\Contracts\IOptimisticLockableModel;
+use Laraplate\Core\Enums\VersionCaptureQuality;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Enums\VersionSetKind;
+use Laraplate\Core\Locking\Exceptions\StaleModelLockingException;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Versioning\Contracts\VersionSetManagerInterface;
+use Laraplate\Core\Versioning\Contracts\VersionWriterInterface;
+use Laraplate\Core\Versioning\Data\VersionSetOptions;
+use Laraplate\Core\Versioning\Data\VersionSetRoot;
+use Laraplate\Core\Versioning\Exceptions\DistinctVersionSetRootInstanceException;
+use Laraplate\Core\Versioning\Exceptions\InvalidRevertedVersionSetException;
+use Laraplate\Core\Versioning\Exceptions\MultipleVersionConnectionsNotSupportedException;
+use Laraplate\Core\Versioning\Exceptions\VersionSetOptionsMismatchException;
 use LogicException;
-use Modules\Core\Contracts\IOptimisticLockableModel;
-use Modules\Core\Enums\VersionCaptureQuality;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Enums\VersionSetKind;
-use Modules\Core\Locking\Exceptions\StaleModelLockingException;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Versioning\Contracts\VersionSetManagerInterface;
-use Modules\Core\Versioning\Contracts\VersionWriterInterface;
-use Modules\Core\Versioning\Data\VersionSetOptions;
-use Modules\Core\Versioning\Data\VersionSetRoot;
-use Modules\Core\Versioning\Exceptions\DistinctVersionSetRootInstanceException;
-use Modules\Core\Versioning\Exceptions\InvalidRevertedVersionSetException;
-use Modules\Core\Versioning\Exceptions\MultipleVersionConnectionsNotSupportedException;
-use Modules\Core\Versioning\Exceptions\VersionSetOptionsMismatchException;
 use Override;
 
 final class VersionSetManager implements VersionSetManagerInterface

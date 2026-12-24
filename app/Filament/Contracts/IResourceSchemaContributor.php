@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Contracts;
+namespace Laraplate\Core\Filament\Contracts;
 
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * A module's contribution to another module's Filament resource surface (M22).
  *
- * The UI twin of {@see \Modules\Core\Search\Contracts\ISearchableContributor}:
+ * The UI twin of {@see \Laraplate\Core\Search\Contracts\ISearchableContributor}:
  * Core owns a resource's base schema, and a contributor registered for a model
  * adds its own read-only infolist sections and record actions without Core ever
  * referencing the contributing module. This is the seam behind the media AI

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Cache;
+namespace Laraplate\Core\Cache;
 
 use Closure;
 use DateInterval;
@@ -11,8 +11,8 @@ use Illuminate\Cache\RedisStore;
 use Illuminate\Cache\Repository as BaseRepository;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
-use Modules\Core\Cache\Labels\CacheLabelInvalidator;
-use Modules\Core\Models\User;
+use Laraplate\Core\Cache\Labels\CacheLabelInvalidator;
+use Laraplate\Core\Models\User;
 use Override;
 use Spatie\Permission\Models\Role;
 use Throwable;

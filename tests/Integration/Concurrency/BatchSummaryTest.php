@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Concurrency\BatchOutcome;
-use Modules\Core\Concurrency\BatchSummary;
+use Laraplate\Core\Concurrency\BatchOutcome;
+use Laraplate\Core\Concurrency\BatchSummary;
 
 it('reports counts and throughput', function (): void {
     $success = BatchOutcome::success('a', 100, 1.0);

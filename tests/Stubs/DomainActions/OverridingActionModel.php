@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\DomainActions;
+namespace Laraplate\Core\Tests\Stubs\DomainActions;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\OverridesGenericCrudActions;
+use Laraplate\Core\Contracts\OverridesGenericCrudActions;
 use Override;
 
 /**

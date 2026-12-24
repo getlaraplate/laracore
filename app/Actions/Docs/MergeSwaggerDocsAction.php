@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Actions\Docs;
+namespace Laraplate\Core\Actions\Docs;
 
 use Closure;
 use Illuminate\Filesystem\Filesystem;

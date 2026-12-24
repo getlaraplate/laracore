@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Search\Jobs\ReindexSearchJob;
-use Modules\Core\Tests\Stubs\Search\LocaleHiddenSearchStubModel;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Search\Jobs\ReindexSearchJob;
+use Laraplate\Core\Tests\Stubs\Search\LocaleHiddenSearchStubModel;
 
 /**
  * A reindex must reach every row, as `scout:import` does through

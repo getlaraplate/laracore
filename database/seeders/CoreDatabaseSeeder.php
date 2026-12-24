@@ -2,32 +2,32 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Database\Seeders;
+namespace Laraplate\Core\Database\Seeders;
 
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use Modules\Core\Casts\ActionEnum;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Models\ACL;
-use Modules\Core\Models\CronJob;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Setting;
-use Modules\Core\Overrides\Seeder;
-use Modules\Core\Seeding\Contracts\DeclaresSeedDependencies;
-use Modules\Core\Seeding\ModelCapabilities;
-use Modules\Core\Seeding\ModelCapabilityScanner;
-use Modules\Core\Seeding\SeedReconciler;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Services\SettingsCacheCoordinator;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Versioning\VersionActorResolver;
+use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Models\CronJob;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Overrides\Seeder;
+use Laraplate\Core\Seeding\Contracts\DeclaresSeedDependencies;
+use Laraplate\Core\Seeding\ModelCapabilities;
+use Laraplate\Core\Seeding\ModelCapabilityScanner;
+use Laraplate\Core\Seeding\SeedReconciler;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Services\SettingsCacheCoordinator;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Versioning\VersionActorResolver;
 use Override;
 use ReflectionClass;
 use Spatie\Permission\Models\Role as BaseRole;
@@ -591,21 +591,16 @@ final class CoreDatabaseSeeder extends Seeder implements DeclaresSeedDependencie
      * Resolve the module that owns a model class, so its derived settings are
      * stamped with that module rather than with the module running this seeder.
      *
-     * `Modules\{Name}\Models\...` owns `{Name}`; everything else (notably
-     * `App\Models\...`) is treated as Core-owned.
+     * A model under the root an installed module declares belongs to that module; everything
+     * else (notably `App\Models\...`) is treated as Core-owned.
+     *
+     * @param  class-string  $modelClass
      */
     private function moduleForModel(string $modelClass): string
     {
-        $namespace = config('modules.namespace');
-        $prefix = (is_string($namespace) ? $namespace : 'Modules') . '\\';
+        $module = class_module($modelClass);
 
-        if (! str_starts_with($modelClass, $prefix)) {
-            return 'Core';
-        }
-
-        $module_name = strtok(mb_substr($modelClass, mb_strlen($prefix)), '\\');
-
-        return $module_name === false || $module_name === '' ? 'Core' : $module_name;
+        return $module === 'App' ? 'Core' : $module;
     }
 
     /**

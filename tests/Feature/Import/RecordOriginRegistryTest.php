@@ -6,13 +6,13 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Import\Enums\ExternalRecordState;
-use Modules\Core\Import\Support\RecordOriginRegistry;
-use Modules\Core\Import\ValueObjects\ExternalRecordIdentity;
-use Modules\Core\Import\ValueObjects\RecordOriginSnapshot;
-use Modules\Core\Models\RecordOrigin;
-use Modules\Core\Models\User;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Import\Enums\ExternalRecordState;
+use Laraplate\Core\Import\Support\RecordOriginRegistry;
+use Laraplate\Core\Import\ValueObjects\ExternalRecordIdentity;
+use Laraplate\Core\Import\ValueObjects\RecordOriginSnapshot;
+use Laraplate\Core\Models\RecordOrigin;
+use Laraplate\Core\Models\User;
 
 it('provides source-neutral external record identity primitives', function (): void {
     expect(class_exists(ExternalRecordIdentity::class))->toBeTrue()

@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use Illuminate\Contracts\Cache\Repository;
-use Modules\Core\Cache\Labels\CacheDependencies;
-use Modules\Core\Cache\Labels\FailoverLabelIndex;
-use Modules\Core\Cache\Labels\LabelIndexUnavailableException;
-use Modules\Core\Cache\Labels\VersionCounterLabelIndex;
+use Laraplate\Core\Cache\Labels\CacheDependencies;
+use Laraplate\Core\Cache\Labels\FailoverLabelIndex;
+use Laraplate\Core\Cache\Labels\LabelIndexUnavailableException;
+use Laraplate\Core\Cache\Labels\VersionCounterLabelIndex;
+use Laraplate\Core\Tests\Stubs\Cache\FailingMemcachedStore;
+use Symfony\Component\Process\Process;
 
 it('throws when the store can neither create nor increment a counter, as a memcached server that is down', function (): void {
     $cache = Mockery::mock(Repository::class);
@@ -33,7 +35,7 @@ it('degrades the failover index when the counter store fails a flush', function 
     $cache->shouldReceive('add')->andReturn(false);
     $index = new FailoverLabelIndex(
         new VersionCounterLabelIndex($cache),
-        new Modules\Core\Cache\Repository(new Illuminate\Cache\ArrayStore()),
+        new Laraplate\Core\Cache\Repository(new Illuminate\Cache\ArrayStore()),
     );
 
     $index->flush('table:core_users');
@@ -50,27 +52,10 @@ it('lets a lookup on a store that answers misses go on as a miss', function (): 
     expect(new VersionCounterLabelIndex($cache)->lookup('k', new CacheDependencies(['t']))->hit)->toBeFalse();
 });
 
-/**
- * A memcached store on a client double that answers every call with the result code given, as a pool with a node down.
- */
-function versionCounterMemcachedStore(int $result_code): Illuminate\Cache\MemcachedStore
-{
-    $memcached = Mockery::mock(Memcached::class);
-    $memcached->shouldReceive('getMulti')->andReturn(false);
-    $memcached->shouldReceive('get')->andReturn(false);
-    $memcached->shouldReceive('set')->andReturn(false);
-    $memcached->shouldReceive('add')->andReturn(false);
-    $memcached->shouldReceive('increment')->andReturn(false);
-    $memcached->shouldReceive('getResultCode')->andReturn($result_code);
-    $memcached->shouldReceive('getResultMessage')->andReturn('SOME ERRORS WERE REPORTED');
-
-    return new Illuminate\Cache\MemcachedStore($memcached);
-}
-
 it('degrades the failover index on a memcached read that fails, instead of resolving every counter to one value', function (): void {
     $index = new FailoverLabelIndex(
-        new VersionCounterLabelIndex(new Modules\Core\Cache\Repository(versionCounterMemcachedStore(Memcached::RES_SOME_ERRORS))),
-        new Modules\Core\Cache\Repository(new Illuminate\Cache\ArrayStore()),
+        new VersionCounterLabelIndex(new Laraplate\Core\Cache\Repository(FailingMemcachedStore::answering(Memcached::RES_SOME_ERRORS))),
+        new Laraplate\Core\Cache\Repository(new Illuminate\Cache\ArrayStore()),
     );
 
     $lookup = $index->lookup('k', new CacheDependencies(['table:core_users']));
@@ -81,16 +66,16 @@ it('degrades the failover index on a memcached read that fails, instead of resol
 });
 
 it('throws on a memcached write that fails, whatever the call', function (Closure $call): void {
-    $index = new VersionCounterLabelIndex(new Modules\Core\Cache\Repository(versionCounterMemcachedStore(Memcached::RES_SERVER_MARKED_DEAD)));
+    $index = new VersionCounterLabelIndex(new Laraplate\Core\Cache\Repository(FailingMemcachedStore::answering(Memcached::RES_SERVER_MARKED_DEAD)));
 
     $call($index);
 })->with([
-    'store' => [static fn (VersionCounterLabelIndex $index): bool => $index->store(new Modules\Core\Cache\Labels\CacheLookup('k', false, null, 1, new CacheDependencies(['t'])), 'v', 60)],
+    'store' => [static fn (VersionCounterLabelIndex $index): bool => $index->store(new Laraplate\Core\Cache\Labels\CacheLookup('k', false, null, 1, new CacheDependencies(['t'])), 'v', 60)],
     'flush' => [static fn (VersionCounterLabelIndex $index): null => $index->flush('table:core_users')],
 ])->throws(LabelIndexUnavailableException::class);
 
 it('never reads a lost counter as a version an entry was stored under', function (): void {
-    $cache = new Modules\Core\Cache\Repository(new Illuminate\Cache\ArrayStore());
+    $cache = new Laraplate\Core\Cache\Repository(new Illuminate\Cache\ArrayStore());
     $index = new VersionCounterLabelIndex($cache);
     $dependencies = new CacheDependencies(['table:core_users']);
 
@@ -106,9 +91,9 @@ it('never reads a lost counter as a version an entry was stored under', function
 
 it('starts a missing counter at a seed taken from the clock, at the lookup and at the flush', function (): void {
     $this->freezeTime();
-    $cache = new Modules\Core\Cache\Repository(new Illuminate\Cache\ArrayStore());
+    $cache = new Laraplate\Core\Cache\Repository(new Illuminate\Cache\ArrayStore());
     $index = new VersionCounterLabelIndex($cache);
-    $seed = Modules\Core\Cache\Labels\Clock::micros();
+    $seed = Laraplate\Core\Cache\Labels\Clock::micros();
 
     $lookup = $index->lookup('k', new CacheDependencies(['table:core_users']));
     $index->flush('table:core_roles');
@@ -123,9 +108,25 @@ it('accepts a write memcached buffers, with OPT_BUFFER_WRITES on', function (): 
     $memcached->shouldReceive('set')->andReturn(true);
     $memcached->shouldReceive('add')->andReturn(true);
     $memcached->shouldReceive('getResultCode')->andReturn(Memcached::RES_BUFFERED);
-    $index = new VersionCounterLabelIndex(new Modules\Core\Cache\Repository(new Illuminate\Cache\MemcachedStore($memcached)));
+    $index = new VersionCounterLabelIndex(new Laraplate\Core\Cache\Repository(new Illuminate\Cache\MemcachedStore($memcached)));
 
     $index->flush('table:core_users');
 
-    expect($index->store(new Modules\Core\Cache\Labels\CacheLookup('k', false, null, 1, new CacheDependencies(['t'])), 'v', 60))->toBeTrue();
+    expect($index->store(new Laraplate\Core\Cache\Labels\CacheLookup('k', false, null, 1, new CacheDependencies(['t'])), 'v', 60))->toBeTrue();
+});
+
+it('loads and flushes on a store other than memcached in a PHP without ext-memcached', function (): void {
+    $script = <<<'PHP'
+        require $argv[1];
+        $index = new Laraplate\Core\Cache\Labels\VersionCounterLabelIndex(new Illuminate\Cache\Repository(new Illuminate\Cache\ArrayStore()));
+        $index->flush('table:core_users');
+        echo extension_loaded('memcached') ? 'memcached loaded' : $index->lookup('k', new Laraplate\Core\Cache\Labels\CacheDependencies(['table:core_users']))->key;
+        PHP;
+    // `-n` reads no php.ini, so no shared extension is loaded: an application without ext-memcached.
+    $process = new Process([PHP_BINARY, '-n', '-r', $script, base_path('vendor/autoload.php')]);
+
+    $process->run();
+
+    expect($process->getErrorOutput())->toBe('')
+        ->and($process->getOutput())->toStartWith('k|table:core_users=');
 });

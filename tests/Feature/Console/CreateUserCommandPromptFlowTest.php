@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 use Illuminate\Console\Command as IlluminateCommand;
 use Illuminate\Console\OutputStyle;
+use Laraplate\Core\Console\CreateUserCommand;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Stubs\Console\CreateUserPromptFlowStub;
 use Laravel\Prompts\ConfirmPrompt;
 use Laravel\Prompts\MultiSelectPrompt;
 use Laravel\Prompts\PasswordPrompt;
 use Laravel\Prompts\SearchPrompt;
 use Laravel\Prompts\TextPrompt;
-use Modules\Core\Console\CreateUserCommand;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Stubs\Console\CreateUserPromptFlowStub;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 

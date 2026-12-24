@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\Notification;
+use Laraplate\Core\Models\User;
 use Laravel\Sanctum\PersonalAccessToken;
-use Modules\Core\Models\License;
-use Modules\Core\Models\Notification;
-use Modules\Core\Models\User;
 
 uses(RefreshDatabase::class);
 
@@ -40,7 +40,7 @@ it('does not bring back a user with a license that is deleted for good', functio
 
 it('removes the import origin of a record deleted for good, and keeps it for one in the bin', function (bool $forGood): void {
     $user = User::factory()->create();
-    Modules\Core\Models\RecordOrigin::query()->create([
+    Laraplate\Core\Models\RecordOrigin::query()->create([
         'referable_type' => $user->getMorphClass(),
         'referable_id' => $user->getKey(),
         'source_key' => 'fixture',
@@ -49,5 +49,5 @@ it('removes the import origin of a record deleted for good, and keeps it for one
 
     $forGood ? $user->forceDelete() : $user->delete();
 
-    expect(Modules\Core\Models\RecordOrigin::query()->where('referable_id', $user->getKey())->exists())->toBe(! $forGood);
+    expect(Laraplate\Core\Models\RecordOrigin::query()->where('referable_id', $user->getKey())->exists())->toBe(! $forGood);
 })->with(['deleted for good' => [true], 'moved to the bin' => [false]]);

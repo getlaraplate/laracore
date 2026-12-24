@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Casts;
 
-use Modules\Core\Contracts\IDynamicEntityTypable;
+use Laraplate\Core\Contracts\IDynamicEntityTypable;
 
 /**
  * Test-only entity types of the root application's dynamic contents.

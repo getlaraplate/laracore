@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Import\Contracts\BulkImporterInterface;
-use Modules\Core\Import\Support\FilesystemImportPluginDiscovery;
+use Laraplate\Core\Import\Contracts\BulkImporterInterface;
+use Laraplate\Core\Import\Support\FilesystemImportPluginDiscovery;
 
 it('discovers only concrete implementations of the configured contract', function (): void {
     $root = dirname(__DIR__, 2) . '/Stubs/ImportPluginFixtures';
@@ -18,11 +18,11 @@ it('discovers only concrete implementations of the configured contract', functio
         ->and($discovery->root())->toBe($root)
         ->and($discovery->autoloadPath())->toBeNull()
         ->and($discovery->discoverImplementations())->toBe([
-            Modules\Core\Tests\Stubs\ImportPluginFixtures\src\ConcreteFixtureImporter::class,
+            Laraplate\Core\Tests\Stubs\ImportPluginFixtures\src\ConcreteFixtureImporter::class,
         ])
         ->and($discovery->discoverImplementations())->not->toContain(
-            Modules\Core\Tests\Stubs\ImportPluginFixtures\src\AbstractFixtureImporter::class,
-            Modules\Core\Tests\Stubs\ImportPluginFixtures\src\UnrelatedFixtureClass::class,
+            Laraplate\Core\Tests\Stubs\ImportPluginFixtures\src\AbstractFixtureImporter::class,
+            Laraplate\Core\Tests\Stubs\ImportPluginFixtures\src\UnrelatedFixtureClass::class,
         );
 });
 

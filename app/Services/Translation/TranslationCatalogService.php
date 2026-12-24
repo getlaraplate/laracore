@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Translation;
+namespace Laraplate\Core\Services\Translation;
 
 use Closure;
 use Illuminate\Support\Arr;

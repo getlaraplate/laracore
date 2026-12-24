@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud;
+namespace Laraplate\Core\Services\Crud;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\IMountsRelatedAttributes;
-use Modules\Core\Contracts\ITranslatableModel;
-use Modules\Core\Inspector\SchemaInspector;
-use Modules\Core\Models\Concerns\HasDynamicContents;
+use Laraplate\Core\Contracts\IMountsRelatedAttributes;
+use Laraplate\Core\Contracts\ITranslatableModel;
+use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Models\Concerns\HasDynamicContents;
 
 /**
  * Tells where a flat filter property lives when it is not a column of the model's own table.

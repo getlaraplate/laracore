@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Enums\VersionSetKind;
-use Modules\Core\Locking\Exceptions\LockedModelException;
-use Modules\Core\Models\User;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Tests\Stubs\Versioning\VersionedLockableArticle;
+use Laraplate\Core\Enums\VersionSetKind;
+use Laraplate\Core\Locking\Exceptions\LockedModelException;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Tests\Stubs\Versioning\VersionedLockableArticle;
 
 /**
  * A locked record is being edited by its holder, so a revert is one more write on it: the holder may revert,

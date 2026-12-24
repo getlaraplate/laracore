@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Exceptions;
+namespace Laraplate\Core\Exceptions;
 
 use Illuminate\Database\Eloquent\Model;
 use RuntimeException;
 
 /**
  * Thrown when a generic CRUD write is attempted on a model that restricts it.
- * Mapped to HTTP 403 by {@see \Modules\Core\Http\Controllers\CrudController}.
+ * Mapped to HTTP 403 by {@see \Laraplate\Core\Http\Controllers\CrudController}.
  */
 final class CrudWriteNotAllowedException extends RuntimeException
 {

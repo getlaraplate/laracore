@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Performance\EndpointBenchmarkReport;
-use Modules\Core\Performance\EndpointProfiler;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Performance\EndpointBenchmarkReport;
+use Laraplate\Core\Performance\EndpointProfiler;
 use Override;
 
 /**
@@ -29,7 +29,7 @@ final class PerfBenchCommand extends Command
         {--json : Output raw JSON instead of a formatted table}';
 
     #[Override]
-    protected $description = 'Benchmark HTTP endpoints through the real kernel (latency, queries, memory) <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Benchmark HTTP endpoints through the real kernel (latency, queries, memory) <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(EndpointProfiler $profiler, AuthFactory $auth): int
     {

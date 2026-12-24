@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Traits;
+namespace Laraplate\Core\Search\Traits;
 
 use Elastic\ScoutDriver\Engine as ElasticEngine;
 use Elastic\ScoutDriverPlus\Searchable as ElasticScoutSearchable;
@@ -13,34 +13,34 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Laraplate\Core\Contracts\IEmbeddableModel;
+use Laraplate\Core\Contracts\ISearchableModel;
+use Laraplate\Core\Events\ModelRequiresIndexing;
+use Laraplate\Core\Events\ModelsRequireIndexing;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Models\Concerns\HasValidity;
+use Laraplate\Core\Models\Media;
+use Laraplate\Core\Models\ModelEmbedding;
+use Laraplate\Core\Overrides\LocaleScope;
+use Laraplate\Core\Search\AdaptiveBatchController;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
+use Laraplate\Core\Search\DeferredSearchIndexing;
+use Laraplate\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\Exceptions\UnsupportedSearchEngineException;
+use Laraplate\Core\Search\Extensions\HidesExtendedRows;
+use Laraplate\Core\Search\Schema\FieldDefinition;
+use Laraplate\Core\Search\Schema\FieldType;
+use Laraplate\Core\Search\Schema\IndexType;
+use Laraplate\Core\Search\Schema\SchemaDefinition;
+use Laraplate\Core\Search\Schema\SchemaManager;
+use Laraplate\Core\Search\SearchableContributorRegistry;
+use Laraplate\Core\Search\Support\IndexExistenceMemo;
+use Laraplate\Core\Search\Support\VectorProfileContext;
+use Laraplate\Core\SoftDeletes\SoftDeletes;
+use Laraplate\Core\Support\SearchEngineAvailability;
 use Laravel\Scout\Engines\DatabaseEngine;
 use Laravel\Scout\Engines\TypesenseEngine;
-use Modules\Core\Contracts\IEmbeddableModel;
-use Modules\Core\Contracts\ISearchableModel;
-use Modules\Core\Events\ModelRequiresIndexing;
-use Modules\Core\Events\ModelsRequireIndexing;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Models\Concerns\HasTranslations;
-use Modules\Core\Models\Concerns\HasValidity;
-use Modules\Core\Models\Media;
-use Modules\Core\Models\ModelEmbedding;
-use Modules\Core\Overrides\LocaleScope;
-use Modules\Core\Search\AdaptiveBatchController;
-use Modules\Core\Search\Contracts\ISearchEngine;
-use Modules\Core\Search\DeferredSearchIndexing;
-use Modules\Core\Search\DTOs\VectorProfile;
-use Modules\Core\Search\Exceptions\UnsupportedSearchEngineException;
-use Modules\Core\Search\Extensions\HidesExtendedRows;
-use Modules\Core\Search\Schema\FieldDefinition;
-use Modules\Core\Search\Schema\FieldType;
-use Modules\Core\Search\Schema\IndexType;
-use Modules\Core\Search\Schema\SchemaDefinition;
-use Modules\Core\Search\Schema\SchemaManager;
-use Modules\Core\Search\SearchableContributorRegistry;
-use Modules\Core\Search\Support\IndexExistenceMemo;
-use Modules\Core\Search\Support\VectorProfileContext;
-use Modules\Core\SoftDeletes\SoftDeletes;
-use Modules\Core\Support\SearchEngineAvailability;
 use Spatie\MediaLibrary\HasMedia;
 use Throwable;
 
@@ -676,7 +676,7 @@ trait Searchable
      * documents can be reindexed later. Any other failure (schema, payload,
      * authentication) still propagates, and so does this one inside a strict
      * scope, which is what a queued search job runs in
-     * ({@see \Modules\Core\Search\Jobs\Middleware\FailWhenSearchEngineUnreachable}).
+     * ({@see \Laraplate\Core\Search\Jobs\Middleware\FailWhenSearchEngineUnreachable}).
      *
      * @param  callable(): mixed  $operation
      */

@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Collection;
-use Modules\Core\Models\Entity;
-use Modules\Core\Models\Pivot\Presettable;
-use Modules\Core\Models\Preset;
+use Laraplate\Core\Models\Entity;
+use Laraplate\Core\Models\Pivot\Presettable;
+use Laraplate\Core\Models\Preset;
 
 /**
  * A model whose fields are defined by a dynamic entity and a preset rather than
  * by its own schema.
  *
- * Supplied by {@see \Modules\Core\Models\Concerns\HasDynamicContents}. The form
+ * Supplied by {@see \Laraplate\Core\Models\Concerns\HasDynamicContents}. The form
  * builder and the factory concern both take a class name and ask it these three
  * questions; the contract is what lets them say so, since a trait is not a type
  * and `class-string<Model&HasDynamicContents>` resolves to nothing.

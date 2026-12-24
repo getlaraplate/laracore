@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Auth\Concerns;
+namespace Laraplate\Core\Auth\Concerns;
 
 use Laravel\Socialite\Contracts\User as SocialUser;
 

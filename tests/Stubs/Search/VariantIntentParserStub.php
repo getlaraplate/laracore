@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Search;
+namespace Laraplate\Core\Tests\Stubs\Search;
 
-use Modules\Core\Search\Contracts\IQueryIntentParser;
+use Laraplate\Core\Search\Contracts\IQueryIntentParser;
 use Override;
 
 /**

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Database\Seeders;
+namespace Laraplate\Core\Database\Seeders;
 
 use Illuminate\Support\Facades\Artisan;
-use Modules\Core\Overrides\Seeder;
+use Laraplate\Core\Overrides\Seeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 

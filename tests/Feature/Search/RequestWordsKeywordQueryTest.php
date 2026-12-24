@@ -3,20 +3,20 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Search\Contracts\ITextEmbedder;
-use Modules\Core\Search\Contracts\IVectorSearchAvailability;
-use Modules\Core\Search\DTOs\AdvancedSearchResult;
-use Modules\Core\Search\DTOs\VectorProfile;
-use Modules\Core\Search\Services\AdvancedSearchService;
-use Modules\Core\Search\Services\EnsembleSearchService;
-use Modules\Core\Search\Services\SimpleQueryIntentParser;
-use Modules\Core\Search\Services\VectorSearchAvailability;
-use Modules\Core\Tests\Stubs\Search\FixedSearchStrategyResolver;
-use Modules\Core\Tests\Stubs\Search\VectorGuardOrchestratedEngineStub;
-use Modules\Core\Tests\Stubs\Search\VectorGuardPlannerStub;
-use Modules\Core\Tests\Stubs\Search\VectorGuardStubModel;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Search\Contracts\ITextEmbedder;
+use Laraplate\Core\Search\Contracts\IVectorSearchAvailability;
+use Laraplate\Core\Search\DTOs\AdvancedSearchResult;
+use Laraplate\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\Services\AdvancedSearchService;
+use Laraplate\Core\Search\Services\EnsembleSearchService;
+use Laraplate\Core\Search\Services\SimpleQueryIntentParser;
+use Laraplate\Core\Search\Services\VectorSearchAvailability;
+use Laraplate\Core\Tests\Stubs\Search\FixedSearchStrategyResolver;
+use Laraplate\Core\Tests\Stubs\Search\VectorGuardOrchestratedEngineStub;
+use Laraplate\Core\Tests\Stubs\Search\VectorGuardPlannerStub;
+use Laraplate\Core\Tests\Stubs\Search\VectorGuardStubModel;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 /**
  * Request words ("trovami", "articoli su") say what the reader wants, not what the documents contain: the

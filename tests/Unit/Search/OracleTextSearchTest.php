@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Connection;
-use Modules\Core\Search\DTOs\TextMatchOptions;
-use Modules\Core\Search\Services\DatabaseTextMatchCompiler;
-use Modules\Core\Search\Support\OracleTextIndexes;
+use Laraplate\Core\Search\DTOs\TextMatchOptions;
+use Laraplate\Core\Search\Services\DatabaseTextMatchCompiler;
+use Laraplate\Core\Search\Support\OracleTextIndexes;
 
 /**
  * The Oracle Text path of the database search, read as SQL: the suite runs on SQLite. Its behaviour on a

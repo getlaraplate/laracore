@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests;
+namespace Laraplate\Core\Tests;
 
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Cache\Repository as CoreCacheRepository;
+use Laraplate\Core\Cache\Repository as CoreCacheRepository;
 
 /**
  * Base test case for Core tests that need the full Laraplate application (same bootstrap as production).

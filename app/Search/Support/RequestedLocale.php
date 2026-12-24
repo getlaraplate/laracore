@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Support;
+namespace Laraplate\Core\Search\Support;
 
 use Illuminate\Database\Eloquent\Model;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Search\Contracts\ILocaleFilterableEngine;
 use Laravel\Scout\Builder as ScoutBuilder;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Search\Contracts\ILocaleFilterableEngine;
 
 /**
  * Restricts a search to the documents available in the language the results are requested in, which is the
@@ -16,7 +16,7 @@ use Modules\Core\Search\Contracts\ILocaleFilterableEngine;
  * not taken by documents that would be dropped afterwards.
  *
  * Every search path applies it: the basic one (`CrudService::searchWithScout()`) and each strategy of the
- * orchestrated one ({@see \Modules\Core\Search\Services\EnsembleSearchService}), so no path returns a document in
+ * orchestrated one ({@see \Laraplate\Core\Search\Services\EnsembleSearchService}), so no path returns a document in
  * another language that another path keeps out.
  *
  * Only an engine that understands the restriction gets it, and only for a model whose index records the languages:

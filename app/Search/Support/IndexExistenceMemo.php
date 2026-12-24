@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Support;
+namespace Laraplate\Core\Search\Support;
 
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Cache\CacheManager;
+use Laraplate\Core\Cache\CacheManager;
 use Throwable;
 
 /**

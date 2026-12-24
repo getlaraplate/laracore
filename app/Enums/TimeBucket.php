@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Enums;
+namespace Laraplate\Core\Enums;
 
 use Carbon\CarbonImmutable;
 

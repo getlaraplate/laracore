@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Authorization;
+namespace Laraplate\Core\Services\Authorization;
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,26 +11,26 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use InvalidArgumentException;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\LabelledCache;
+use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Casts\RelationFilter;
+use Laraplate\Core\Casts\ScopeFilter;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\AclResolverService;
+use Laraplate\Core\Support\AclScopeCheck;
+use Laraplate\Core\Support\FilterPlaceholders;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Support\RelationGuard;
+use Laraplate\Core\Support\ScopeGuard;
 use Laravel\Sanctum\Contracts\HasAbilities;
 use Laravel\Sanctum\PersonalAccessToken;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Cache\Labels\LabelledCache;
-use Modules\Core\Casts\ActionEnum;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Casts\RelationFilter;
-use Modules\Core\Casts\ScopeFilter;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Models\ACL;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\User;
-use Modules\Core\Services\AclResolverService;
-use Modules\Core\Support\AclScopeCheck;
-use Modules\Core\Support\FilterPlaceholders;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Support\RelationGuard;
-use Modules\Core\Support\ScopeGuard;
 
 /**
  * Authorization Service - handles permission checks and ACL filter injection.
@@ -206,7 +206,7 @@ final class AuthorizationService
 
     /**
      * The ACL filters of the acting user on a permission, ready for the CRUD query builder
-     * ({@see \Modules\Core\Services\Crud\QueryBuilder::applyFilters()}), which knows nothing of the ACL
+     * ({@see \Laraplate\Core\Services\Crud\QueryBuilder::applyFilters()}), which knows nothing of the ACL
      * placeholders: every `@now`, `@today` and `@user.<attribute>` is replaced by its live value, in column filter
      * values and scope parameters alike. Null when no ACL narrows the permission.
      *

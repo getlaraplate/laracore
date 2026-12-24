@@ -7,7 +7,7 @@ declare(strict_types=1);
 | Retrieval tuning profile (L1)
 |--------------------------------------------------------------------------
 |
-| Applied by Modules\Core\Search\Services\RetrievalTuningProfile only when the
+| Applied by Laraplate\Core\Search\Services\RetrievalTuningProfile only when the
 | `search.adaptive_tuning` setting (config `core.search.adaptive_tuning`) is on.
 | `default` applies to every query class; an entry under `classes` overrides it
 | for that class. A parameter left out keeps the value the planner emitted

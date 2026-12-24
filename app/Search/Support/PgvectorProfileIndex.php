@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Support;
+namespace Laraplate\Core\Search\Support;
 
 use Illuminate\Database\Connection;
 use InvalidArgumentException;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Search\Contracts\IProfileVectorIndex;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Search\Contracts\IProfileVectorIndex;
 use Override;
 
 /**
@@ -16,7 +16,7 @@ use Override;
  * The column has no dimension, so it can hold vectors of different lengths; an index needs one, so
  * it is an expression index on `embedding::vector(N)` restricted to the rows of one `model_key`.
  * Queries must use the same cast and the same filter to be served by it
- * ({@see \Modules\Core\Search\Engines\DatabaseEngine}).
+ * ({@see \Laraplate\Core\Search\Engines\DatabaseEngine}).
  */
 final class PgvectorProfileIndex implements IProfileVectorIndex
 {

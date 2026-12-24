@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Http\Request;
-use Modules\Core\Auth\Services\AuthenticationService;
-use Modules\Core\Tests\Stubs\FakeAuthUser;
-use Modules\Core\Tests\Stubs\FakeDisabledProvider;
-use Modules\Core\Tests\Stubs\FakeEnabledProvider;
+use Laraplate\Core\Auth\Services\AuthenticationService;
+use Laraplate\Core\Tests\Stubs\FakeAuthUser;
+use Laraplate\Core\Tests\Stubs\FakeDisabledProvider;
+use Laraplate\Core\Tests\Stubs\FakeEnabledProvider;
 
 it('returns first successful authentication result from enabled providers', function (): void {
     $request = new Request();

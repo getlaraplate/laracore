@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
-use Modules\Core\Enums\AggregateErrorCode;
-use Modules\Core\Enums\TimeBucket;
-use Modules\Core\Exceptions\AggregateException;
-use Modules\Core\Services\Crud\Aggregate\AggregatePeriod;
+use Laraplate\Core\Enums\AggregateErrorCode;
+use Laraplate\Core\Enums\TimeBucket;
+use Laraplate\Core\Exceptions\AggregateException;
+use Laraplate\Core\Services\Crud\Aggregate\AggregatePeriod;
 
 beforeEach(function (): void {
     config(['app.timezone' => 'UTC']);

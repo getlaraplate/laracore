@@ -6,15 +6,15 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Helpers\HelpersCache;
-use Modules\Core\Search\Contracts\ISearchMaintenanceGuard;
-use Modules\Core\Search\Jobs\ReindexSearchJob;
-use Modules\Core\Tests\Stubs\Search\BlockedSearchMaintenanceGuardStub;
-use Modules\Core\Tests\Stubs\Search\RebuildArticleStubModel;
-use Modules\Core\Tests\Stubs\Search\RebuildEventStubModel;
-use Modules\Core\Tests\Stubs\Search\RebuildRecordingEngineStub;
-use Modules\Core\Tests\Stubs\Search\RebuildSearchStubModel;
-use Modules\Core\Tests\Stubs\Search\VectorMappingStubModel;
+use Laraplate\Core\Helpers\HelpersCache;
+use Laraplate\Core\Search\Contracts\ISearchMaintenanceGuard;
+use Laraplate\Core\Search\Jobs\ReindexSearchJob;
+use Laraplate\Core\Tests\Stubs\Search\BlockedSearchMaintenanceGuardStub;
+use Laraplate\Core\Tests\Stubs\Search\RebuildArticleStubModel;
+use Laraplate\Core\Tests\Stubs\Search\RebuildEventStubModel;
+use Laraplate\Core\Tests\Stubs\Search\RebuildRecordingEngineStub;
+use Laraplate\Core\Tests\Stubs\Search\RebuildSearchStubModel;
+use Laraplate\Core\Tests\Stubs\Search\VectorMappingStubModel;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 
 const REBUILD_QUESTION = 'Delete, recreate and re-import the indexes listed above?';
@@ -218,10 +218,10 @@ it('skips a model whose engine keeps no index', function (): void {
 });
 
 it('reindexes a cached model without flushing its cache labels: indexing writes the search engine, not its rows', function (): void {
-    $index = new Modules\Core\Tests\Stubs\Cache\RecordingLabelIndex();
-    app()->instance(Modules\Core\Contracts\ICacheLabelIndex::class, $index);
+    $index = new Laraplate\Core\Tests\Stubs\Cache\RecordingLabelIndex();
+    app()->instance(Laraplate\Core\Contracts\ICacheLabelIndex::class, $index);
     $engine = new RebuildRecordingEngineStub(mismatches: ["sub-field 'title.it.exact' is missing"]);
-    bindRebuildEngines([Modules\Core\Tests\Stubs\Search\RebuildCachedArticleStubModel::class => $engine]);
+    bindRebuildEngines([Laraplate\Core\Tests\Stubs\Search\RebuildCachedArticleStubModel::class => $engine]);
 
     $this->artisan('scout:rebuild')
         ->doesntExpectOutputToContain('Cache has been invalidated')
@@ -233,11 +233,11 @@ it('reindexes a cached model without flushing its cache labels: indexing writes 
 
 it('queues the reindex of a cached model without flushing its cache labels', function (): void {
     Queue::fake();
-    $index = new Modules\Core\Tests\Stubs\Cache\RecordingLabelIndex();
-    app()->instance(Modules\Core\Contracts\ICacheLabelIndex::class, $index);
-    bindRebuildEngines([Modules\Core\Tests\Stubs\Search\RebuildCachedArticleStubModel::class => new RebuildRecordingEngineStub()]);
+    $index = new Laraplate\Core\Tests\Stubs\Cache\RecordingLabelIndex();
+    app()->instance(Laraplate\Core\Contracts\ICacheLabelIndex::class, $index);
+    bindRebuildEngines([Laraplate\Core\Tests\Stubs\Search\RebuildCachedArticleStubModel::class => new RebuildRecordingEngineStub()]);
 
-    $this->artisan('scout:reindex', ['model' => Modules\Core\Tests\Stubs\Search\RebuildCachedArticleStubModel::class])
+    $this->artisan('scout:reindex', ['model' => Laraplate\Core\Tests\Stubs\Search\RebuildCachedArticleStubModel::class])
         ->doesntExpectOutputToContain('Cache has been invalidated')
         ->assertExitCode(BaseCommand::SUCCESS);
 

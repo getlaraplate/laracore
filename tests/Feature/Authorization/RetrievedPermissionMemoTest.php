@@ -7,14 +7,14 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Listeners\FlushAuthorizationMemosBeforeJob;
-use Modules\Core\Models\CronJob;
-use Modules\Core\Models\DynamicEntity;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Tests\Stubs\Auth\CountingUserStub;
+use Laraplate\Core\Listeners\FlushAuthorizationMemosBeforeJob;
+use Laraplate\Core\Models\CronJob;
+use Laraplate\Core\Models\DynamicEntity;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Stubs\Auth\CountingUserStub;
 
 uses(RefreshDatabase::class);
 

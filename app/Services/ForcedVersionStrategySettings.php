@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Versioning\NeverVersionedModels;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Versioning\NeverVersionedModels;
 use ReflectionClass;
 
 final class ForcedVersionStrategySettings

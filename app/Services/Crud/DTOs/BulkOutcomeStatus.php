@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud\DTOs;
+namespace Laraplate\Core\Services\Crud\DTOs;
 
 /**
  * What became of one record of a bulk operation.

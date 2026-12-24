@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\ImportSessions\Schemas;
+namespace Laraplate\Core\Filament\Resources\ImportSessions\Schemas;
 
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Schema;
-use Modules\Core\Models\ImportSession;
+use Laraplate\Core\Models\ImportSession;
 
 final class ImportSessionInfolist
 {

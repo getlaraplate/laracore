@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Benchmark;
+namespace Laraplate\Core\Tests\Stubs\Benchmark;
 
 use Illuminate\Console\Command;
 use Illuminate\Container\Container;
@@ -10,9 +10,9 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Laraplate\Core\Console\Concerns\HasBenchmark;
+use Laraplate\Core\Tests\Stubs\Database\Db2PretendConnection;
 use Mockery;
-use Modules\Core\Console\Concerns\HasBenchmark;
-use Modules\Core\Tests\Stubs\Database\Db2PretendConnection;
 use ReflectionMethod;
 use ReflectionProperty;
 use RuntimeException;

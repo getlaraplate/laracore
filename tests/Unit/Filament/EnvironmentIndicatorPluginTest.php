@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Filament\Plugins\EnvironmentIndicatorPlugin;
-use Modules\Core\Models\User;
+use Laraplate\Core\Filament\Plugins\EnvironmentIndicatorPlugin;
+use Laraplate\Core\Models\User;
 
 it('is visible only for super-admin users', function (): void {
     $plugin = new EnvironmentIndicatorPlugin;

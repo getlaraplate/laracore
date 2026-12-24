@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Locking;
+namespace Laraplate\Core\Tests\Stubs\Locking;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\IOptimisticLockableModel;
-use Modules\Core\Contracts\IVersionedModel;
-use Modules\Core\Locking\Traits\HasOptimisticLocking;
-use Modules\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Contracts\IOptimisticLockableModel;
+use Laraplate\Core\Contracts\IVersionedModel;
+use Laraplate\Core\Locking\Traits\HasOptimisticLocking;
+use Laraplate\Core\Models\Concerns\HasVersions;
 
 /**
  * Carries both history and optimistic locking, like CMS Content does.

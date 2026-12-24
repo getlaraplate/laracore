@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Concerns;
+namespace Laraplate\Core\Models\Concerns;
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -11,20 +11,20 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Exists;
 use Illuminate\Validation\Rules\Unique;
+use Laraplate\Core\Authorization\PartOwnerResolver;
+use Laraplate\Core\Authorization\PermissionDecisionMemo;
+use Laraplate\Core\Authorization\PermissionExistenceMemo;
+use Laraplate\Core\Authorization\ResolvingAuthorization;
+use Laraplate\Core\Authorization\RetrievedSelectGuard;
+use Laraplate\Core\Casts\CrudExecutor;
+use Laraplate\Core\Contracts\IsPartOfParent;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Overrides\ContextualValidationException;
+use Laraplate\Core\Overrides\ContextualValidator;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Versioning\Contracts\VersionSetManagerInterface;
 use LogicException;
-use Modules\Core\Authorization\PartOwnerResolver;
-use Modules\Core\Authorization\PermissionDecisionMemo;
-use Modules\Core\Authorization\PermissionExistenceMemo;
-use Modules\Core\Authorization\ResolvingAuthorization;
-use Modules\Core\Authorization\RetrievedSelectGuard;
-use Modules\Core\Casts\CrudExecutor;
-use Modules\Core\Contracts\IsPartOfParent;
-use Modules\Core\Models\User;
-use Modules\Core\Overrides\ContextualValidationException;
-use Modules\Core\Overrides\ContextualValidator;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Versioning\Contracts\VersionSetManagerInterface;
 use ReflectionClass;
 use ReflectionException;
 use ReflectionProperty;

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Seeding;
+namespace Laraplate\Core\Seeding;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\ISoftDeletableModel;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Contracts\ISoftDeletableModel;
+use Laraplate\Core\Models\Setting;
 
 final class SeedReconciler
 {

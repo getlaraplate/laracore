@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Services;
+namespace Laraplate\Core\Search\Services;
 
 use Carbon\CarbonImmutable;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Search\Contracts\IQueryIntentParser;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Search\Contracts\IQueryIntentParser;
 
 /**
  * Basic keyword extraction parser without AI/LLM dependency.

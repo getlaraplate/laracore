@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Cache\CacheManager;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Models\Setting;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Services\SettingsCacheCoordinator;
-use Modules\Core\Tests\Stubs\Cache\SettingsCacheProbe;
+use Laraplate\Core\Cache\CacheManager;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Services\SettingsCacheCoordinator;
+use Laraplate\Core\Tests\Stubs\Cache\SettingsCacheProbe;
 
 beforeEach(function (): void {
     app(SettingsCacheCoordinator::class)->flushAll();

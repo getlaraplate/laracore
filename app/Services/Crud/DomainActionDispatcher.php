@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud;
+namespace Laraplate\Core\Services\Crud;
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Str;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\User;
 
 /**
  * Resolves a domain action, authorizes it, then invokes it.

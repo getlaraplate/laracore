@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\SoftDeletes;
+namespace Laraplate\Core\SoftDeletes;
 
-use Modules\Core\Contracts\ISettingChangeConfirmation;
-use Modules\Core\Data\SettingChangeWarning;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Contracts\ISettingChangeConfirmation;
+use Laraplate\Core\Data\SettingChangeWarning;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Models\Setting;
 use Override;
 
 /**

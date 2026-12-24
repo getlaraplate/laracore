@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning;
+namespace Laraplate\Core\Versioning;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOneOrMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
-use Modules\Core\Versioning\Data\RelationDescriptor;
+use Laraplate\Core\Versioning\Data\RelationDescriptor;
 
 /**
  * The versioned shape of a root class and its fingerprint (D13, D33, D57): the columns its history records, the

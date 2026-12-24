@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\FieldType;
-use Modules\Core\Models\Field;
-use Modules\Core\Models\Pivot\Fieldable;
-use Modules\Core\Overrides\Model;
-use Modules\Core\Tests\Support\AppDynamicEntities;
+use Laraplate\Core\Casts\FieldType;
+use Laraplate\Core\Models\Field;
+use Laraplate\Core\Models\Pivot\Fieldable;
+use Laraplate\Core\Overrides\Model;
+use Laraplate\Core\Tests\Support\AppDynamicEntities;
 
 it('reads and writes pivot attributes through field accessors', function (): void {
     $preset = AppDynamicEntities::preset();

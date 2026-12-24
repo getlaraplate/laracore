@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
 use BackedEnum;
 use Illuminate\Contracts\Console\Kernel;
-use Modules\Core\Exceptions\InvalidSettingActionException;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Exceptions\InvalidSettingActionException;
+use Laraplate\Core\Models\Setting;
 use Stringable;
 
 /**

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Database\Copy;
+namespace Laraplate\Core\Database\Copy;
 
 /**
  * What one `db:copy` run is asked to do.

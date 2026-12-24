@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Media;
+namespace Laraplate\Core\Media;
 
-use Modules\Core\Models\Media;
+use Laraplate\Core\Models\Media;
 
 /**
  * Runs the deterministic {@see MetadataExtractor} against a media file and merges

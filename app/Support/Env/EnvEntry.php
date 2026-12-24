@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support\Env;
+namespace Laraplate\Core\Support\Env;
 
 /**
  * One `NAME=value` line of a `.env` file, active or commented out (`# NAME=value`).

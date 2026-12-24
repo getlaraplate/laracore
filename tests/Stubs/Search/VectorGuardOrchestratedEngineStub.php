@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Search;
+namespace Laraplate\Core\Tests\Stubs\Search;
 
+use Laraplate\Core\Search\Contracts\IReportsVectorDimensions;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
 use Mockery;
-use Modules\Core\Search\Contracts\IReportsVectorDimensions;
-use Modules\Core\Search\Contracts\ISearchEngine;
 
 /**
  * Orchestrated engine stand-in that reports a configurable indexed dimension.

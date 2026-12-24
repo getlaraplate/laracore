@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Locking\Console;
+namespace Laraplate\Core\Locking\Console;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Locking\Locked;
-use Modules\Core\Locking\Traits\HasLocks;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Locking\Locked;
+use Laraplate\Core\Locking\Traits\HasLocks;
+use Laraplate\Core\Overrides\Command;
 use Override;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 use Throwable;
@@ -29,7 +29,7 @@ final class ModelLockSweepCommand extends Command
     protected $signature = 'model:lock-sweep {--limit=1000 : Maximum rows cleared per model in one pass}';
 
     #[Override]
-    protected $description = 'Clear locks whose deadline has passed. <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Clear locks whose deadline has passed. <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * Tables already swept in this run, keyed by connection and table.

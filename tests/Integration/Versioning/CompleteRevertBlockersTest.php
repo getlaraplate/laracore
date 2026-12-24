@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionEpoch;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocument;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
-use Modules\Core\Versioning\Exceptions\RevertRefusedException;
-use Modules\Core\Versioning\RevisionReverter;
-use Modules\Core\Versioning\VersionEpochs;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionEpoch;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocument;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
+use Laraplate\Core\Versioning\Exceptions\RevertRefusedException;
+use Laraplate\Core\Versioning\RevisionReverter;
+use Laraplate\Core\Versioning\VersionEpochs;
 
 /*
  * The check a complete revert runs before it writes must only read: a shape the table has never written under yet

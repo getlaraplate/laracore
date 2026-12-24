@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use App\Models\Pivot\Presettable;
 use App\Models\Preset;
-use Modules\Core\Casts\FieldType;
-use Modules\Core\Models\Field;
-use Modules\Core\Models\Pivot\Fieldable;
-use Modules\Core\Observers\FieldableObserver;
-use Modules\Core\Tests\Support\AppDynamicEntities;
+use Laraplate\Core\Casts\FieldType;
+use Laraplate\Core\Models\Field;
+use Laraplate\Core\Models\Pivot\Fieldable;
+use Laraplate\Core\Observers\FieldableObserver;
+use Laraplate\Core\Tests\Support\AppDynamicEntities;
 
 beforeEach(function (): void {
     // The observer finds the preset of a pivot through models(), which does not scan Core's stubs.

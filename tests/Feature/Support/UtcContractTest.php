@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\User;
 
 it('fixes the application and the database sessions to UTC', function (): void {
     expect(config('app.timezone'))->toBe('UTC')

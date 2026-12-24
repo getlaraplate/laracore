@@ -6,9 +6,9 @@ use App\Models\User as AppUser;
 use Illuminate\Auth\Events\OtherDeviceLogout;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
-use Modules\Core\Models\License;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
 
 beforeEach(function (): void {
     License::factory()->create();

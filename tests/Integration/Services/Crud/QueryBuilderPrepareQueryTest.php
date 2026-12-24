@@ -6,31 +6,31 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Casts\ActionEnum;
-use Modules\Core\Casts\Column;
-use Modules\Core\Casts\ColumnType;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\Sort;
-use Modules\Core\Casts\SortDirection;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Inspector\SchemaInspector;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Services\Crud\QueryBuilder;
-use Modules\Core\Support\PermissionName;
+use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Casts\Column;
+use Laraplate\Core\Casts\ColumnType;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\Sort;
+use Laraplate\Core\Casts\SortDirection;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Support\PermissionName;
 
 /**
  * @param  array<int,Column>  $columns
  * @param  array<int,string|array{name:string}>  $relations
  * @param  array<int,Sort>  $sort
  */
-function qb_make_list_request_data(array $columns, array $relations = [], array $sort = [], ?FiltersGroup $filters = null): Modules\Core\Casts\ListRequestData
+function qb_make_list_request_data(array $columns, array $relations = [], array $sort = [], ?FiltersGroup $filters = null): Laraplate\Core\Casts\ListRequestData
 {
-    $ref = new ReflectionClass(Modules\Core\Casts\ListRequestData::class);
+    $ref = new ReflectionClass(Laraplate\Core\Casts\ListRequestData::class);
 
-    /** @var Modules\Core\Casts\ListRequestData $data */
+    /** @var Laraplate\Core\Casts\ListRequestData $data */
     $data = $ref->newInstanceWithoutConstructor();
 
     $set = function (object $obj, string $prop, mixed $value): void {
@@ -647,7 +647,7 @@ it('prepareQuery eager-loads place for HasPlace models', function (): void {
 
     $model = new class extends Illuminate\Database\Eloquent\Model
     {
-        use Modules\Core\Models\Concerns\HasPlace;
+        use Laraplate\Core\Models\Concerns\HasPlace;
 
         protected $table = 'qb_has_place';
 

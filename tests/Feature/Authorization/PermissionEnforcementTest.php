@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Authorization\PermissionEnforcement;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Authorization\PermissionEnforcement;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Services\PerModelSettingResolver;
 
 /**
  * A permission whose capability is switched off in settings keeps its row, so the
@@ -81,7 +81,7 @@ it('leaves another table alone when one table is switched off', function (): voi
 });
 
 it('treats a table whose model no longer declares the capability as off, whatever its setting says', function (): void {
-    Modules\Core\Helpers\HelpersCache::setModels('active', [...models(), Modules\Core\Tests\Stubs\Console\MassWriteStubModel::class]);
+    Laraplate\Core\Helpers\HelpersCache::setModels('active', [...models(), Laraplate\Core\Tests\Stubs\Console\MassWriteStubModel::class]);
     writeCapabilitySetting(CoreDatabaseSeeder::LOCK_NAME_PREFIX, 'mass_write_stub', true);
     writeCapabilitySetting(CoreDatabaseSeeder::SOFT_DELETES_NAME_PREFIX, 'mass_write_stub', true);
 
@@ -92,12 +92,12 @@ it('treats a table whose model no longer declares the capability as off, whateve
             ->and($enforcement->noteFor('default.mass_write_stub.delete', 'mass_write_stub')?->label)->toBe(__('app.permissions.note.changed'))
             ->and($enforcement->noteFor('default.mass_write_stub.lock', 'mass_write_stub')?->label)->toBe(__('app.permissions.note.inert'));
     } finally {
-        Modules\Core\Helpers\HelpersCache::clearModels();
+        Laraplate\Core\Helpers\HelpersCache::clearModels();
     }
 });
 
 it('follows the setting for a table whose model declares the capability', function (): void {
-    $users = (new Modules\Core\Models\User())->getTable();
+    $users = (new Laraplate\Core\Models\User())->getTable();
     $enforcement = app(PermissionEnforcement::class);
     $before = $enforcement->hasNote('default.' . $users . '.restore', $users);
 

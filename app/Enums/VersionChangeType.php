@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Enums;
+namespace Laraplate\Core\Enums;
 
 /**
  * What happened to the row, in the names of the Eloquent lifecycle events (D20): a root goes to the bin

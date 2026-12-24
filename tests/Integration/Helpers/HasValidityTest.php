@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Tests\Stubs\LongLivedValidityStubModel;
-use Modules\Core\Tests\Stubs\ValidityStubModel;
+use Laraplate\Core\Tests\Stubs\LongLivedValidityStubModel;
+use Laraplate\Core\Tests\Stubs\ValidityStubModel;
 
 beforeEach(function (): void {
     Schema::create('validity_stub', function (Blueprint $table): void {

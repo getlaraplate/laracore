@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Auth;
+namespace Laraplate\Core\Auth;
 
 use Illuminate\Contracts\Auth\StatefulGuard;
+use Laraplate\Core\Auth\Services\AuthenticationService;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
 use Laravel\Fortify\LoginRateLimiter;
-use Modules\Core\Auth\Services\AuthenticationService;
 use Override;
 
 /**

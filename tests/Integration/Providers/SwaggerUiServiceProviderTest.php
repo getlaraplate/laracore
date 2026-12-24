@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Gate;
-use Modules\Core\Providers\SwaggerUiServiceProvider;
+use Laraplate\Core\Providers\SwaggerUiServiceProvider;
 
 beforeEach(function (): void {
     $this->provider = new SwaggerUiServiceProvider(app());
@@ -25,7 +25,7 @@ it('viewSwaggerUI gate denies when user is null', function (): void {
 it('viewSwaggerUI gate denies when user email is not in allowed list', function (): void {
     $this->provider->boot();
 
-    $user = Modules\Core\Models\User::factory()->create(['email' => 'any@example.com']);
+    $user = Laraplate\Core\Models\User::factory()->create(['email' => 'any@example.com']);
 
     expect(Gate::forUser($user)->allows('viewSwaggerUI'))->toBeFalse();
 });

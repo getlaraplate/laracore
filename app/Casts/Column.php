@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Casts;
+namespace Laraplate\Core\Casts;
 
 final readonly class Column
 {

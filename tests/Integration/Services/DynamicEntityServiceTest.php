@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Services\DynamicEntityService;
+use Laraplate\Core\Services\DynamicEntityService;
 
 beforeEach(function (): void {
     DynamicEntityService::reset();
@@ -62,7 +62,7 @@ it('resolve returns concrete model when table maps to existing model', function 
 
     $model = $service->resolve('settings', attributes: ['name' => 'my_setting']);
 
-    expect($model)->toBeInstanceOf(Modules\Core\Models\Setting::class)
+    expect($model)->toBeInstanceOf(Laraplate\Core\Models\Setting::class)
         ->and($model->name)->toBe('my_setting');
 });
 
@@ -80,8 +80,8 @@ it('resolve uses dynamic entity cache and returns cloned model instances', funct
         $first = $service->resolve($table);
         $second = $service->resolve($table);
 
-        expect($first)->toBeInstanceOf(Modules\Core\Models\DynamicEntity::class)
-            ->and($second)->toBeInstanceOf(Modules\Core\Models\DynamicEntity::class)
+        expect($first)->toBeInstanceOf(Laraplate\Core\Models\DynamicEntity::class)
+            ->and($second)->toBeInstanceOf(Laraplate\Core\Models\DynamicEntity::class)
             ->and($first)->not->toBe($second)
             ->and($first->getTable())->toBe($table)
             ->and($second->getTable())->toBe($table);

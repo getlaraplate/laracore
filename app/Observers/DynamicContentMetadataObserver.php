@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Observers;
+namespace Laraplate\Core\Observers;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Services\DynamicContentsService;
+use Laraplate\Core\Services\DynamicContentsService;
 
 /**
  * Invalidates the persistent dynamic-content metadata cache when the models that

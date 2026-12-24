@@ -3,27 +3,27 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Authorization\PermissionManifest;
-use Modules\Core\Casts\ActionEnum;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Console\PermissionsRefreshCommand;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Helpers\HelpersCache;
-use Modules\Core\Models\OutboxEvent;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\User;
-use Modules\Core\Models\Version;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Tests\Fixtures\PermissionsRefreshForcedHardDeleteModel;
-use Modules\Core\Tests\Fixtures\PermissionsRefreshForcedUnlockableModel;
-use Modules\Core\Tests\Fixtures\PermissionsRefreshLockableModel;
-use Modules\Core\Tests\Fixtures\PermissionsRefreshNeverVersionedModel;
-use Modules\Core\Tests\Fixtures\PermissionsRefreshPlainModel;
-use Modules\Core\Tests\Stubs\Console\ConstructorConfiguredPermissionsModel;
-use Modules\Core\Tests\Stubs\Console\DeclaredPermissionsStub;
-use Modules\Core\Tests\Stubs\Versioning\VersionedDocument;
+use Laraplate\Core\Authorization\PermissionManifest;
+use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Console\PermissionsRefreshCommand;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Helpers\HelpersCache;
+use Laraplate\Core\Models\OutboxEvent;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Fixtures\PermissionsRefreshForcedHardDeleteModel;
+use Laraplate\Core\Tests\Fixtures\PermissionsRefreshForcedUnlockableModel;
+use Laraplate\Core\Tests\Fixtures\PermissionsRefreshLockableModel;
+use Laraplate\Core\Tests\Fixtures\PermissionsRefreshNeverVersionedModel;
+use Laraplate\Core\Tests\Fixtures\PermissionsRefreshPlainModel;
+use Laraplate\Core\Tests\Stubs\Console\ConstructorConfiguredPermissionsModel;
+use Laraplate\Core\Tests\Stubs\Console\DeclaredPermissionsStub;
+use Laraplate\Core\Tests\Stubs\Versioning\VersionedDocument;
 use Symfony\Component\Console\Application as SymfonyConsoleApplication;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -88,21 +88,21 @@ it('command exists and has correct signature', function (): void {
 it('command class has correct properties', function (): void {
     $reflection = new ReflectionClass(PermissionsRefreshCommand::class);
 
-    expect($reflection->getName())->toBe('Modules\Core\Console\PermissionsRefreshCommand');
-    expect($reflection->isSubclassOf(Modules\Core\Overrides\Command::class))->toBeTrue();
+    expect($reflection->getName())->toBe('Laraplate\Core\Console\PermissionsRefreshCommand');
+    expect($reflection->isSubclassOf(Laraplate\Core\Overrides\Command::class))->toBeTrue();
 });
 
 it('command can be instantiated', function (): void {
     $reflection = new ReflectionClass(PermissionsRefreshCommand::class);
 
     expect($reflection->isInstantiable())->toBeTrue();
-    expect($reflection->isSubclassOf(Modules\Core\Overrides\Command::class))->toBeTrue();
+    expect($reflection->isSubclassOf(Laraplate\Core\Overrides\Command::class))->toBeTrue();
 });
 
 it('command has correct namespace', function (): void {
     $reflection = new ReflectionClass(PermissionsRefreshCommand::class);
 
-    expect($reflection->getNamespaceName())->toBe('Modules\Core\Console');
+    expect($reflection->getNamespaceName())->toBe('Laraplate\Core\Console');
     expect($reflection->getShortName())->toBe('PermissionsRefreshCommand');
 });
 
@@ -466,7 +466,7 @@ it('leaves both verbs out for a model that disables locking in its own code', fu
  * The `lock_{table}` setting is a runtime switch, not a statement about the model's
  * vocabulary. Deleting the permission when it is off would take every grant and every
  * ACL written on that name down with it by cascade, so the row stays and
- * {@see Modules\Core\Locking\Locked::usesHasLocks()} reads the setting at the point
+ * {@see Laraplate\Core\Locking\Locked::usesHasLocks()} reads the setting at the point
  * of use instead.
  */
 it('keeps the verbs when locking is only switched off in settings', function (): void {
@@ -664,3 +664,62 @@ it('creates history and revert on both guards for a versioned model only (D26, D
             ->and(Permission::query()->where('name', permissionNameForModel(PermissionsRefreshNeverVersionedModel::class, $verb))->exists())->toBeFalse();
     }
 });
+
+it('binds no more than 2100 parameters in a statement however many permissions there are', function (): void {
+    // SQL Server binds at most 2100 parameters in one statement; with every module on there are more names.
+    $declared = array_map(static fn (int $index): string => sprintf('step%04d', $index), range(1, 2200));
+    fakeDeclaredPermissions([PermissionsRefreshPlainModel::class => $declared]);
+    $orphan_name = (new Permission)->getConnection()->getName() . '.zz_' . bin2hex(random_bytes(4)) . '.select';
+    Permission::create(['name' => $orphan_name, 'guard_name' => 'web']);
+    HelpersCache::setModels('active', [PermissionsRefreshPlainModel::class]);
+
+    $most_bindings = 0;
+    DB::listen(static function (Illuminate\Database\Events\QueryExecuted $query) use (&$most_bindings): void {
+        $most_bindings = max($most_bindings, count($query->bindings));
+    });
+
+    runPermissionsRefreshForCoverage(['--quiet' => true]);
+
+    expect($most_bindings)->toBeLessThanOrEqual(2100)
+        ->and(Permission::query()->where('name', $orphan_name)->exists())->toBeFalse()
+        ->and(Permission::query()->where('name', PermissionName::forClass(PermissionsRefreshPlainModel::class, 'step2200'))->exists())->toBeTrue();
+});
+
+it('keeps a stored permission that differs from a generated one only by letter case, on the database it runs on', function (): void {
+    // A case-insensitive collation (MySQL, MariaDB, SQL Server) matches the variant in firstOrCreate() and creates no
+    // exact spelling, so deleting the variant would leave the permission missing until the next refresh. A
+    // case-sensitive engine creates the exact spelling, and the variant is an orphan. The engines group runs this on
+    // every engine.
+    fakeDeclaredPermissions([]);
+    $name = permissionNameForModel(PermissionsRefreshPlainModel::class, ActionEnum::Select);
+    $variant = mb_strtoupper(mb_substr($name, 0, (int) mb_strrpos($name, '.'))) . mb_substr($name, (int) mb_strrpos($name, '.'));
+    expect($variant)->not->toBe($name);
+
+    foreach (['web', 'api'] as $guard) {
+        Permission::create(['name' => $variant, 'guard_name' => $guard]);
+    }
+
+    HelpersCache::setModels('active', [PermissionsRefreshPlainModel::class]);
+
+    runPermissionsRefreshForCoverage(['--quiet' => true]);
+
+    foreach (['web', 'api'] as $guard) {
+        expect(Permission::query()->where('name', $name)->where('guard_name', $guard)->exists())->toBeTrue();
+    }
+})->group('engines');
+
+it('keeps the permission of every guard when a case variant is stored for one guard only, on the database it runs on', function (): void {
+    // On a case-insensitive collation firstOrCreate() takes the web variant and creates the exact spelling for api. A
+    // delete by name would then take both rows. The engines group runs this on every engine.
+    fakeDeclaredPermissions([]);
+    $name = permissionNameForModel(PermissionsRefreshPlainModel::class, ActionEnum::Select);
+    $variant = mb_strtoupper(mb_substr($name, 0, (int) mb_strrpos($name, '.'))) . mb_substr($name, (int) mb_strrpos($name, '.'));
+    Permission::create(['name' => $variant, 'guard_name' => 'web']);
+    HelpersCache::setModels('active', [PermissionsRefreshPlainModel::class]);
+
+    runPermissionsRefreshForCoverage(['--quiet' => true]);
+
+    foreach (['web', 'api'] as $guard) {
+        expect(Permission::query()->where('name', $name)->where('guard_name', $guard)->exists())->toBeTrue();
+    }
+})->group('engines');

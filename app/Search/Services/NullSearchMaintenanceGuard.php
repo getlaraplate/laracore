@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Services;
+namespace Laraplate\Core\Search\Services;
 
-use Modules\Core\Search\Contracts\ISearchMaintenanceGuard;
+use Laraplate\Core\Search\Contracts\ISearchMaintenanceGuard;
 
 /**
  * Default binding: nothing in Core competes with index maintenance, so it is never blocked.

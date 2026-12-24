@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Widgets;
+namespace Laraplate\Core\Filament\Widgets;
 
 use Exception;
 use Filament\Widgets\Widget;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Laraplate\Core\Contracts\ISearchableModel;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
+use Laraplate\Core\Services\ElasticsearchService;
 use Laravel\Scout\EngineManager;
-use Modules\Core\Contracts\ISearchableModel;
-use Modules\Core\Search\Contracts\ISearchEngine;
-use Modules\Core\Services\ElasticsearchService;
 use Override;
 use Throwable;
 

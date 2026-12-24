@@ -2,21 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Cache\Labels\CacheLabelInvalidator;
-use Modules\Core\Cache\Labels\LabelledCache;
-use Modules\Core\Contracts\IDynamicEntityTypable;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Entity;
-use Modules\Core\Models\Pivot\Presettable;
-use Modules\Core\Models\Preset;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\CacheLabelInvalidator;
+use Laraplate\Core\Cache\Labels\LabelledCache;
+use Laraplate\Core\Contracts\IDynamicEntityTypable;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Entity;
+use Laraplate\Core\Models\Pivot\Presettable;
+use Laraplate\Core\Models\Preset;
 use UnexpectedValueException;
 
 /**
@@ -323,20 +324,26 @@ final class DynamicContentsService
      */
     private function getModuleModelClass(string $local_class, string $target_class): string
     {
-        $from_module = class_module($local_class);
-        $to_module = class_module($target_class);
-        $search_prefix = $to_module === 'App'
-            ? $to_module . '\\'
-            : 'Modules\\' . $to_module . '\\';
-        $replace_prefix = $from_module === 'App'
-            ? $from_module . '\\'
-            : 'Modules\\' . $from_module . '\\';
+        $search_prefix = $this->moduleRootOf($target_class) . '\\';
+        $replace_prefix = $this->moduleRootOf($local_class) . '\\';
         $pattern = '#^' . preg_quote($search_prefix, '#') . '#';
         $replaced = (string) preg_replace($pattern, $replace_prefix, $target_class, 1);
 
         throw_if(! class_exists($replaced), UnexpectedValueException::class, "Target class not found: {$replaced}");
 
         return $replaced;
+    }
+
+    /**
+     * The namespace root of the module that owns a class, or `App` for a class outside every module.
+     *
+     * @param  class-string  $class
+     */
+    private function moduleRootOf(string $class): string
+    {
+        $module = class_module($class);
+
+        return $module === 'App' ? 'App' : resolve(IModuleNamespaceResolver::class)->rootOf($module);
     }
 
     private function typeCacheKey(IDynamicEntityTypable $type): string

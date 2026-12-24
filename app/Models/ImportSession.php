@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Modules\Core\Database\Factories\ImportSessionFactory;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Import\Enums\ImportSessionStatus;
-use Modules\Core\Import\Enums\ImportSourceFormat;
+use Laraplate\Core\Database\Factories\ImportSessionFactory;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Import\Enums\ImportSessionStatus;
+use Laraplate\Core\Import\Enums\ImportSourceFormat;
 use Override;
 
 /**

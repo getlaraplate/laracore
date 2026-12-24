@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support;
+namespace Laraplate\Core\Support;
 
 use DateTimeInterface;
 use Illuminate\Contracts\Database\Query\Expression;
@@ -11,9 +11,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as BaseBuilder;
 use Illuminate\Support\Carbon;
-use Modules\Core\Attributes\FilterScope;
-use Modules\Core\Casts\ScopeFilter;
-use Modules\Core\Exceptions\ScopeFilterException;
+use Laraplate\Core\Attributes\FilterScope;
+use Laraplate\Core\Casts\ScopeFilter;
+use Laraplate\Core\Exceptions\ScopeFilterException;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;

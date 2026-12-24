@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Database\Seeders\PermissionRefreshSeeder;
-use Modules\Core\Seeding\SeedGraphBuilder;
-use Modules\Core\Seeding\SeedNode;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Database\Seeders\PermissionRefreshSeeder;
+use Laraplate\Core\Seeding\SeedGraphBuilder;
+use Laraplate\Core\Seeding\SeedNode;
+use Laraplate\Core\Tests\Stubs\FakeModuleNamespaceResolver;
 use Nwidart\Modules\Facades\Module;
 
 /**
@@ -98,4 +100,23 @@ it('excludes Dev seeders from the production graph', function (): void {
     foreach (array_keys(seederPositions()) as $class) {
         expect(class_basename($class))->not->toStartWith('Dev');
     }
+});
+
+it('takes the seeder classes of a module from the root the module declares', function (): void {
+    $discover = new ReflectionMethod(SeedGraphBuilder::class, 'discover');
+    $real = app(IModuleNamespaceResolver::class);
+
+    expect($discover->invoke(app(SeedGraphBuilder::class))['Core'] ?? [])->toContain(CoreDatabaseSeeder::class);
+
+    // Core's seeder files are still on disk, but its declared root holds no class: none may be found.
+    app()->instance(IModuleNamespaceResolver::class, new FakeModuleNamespaceResolver(['Core' => 'Acme\\Missing'], [], $real));
+
+    try {
+        $discovered = $discover->invoke(app(SeedGraphBuilder::class));
+    } finally {
+        app()->instance(IModuleNamespaceResolver::class, $real);
+    }
+
+    expect($discovered)->not->toBeEmpty()
+        ->not->toHaveKey('Core');
 });

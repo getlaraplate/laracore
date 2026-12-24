@@ -13,14 +13,14 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Lab404\Impersonate\Models\Impersonate;
-use Modules\Core\Listeners\AfterLoginListener;
-use Modules\Core\Models\License;
-use Modules\Core\Models\User;
+use Laraplate\Core\Listeners\AfterLoginListener;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\User;
 
 it('listener has correct class structure', function (): void {
     $reflection = new ReflectionClass(AfterLoginListener::class);
 
-    expect($reflection->getName())->toBe('Modules\Core\Listeners\AfterLoginListener');
+    expect($reflection->getName())->toBe('Laraplate\Core\Listeners\AfterLoginListener');
     expect($reflection->hasMethod('handle'))->toBeTrue();
     expect($reflection->hasMethod('checkUserLicense'))->toBeTrue();
 });

@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Modules\Core\Cache\HasCache;
-use Modules\Core\Contracts\IActivatableModel;
-use Modules\Core\Contracts\IDynamicEntityTypable;
-use Modules\Core\Contracts\ILockableModel;
-use Modules\Core\Database\Factories\EntityFactory;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Locking\Traits\HasLocks;
-use Modules\Core\Models\Concerns\HasActivation;
-use Modules\Core\Models\Concerns\HasSlug;
-use Modules\Core\Observers\DynamicContentMetadataObserver;
-use Modules\Core\Observers\HierarchyOwnerObserver;
-use Modules\Core\Overrides\Model;
+use Laraplate\Core\Cache\HasCache;
+use Laraplate\Core\Contracts\IActivatableModel;
+use Laraplate\Core\Contracts\IDynamicEntityTypable;
+use Laraplate\Core\Contracts\ILockableModel;
+use Laraplate\Core\Database\Factories\EntityFactory;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Locking\Traits\HasLocks;
+use Laraplate\Core\Models\Concerns\HasActivation;
+use Laraplate\Core\Models\Concerns\HasSlug;
+use Laraplate\Core\Observers\DynamicContentMetadataObserver;
+use Laraplate\Core\Observers\HierarchyOwnerObserver;
+use Laraplate\Core\Overrides\Model;
 use Override;
 
 /**

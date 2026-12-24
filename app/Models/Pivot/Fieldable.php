@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Pivot;
+namespace Laraplate\Core\Models\Pivot;
 
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
-use Modules\Core\Contracts\IVersionedModel;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Models\Concerns\SortableTrait;
-use Modules\Core\Observers\DynamicContentMetadataObserver;
-use Modules\Core\Observers\FieldableObserver;
-use Modules\Core\Overrides\Pivot;
+use Laraplate\Core\Contracts\IVersionedModel;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\Concerns\SortableTrait;
+use Laraplate\Core\Observers\DynamicContentMetadataObserver;
+use Laraplate\Core\Observers\FieldableObserver;
+use Laraplate\Core\Overrides\Pivot;
 use Override;
 use Spatie\EloquentSortable\Sortable;
 

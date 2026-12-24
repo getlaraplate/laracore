@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function Laravel\Prompts\table;
 
@@ -10,7 +10,7 @@ use Illuminate\Contracts\Console\PromptsForMissingInput;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Overrides\Command;
 use Override;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
@@ -38,7 +38,7 @@ final class RouteCheckCommand extends Command implements PromptsForMissingInput
                             {--json : Output the matched route as JSON}';
 
     #[Override]
-    protected $description = 'Show which route actually handles a relative URL. <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Show which route actually handles a relative URL. <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(): int
     {

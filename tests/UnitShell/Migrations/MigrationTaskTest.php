@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-uses(Modules\Core\Tests\ApplicationTestCase::class);
+uses(Laraplate\Core\Tests\ApplicationTestCase::class);
 
 use Illuminate\Console\OutputStyle;
 use Illuminate\Console\View\TaskResult;
-use Modules\Core\Console\View\Components\MigrationTask;
+use Laraplate\Core\Console\View\Components\MigrationTask;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 

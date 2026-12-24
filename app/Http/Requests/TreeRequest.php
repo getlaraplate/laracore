@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Requests;
+namespace Laraplate\Core\Http\Requests;
 
-use Modules\Core\Casts\TreeRequestData;
+use Laraplate\Core\Casts\TreeRequestData;
 use Override;
 
 /**

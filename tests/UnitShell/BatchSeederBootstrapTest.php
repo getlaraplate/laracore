@@ -6,9 +6,9 @@ use Illuminate\Database\DatabaseManager;
 use Illuminate\Redis\Connections\Connection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Helpers\BatchSeeder;
-use Modules\Core\Overrides\Seeder;
-use Modules\Core\Services\DynamicContentsService;
+use Laraplate\Core\Helpers\BatchSeeder;
+use Laraplate\Core\Overrides\Seeder;
+use Laraplate\Core\Services\DynamicContentsService;
 use Spatie\Permission\PermissionRegistrar;
 
 uses(Tests\TestCase::class);

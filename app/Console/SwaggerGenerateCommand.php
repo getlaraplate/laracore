@@ -2,14 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Str;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Console\Concerns\HasBenchmark;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Overrides\ModuleDocGenerator;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Console\Concerns\HasBenchmark;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Overrides\ModuleDocGenerator;
+use Laraplate\Core\Support\SwaggerDocumentPaths;
 use Mtrajano\LaravelSwagger\FormatterManager;
 use Mtrajano\LaravelSwagger\GenerateSwaggerDoc as BaseGenerateSwaggerDoc;
 use Mtrajano\LaravelSwagger\LaravelSwaggerException;
@@ -29,7 +30,7 @@ final class SwaggerGenerateCommand extends BaseGenerateSwaggerDoc
         $this->signature .= '
                 {--m|module= : Filter to a specific Module}
         ';
-        $this->description .= ' <fg=green>(⚡ Modules\Core)</fg=green>';
+        $this->description .= ' <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
         parent::__construct();
     }
@@ -71,7 +72,7 @@ final class SwaggerGenerateCommand extends BaseGenerateSwaggerDoc
         $filter = $this->option('filter') ?: null;
 
         /** @var string|null $file */
-        $file = $this->option('output') ?: swagger_doc_path($moduleName);
+        $file = $this->option('output') ?: resolve(SwaggerDocumentPaths::class)->write($moduleName);
         $config = $this->resolveSwaggerConfig();
 
         if ($file && app()->environment('testing') && $this->isCommittedSwaggerPath($file)) {
@@ -94,10 +95,7 @@ final class SwaggerGenerateCommand extends BaseGenerateSwaggerDoc
             }
         }
 
-        $module_namespace = config('modules.namespace');
-        $namespace = is_string($module_namespace) && $module_namespace !== '' ? $module_namespace : 'Modules';
-
-        $doc = new ModuleDocGenerator($config, $moduleName !== 'App' ? $namespace . '\\' . $moduleName : $moduleName, $filter)->generate();
+        $doc = new ModuleDocGenerator($config, $moduleName, $filter)->generate();
         $doc['tags'] = [$moduleName];
 
         // @codeCoverageIgnoreStart
@@ -119,9 +117,11 @@ final class SwaggerGenerateCommand extends BaseGenerateSwaggerDoc
             }
 
             $old_doc = null;
+            // A first generation for a vendor module has no copy of its own yet: it diffs against the shipped one.
+            $previous = $this->option('output') ? $file : resolve(SwaggerDocumentPaths::class)->read($moduleName);
 
-            if (file_exists($file)) {
-                $old_doc_contents = file_get_contents($file);
+            if (file_exists($previous)) {
+                $old_doc_contents = file_get_contents($previous);
 
                 if ($old_doc_contents !== false) {
                     if ($this->option('format') === 'json') {
@@ -258,8 +258,10 @@ final class SwaggerGenerateCommand extends BaseGenerateSwaggerDoc
 
     private function isCommittedSwaggerPath(string $file): bool
     {
+        $paths = resolve(SwaggerDocumentPaths::class);
+
         foreach (modules(true, false, false) as $module_name) {
-            if ($file === swagger_doc_path($module_name)) {
+            if ($file === $paths->read($module_name) || $file === $paths->write($module_name)) {
                 return true;
             }
         }

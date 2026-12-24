@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Enums;
+namespace Laraplate\Core\Import\Enums;
 
 /**
  * The policy a relation field applies when a source token does not match any
@@ -21,7 +21,7 @@ enum OnMissingRelation: string
     case Skip = 'skip';
 
     /**
-     * Fail the row with a {@see \Modules\Core\Import\Exceptions\RowImportException}.
+     * Fail the row with a {@see \Laraplate\Core\Import\Exceptions\RowImportException}.
      */
     case Error = 'error';
 }

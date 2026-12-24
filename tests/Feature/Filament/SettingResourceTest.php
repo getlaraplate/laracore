@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Filament\Resources\Settings\SettingResource;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
+use Laraplate\Core\Filament\Resources\Settings\SettingResource;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
 
 beforeEach(function (): void {
     $this->admin = User::factory()->create([

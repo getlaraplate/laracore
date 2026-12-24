@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Authorization\PartOwnerResolver;
-use Modules\Core\Tests\Stubs\Crud\RelationCyclicPartStub;
-use Modules\Core\Tests\Stubs\Crud\RelationMisdeclaredPartStub;
-use Modules\Core\Tests\Stubs\Crud\RelationOwnerStub;
-use Modules\Core\Tests\Stubs\Crud\RelationPartStub;
-use Modules\Core\Tests\Stubs\Crud\RelationSubPartStub;
+use Laraplate\Core\Authorization\PartOwnerResolver;
+use Laraplate\Core\Tests\Stubs\Crud\RelationCyclicPartStub;
+use Laraplate\Core\Tests\Stubs\Crud\RelationMisdeclaredPartStub;
+use Laraplate\Core\Tests\Stubs\Crud\RelationOwnerStub;
+use Laraplate\Core\Tests\Stubs\Crud\RelationPartStub;
+use Laraplate\Core\Tests\Stubs\Crud\RelationSubPartStub;
 
 /*
  * The chain of a part is every model up its parent relations, nearest first, ending with the first one that is not

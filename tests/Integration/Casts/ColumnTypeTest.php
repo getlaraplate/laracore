@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\ColumnType;
+use Laraplate\Core\Casts\ColumnType;
 
 it('identifies aggregate columns', function (): void {
     expect(ColumnType::Count->isAggregateColumn())->toBeTrue()

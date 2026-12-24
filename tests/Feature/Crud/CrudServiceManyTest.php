@@ -3,19 +3,19 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Http\Requests\ModifyRequest;
-use Modules\Core\Models\ACL;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Tests\Support\HttpContext;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Http\Requests\ModifyRequest;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Support\HttpContext;
 use Spatie\Permission\PermissionRegistrar;
 
 beforeEach(function (): void {

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\Contracts\IQueryIntentParser;
-use Modules\Core\Search\Services\SimpleQueryIntentParser;
+use Laraplate\Core\Search\Contracts\IQueryIntentParser;
+use Laraplate\Core\Search\Services\SimpleQueryIntentParser;
 
 it('implements IQueryIntentParser contract', function (): void {
     expect(new SimpleQueryIntentParser)->toBeInstanceOf(IQueryIntentParser::class);

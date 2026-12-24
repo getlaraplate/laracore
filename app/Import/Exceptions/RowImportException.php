@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Exceptions;
+namespace Laraplate\Core\Import\Exceptions;
 
 use RuntimeException;
 

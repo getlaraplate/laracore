@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Traits;
+namespace Laraplate\Core\Search\Traits;
 
-use Modules\Core\Console\Concerns\HasCommandModelResolution;
+use Laraplate\Core\Console\Concerns\HasCommandModelResolution;
 
 trait SearchableCommandUtils
 {

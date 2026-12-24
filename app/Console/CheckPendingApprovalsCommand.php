@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
-use Modules\Core\Overrides\Command;
-use Modules\Core\Services\ApprovalNotificationService;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Services\ApprovalNotificationService;
 use Override;
 
 /**
@@ -25,7 +25,7 @@ final class CheckPendingApprovalsCommand extends Command
      * The console command description.
      */
     #[Override]
-    protected $description = 'Check for pending approvals and notify admins <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Check for pending approvals and notify admins <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * Execute the console command.

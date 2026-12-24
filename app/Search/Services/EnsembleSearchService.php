@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Services;
+namespace Laraplate\Core\Search\Services;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\Sort;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Search\Contracts\IReranker;
+use Laraplate\Core\Search\Contracts\IRerankerWithModel;
+use Laraplate\Core\Search\DTOs\AdvancedSearchResult;
+use Laraplate\Core\Search\DTOs\RerankResult;
+use Laraplate\Core\Search\DTOs\ResolvedTextMatch;
+use Laraplate\Core\Search\Support\RequestedLocale;
+use Laraplate\Core\Search\Support\RerankerTexts;
+use Laraplate\Core\Search\Support\SearchDegradations;
 use Laravel\Scout\Builder as ScoutBuilder;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\Sort;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Search\Contracts\IReranker;
-use Modules\Core\Search\Contracts\IRerankerWithModel;
-use Modules\Core\Search\DTOs\AdvancedSearchResult;
-use Modules\Core\Search\DTOs\RerankResult;
-use Modules\Core\Search\DTOs\ResolvedTextMatch;
-use Modules\Core\Search\Support\RequestedLocale;
-use Modules\Core\Search\Support\RerankerTexts;
-use Modules\Core\Search\Support\SearchDegradations;
 use RuntimeException;
 use Throwable;
 

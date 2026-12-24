@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Logging\Fingerprint\CollapseSqlState;
-use Modules\Core\Logging\Fingerprint\CollapseVolatilePayloads;
-use Modules\Core\Logging\Fingerprint\Fingerprinter;
-use Modules\Core\Logging\Fingerprint\FingerprintNormalizer;
-use Modules\Core\Logging\Fingerprint\StripStackTraces;
-use Modules\Core\Logging\Fingerprint\SubstituteNumbersInValuePosition;
-use Modules\Core\Logging\Fingerprint\SubstituteUuidIpHex;
+use Laraplate\Core\Logging\Fingerprint\CollapseSqlState;
+use Laraplate\Core\Logging\Fingerprint\CollapseVolatilePayloads;
+use Laraplate\Core\Logging\Fingerprint\Fingerprinter;
+use Laraplate\Core\Logging\Fingerprint\FingerprintNormalizer;
+use Laraplate\Core\Logging\Fingerprint\StripStackTraces;
+use Laraplate\Core\Logging\Fingerprint\SubstituteNumbersInValuePosition;
+use Laraplate\Core\Logging\Fingerprint\SubstituteUuidIpHex;
 
 it('strips an embedded stack trace', function (): void {
     $message = "Something failed\nStack trace:\n#0 /app/foo.php(12): bar()\n#1 {main}";

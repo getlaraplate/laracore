@@ -5,9 +5,9 @@ declare(strict_types=1);
 use Illuminate\Database\Connection;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Helpers\MigrateUtils;
-use Modules\Core\Models\ModelEmbedding;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Helpers\MigrateUtils;
+use Laraplate\Core\Models\ModelEmbedding;
 
 return new class extends Migration
 {
@@ -105,6 +105,10 @@ return new class extends Migration
      * models of different lengths coexist. `embedding` is the native JSON type from 21c and a CLOB before;
      * `TO_VECTOR` takes neither in PL/SQL, `JSON_SERIALIZE` turns both into the CLOB it reads.
      *
+     * The trigger fires on every update and converts only when `embedding` is among the updated columns:
+     * `UPDATE OF` cannot name a LOB or a native JSON column (ORA-25006), and `embedding` is always one of the two,
+     * while the `UPDATING('column')` predicate can test either.
+     *
      * The column is DDL rather than `$table->vector()->invisible()`: the driver's grammar gates the vector
      * type on the configured `server_version` (11g by default), while this migration reads the version the
      * database reports, so a 23ai database with the default configuration still gets its column.
@@ -120,9 +124,11 @@ return new class extends Migration
         $connection->statement("ALTER TABLE {$wrapped_table} ADD ({$vector} VECTOR INVISIBLE)");
         $connection->statement("COMMENT ON COLUMN {$wrapped_table}.{$vector} IS 'The embedding as a native VECTOR, kept in step with embedding by a trigger'");
         $connection->unprepared("CREATE OR REPLACE TRIGGER {$trigger}
-            BEFORE INSERT OR UPDATE OF {$embedding} ON {$wrapped_table} FOR EACH ROW
+            BEFORE INSERT OR UPDATE ON {$wrapped_table} FOR EACH ROW
             BEGIN
-                SELECT TO_VECTOR(JSON_SERIALIZE(:NEW.{$embedding} RETURNING CLOB)) INTO :NEW.{$vector} FROM DUAL;
+                IF INSERTING OR UPDATING({$grammar->quoteString(mb_trim($embedding, '"'))}) THEN
+                    SELECT TO_VECTOR(JSON_SERIALIZE(:NEW.{$embedding} RETURNING CLOB)) INTO :NEW.{$vector} FROM DUAL;
+                END IF;
             END;");
     }
 };

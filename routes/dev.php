@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Route;
-use Modules\Core\Http\Controllers\DocsController;
+use Laraplate\Core\Http\Controllers\DocsController;
 
 Route::controller(DocsController::class)->name('docs.')->group(function (): void {
     if (App::isLocal()) {

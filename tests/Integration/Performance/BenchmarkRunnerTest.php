@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Performance\BenchmarkReport;
-use Modules\Core\Performance\BenchmarkRunner;
+use Laraplate\Core\Performance\BenchmarkReport;
+use Laraplate\Core\Performance\BenchmarkRunner;
 
 it('measures only the requested iterations but still runs the warmup', function (): void {
     $runner = app(BenchmarkRunner::class);

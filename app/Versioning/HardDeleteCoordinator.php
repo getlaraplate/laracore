@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning;
+namespace Laraplate\Core\Versioning;
 
 use function class_uses_trait;
 
 use Closure;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Versioning\Contracts\VersionSetManagerInterface;
-use Modules\Core\Versioning\Contracts\VersionWriterInterface;
-use Modules\Core\Versioning\Data\VersionChange;
-use Modules\Core\Versioning\Data\VersionSetOptions;
-use Modules\Core\Versioning\Data\VersionSetRoot;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Versioning\Contracts\VersionSetManagerInterface;
+use Laraplate\Core\Versioning\Contracts\VersionWriterInterface;
+use Laraplate\Core\Versioning\Data\VersionChange;
+use Laraplate\Core\Versioning\Data\VersionSetOptions;
+use Laraplate\Core\Versioning\Data\VersionSetRoot;
 
 /**
  * Owns the hard delete of a versioned root, inside the revision scope its `delete()` or `forceDelete()` opened (D29,

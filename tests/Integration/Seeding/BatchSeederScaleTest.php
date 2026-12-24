@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Database\DatabaseManager;
-use Modules\Core\Helpers\BatchSeeder;
+use Laraplate\Core\Helpers\BatchSeeder;
 
 afterEach(function (): void {
     app()->forgetInstance(BatchSeeder::SCALE_CONTAINER_KEY);

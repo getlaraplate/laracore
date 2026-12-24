@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Overrides;
+namespace Laraplate\Core\Overrides;
 
 use Closure;
 use Illuminate\Foundation\Console\ClosureCommand;
 use Illuminate\Support\Str;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Override;
 use ReflectionClass;
 use ReflectionFunction;
@@ -28,7 +29,7 @@ final class ListCommand extends BaseListCommand
 
         $this
             ->addOption('internals', null, InputOption::VALUE_NONE, 'Only show commands defined outside vendor')
-            ->setDescription('List commands <fg=green>(⚡ Modules\Core)</fg=green>');
+            ->setDescription('List commands <fg=green>(⚡ Laraplate\Core)</fg=green>');
     }
 
     #[Override]
@@ -100,10 +101,11 @@ final class ListCommand extends BaseListCommand
             return false;
         }
 
+        // A module is Laraplate's own code, even where Composer put it under vendor/.
         return ! Str::startsWith(
             str_replace('\\', '/', $file),
             str_replace('\\', '/', base_path('vendor')) . '/',
-        );
+        ) || app(IModuleNamespaceResolver::class)->moduleOfPath($file) !== null;
     }
 
     private function getCommandFile(Command $command): ?string

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Overrides;
+namespace Laraplate\Core\Overrides;
 
 use Illuminate\Database\Console\Migrations\StatusCommand as BaseStatusCommand;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Stringable;
-use Modules\Core\Helpers\MigrationModuleResolver;
+use Laraplate\Core\Helpers\MigrationModuleResolver;
 use Override;
 use Symfony\Component\Console\Attribute\AsCommand;
 
@@ -15,7 +15,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 class StatusCommand extends BaseStatusCommand
 {
     #[Override]
-    protected $description = 'Show the status of each migration <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Show the status of each migration <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * Handle the command.

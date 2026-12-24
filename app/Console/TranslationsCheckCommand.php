@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use Illuminate\Support\Str;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Support\ModuleWriteGuard;
 use Override;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 
@@ -27,7 +28,7 @@ final class TranslationsCheckCommand extends Command
      * @var string
      */
     #[Override]
-    protected $description = 'Verify languages, labels coherence and sort all translations keys <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Verify languages, labels coherence and sort all translations keys <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * Execute the console command.
@@ -38,6 +39,8 @@ final class TranslationsCheckCommand extends Command
         $languages = translations(true);
         $grouped_translations = [];
         $to_be_ignored_files = [];
+
+        $this->assertEveryRewriteIsWritable($languages);
 
         foreach ($languages as $lang) {
             $file = $lang . DIRECTORY_SEPARATOR . '*.php';
@@ -55,6 +58,50 @@ final class TranslationsCheckCommand extends Command
         resolve(ICacheLabelIndex::class)->flush(CacheLabel::translations());
 
         return BaseCommand::SUCCESS;
+    }
+
+    /**
+     * Refuses, before the first file is sorted, a run that would rewrite a file of a vendor module.
+     *
+     * @param  array<int, string>  $languages
+     */
+    private function assertEveryRewriteIsWritable(array $languages): void
+    {
+        $guard = resolve(ModuleWriteGuard::class);
+
+        foreach ($languages as $lang) {
+            foreach (glob($lang . DIRECTORY_SEPARATOR . '*.php') ?: [] as $file) {
+                if ($this->isRewritten($file)) {
+                    $guard->assertWritable($file);
+                }
+            }
+        }
+    }
+
+    /**
+     * Whether sorting rewrites the file: it does not import another language and has keys out of order.
+     */
+    private function isRewritten(string $file): bool
+    {
+        return ! $this->importsAnotherLanguage($file) && ! $this->isSorted(require $file);
+    }
+
+    /**
+     * Whether the file builds its labels from another language's file. Such a file is never sorted.
+     */
+    private function importsAnotherLanguage(string $file): bool
+    {
+        return Str::contains((string) file_get_contents($file), 'require(__DIR__');
+    }
+
+    /**
+     * Whether the labels already are in the order sorting writes.
+     *
+     * @param  array<array-key, mixed>  $labels
+     */
+    private function isSorted(array $labels): bool
+    {
+        return var_export($labels, true) === var_export(array_sort_keys($labels), true);
     }
 
     private function compactTranslations(array $label_groups, ?string $subgroup = null): array
@@ -79,7 +126,7 @@ final class TranslationsCheckCommand extends Command
         $langname = basename($lang);
         $lang_directory = mb_rtrim($lang, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
 
-        $contains_requires = Str::contains(file_get_contents($file), 'require(__DIR__');
+        $contains_requires = $this->importsAnotherLanguage($file);
         $labels = require $file;
         $file_identifier = $this->buildTranslationFileIdentifier($lang_directory, $file);
 
@@ -96,15 +143,13 @@ final class TranslationsCheckCommand extends Command
             return;
         }
 
-        $stringified = var_export($labels, true);
-        $imported = var_export(array_sort_keys($labels), true);
-
-        if ($stringified === $imported) {
+        if ($this->isSorted($labels)) {
             $this->output->writeln(sprintf('<info>%s is ok</info>', $file));
 
             return;
         }
 
+        resolve(ModuleWriteGuard::class)->assertWritable($file);
         file_put_contents($file, "<?php\n\ndeclare(strict_types=1);\n\nreturn " . $this->exportArray(array_sort_keys($labels)) . ";\n");
         $this->output->writeln(sprintf('<info>%s has been sorted</info>', $file));
     }

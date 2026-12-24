@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Models\Setting;
 
 it('persists the owning module and the seeded baseline', function (): void {
     $setting = Setting::factory()->persistedWithoutApprovalCapture()->create([

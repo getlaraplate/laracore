@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Contracts\RestrictsCrudWrites;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Support\CrudApiExposure;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Contracts\RestrictsCrudWrites;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\CrudApiExposure;
 use Symfony\Component\HttpFoundation\Response;
 
 beforeEach(function (): void {

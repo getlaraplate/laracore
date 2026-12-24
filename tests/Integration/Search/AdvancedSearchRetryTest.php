@@ -3,17 +3,17 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Search\Contracts\ISearchEngine;
-use Modules\Core\Search\DTOs\AdvancedSearchResult;
-use Modules\Core\Search\DTOs\SearchStrategy;
-use Modules\Core\Search\Enums\SearchMode;
-use Modules\Core\Search\Services\AdvancedSearchService;
-use Modules\Core\Search\Services\EnsembleSearchService;
-use Modules\Core\Search\Services\FallbackSearchPlanner;
-use Modules\Core\Search\Services\HeuristicReranker;
-use Modules\Core\Search\Services\SimpleQueryIntentParser;
-use Modules\Core\Tests\Stubs\Search\EngineBoundStubModel;
-use Modules\Core\Tests\Stubs\Search\FixedSearchStrategyResolver;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
+use Laraplate\Core\Search\DTOs\AdvancedSearchResult;
+use Laraplate\Core\Search\DTOs\SearchStrategy;
+use Laraplate\Core\Search\Enums\SearchMode;
+use Laraplate\Core\Search\Services\AdvancedSearchService;
+use Laraplate\Core\Search\Services\EnsembleSearchService;
+use Laraplate\Core\Search\Services\FallbackSearchPlanner;
+use Laraplate\Core\Search\Services\HeuristicReranker;
+use Laraplate\Core\Search\Services\SimpleQueryIntentParser;
+use Laraplate\Core\Tests\Stubs\Search\EngineBoundStubModel;
+use Laraplate\Core\Tests\Stubs\Search\FixedSearchStrategyResolver;
 
 /**
  * @return list<array{id: string, score: float, source: array<string, mixed>}>

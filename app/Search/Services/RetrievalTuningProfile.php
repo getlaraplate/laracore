@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Services;
+namespace Laraplate\Core\Search\Services;
 
 use Illuminate\Contracts\Config\Repository;
-use Modules\Core\Search\Enums\QueryClass;
+use Laraplate\Core\Search\Enums\QueryClass;
 use Psr\Log\LoggerInterface;
 
 /**

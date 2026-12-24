@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\Engines\ElasticsearchEngine;
-use Modules\Core\Services\ElasticsearchService;
-use Modules\Core\Tests\Stubs\Search\FullMappingStubModel;
-use Modules\Core\Tests\Stubs\Search\NestedVectorLocaleStubModel;
-use Modules\Core\Tests\Stubs\Search\VectorMappingStubModel;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Search\Engines\ElasticsearchEngine;
+use Laraplate\Core\Services\ElasticsearchService;
+use Laraplate\Core\Tests\Stubs\Search\FullMappingStubModel;
+use Laraplate\Core\Tests\Stubs\Search\NestedVectorLocaleStubModel;
+use Laraplate\Core\Tests\Stubs\Search\VectorMappingStubModel;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 /**
  * ES-gated: exercises the real ElasticsearchEngine::createIndex against a live

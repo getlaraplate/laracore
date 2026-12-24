@@ -9,16 +9,16 @@ use Filament\Commands\FileGenerators\Resources\Pages\ResourceListRecordsPageClas
 use Filament\Commands\FileGenerators\Resources\ResourceClassGenerator;
 use Filament\Commands\FileGenerators\Resources\Schemas\ResourceFormSchemaClassGenerator;
 use Filament\Commands\FileGenerators\Resources\Schemas\ResourceTableClassGenerator;
-use Modules\Core\Filament\Generators\LaraplateResourceClassGenerator;
-use Modules\Core\Filament\Generators\LaraplateResourceFormSchemaClassGenerator;
-use Modules\Core\Filament\Generators\LaraplateResourceListRecordsPageClassGenerator;
-use Modules\Core\Filament\Generators\LaraplateResourceTableClassGenerator;
-use Modules\Core\Filament\Utils\HasCloseOrCancelFormAction;
-use Modules\Core\Filament\Utils\HasForm;
-use Modules\Core\Filament\Utils\HasRecords;
-use Modules\Core\Filament\Utils\HasTable;
-use Modules\Core\Filament\Utils\HasTranslatedResourceLabels;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Filament\Generators\LaraplateResourceClassGenerator;
+use Laraplate\Core\Filament\Generators\LaraplateResourceFormSchemaClassGenerator;
+use Laraplate\Core\Filament\Generators\LaraplateResourceListRecordsPageClassGenerator;
+use Laraplate\Core\Filament\Generators\LaraplateResourceTableClassGenerator;
+use Laraplate\Core\Filament\Utils\HasCloseOrCancelFormAction;
+use Laraplate\Core\Filament\Utils\HasForm;
+use Laraplate\Core\Filament\Utils\HasRecords;
+use Laraplate\Core\Filament\Utils\HasTable;
+use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Models\Setting;
 
 it('binds laraplate filament generators in the container', function (): void {
     expect(app(ResourceClassGenerator::class, [

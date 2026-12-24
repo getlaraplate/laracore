@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\SeedRun;
-use Modules\Core\Seeding\SeedLedger;
+use Laraplate\Core\Models\SeedRun;
+use Laraplate\Core\Seeding\SeedLedger;
 
 it('records a successful node with its content hash', function (): void {
     $ledger = app(SeedLedger::class);

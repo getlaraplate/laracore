@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Search;
+namespace Laraplate\Core\Tests\Stubs\Search;
 
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * Model whose `searchableUsing()` returns whatever engine double the test hands it and whose search date field
- * is the one the test names, so the date filter of {@see \Modules\Core\Search\Services\AdvancedSearchService}
+ * is the one the test names, so the date filter of {@see \Laraplate\Core\Search\Services\AdvancedSearchService}
  * can be driven without Scout.
  */
 final class DatedEngineBoundStubModel extends Model

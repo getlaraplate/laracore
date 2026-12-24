@@ -5,9 +5,9 @@ declare(strict_types=1);
 use Filament\Facades\Filament;
 use Filament\Livewire\Topbar;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laraplate\Core\Http\Middleware\ApplyBackofficeContentLocale;
+use Laraplate\Core\Models\User;
 use Livewire\Livewire;
-use Modules\Core\Http\Middleware\ApplyBackofficeContentLocale;
-use Modules\Core\Models\User;
 
 uses(RefreshDatabase::class);
 

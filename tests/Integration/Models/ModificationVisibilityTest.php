@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Stubs\HasApprovalsStubModel;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Stubs\HasApprovalsStubModel;
 
 it('exposes active and modifier identity but keeps quorum columns hidden', function (): void {
     $user = User::factory()->create();

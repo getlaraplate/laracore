@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Search;
+namespace Laraplate\Core\Tests\Stubs\Search;
 
-use Modules\Core\Cache\HasCache;
+use Laraplate\Core\Cache\HasCache;
 
 /**
  * An article model of the `scout:rebuild` tests that is opted into the response cache.

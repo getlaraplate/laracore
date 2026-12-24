@@ -46,7 +46,7 @@ Foreign keys never appear as internal ids in the source. To-one relations resolv
 `SendImportFinishedNotification` listens on both terminal events (registered in `CoreServiceProvider::registerImportListeners`) and notifies `ImportSession::user` (skipped when null) with `ImportFinishedNotification` over the **database** channel.
 
 - Table: framework-standard `notifications` (unprefixed) so Laravel's Notifiable and Filament's native bell both find it, plus one derived column `module_name`.
-- `Modules\Core\Models\Notification extends DatabaseNotification` mirrors `data->scope` into `module_name` on save (portable pgsql/sqlite; no DB generated column) and adds a `forModule` scope. `User::notifications()` is overridden to read/write through it.
+- `Laraplate\Core\Models\Notification extends DatabaseNotification` mirrors `data->scope` into `module_name` on save (portable pgsql/sqlite; no DB generated column) and adds a `forModule` scope. `User::notifications()` is overridden to read/write through it.
 - Payload (`toArray`): `type=import.finished`, `level` (success|warning|danger), `scope` (module from `entity_key` prefix), English `title`/`body` fallback, a **semantic** `action` (`{ target: 'import_session', id, view }`), and a `meta` counts bag the SPA localizes.
 - Endpoints (auth-bound, user-scoped): `GET /app/notifications` (optional `?scope=`) → `{ data, meta.unread }`, `GET .../unread-count`, `POST .../{id}/read`, `POST .../read-all`.
 - Filament: `->databaseNotifications()->databaseNotificationsPolling('30s')` on the admin panel — same table, zero bespoke UI.

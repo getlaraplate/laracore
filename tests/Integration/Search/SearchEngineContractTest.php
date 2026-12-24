@@ -3,18 +3,18 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
+use Laraplate\Core\Search\Engines\DatabaseEngine;
+use Laraplate\Core\Search\Engines\ElasticsearchEngine;
+use Laraplate\Core\Search\Engines\TypesenseEngine;
+use Laraplate\Core\Search\Schema\FieldDefinition;
+use Laraplate\Core\Search\Schema\FieldType;
+use Laraplate\Core\Search\Schema\IndexType;
+use Laraplate\Core\Search\Schema\SchemaDefinition;
+use Laraplate\Core\Search\Schema\SchemaManager;
+use Laraplate\Core\Tests\Stubs\Search\TypesenseDatedStub;
 use Laravel\Scout\Builder as ScoutBuilder;
 use Laravel\Scout\Engines\Engine as ScoutEngine;
-use Modules\Core\Search\Contracts\ISearchEngine;
-use Modules\Core\Search\Engines\DatabaseEngine;
-use Modules\Core\Search\Engines\ElasticsearchEngine;
-use Modules\Core\Search\Engines\TypesenseEngine;
-use Modules\Core\Search\Schema\FieldDefinition;
-use Modules\Core\Search\Schema\FieldType;
-use Modules\Core\Search\Schema\IndexType;
-use Modules\Core\Search\Schema\SchemaDefinition;
-use Modules\Core\Search\Schema\SchemaManager;
-use Modules\Core\Tests\Stubs\Search\TypesenseDatedStub;
 
 it('declares the scout search signature on the core search engine contract', function (): void {
     $method = new ReflectionMethod(ISearchEngine::class, 'search');

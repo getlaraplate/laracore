@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Artisan;
-use Modules\Core\Console\SeedCommand;
-use Modules\Core\Overrides\Seeder;
-use Modules\Core\Tests\Stubs\Seeding\BenchmarkedChildStubSeeder;
-use Modules\Core\Tests\Stubs\Seeding\RunBenchmarkRootStubSeeder;
+use Laraplate\Core\Console\SeedCommand;
+use Laraplate\Core\Overrides\Seeder;
+use Laraplate\Core\Tests\Stubs\Seeding\BenchmarkedChildStubSeeder;
+use Laraplate\Core\Tests\Stubs\Seeding\RunBenchmarkRootStubSeeder;
 
 beforeEach(function (): void {
     BenchmarkedChildStubSeeder::$startedOwnBenchmark = [];

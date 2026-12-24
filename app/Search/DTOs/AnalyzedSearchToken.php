@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\DTOs;
+namespace Laraplate\Core\Search\DTOs;
 
-use Modules\Core\Search\Enums\SearchTokenKind;
+use Laraplate\Core\Search\Enums\SearchTokenKind;
 
 final readonly class AnalyzedSearchToken
 {

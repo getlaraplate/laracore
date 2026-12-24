@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
 
 /**
  * Architectural guard only. Seeder behaviour is covered by

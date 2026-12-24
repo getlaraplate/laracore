@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Casts\EntityType;
-use Modules\Core\Models\Entity as CoreEntity;
+use Laraplate\Core\Models\Entity as CoreEntity;
 use Override;
 
 /**

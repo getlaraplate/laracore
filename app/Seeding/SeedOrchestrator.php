@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Seeding;
+namespace Laraplate\Core\Seeding;
 
 use Illuminate\Console\Command;
 use Illuminate\Database\DatabaseManager;
@@ -10,7 +10,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use Modules\Core\Services\SettingsCacheCoordinator;
+use Laraplate\Core\Services\SettingsCacheCoordinator;
 use Throwable;
 
 /**
@@ -29,7 +29,7 @@ use Throwable;
  * only ever write default-connection models — while nodes that write elsewhere
  * remain responsible for wrapping those specific writes in their own
  * transaction derived from that connection, exactly as {@see
- * \Modules\Core\Database\Seeders\CoreDatabaseSeeder::defaultRoles()} already does
+ * \Laraplate\Core\Database\Seeders\CoreDatabaseSeeder::defaultRoles()} already does
  * and as the project's connection-affinity architecture tests already require of every
  * production seeder (no `DB::transaction(` inside a seeder file). This class
  * does not change or relax that requirement; it adds a backstop for the

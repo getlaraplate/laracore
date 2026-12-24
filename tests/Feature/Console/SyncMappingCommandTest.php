@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Tests\Stubs\Search\VectorMappingStubModel;
+use Laraplate\Core\Tests\Stubs\Search\VectorMappingStubModel;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 
 it('runs and no-ops on an engine without additive mapping sync', function (): void {

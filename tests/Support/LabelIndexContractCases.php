@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Cache\Labels\CacheDependencies;
-use Modules\Core\Cache\Labels\RedisLabelIndex;
+use Laraplate\Core\Cache\Labels\CacheDependencies;
+use Laraplate\Core\Cache\Labels\RedisLabelIndex;
 
 /**
  * Cases every label index must pass, keyed by test name. Each closure receives a factory

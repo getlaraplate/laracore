@@ -12,8 +12,8 @@ use Elastic\Elasticsearch\Client;
 use Elastic\Elasticsearch\ClientBuilder;
 use Elastic\Elasticsearch\Response\Elasticsearch;
 use GuzzleHttp\Psr7\Response;
-use Modules\Core\Search\Exceptions\ElasticsearchException;
-use Modules\Core\Services\ElasticsearchService;
+use Laraplate\Core\Search\Exceptions\ElasticsearchException;
+use Laraplate\Core\Services\ElasticsearchService;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -127,7 +127,7 @@ it('has required public methods', function (): void {
 it('has proper namespace', function (): void {
     $reflection = new ReflectionClass(ElasticsearchService::class);
 
-    expect($reflection->getName())->toBe('Modules\Core\Services\ElasticsearchService');
+    expect($reflection->getName())->toBe('Laraplate\Core\Services\ElasticsearchService');
 });
 
 it('has proper method accessibility', function (): void {

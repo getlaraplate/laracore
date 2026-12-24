@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Extensions;
+namespace Laraplate\Core\Search\Extensions;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\IExtendsModel;
+use Laraplate\Core\Contracts\IExtendsModel;
 
 /**
  * Whether an extender's `extension` document and mapping agree.

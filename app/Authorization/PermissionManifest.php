@@ -2,20 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Authorization;
+namespace Laraplate\Core\Authorization;
 
 use function modules;
 
 use Illuminate\Database\Eloquent\Model;
+use Laraplate\Core\Authorization\Contracts\DeclaresPermissions;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Support\PermissionName;
 use LogicException;
-use Modules\Core\Authorization\Contracts\DeclaresPermissions;
-use Modules\Core\Support\PermissionName;
 
 /**
  * The domain permissions and CRUD exclusions declared by the enabled modules.
  *
  * Modules do not register into this: they declare, and the manifest discovers
- * them the way {@see \Modules\Core\Seeding\SeedGraphBuilder} discovers seeders.
+ * them the way {@see \Laraplate\Core\Seeding\SeedGraphBuilder} discovers seeders.
  * Nothing in a request reads these names — the policies build the name they need
  * on the spot from {@see PermissionName} — so the manifest is bound lazily and
  * stays unbuilt for the whole HTTP lifecycle. Its one caller is
@@ -125,9 +126,10 @@ final class PermissionManifest
         }
 
         $declarations = [];
+        $resolver = resolve(IModuleNamespaceResolver::class);
 
         foreach (modules(prioritySort: false) as $module) {
-            $class = sprintf('Modules\\%s\\Authorization\\%sPermissions', $module, $module);
+            $class = $resolver->classIn($module, sprintf('Authorization\\%sPermissions', $module));
 
             if (! class_exists($class)) {
                 continue;

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\FiltersGroupCast;
-use Modules\Core\Casts\ScopeFilter;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Models\ACL;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\FiltersGroupCast;
+use Laraplate\Core\Casts\ScopeFilter;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Models\ACL;
 
 it('hydrates group from json string and dehydrates back to json', function (): void {
     $cast = new FiltersGroupCast();
@@ -66,7 +66,7 @@ it('throws for invalid node/group structures and handles null set', function ():
 
     expect($cast->set($model, 'filters', null, []))->toBeNull();
     expect($cast->get($model, 'filters', '', []))->toBeNull();
-    expect($cast->get($model, 'filters', ['property' => 'id', 'value' => 1, 'operator' => Modules\Core\Casts\FilterOperator::Equals], []))
+    expect($cast->get($model, 'filters', ['property' => 'id', 'value' => 1, 'operator' => Laraplate\Core\Casts\FilterOperator::Equals], []))
         ->toBeInstanceOf(FiltersGroup::class);
     expect(fn () => $cast->get($model, 'filters', ['filters' => [[['property' => 'id', 'value' => 1, 'operator' => '=']]]], []))
         ->toThrow(InvalidArgumentException::class);

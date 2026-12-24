@@ -5,24 +5,24 @@ declare(strict_types=1);
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\RateLimiter;
-use Modules\Core\Http\Requests\SearchRequest;
-use Modules\Core\Search\Contracts\ISearchEngine;
-use Modules\Core\Search\DTOs\AdvancedSearchResult;
-use Modules\Core\Search\DTOs\SearchStrategy;
-use Modules\Core\Search\Enums\SearchMode;
-use Modules\Core\Search\Services\AdvancedSearchService;
-use Modules\Core\Search\Services\EnsembleSearchService;
-use Modules\Core\Search\Services\FallbackSearchPlanner;
-use Modules\Core\Search\Services\HeuristicReranker;
-use Modules\Core\Search\Services\SearchCostGuard;
-use Modules\Core\Search\Services\SimpleQueryIntentParser;
-use Modules\Core\Tests\Stubs\Search\EngineBoundStubModel;
-use Modules\Core\Tests\Stubs\Search\FixedSearchStrategyResolver;
+use Laraplate\Core\Http\Requests\SearchRequest;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
+use Laraplate\Core\Search\DTOs\AdvancedSearchResult;
+use Laraplate\Core\Search\DTOs\SearchStrategy;
+use Laraplate\Core\Search\Enums\SearchMode;
+use Laraplate\Core\Search\Services\AdvancedSearchService;
+use Laraplate\Core\Search\Services\EnsembleSearchService;
+use Laraplate\Core\Search\Services\FallbackSearchPlanner;
+use Laraplate\Core\Search\Services\HeuristicReranker;
+use Laraplate\Core\Search\Services\SearchCostGuard;
+use Laraplate\Core\Search\Services\SimpleQueryIntentParser;
+use Laraplate\Core\Tests\Stubs\Search\EngineBoundStubModel;
+use Laraplate\Core\Tests\Stubs\Search\FixedSearchStrategyResolver;
 
 /**
  * @param  array<string, mixed>  $validated
  */
-function cost_parsed(array $validated): Modules\Core\Casts\SearchRequestData
+function cost_parsed(array $validated): Laraplate\Core\Casts\SearchRequestData
 {
     $request = SearchRequest::create('/core/api/search/settings', 'GET', $validated);
     $route = new Route('GET', '/core/api/search/{entity}', fn (): null => null);
@@ -53,7 +53,7 @@ it('reads an unknown cost as fast without an error', function (): void {
 it('keeps the path mode apart from the cost', function (): void {
     $parsed = cost_parsed(['mode' => 'orchestrated', 'cost' => 'deep']);
 
-    expect($parsed->mode)->toBe(Modules\Core\Casts\SearchMode::Orchestrated)->and($parsed->cost)->toBe(SearchMode::Deep);
+    expect($parsed->mode)->toBe(Laraplate\Core\Casts\SearchMode::Orchestrated)->and($parsed->cost)->toBe(SearchMode::Deep);
 });
 
 it('validates retry as a non-negative integer and cost as a string', function (): void {
@@ -77,7 +77,7 @@ it('clamps retries to the cap held in settings instead of rejecting them', funct
 });
 
 it('seeds the cost settings in the search group', function (): void {
-    $definitions = collect(Modules\Core\Database\Seeders\CoreDatabaseSeeder::runtimeSettingDefinitions())->keyBy('name');
+    $definitions = collect(Laraplate\Core\Database\Seeders\CoreDatabaseSeeder::runtimeSettingDefinitions())->keyBy('name');
 
     expect($definitions->get('search.max_retries')['value'])->toBe(2)
         ->and($definitions->get('search.deep_per_minute')['value'])->toBe(6)
@@ -124,7 +124,7 @@ it('serves a withheld deep request as fast and says why', function (): void {
 
 it('puts meta.search in the response so a client reads the mode that was applied', function (): void {
     $search = ['mode_requested' => 'deep', 'mode_applied' => 'fast', 'degraded_reason' => 'rate_limited', 'retries_used' => 0];
-    $builder = (new Modules\Core\Helpers\ResponseBuilder(Illuminate\Http\Request::create('/x', 'GET')))->setData([])->setSearchMeta($search);
+    $builder = (new Laraplate\Core\Helpers\ResponseBuilder(Illuminate\Http\Request::create('/x', 'GET')))->setData([])->setSearchMeta($search);
 
     expect($builder->getResponse()->getData(true)['meta']['search'])->toBe($search);
 });

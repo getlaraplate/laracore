@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Filament\Services\ModuleVersionCatalog;
+use Laraplate\Core\Filament\Services\ModuleVersionCatalog;
 
 it('lists App first then installed modules alphabetically with versions and enabled flags', function (): void {
     $root = sys_get_temp_dir() . '/module-version-catalog-' . uniqid('', true);
@@ -16,7 +16,7 @@ it('lists App first then installed modules alphabetically with versions and enab
 
     $catalog = new ModuleVersionCatalog(
         app_composer_path: $root . '/composer.json',
-        modules_path: $modules,
+        module_directories: ['Zebra' => $modules . '/Zebra', 'Alpha' => $modules . '/Alpha'],
         is_module_enabled: static fn (string $name): bool => $name === 'Alpha',
     );
 
@@ -45,7 +45,7 @@ it('returns unknown when composer version is missing', function (): void {
 
     $catalog = new ModuleVersionCatalog(
         app_composer_path: $root . '/composer.json',
-        modules_path: $modules,
+        module_directories: ['Bare' => $modules . '/Bare'],
         is_module_enabled: static fn (string $name): bool => true,
     );
 

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Models\Setting;
-use Modules\Core\Tests\Stubs\Cache\RecordingLabelIndex;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Tests\Stubs\Cache\RecordingLabelIndex;
 
 it('exposes cache key and usage flag', function (): void {
     $setting = new Setting();

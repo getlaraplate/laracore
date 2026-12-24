@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
-use Modules\Core\Cache\Labels\CacheDependencies;
-use Modules\Core\Cache\Labels\CacheLookup;
+use Laraplate\Core\Cache\Labels\CacheDependencies;
+use Laraplate\Core\Cache\Labels\CacheLookup;
 
 /**
  * Cache entries grouped under labels, so a whole group can be invalidated at once.

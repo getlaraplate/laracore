@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use BladeUI\Icons\Factory as IconFactory;
-use Modules\Core\Providers\CoreServiceProvider;
+use Laraplate\Core\Providers\CoreServiceProvider;
 
 it('serves the platform icon set under its own prefix', function (): void {
     $svg = app(IconFactory::class)->svg('laraplate-snowflake')->toHtml();

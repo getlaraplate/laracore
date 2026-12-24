@@ -10,15 +10,15 @@ declare(strict_types=1);
  */
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Modules\Core\Locking\Exceptions\LockedModelException;
-use Modules\Core\Locking\Locked;
-use Modules\Core\Locking\LockedModelSubscriber;
-use Modules\Core\Models\User;
+use Laraplate\Core\Locking\Exceptions\LockedModelException;
+use Laraplate\Core\Locking\Locked;
+use Laraplate\Core\Locking\LockedModelSubscriber;
+use Laraplate\Core\Models\User;
 
 test('subscriber has correct class structure', function (): void {
     $reflection = new ReflectionClass(LockedModelSubscriber::class);
 
-    expect($reflection->getName())->toBe('Modules\Core\Locking\LockedModelSubscriber');
+    expect($reflection->getName())->toBe('Laraplate\Core\Locking\LockedModelSubscriber');
     expect($reflection->hasMethod('subscribe'))->toBeTrue();
     expect($reflection->hasMethod('saving'))->toBeTrue();
     expect($reflection->hasMethod('deleting'))->toBeTrue();
@@ -72,7 +72,7 @@ test('subscriber uses correct imports', function (): void {
 
     expect($source)->toContain('use Illuminate\Database\Eloquent\Model;');
     expect($source)->toContain('use Illuminate\Notifications\Events\NotificationSending;');
-    expect($source)->toContain('use Modules\Core\Locking\Exceptions\LockedModelException;');
+    expect($source)->toContain('use Laraplate\Core\Locking\Exceptions\LockedModelException;');
 });
 
 test('subscriber subscribe method returns correct event mappings', function (): void {

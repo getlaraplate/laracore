@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Data;
+namespace Laraplate\Core\Filament\Data;
 
 final readonly class ModuleVersionEntry
 {

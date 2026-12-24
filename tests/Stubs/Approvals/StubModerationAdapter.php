@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Approvals;
+namespace Laraplate\Core\Tests\Stubs\Approvals;
 
-use Modules\Core\Contracts\ModerationAdapter;
-use Modules\Core\Data\ModerationInput;
-use Modules\Core\Data\ModerationRequest;
-use Modules\Core\Models\Modification;
-use Modules\Core\Tests\Stubs\HasApprovalsStubModel;
+use Laraplate\Core\Contracts\ModerationAdapter;
+use Laraplate\Core\Data\ModerationInput;
+use Laraplate\Core\Data\ModerationRequest;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Tests\Stubs\HasApprovalsStubModel;
 
 /**
  * Offers automated moderation for {@see HasApprovalsStubModel}, the way a module registers an

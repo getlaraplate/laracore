@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\multiselect;
@@ -11,14 +11,15 @@ use function Laravel\Prompts\text;
 
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Str;
-use Modules\Core\Casts\FieldType;
-use Modules\Core\Console\Concerns\HasCommandUtils;
-use Modules\Core\Contracts\IDynamicEntityTypable;
-use Modules\Core\Exceptions\ConfigurationException;
-use Modules\Core\Models\Entity;
-use Modules\Core\Models\Field;
-use Modules\Core\Models\Preset;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Casts\FieldType;
+use Laraplate\Core\Console\Concerns\HasCommandUtils;
+use Laraplate\Core\Contracts\IDynamicEntityTypable;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Exceptions\ConfigurationException;
+use Laraplate\Core\Models\Entity;
+use Laraplate\Core\Models\Field;
+use Laraplate\Core\Models\Preset;
+use Laraplate\Core\Overrides\Command;
 use Override;
 use ReflectionClass;
 use Symfony\Component\Console\Input\InputArgument;
@@ -49,7 +50,7 @@ final class CreateEntityCommand extends Command
      * The console command description.
      */
     #[Override]
-    protected $description = 'Create a new entity and its default preset in a module that defines entities <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Create a new entity and its default preset in a module that defines entities <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * Execute the console command.
@@ -59,7 +60,7 @@ final class CreateEntityCommand extends Command
         $module = $this->resolveModule();
 
         /** @var class-string<Entity> $entity_model_class */
-        $entity_model_class = "Modules\\{$module}\\Models\\Entity";
+        $entity_model_class = $this->entityModelClassOf($module);
         $entity = new $entity_model_class();
 
         $entity->getConnection()->transaction(function () use ($entity, $entity_model_class): void {
@@ -144,6 +145,14 @@ final class CreateEntityCommand extends Command
     }
 
     /**
+     * The Entity model a module would define, whether or not it exists.
+     */
+    private function entityModelClassOf(string $module): string
+    {
+        return resolve(IModuleNamespaceResolver::class)->classIn($module, 'Models\\Entity');
+    }
+
+    /**
      * @throws ConfigurationException when the requested module, or every installed one, defines no Entity model
      */
     private function resolveModule(): string
@@ -152,7 +161,7 @@ final class CreateEntityCommand extends Command
 
         if (is_string($requested) && $requested !== '') {
             throw_unless(
-                is_subclass_of("Modules\\{$requested}\\Models\\Entity", Entity::class),
+                is_subclass_of($this->entityModelClassOf($requested), Entity::class),
                 ConfigurationException::class,
                 "Module {$requested} defines no Entity model.",
             );
@@ -166,9 +175,7 @@ final class CreateEntityCommand extends Command
                     return false;
                 }
 
-                $entity_class = "Modules\\{$module}\\Models\\Entity";
-
-                return class_exists($entity_class);
+                return class_exists($this->entityModelClassOf($module));
             }),
         ));
 

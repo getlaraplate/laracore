@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Enums\AggregateErrorCode;
-use Modules\Core\Exceptions\AggregateException;
-use Modules\Core\Services\Crud\Aggregate\AggregateLimits;
+use Laraplate\Core\Enums\AggregateErrorCode;
+use Laraplate\Core\Exceptions\AggregateException;
+use Laraplate\Core\Services\Crud\Aggregate\AggregateLimits;
 
 beforeEach(function (): void {
     config(['core.aggregate' => (require dirname(__DIR__, 4) . '/config/config.php')['aggregate']]);

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Media\Pages;
+namespace Laraplate\Core\Filament\Resources\Media\Pages;
 
 use Filament\Resources\Pages\ListRecords;
-use Modules\Core\Filament\Resources\Media\MediaResource;
-use Modules\Core\Filament\Utils\HasRecords;
+use Laraplate\Core\Filament\Resources\Media\MediaResource;
+use Laraplate\Core\Filament\Utils\HasRecords;
 use Override;
 
 final class ListMedia extends ListRecords

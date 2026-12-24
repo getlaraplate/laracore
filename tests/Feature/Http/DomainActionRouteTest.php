@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Crud\DomainActionRegistry;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Crud\DomainActionRegistry;
 
 beforeEach(function (): void {
     $this->actor = User::factory()->create();

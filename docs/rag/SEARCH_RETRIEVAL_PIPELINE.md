@@ -369,7 +369,7 @@ On PostgreSQL with the `vector` extension, `core_model_embeddings.embedding` is 
 coexist. The migration creates no vector index.
 
 Each embedding profile gets its own partial HNSW expression index, built by
-`Modules\Core\Search\Support\PgvectorProfileIndex` (bound as `IProfileVectorIndex`):
+`Laraplate\Core\Search\Support\PgvectorProfileIndex` (bound as `IProfileVectorIndex`):
 
 ```sql
 CREATE INDEX IF NOT EXISTS "me_embedding_<12 hex of sha1(model_key)>" ON "<prefix>core_model_embeddings"
@@ -760,8 +760,8 @@ overlay):
    ```bash
    php artisan tinker --execute '
    config(["core.search.debug_timings" => true]);
-   $service = app(Modules\Core\Search\Services\AdvancedSearchService::class);
-   $model = new Modules\CMS\Models\Content();
+   $service = app(Laraplate\Core\Search\Services\AdvancedSearchService::class);
+   $model = new Laraplate\CMS\Models\Content();
    $query = "replace with a representative query";
    $metas = [];
    foreach (range(1, 11) as $run) { $metas[] = $service->search($model, $query, 1, 25)->meta; }
@@ -779,9 +779,9 @@ overlay):
    to get a true cold run.
 3. The loop above measures the path of the `fast` mode, which no longer calls any model. To time the LLM and
    embedding stages, call the AI classes directly with a reachable provider (`OLLAMA_API_URL` for Ollama), for
-   example `app(Modules\AI\Services\LlmQueryIntentParser::class)->parse($query)`,
-   `app(Modules\AI\Services\SearchOrchestratorAgent::class)->safePlan($query)` and
-   `app(Modules\Core\Search\Contracts\ITextEmbedder::class)->embed($query)`, each wrapped in `hrtime()`. Measured
+   example `app(Laraplate\AI\Services\LlmQueryIntentParser::class)->parse($query)`,
+   `app(Laraplate\AI\Services\SearchOrchestratorAgent::class)->safePlan($query)` and
+   `app(Laraplate\Core\Search\Contracts\ITextEmbedder::class)->embed($query)`, each wrapped in `hrtime()`. Measured
    on 2026-10-09 on a 1 vCPU test server: 23 to 60 s per LLM call, about 80 ms per warm embedding; see the
    *Measurements* section of `2026-09-16-search-modes-and-strategy-resolution-design.md`. The timeout of an LLM
    call in a search is the Setting `features.search_orchestration.timeout` of the AI module (10 s by default, 0 = no limit).

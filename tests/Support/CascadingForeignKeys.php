@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Support;
+namespace Laraplate\Core\Tests\Support;
 
 use Illuminate\Support\Facades\Schema;
 

@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Bus;
-use Modules\Core\Events\ModelRequiresIndexing;
-use Modules\Core\Listeners\IndexModelFallbackListener;
-use Modules\Core\Models\Setting;
-use Modules\Core\Tests\Fixtures\StubSearchableModel;
+use Laraplate\Core\Events\ModelRequiresIndexing;
+use Laraplate\Core\Listeners\IndexModelFallbackListener;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Tests\Fixtures\StubSearchableModel;
 
 it('does nothing when event is already handled', function (): void {
     Bus::fake();
@@ -17,7 +17,7 @@ it('does nothing when event is already handled', function (): void {
 
     (new IndexModelFallbackListener())->handle($event);
 
-    Bus::assertNotDispatched(Modules\Core\Search\Jobs\IndexInSearchJob::class);
+    Bus::assertNotDispatched(Laraplate\Core\Search\Jobs\IndexInSearchJob::class);
 });
 
 it('dispatches IndexInSearchJob when not handled and sync is false', function (): void {
@@ -29,7 +29,7 @@ it('dispatches IndexInSearchJob when not handled and sync is false', function ()
 
     (new IndexModelFallbackListener())->handle($event);
 
-    Bus::assertDispatched(Modules\Core\Search\Jobs\IndexInSearchJob::class);
+    Bus::assertDispatched(Laraplate\Core\Search\Jobs\IndexInSearchJob::class);
 });
 
 it('runs IndexInSearchJob synchronously when sync is true', function (): void {

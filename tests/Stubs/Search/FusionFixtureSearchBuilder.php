@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Search;
+namespace Laraplate\Core\Tests\Stubs\Search;
 
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
+use Laraplate\Core\Search\Support\ScoutWheres;
 use Laravel\Scout\Builder as ScoutBuilder;
-use Modules\Core\Search\Support\ScoutWheres;
 
 /**
  * Returns a fixed ranking per strategy: no vector means keyword, a vector with the `*` query

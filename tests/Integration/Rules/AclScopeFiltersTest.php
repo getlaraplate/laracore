@@ -4,24 +4,24 @@ declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Casts\CrudExecutor;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\RelationFilter;
-use Modules\Core\Casts\ScopeFilter;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Models\ACL;
-use Modules\Core\Models\Field;
-use Modules\Core\Models\Media;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Taxonomy;
-use Modules\Core\Models\User;
-use Modules\Core\Overrides\ContextualValidationException;
-use Modules\Core\Rules\AclRelationFilters;
-use Modules\Core\Rules\AclScopeFilters;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Tests\Stubs\ImpureScopeFilterStubModel;
+use Laraplate\Core\Casts\CrudExecutor;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\RelationFilter;
+use Laraplate\Core\Casts\ScopeFilter;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Models\Field;
+use Laraplate\Core\Models\Media;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Taxonomy;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Overrides\ContextualValidationException;
+use Laraplate\Core\Rules\AclRelationFilters;
+use Laraplate\Core\Rules\AclScopeFilters;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Stubs\ImpureScopeFilterStubModel;
 
 beforeEach(function (): void {
     Cache::flush();
@@ -120,7 +120,7 @@ it('checks a scope inside a relation filter against the related model', function
     $license_active = aclscope_unsaved_acl(new FiltersGroup([new RelationFilter('license', new FiltersGroup([new ScopeFilter('active')]))]));
 
     expect(aclscope_save_errors($license_valid))->toBe('')
-        ->and(aclscope_save_errors($license_active))->toContain('"active" is not a filter scope of Modules\Core\Models\License');
+        ->and(aclscope_save_errors($license_active))->toContain('"active" is not a filter scope of Laraplate\Core\Models\License');
 });
 
 it('checks a scope inside a morph relation filter against each morph type', function (): void {

@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Enums\RevertMode;
-use Modules\Core\Enums\VersionCaptureQuality;
-use Modules\Core\Enums\VersionSetKind;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Tests\Stubs\Versioning\Relations\CoveredRelationRoot;
-use Modules\Core\Tests\Stubs\Versioning\Relations\OwnedRelationRoot;
-use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationRoot;
-use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
-use Modules\Core\Tests\Stubs\Versioning\VersionedDocument;
-use Modules\Core\Versioning\Exceptions\RevertRefusedException;
-use Modules\Core\Versioning\VersionEpochs;
+use Laraplate\Core\Enums\RevertMode;
+use Laraplate\Core\Enums\VersionCaptureQuality;
+use Laraplate\Core\Enums\VersionSetKind;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\CoveredRelationRoot;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\OwnedRelationRoot;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\VersionedRelationRoot;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\VersionedRelationSubject;
+use Laraplate\Core\Tests\Stubs\Versioning\VersionedDocument;
+use Laraplate\Core\Versioning\Exceptions\RevertRefusedException;
+use Laraplate\Core\Versioning\VersionEpochs;
 
 /*
  * A complete revert puts back the columns, the translations and the links in one revert set, and is offered only when

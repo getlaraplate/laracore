@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Overrides;
+namespace Laraplate\Core\Overrides;
 
 use Override;
 use Wotz\SwaggerUi\SwaggerFile;
@@ -18,7 +18,7 @@ use Wotz\SwaggerUi\SwaggerFile;
  *
  * `SwaggerFile::make()` returns `new self`, so this class must be instantiated directly.
  *
- * @see \Modules\Core\Http\Controllers\DocsController::mergeDocs()
+ * @see \Laraplate\Core\Http\Controllers\DocsController::mergeDocs()
  */
 final class MergedSwaggerFile extends SwaggerFile
 {

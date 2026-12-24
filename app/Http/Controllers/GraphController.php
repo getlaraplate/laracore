@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Controllers;
+namespace Laraplate\Core\Http\Controllers;
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Graph\GraphService;
-use Modules\Core\Helpers\ResponseBuilder;
-use Modules\Core\Http\Requests\ExpandGraphRequest;
-use Modules\Core\Http\Requests\SearchGraphRequest;
-use Modules\Core\Services\Crud\DTOs\CrudMeta;
-use Modules\Core\Services\Crud\DTOs\CrudResult;
+use Laraplate\Core\Graph\GraphService;
+use Laraplate\Core\Helpers\ResponseBuilder;
+use Laraplate\Core\Http\Requests\ExpandGraphRequest;
+use Laraplate\Core\Http\Requests\SearchGraphRequest;
+use Laraplate\Core\Services\Crud\DTOs\CrudMeta;
+use Laraplate\Core\Services\Crud\DTOs\CrudResult;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 

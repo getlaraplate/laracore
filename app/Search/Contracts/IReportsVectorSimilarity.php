@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Contracts;
+namespace Laraplate\Core\Search\Contracts;
 
-use Modules\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\DTOs\VectorProfile;
 
 /**
  * An engine that can tell the similarity behind the score of a pure vector hit, on the scale of the

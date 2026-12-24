@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
-use Modules\Core\Http\Controllers\CrudController;
+use Laraplate\Core\Http\Controllers\CrudController;
 
 Route::controller(CrudController::class)->group(function (): void {
     Route::match(['get', 'post'], '/select/{module}/{entity}', 'list')->name('list');

@@ -5,9 +5,9 @@ declare(strict_types=1);
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Event;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Providers\CommandListenerProvider;
-use Modules\Core\Tests\Stubs\Cache\SpyLabelIndex;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Providers\CommandListenerProvider;
+use Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex;
 
 beforeEach(function (): void {
     $this->provider = new CommandListenerProvider(app());

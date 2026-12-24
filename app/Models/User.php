@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Carbon\CarbonInterface;
 use Filament\Models\Contracts\FilamentUser;
@@ -14,11 +14,14 @@ use Illuminate\Contracts\Support\HasOnceHash;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Auth\User as BaseUser;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
@@ -30,33 +33,34 @@ use Lab404\Impersonate\Exceptions\InvalidUserProvider;
 use Lab404\Impersonate\Exceptions\MissingUserProvider;
 use Lab404\Impersonate\Models\Impersonate;
 use Lab404\Impersonate\Services\ImpersonateManager;
+use Laraplate\Core\Authorization\ResolvingAuthorization;
+use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Contracts\ILockableModel;
+use Laraplate\Core\Contracts\ISoftDeletableModel;
+use Laraplate\Core\Contracts\IValidatableModel;
+use Laraplate\Core\Contracts\IVersionedModel;
+use Laraplate\Core\Database\Factories\UserFactory;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Locking\Traits\HasLocks;
+use Laraplate\Core\Models\Concerns\HasValidations;
+use Laraplate\Core\Models\Concerns\HasValidity;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\Concerns\ReturnsVersionedRelations;
+use Laraplate\Core\Models\Concerns\StoresDatesInApplicationTimezone;
+use Laraplate\Core\Models\Pivot\ModelHasRole;
+use Laraplate\Core\Observers\HierarchyOwnerObserver;
+use Laraplate\Core\Observers\UserObserver;
+use Laraplate\Core\Services\ModificationVoteService;
+use Laraplate\Core\SoftDeletes\SoftDeletes;
+use Laraplate\Core\Support\PermissionName;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Passkeys\PasskeyAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
-use Modules\Core\Authorization\ResolvingAuthorization;
-use Modules\Core\Casts\ActionEnum;
-use Modules\Core\Contracts\ILockableModel;
-use Modules\Core\Contracts\ISoftDeletableModel;
-use Modules\Core\Contracts\IValidatableModel;
-use Modules\Core\Contracts\IVersionedModel;
-use Modules\Core\Database\Factories\UserFactory;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Locking\Traits\HasLocks;
-use Modules\Core\Models\Concerns\HasValidations;
-use Modules\Core\Models\Concerns\HasValidity;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Models\Concerns\ReturnsVersionedRelations;
-use Modules\Core\Models\Concerns\StoresDatesInApplicationTimezone;
-use Modules\Core\Models\Pivot\ModelHasRole;
-use Modules\Core\Observers\HierarchyOwnerObserver;
-use Modules\Core\Observers\UserObserver;
-use Modules\Core\Services\ModificationVoteService;
-use Modules\Core\SoftDeletes\SoftDeletes;
-use Modules\Core\Support\PermissionName;
 use Override;
+use ReflectionProperty;
 use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 use Spatie\Permission\PermissionRegistrar;
 use Spatie\Permission\Traits\HasRoles;
@@ -189,10 +193,26 @@ class User extends BaseUser implements FilamentUser, HasLocalePreference, HasOnc
         'social_token_secret',
     ];
 
+    /**
+     * The username {@see UserObserver::saving()} derived from the name of this new user, which a clash at the insert
+     * with a user created meanwhile replaces.
+     */
+    private ?string $derivedUsername = null;
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
         $this->dontVersionable = array_merge($this->dontVersionable, ['password', 'remember_token']);
+    }
+
+    /**
+     * Gives this new user the username its name derives. The insert replaces it once if a user created meanwhile
+     * took it ({@see insertAndSetId()}).
+     */
+    public function useDerivedUsername(string $username): void
+    {
+        $this->setAttribute('username', $username);
+        $this->derivedUsername = $username;
     }
 
     /**
@@ -633,8 +653,52 @@ class User extends BaseUser implements FilamentUser, HasLocalePreference, HasOnc
         return resolve(ModificationVoteService::class)->cast($this, $modification, false, $reason);
     }
 
-    protected static function newFactory(): UserFactory
+    /**
+     * Registers the username placeholder replacement before the traits boot, so it runs ahead of every trait's
+     * `created` listener: `HasVersions` writes the creation version there, from the row as stored, and would keep the
+     * placeholder otherwise. Observers are registered after the traits and cannot run first.
+     */
+    #[Override]
+    protected static function boot(): void
     {
+        static::created(static function (self $user): void {
+            new UserObserver()->replacePendingUsername($user);
+        });
+
+        parent::boot();
+    }
+
+    /**
+     * The factory of the model. A subclass, such as the application's `App\Models\User`, keeps its own factory: the
+     * one its `protected static $factory` property names, as Laravel's `HasFactory` reads it, else the one its
+     * `#[UseFactory]` attribute names, else the one Laravel's naming convention gives for it when that class exists,
+     * `Database\Factories\UserFactory` for `App\Models\User`. Otherwise, and for this class, Core's factory,
+     * building the class it is called on.
+     *
+     * @return Factory<self>
+     */
+    protected static function newFactory(): Factory
+    {
+        if (static::class !== self::class) {
+            $property = property_exists(static::class, 'factory') ? new ReflectionProperty(static::class, 'factory')->getValue() : null;
+
+            if (is_string($property) && is_a($property, Factory::class, true)) {
+                return $property::new();
+            }
+
+            $own = static::getUseFactoryAttribute();
+
+            if ($own instanceof Factory) {
+                return $own;
+            }
+
+            $conventional = Factory::resolveFactoryName(static::class);
+
+            if (class_exists($conventional)) {
+                return $conventional::new();
+            }
+        }
+
         UserFactory::guessModelNamesUsing(static fn (): string => static::class);
 
         return UserFactory::new();
@@ -658,6 +722,47 @@ class User extends BaseUser implements FilamentUser, HasLocalePreference, HasOnc
     protected static function admin(Builder $query): Builder
     {
         return $query->whereHas('roles', static fn ($query) => $query->where('name', config('permission.roles.admin'))); // @pest-ignore-type
+    }
+
+    /**
+     * Inserts the row of the user once its `creating` listeners ran. A username derived from the name was free when
+     * the observer checked it, but a user created meanwhile may have taken it, and the insert then fails on the unique
+     * index. Only that insert is retried, once, with the placeholder {@see UserObserver::replacePendingUsername()}
+     * replaces by id: `creating` does not fire again, and a unique violation thrown later, by a `created` listener,
+     * reaches the caller. A clash on another key fails the retry too. On PostgreSQL, where a failed statement aborts
+     * the open transaction, the first attempt runs in a savepoint. The parameter is untyped in Eloquent, so it stays
+     * `mixed` here; Eloquent passes the array of attributes to insert.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    #[Override]
+    protected function insertAndSetId(EloquentBuilder $query, mixed $attributes): void
+    {
+        $derived = $this->derivedUsername;
+        $this->derivedUsername = null;
+
+        if ($derived === null || ($attributes['username'] ?? null) !== $derived) {
+            parent::insertAndSetId($query, $attributes);
+
+            return;
+        }
+
+        $connection = $this->getConnection();
+
+        try {
+            if ($connection->getDriverName() === 'pgsql' && $connection->transactionLevel() > 0) {
+                $connection->transaction(function () use ($query, $attributes): void {
+                    parent::insertAndSetId($query, $attributes);
+                });
+            } else {
+                parent::insertAndSetId($query, $attributes);
+            }
+        } catch (UniqueConstraintViolationException) {
+            new UserObserver()->usePlaceholder($this);
+            $attributes['username'] = $this->getAttributes()['username'];
+
+            parent::insertAndSetId($query, $attributes);
+        }
     }
 
     /**

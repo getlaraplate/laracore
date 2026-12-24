@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Inspector\Inspect;
-use Modules\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Inspector\Inspect;
+use Laraplate\Core\Inspector\SchemaInspector;
 
 beforeEach(function (): void {
     SchemaInspector::reset();
@@ -119,7 +119,7 @@ it('index resolves an existing index when present on table', function (): void {
     $first_index = $indexes->first();
     $resolved_index = $inspector->index($first_index->name, 'users');
 
-    expect($resolved_index)->toBeInstanceOf(Modules\Core\Inspector\Entities\Index::class)
+    expect($resolved_index)->toBeInstanceOf(Laraplate\Core\Inspector\Entities\Index::class)
         ->and($resolved_index->name)->toBe($first_index->name);
 });
 
@@ -185,6 +185,6 @@ it('keeps inspection cache isolated by connection name', function (): void {
 });
 
 it('throws for unknown connection during inspection', function (): void {
-    expect(fn (): ?Modules\Core\Inspector\Entities\Table => SchemaInspector::getInstance()->table('users', 'missing_connection_name'))
+    expect(fn (): ?Laraplate\Core\Inspector\Entities\Table => SchemaInspector::getInstance()->table('users', 'missing_connection_name'))
         ->toThrow(InvalidArgumentException::class);
 });

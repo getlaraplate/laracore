@@ -19,15 +19,15 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laraplate\Core\Filament\Resources\Settings\Pages\EditSetting;
+use Laraplate\Core\Filament\Resources\Settings\Pages\ListSettings;
+use Laraplate\Core\Filament\Resources\Settings\Schemas\SettingForm;
+use Laraplate\Core\Filament\Resources\Settings\SettingResource;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Support\HttpContext;
 use Livewire\Livewire;
-use Modules\Core\Filament\Resources\Settings\Pages\EditSetting;
-use Modules\Core\Filament\Resources\Settings\Pages\ListSettings;
-use Modules\Core\Filament\Resources\Settings\Schemas\SettingForm;
-use Modules\Core\Filament\Resources\Settings\SettingResource;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Tests\Support\HttpContext;
 
 uses(RefreshDatabase::class);
 

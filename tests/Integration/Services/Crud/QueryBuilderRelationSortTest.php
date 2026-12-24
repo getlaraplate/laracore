@@ -6,14 +6,14 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Casts\Column;
-use Modules\Core\Casts\ColumnType;
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Casts\Sort;
-use Modules\Core\Casts\SortDirection;
-use Modules\Core\Inspector\SchemaInspector;
-use Modules\Core\Services\Crud\QueryBuilder;
-use Modules\Core\Tests\Stubs\Crud\MountingNameStubModel;
+use Laraplate\Core\Casts\Column;
+use Laraplate\Core\Casts\ColumnType;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Casts\Sort;
+use Laraplate\Core\Casts\SortDirection;
+use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Tests\Stubs\Crud\MountingNameStubModel;
 
 beforeEach(function (): void {
     Schema::create('plain_target_stub', function (Blueprint $table): void {

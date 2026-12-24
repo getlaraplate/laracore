@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Cache\Labels;
+namespace Laraplate\Core\Cache\Labels;
 
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\FailoverStore;
@@ -13,7 +13,7 @@ use Illuminate\Cache\Repository as BaseRepository;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Cache;
 use InvalidArgumentException;
-use Modules\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
 
 /**
  * Picks the label index that fits the underlying store of a cache repository.

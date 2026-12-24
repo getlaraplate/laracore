@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use Illuminate\Console\OutputStyle;
 use Illuminate\Support\Facades\Log;
-use Modules\Core\Actions\Cron\LoadActiveCronJobsAction;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Cache\Labels\LabelledCache;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Inspector\SchemaInspector;
-use Modules\Core\Models\CronJob;
-use Modules\Core\Models\Setting;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Actions\Cron\LoadActiveCronJobsAction;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\LabelledCache;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Models\CronJob;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Services\PerModelSettingResolver;
 use Override;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 use Symfony\Component\Console\Input\StringInput;
@@ -35,7 +35,7 @@ final class WarmCacheCommand extends Command
     protected $signature = 'cache:warm';
 
     #[Override]
-    protected $description = 'Pre-warm critical runtime cache entries (settings, cron jobs) <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Pre-warm critical runtime cache entries (settings, cron jobs) <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(): int
     {

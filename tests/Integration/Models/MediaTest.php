@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Models\Media;
-use Modules\Core\SoftDeletes\SoftDeletes;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\Media;
+use Laraplate\Core\SoftDeletes\SoftDeletes;
 
 it('maps the shared vend_media table', function (): void {
     expect((new Media)->getTable())->toBe(CoreTables::Media->value)

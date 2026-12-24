@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Modules\Core\Helpers\ResponseBuilder;
+use Laraplate\Core\Helpers\ResponseBuilder;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 it('builds a basic ok response from array data', function (): void {

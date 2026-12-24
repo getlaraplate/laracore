@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Cache\Labels\CacheLabelInvalidator;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Tests\Stubs\Cache\RecordingLabelIndex;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\CacheLabelInvalidator;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Tests\Stubs\Cache\RecordingLabelIndex;
 
 beforeEach(function (): void {
     $this->index = new RecordingLabelIndex();
@@ -42,10 +42,10 @@ it('flushes table and row labels on update, delete', function (): void {
 });
 
 it('flushes table and row labels on restore and force delete', function (): void {
-    $setting = Modules\Core\Models\Setting::factory()->persistedWithoutApprovalCapture()->create([
+    $setting = Laraplate\Core\Models\Setting::factory()->persistedWithoutApprovalCapture()->create([
         'name' => 'lbl_' . uniqid(),
         'value' => 'v',
-        'type' => Modules\Core\Casts\SettingTypeEnum::String,
+        'type' => Laraplate\Core\Casts\SettingTypeEnum::String,
         'group_name' => 'g',
         'description' => 'd',
     ]);
@@ -90,10 +90,10 @@ it('waits for the commit, and flushes after a rollback too', function (): void {
 });
 
 it('flushes a value cached from uncommitted rows when the transaction rolls back', function (): void {
-    $index = new Modules\Core\Cache\Labels\ArrayLabelIndex();
+    $index = new Laraplate\Core\Cache\Labels\ArrayLabelIndex();
     app()->instance(ICacheLabelIndex::class, $index);
     $role = makeLabelRole();
-    $dependencies = new Modules\Core\Cache\Labels\CacheDependencies([CacheLabel::table($role->getTable())]);
+    $dependencies = new Laraplate\Core\Cache\Labels\CacheDependencies([CacheLabel::table($role->getTable())]);
 
     try {
         $role->getConnection()->transaction(function () use ($index, $role, $dependencies): void {
@@ -199,16 +199,16 @@ it('collects the labels of a new request or job apart from those its previous sc
     $permission = Permission::query()->create(['name' => 'label.perm.' . uniqid(), 'guard_name' => 'web']);
     $this->index->flushes = [];
     $connection = $role->getConnection();
-    $first = resolve(Modules\Core\Cache\Labels\PendingLabelFlushes::class);
+    $first = resolve(Laraplate\Core\Cache\Labels\PendingLabelFlushes::class);
 
-    expect(resolve(Modules\Core\Cache\Labels\PendingLabelFlushes::class))->toBe($first);
+    expect(resolve(Laraplate\Core\Cache\Labels\PendingLabelFlushes::class))->toBe($first);
 
     $connection->beginTransaction();
     $role->update(['name' => 'left_by_the_scope_' . uniqid()]);
 
     app()->forgetScopedInstances();
 
-    expect(resolve(Modules\Core\Cache\Labels\PendingLabelFlushes::class))->not->toBe($first);
+    expect(resolve(Laraplate\Core\Cache\Labels\PendingLabelFlushes::class))->not->toBe($first);
 
     $connection->transaction(static function () use ($permission): void {
         $permission->update(['name' => 'label.scope.' . uniqid()]);
@@ -379,14 +379,14 @@ it('finds the roles below a role through a role in the bin', function (): void {
 });
 
 it('flushes pivot labels through the morph relation of a user', function (): void {
-    $user = Modules\Core\Models\User::factory()->create();
+    $user = Laraplate\Core\Models\User::factory()->create();
     $role = makeLabelRole();
     $relation = $user->roles();
     $this->index->flushes = [];
 
     $relation->attach($role->getKey());
 
-    expect($relation)->toBeInstanceOf(Modules\Core\Overrides\Relations\MorphToMany::class)
+    expect($relation)->toBeInstanceOf(Laraplate\Core\Overrides\Relations\MorphToMany::class)
         ->and($this->index->flushedLabels())->toContain(
             CacheLabel::table($relation->getTable()),
             CacheLabel::table($user->getTable()),

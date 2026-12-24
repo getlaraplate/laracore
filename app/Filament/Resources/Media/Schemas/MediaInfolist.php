@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Media\Schemas;
+namespace Laraplate\Core\Filament\Resources\Media\Schemas;
 
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Number;
-use Modules\Core\Filament\ResourceSchemaContributorRegistry;
-use Modules\Core\Models\Media;
+use Laraplate\Core\Filament\ResourceSchemaContributorRegistry;
+use Laraplate\Core\Models\Media;
 
 /**
  * Read-only media view (M22): the Core display and technical metadata, plus a

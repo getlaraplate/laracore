@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Locking\Exceptions\MissingLockVersionException;
-use Modules\Core\Locking\Exceptions\StaleModelLockingException;
-use Modules\Core\Models\Permission;
-use Modules\Core\Tests\Stubs\Locking\OptimisticLockModel;
-use Modules\Core\Tests\Stubs\Locking\VersionedLockModel;
+use Laraplate\Core\Locking\Exceptions\MissingLockVersionException;
+use Laraplate\Core\Locking\Exceptions\StaleModelLockingException;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Tests\Stubs\Locking\OptimisticLockModel;
+use Laraplate\Core\Tests\Stubs\Locking\VersionedLockModel;
 
 beforeEach(function (): void {
     Schema::dropIfExists('optimistic_lock_models');

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Search;
+namespace Laraplate\Core\Tests\Stubs\Search;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Search\Contracts\IProvidesRerankerText;
+use Laraplate\Core\Search\Contracts\IProvidesRerankerText;
 
 /**
  * {@see FusionFixtureSearchModel} whose hits carry no title, as a model with translated text does: the

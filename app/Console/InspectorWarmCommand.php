@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Inspector\SchemaInspector;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Overrides\Command;
 use Override;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 
@@ -18,7 +18,7 @@ final class InspectorWarmCommand extends Command
                             {--connection= : Database connection name.}';
 
     #[Override]
-    protected $description = 'Warm the schema inspector cache for the given tables (or all tables) <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Warm the schema inspector cache for the given tables (or all tables) <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(): int
     {
@@ -43,7 +43,7 @@ final class InspectorWarmCommand extends Command
         foreach ($tables as $table) {
             $inspected = $inspector->table((string) $table, $connection);
 
-            if ($inspected instanceof \Modules\Core\Inspector\Entities\Table) {
+            if ($inspected instanceof \Laraplate\Core\Inspector\Entities\Table) {
                 $warmed++;
             }
         }

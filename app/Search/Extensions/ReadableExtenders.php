@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Extensions;
+namespace Laraplate\Core\Search\Extensions;
 
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Contracts\IExtendableModel;
-use Modules\Core\Contracts\IExtendsModel;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Contracts\IExtendableModel;
+use Laraplate\Core\Contracts\IExtendsModel;
 
 /**
  * The extenders of a host whose rows a user may read in a list of the host opened with `with_extended`, each with the

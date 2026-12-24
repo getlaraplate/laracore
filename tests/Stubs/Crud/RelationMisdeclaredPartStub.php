@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Crud;
+namespace Laraplate\Core\Tests\Stubs\Crud;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\IsPartOfParent;
+use Laraplate\Core\Contracts\IsPartOfParent;
 use Override;
 
 /**

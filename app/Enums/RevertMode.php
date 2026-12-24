@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Enums;
+namespace Laraplate\Core\Enums;
 
 /**
  * What a revert to a revision puts back (D56, spec "Revert modes").

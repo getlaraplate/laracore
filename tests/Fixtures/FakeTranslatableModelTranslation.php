@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Fixtures;
+namespace Laraplate\Core\Tests\Fixtures;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Services\Translation\Definitions\ITranslated;
+use Laraplate\Core\Services\Translation\Definitions\ITranslated;
 
 class FakeTranslatableModelTranslation extends Model implements ITranslated
 {

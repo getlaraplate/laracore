@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Tests\Stubs\Cache\RedisLabelIndexFactory;
+use Laraplate\Core\Tests\Stubs\Cache\RedisLabelIndexFactory;
 
 afterEach(fn () => RedisLabelIndexFactory::cleanup());
 

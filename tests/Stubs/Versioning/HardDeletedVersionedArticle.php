@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Versioning;
+namespace Laraplate\Core\Tests\Stubs\Versioning;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\IVersionedModel;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\SoftDeletes\SoftDeletes;
+use Laraplate\Core\Contracts\IVersionedModel;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\SoftDeletes\SoftDeletes;
 
 /**
  * A versioned model carrying Core's soft deletes and switching them off in its own code, so that

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-use function Modules\Core\Console\config as namespaced_config;
+use function Laraplate\Core\Console\config as namespaced_config;
 
-use Modules\Core\Tests\Fixtures\HandleTestContext;
+use Laraplate\Core\Tests\Fixtures\HandleTestContext;
 
 require_once dirname(__DIR__, 2) . '/Fixtures/handle_test_overrides.php';
 
 /**
  * The namespace-local overrides shadow global helpers for every class in
- * Modules\Core\Console once this fixture is loaded, for the whole process.
+ * Laraplate\Core\Console once this fixture is loaded, for the whole process.
  * They must therefore stay inert unless a test explicitly configures them.
  */
 afterEach(function (): void {
@@ -22,7 +22,7 @@ afterEach(function (): void {
 
 it('delegates to the real config helper by default so it does not shadow other console code', function (): void {
     // Default state: the override must not swallow config reads made by unrelated
-    // Modules\Core\Console code after this fixture is loaded at file scope.
+    // Laraplate\Core\Console code after this fixture is loaded at file scope.
     config(['core.real.key' => 'real']);
 
     expect(namespaced_config('core.real.key'))->toBe('real');
@@ -61,16 +61,16 @@ it('keeps app_path and database_path inert when sandbox bases are empty', functi
     HandleTestContext::$app_base = '';
     HandleTestContext::$db_base = '';
 
-    expect(\Modules\Core\Console\app_path('Filament/Resources/Users/UserResource.php'))
+    expect(\Laraplate\Core\Console\app_path('Filament/Resources/Users/UserResource.php'))
         ->toBe(\app_path('Filament/Resources/Users/UserResource.php'))
-        ->and(\Modules\Core\Console\database_path('migrations'))
+        ->and(\Laraplate\Core\Console\database_path('migrations'))
         ->toBe(\database_path('migrations'));
 });
 
 it('sandboxes app_path when a base is configured', function (): void {
     HandleTestContext::$app_base = '/tmp/handle-test-app';
 
-    expect(\Modules\Core\Console\app_path('Filament/Resources/Users/UserResource.php'))
+    expect(\Laraplate\Core\Console\app_path('Filament/Resources/Users/UserResource.php'))
         ->toBe('/tmp/handle-test-app/Filament/Resources/Users/UserResource.php');
 
     HandleTestContext::$app_base = '';

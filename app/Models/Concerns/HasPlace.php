@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Concerns;
+namespace Laraplate\Core\Models\Concerns;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
+use Laraplate\Core\Models\Place;
 use MatanYadaev\EloquentSpatial\Objects\Point;
-use Modules\Core\Models\Place;
 use TypeError;
 
 /**

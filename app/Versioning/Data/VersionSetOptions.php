@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning\Data;
+namespace Laraplate\Core\Versioning\Data;
 
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
-use Modules\Core\Enums\VersionSetKind;
-use Modules\Core\Models\VersionSet;
+use Laraplate\Core\Enums\VersionSetKind;
+use Laraplate\Core\Models\VersionSet;
 
 final readonly class VersionSetOptions
 {

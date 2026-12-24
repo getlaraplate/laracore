@@ -5,24 +5,24 @@ declare(strict_types=1);
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Cache\Labels\FailoverLabelIndex;
-use Modules\Core\Cache\Repository;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Models\ACL;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Services\AclResolverService;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Tests\Stubs\Cache\FlushCountingArrayStore;
-use Modules\Core\Tests\Stubs\Cache\RecordingLabelIndex;
-use Modules\Core\Tests\Stubs\Cache\SpyLabelIndex;
-use Modules\Core\Tests\Stubs\Cache\ThrowingLabelIndex;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\FailoverLabelIndex;
+use Laraplate\Core\Cache\Repository;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\AclResolverService;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Stubs\Cache\FlushCountingArrayStore;
+use Laraplate\Core\Tests\Stubs\Cache\RecordingLabelIndex;
+use Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex;
+use Laraplate\Core\Tests\Stubs\Cache\ThrowingLabelIndex;
 
 /*
  * A permission change flushes the scope labels of the responses computed for the user or the role it touched, and an
@@ -343,7 +343,7 @@ it('stores an ACL resolution through the label index under the acl and user labe
     $second = $service->getEffectiveAcls($user, $permission);
 
     // Settings and model discovery go through the same index while the ACLs resolve: keep the resolutions only.
-    $is_acl = static fn (Modules\Core\Cache\Labels\CacheLookup $lookup): bool => str_contains($lookup->key, ':acl:');
+    $is_acl = static fn (Laraplate\Core\Cache\Labels\CacheLookup $lookup): bool => str_contains($lookup->key, ':acl:');
     $stores = array_values(array_filter($index->stores, static fn (array $store): bool => $is_acl($store['lookup'])));
     $lookups = array_values(array_filter($index->lookups, $is_acl));
 

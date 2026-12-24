@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Authorization\RetrievedSelectGuard;
-use Modules\Core\Cache\CacheManager;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Cache\Labels\LabelledCache;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Authorization\RetrievedSelectGuard;
+use Laraplate\Core\Cache\CacheManager;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\LabelledCache;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Setting;
 
 /**
  * Singleton gateway for reading rows from the {@see Setting} table.

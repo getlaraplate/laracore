@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Observers;
+namespace Laraplate\Core\Observers;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Support\Hierarchy\OwnerCascadeRegistry;
+use Laraplate\Core\Support\Hierarchy\OwnerCascadeRegistry;
 
 /**
  * Keeps the closure tables in step when an owner's hard delete removes hierarchy rows by a cascading foreign key,

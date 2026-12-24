@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Extensions;
+namespace Laraplate\Core\Search\Extensions;
 
 use InvalidArgumentException;
-use Modules\Core\Contracts\IExtendsModel;
+use Laraplate\Core\Contracts\IExtendsModel;
 
 /**
  * The extenders of each host, by alias. Code, never a table: each extender's module registers it at boot. Keyed per

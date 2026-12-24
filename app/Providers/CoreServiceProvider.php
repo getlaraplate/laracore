@@ -2,14 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Providers;
+namespace Laraplate\Core\Providers;
 
 use Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider;
 use BladeUI\Icons\Factory as IconFactory;
 use Carbon\CarbonImmutable;
 use Closure;
 use Easi\DB2\Database\ReservedWords;
-use Easi\DB2\DB2ServiceProvider;
 use Elastic\Client\ClientBuilderInterface;
 use Elastic\Elasticsearch\Client as ElasticsearchClient;
 use Filament\Commands\FileGenerators\Resources\Pages\ResourceCreateRecordPageClassGenerator;
@@ -38,6 +37,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Console\RouteListCommand as LaravelRouteListCommand;
 use Illuminate\Http\Request;
+use Illuminate\Queue\CallQueuedHandler as LaravelCallQueuedHandler;
 use Illuminate\Queue\Console\MonitorCommand as LaravelQueueMonitorCommand;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Routing\Router;
@@ -54,115 +54,124 @@ use Illuminate\Support\Str;
 use Illuminate\Translation\Translator;
 use Illuminate\Validation\Rules\Password;
 use InvalidArgumentException;
+use Laraplate\Core\Actions\Cron\LoadActiveCronJobsAction;
+use Laraplate\Core\ApplicationContent\ApplicationContentRetrievalProviderRegistry;
+use Laraplate\Core\ApplicationContent\Contracts\ApplicationContentRetrievalProviderRegistryInterface;
+use Laraplate\Core\Authorization\PermissionManifest;
+use Laraplate\Core\Cache\CacheManager as CoreCacheManager;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\CacheLabelIndexFactory;
+use Laraplate\Core\Cache\Labels\LabelledCache;
+use Laraplate\Core\Cache\Labels\MeasuredLabelIndex;
+use Laraplate\Core\Cache\Labels\PendingLabelFlushes;
+use Laraplate\Core\Console\PruneCacheLabelsCommand;
+use Laraplate\Core\Console\PruneMediaDraftsCommand;
+use Laraplate\Core\Console\PruneNotificationsCommand;
+use Laraplate\Core\Console\PruneSearchQueryStatsCommand;
+use Laraplate\Core\Console\WarmCacheCommand;
+use Laraplate\Core\Contracts\BootSampler;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Contracts\OutboxPublisher;
+use Laraplate\Core\Contracts\RefreshesConfigCache;
+use Laraplate\Core\Database\BlueprintStatements;
+use Laraplate\Core\Database\SqlServer\SqlServerConnection;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Exceptions\ConfigurationException;
+use Laraplate\Core\Filament\Generators\LaraplateResourceClassGenerator;
+use Laraplate\Core\Filament\Generators\LaraplateResourceCreateRecordPageClassGenerator;
+use Laraplate\Core\Filament\Generators\LaraplateResourceEditRecordPageClassGenerator;
+use Laraplate\Core\Filament\Generators\LaraplateResourceFormSchemaClassGenerator;
+use Laraplate\Core\Filament\Generators\LaraplateResourceInfolistSchemaClassGenerator;
+use Laraplate\Core\Filament\Generators\LaraplateResourceListRecordsPageClassGenerator;
+use Laraplate\Core\Filament\Generators\LaraplateResourceTableClassGenerator;
+use Laraplate\Core\Filament\LaraplatePanelProvider;
+use Laraplate\Core\Filament\ResourceSchemaContributorRegistry;
+use Laraplate\Core\Filament\Utils\AttributeLabelResolver;
+use Laraplate\Core\Filament\Utils\HiddenToggleHydrator;
+use Laraplate\Core\Graph\Contracts\GraphProviderRegistryInterface;
+use Laraplate\Core\Graph\Contracts\GraphToolGatewayInterface;
+use Laraplate\Core\Graph\GraphProviderRegistry;
+use Laraplate\Core\Graph\GraphToolGateway;
+use Laraplate\Core\Helpers\ContentLocale;
+use Laraplate\Core\Http\Controllers\DocsController;
+use Laraplate\Core\Http\Middleware\AddContext;
+use Laraplate\Core\Http\Middleware\ApplyDatabaseSettingsOverlay;
+use Laraplate\Core\Http\Middleware\AuthenticateApiRequest;
+use Laraplate\Core\Http\Middleware\LocalizationMiddleware;
+use Laraplate\Core\Http\Middleware\PreviewMiddleware;
+use Laraplate\Core\Import\Events\ImportSessionCompleted;
+use Laraplate\Core\Import\Events\ImportSessionFailed;
+use Laraplate\Core\Import\Importers\UserImporter;
+use Laraplate\Core\Import\Support\EntityImporterRegistry;
+use Laraplate\Core\Import\Support\ImportFailureReport;
+use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Install\LaraplateBootstrapServiceProvider;
+use Laraplate\Core\Listeners\LogoutOtherDevicesListener;
+use Laraplate\Core\Listeners\SendImportFinishedNotification;
+use Laraplate\Core\Locking\Console\ModelLockSweepCommand;
+use Laraplate\Core\Locking\LockAwareUserProvider;
+use Laraplate\Core\Locking\Locked;
+use Laraplate\Core\Locking\LockingSettingConfirmation;
+use Laraplate\Core\Logging\SlowQueryLogger;
+use Laraplate\Core\Models\CronJob;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\User as CoreUser;
+use Laraplate\Core\Overrides\CallQueuedHandler;
+use Laraplate\Core\Overrides\ContextualValidator;
+use Laraplate\Core\Overrides\ListCommand as InternalListCommand;
+use Laraplate\Core\Overrides\Migrator;
+use Laraplate\Core\Overrides\ModuleServiceProvider;
+use Laraplate\Core\Overrides\QueueMonitorCommand;
+use Laraplate\Core\Overrides\RouteListCommand;
+use Laraplate\Core\Overrides\StatusCommand;
+use Laraplate\Core\Performance\BootTime;
+use Laraplate\Core\Performance\SubprocessBootSampler;
+use Laraplate\Core\Search\Contracts\IProfileVectorIndex;
+use Laraplate\Core\Search\DeferredSearchIndexing;
+use Laraplate\Core\Search\Engines\ElasticsearchEngine;
+use Laraplate\Core\Search\Engines\TypesenseEngine;
+use Laraplate\Core\Search\OwnerAuthorizerRegistry;
+use Laraplate\Core\Search\SearchableContributorRegistry;
+use Laraplate\Core\Search\Support\ElasticClientBuilder;
+use Laraplate\Core\Search\Support\OracleTextIndexes;
+use Laraplate\Core\Search\Support\PgvectorProfileIndex;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Services\CronParameters;
+use Laraplate\Core\Services\Crud\Aggregate\AggregateLimits;
+use Laraplate\Core\Services\Crud\DomainActionRegistry;
+use Laraplate\Core\Services\DatabaseConfigOverlay;
+use Laraplate\Core\Services\DynamicContentsService;
+use Laraplate\Core\Services\DynamicEntityService;
+use Laraplate\Core\Services\ModerationAdapterRegistry;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Services\SettingChangeConfirmations;
+use Laraplate\Core\Services\SettingsCacheCoordinator;
+use Laraplate\Core\Services\StubOutboxPublisher;
+use Laraplate\Core\SoftDeletes\SoftDeletes;
+use Laraplate\Core\SoftDeletes\SoftDeletesSettingConfirmation;
+use Laraplate\Core\Support\Db2Drivers;
+use Laraplate\Core\Support\DisplayTimezone;
+use Laraplate\Core\Support\Env\ConfigCacheRefresher;
+use Laraplate\Core\Support\Hierarchy\ClosureTableMaintainer;
+use Laraplate\Core\Support\Hierarchy\DynamicEntityCascade;
+use Laraplate\Core\Support\Hierarchy\OwnerCascade;
+use Laraplate\Core\Support\Hierarchy\OwnerCascadeRegistry;
+use Laraplate\Core\Support\LegacyClassAutoloader;
+use Laraplate\Core\Support\LegacyModuleNamespace;
+use Laraplate\Core\Support\ModuleNamespaceResolver;
+use Laraplate\Core\Support\OwnerTimestamp;
+use Laraplate\Core\Versioning\Contracts\VersionSetManagerInterface;
+use Laraplate\Core\Versioning\Contracts\VersionWriterInterface;
+use Laraplate\Core\Versioning\VersionActorResolver;
+use Laraplate\Core\Versioning\VersionEpochs;
+use Laraplate\Core\Versioning\VersioningSettingConfirmation;
+use Laraplate\Core\Versioning\VersionSetManager;
+use Laraplate\Core\Versioning\VersionWriter;
 use Laravel\Fortify\Features;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Scout\EngineManager;
-use Modules\Core\Actions\Cron\LoadActiveCronJobsAction;
-use Modules\Core\ApplicationContent\ApplicationContentRetrievalProviderRegistry;
-use Modules\Core\ApplicationContent\Contracts\ApplicationContentRetrievalProviderRegistryInterface;
-use Modules\Core\Authorization\PermissionManifest;
-use Modules\Core\Cache\CacheManager as CoreCacheManager;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Cache\Labels\CacheLabelIndexFactory;
-use Modules\Core\Cache\Labels\LabelledCache;
-use Modules\Core\Cache\Labels\MeasuredLabelIndex;
-use Modules\Core\Cache\Labels\PendingLabelFlushes;
-use Modules\Core\Console\PruneCacheLabelsCommand;
-use Modules\Core\Console\PruneMediaDraftsCommand;
-use Modules\Core\Console\PruneNotificationsCommand;
-use Modules\Core\Console\PruneSearchQueryStatsCommand;
-use Modules\Core\Console\WarmCacheCommand;
-use Modules\Core\Contracts\BootSampler;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Contracts\OutboxPublisher;
-use Modules\Core\Contracts\RefreshesConfigCache;
-use Modules\Core\Database\SqlServer\SqlServerConnection;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Exceptions\ConfigurationException;
-use Modules\Core\Filament\Generators\LaraplateResourceClassGenerator;
-use Modules\Core\Filament\Generators\LaraplateResourceCreateRecordPageClassGenerator;
-use Modules\Core\Filament\Generators\LaraplateResourceEditRecordPageClassGenerator;
-use Modules\Core\Filament\Generators\LaraplateResourceFormSchemaClassGenerator;
-use Modules\Core\Filament\Generators\LaraplateResourceInfolistSchemaClassGenerator;
-use Modules\Core\Filament\Generators\LaraplateResourceListRecordsPageClassGenerator;
-use Modules\Core\Filament\Generators\LaraplateResourceTableClassGenerator;
-use Modules\Core\Filament\ResourceSchemaContributorRegistry;
-use Modules\Core\Filament\Utils\AttributeLabelResolver;
-use Modules\Core\Filament\Utils\HiddenToggleHydrator;
-use Modules\Core\Graph\Contracts\GraphProviderRegistryInterface;
-use Modules\Core\Graph\Contracts\GraphToolGatewayInterface;
-use Modules\Core\Graph\GraphProviderRegistry;
-use Modules\Core\Graph\GraphToolGateway;
-use Modules\Core\Helpers\ContentLocale;
-use Modules\Core\Http\Controllers\DocsController;
-use Modules\Core\Http\Middleware\AddContext;
-use Modules\Core\Http\Middleware\ApplyDatabaseSettingsOverlay;
-use Modules\Core\Http\Middleware\AuthenticateApiRequest;
-use Modules\Core\Http\Middleware\LocalizationMiddleware;
-use Modules\Core\Http\Middleware\PreviewMiddleware;
-use Modules\Core\Import\Events\ImportSessionCompleted;
-use Modules\Core\Import\Events\ImportSessionFailed;
-use Modules\Core\Import\Importers\UserImporter;
-use Modules\Core\Import\Support\EntityImporterRegistry;
-use Modules\Core\Import\Support\ImportFailureReport;
-use Modules\Core\Inspector\SchemaInspector;
-use Modules\Core\Listeners\LogoutOtherDevicesListener;
-use Modules\Core\Listeners\SendImportFinishedNotification;
-use Modules\Core\Locking\Console\ModelLockSweepCommand;
-use Modules\Core\Locking\LockAwareUserProvider;
-use Modules\Core\Locking\Locked;
-use Modules\Core\Locking\LockingSettingConfirmation;
-use Modules\Core\Logging\SlowQueryLogger;
-use Modules\Core\Models\CronJob;
-use Modules\Core\Models\License;
-use Modules\Core\Models\User as CoreUser;
-use Modules\Core\Overrides\ContextualValidator;
-use Modules\Core\Overrides\ListCommand as InternalListCommand;
-use Modules\Core\Overrides\Migrator;
-use Modules\Core\Overrides\ModuleServiceProvider;
-use Modules\Core\Overrides\QueueMonitorCommand;
-use Modules\Core\Overrides\RouteListCommand;
-use Modules\Core\Overrides\StatusCommand;
-use Modules\Core\Performance\BootTime;
-use Modules\Core\Performance\SubprocessBootSampler;
-use Modules\Core\Search\Contracts\IProfileVectorIndex;
-use Modules\Core\Search\DeferredSearchIndexing;
-use Modules\Core\Search\Engines\ElasticsearchEngine;
-use Modules\Core\Search\Engines\TypesenseEngine;
-use Modules\Core\Search\OwnerAuthorizerRegistry;
-use Modules\Core\Search\SearchableContributorRegistry;
-use Modules\Core\Search\Support\ElasticClientBuilder;
-use Modules\Core\Search\Support\OracleTextIndexes;
-use Modules\Core\Search\Support\PgvectorProfileIndex;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Services\CronParameters;
-use Modules\Core\Services\Crud\Aggregate\AggregateLimits;
-use Modules\Core\Services\Crud\DomainActionRegistry;
-use Modules\Core\Services\DatabaseConfigOverlay;
-use Modules\Core\Services\DynamicContentsService;
-use Modules\Core\Services\DynamicEntityService;
-use Modules\Core\Services\ModerationAdapterRegistry;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Services\SettingChangeConfirmations;
-use Modules\Core\Services\SettingsCacheCoordinator;
-use Modules\Core\Services\StubOutboxPublisher;
-use Modules\Core\SoftDeletes\SoftDeletes;
-use Modules\Core\SoftDeletes\SoftDeletesSettingConfirmation;
-use Modules\Core\Support\Db2Drivers;
-use Modules\Core\Support\DisplayTimezone;
-use Modules\Core\Support\Env\ConfigCacheRefresher;
-use Modules\Core\Support\Hierarchy\ClosureTableMaintainer;
-use Modules\Core\Support\Hierarchy\DynamicEntityCascade;
-use Modules\Core\Support\Hierarchy\OwnerCascade;
-use Modules\Core\Support\Hierarchy\OwnerCascadeRegistry;
-use Modules\Core\Support\OwnerTimestamp;
-use Modules\Core\Versioning\Contracts\VersionSetManagerInterface;
-use Modules\Core\Versioning\Contracts\VersionWriterInterface;
-use Modules\Core\Versioning\VersionActorResolver;
-use Modules\Core\Versioning\VersionEpochs;
-use Modules\Core\Versioning\VersioningSettingConfirmation;
-use Modules\Core\Versioning\VersionSetManager;
-use Modules\Core\Versioning\VersionWriter;
+use Nwidart\Modules\Constants\ModuleEvent;
 use Nwidart\Modules\Module as NwidartModule;
 use Override;
 use PDO;
@@ -175,8 +184,6 @@ use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
 use Typesense\Client as TypesenseClient;
 use Wotz\SwaggerUi\Http\Controllers\OpenApiJsonController;
-use Yajra\Oci8\Oci8ServiceProvider;
-use Yajra\Oci8\Oci8ValidationServiceProvider;
 
 /**
  * @property Application $app
@@ -241,12 +248,52 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->configureUrls();
         $this->configureFilamentDefaults();
         $this->registerModuleMacros();
+        BlueprintStatements::register();
         $this->registerValidationOverrides();
         $this->registerCacheWarmOnBoot();
         $this->registerImportEntities();
         $this->registerImportListeners();
         $this->registerSlowQueryLog();
         $this->registerTaxonomyOwnerCascades();
+        $this->registerModuleChangeListeners();
+        $this->registerInstallConfigTemplates();
+    }
+
+    /**
+     * The database drivers, for an application where neither the bootstrap provider nor the host's early hook
+     * registered them before the module repository. Where one did, each provider is registered already and Laravel
+     * returns it without registering it again. {@see LaraplateBootstrapServiceProvider::registerDatabaseDrivers()}.
+     */
+    public function registerDatabaseDrivers(): void
+    {
+        LaraplateBootstrapServiceProvider::registerDatabaseDrivers($this->app);
+    }
+
+    /**
+     * Registers the backoffice panel provider when `laraplate.panel.enabled` is true.
+     *
+     * The provider is `laraplate.panel.provider`, so an application can replace the panel with a subclass of
+     * {@see LaraplatePanelProvider}; any other value throws an `InvalidArgumentException`. It runs from `register()`
+     * after the configuration merge, the first moment the flag holds the application's value, and before any provider
+     * boots, as Filament needs.
+     */
+    public function registerPanel(): void
+    {
+        if (config('laraplate.panel.enabled') !== true) {
+            return;
+        }
+
+        $provider = config('laraplate.panel.provider', LaraplatePanelProvider::class);
+
+        if (! is_string($provider) || ! is_a($provider, LaraplatePanelProvider::class, true)) {
+            throw new InvalidArgumentException(sprintf(
+                'The "laraplate.panel.provider" key must name %s or a subclass of it, %s given.',
+                LaraplatePanelProvider::class,
+                is_string($provider) ? '"' . $provider . '"' : get_debug_type($provider),
+            ));
+        }
+
+        $this->app->register($provider);
     }
 
     /**
@@ -260,6 +307,21 @@ final class CoreServiceProvider extends ModuleServiceProvider
     #[Override]
     public function register(): void
     {
+        // Bound before parent::register(): every module provider, this one first, derives its namespaces through it.
+        // Roots and class lookups are facts about installed code, not about a request: safe to share. The base
+        // provider binds the same singleton when a module registers first, so the order does not matter.
+        $this->app->singletonIf(IModuleNamespaceResolver::class, ModuleNamespaceResolver::class);
+
+        // Queued jobs and cached values may still name a class by the old root of a Laraplate module, and so may an
+        // application user model: registered before the user class is loaded below.
+        // Each new application replaces the loader the previous one appended: one per process. The loader reads the
+        // namespace map through the current container, so it keeps no application reachable.
+        $this->app->singleton(LegacyModuleNamespace::class);
+        $this->app->singleton(LegacyClassAutoloader::class, static fn (): LegacyClassAutoloader => LegacyClassAutoloader::throughContainer());
+        $this->app->make(LegacyClassAutoloader::class)->register();
+        // A command queued before the rename keys its private state by old class names: forward them before unserialize.
+        $this->app->bind(LaravelCallQueuedHandler::class, CallQueuedHandler::class);
+
         throw_unless(is_subclass_of(user_class(), CoreUser::class), ConfigurationException::class, 'User class is not ' . CoreUser::class);
 
         parent::register();
@@ -278,6 +340,9 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->app->bind(OpenApiJsonController::class, DocsController::class);
 
         $this->app->register(FortifyServiceProvider::class);
+
+        // After parent::register(), which merged config/laraplate.php over the application's own file.
+        $this->registerPanel();
 
         // Scoped, not singleton: both services memoize hydrated models for the current
         // request only (Entity/Preset collections, DynamicEntity instances built from the
@@ -363,21 +428,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         // Search contracts, the database engine and the fallbacks the AI module overrides.
         $this->app->register(SearchServiceProvider::class);
 
-        $oci8_provider = Oci8ServiceProvider::class;
-        $oci8_validation_provider = Oci8ValidationServiceProvider::class;
-
-        if (extension_loaded('oci8')
-            && class_exists($oci8_provider)
-            && class_exists($oci8_validation_provider)) {
-            $this->app->register($oci8_provider);
-            $this->app->register($oci8_validation_provider);
-        }
-
-        $db2_provider = DB2ServiceProvider::class;
-
-        if (extension_loaded('pdo_odbc') && class_exists($db2_provider)) {
-            $this->app->register($db2_provider);
-        }
+        $this->registerDatabaseDrivers();
 
         $this->registerMigrationOverrides();
         $this->registerConsoleCommandOverrides();
@@ -403,11 +454,11 @@ final class CoreServiceProvider extends ModuleServiceProvider
         }
 
         $this->commands($this->cachedCommandClasses(function () use ($module_commands_subpath): array {
-            $commands = $this->inspectFolderCommands($module_commands_subpath);
+            $commands = $this->commandClassesIn($module_commands_subpath);
 
             foreach (['Locking', 'Search', 'SoftDeletes'] as $folder) {
                 $subpath = Str::replace('Console', $folder . '/Console', $module_commands_subpath);
-                array_push($commands, ...$this->inspectFolderCommands($subpath));
+                array_push($commands, ...$this->commandClassesIn($subpath));
             }
 
             return $commands;
@@ -499,7 +550,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $name = $column->getName();
         $last_segment = Str::afterLast($name, '.');
 
-        if (str_contains($name, '->') || ReservedWords::contains($last_segment) || $last_segment === $instance->getKeyName()) {
+        if (str_contains($name, '->') || (class_exists(ReservedWords::class) && ReservedWords::contains($last_segment)) || $last_segment === $instance->getKeyName()) {
             return null;
         }
 
@@ -552,6 +603,20 @@ final class CoreServiceProvider extends ModuleServiceProvider
         }
 
         Event::listen(QueryExecuted::class, [SlowQueryLogger::class, 'handle']);
+    }
+
+    /**
+     * A module created by `module:make` or deleted through Nwidart changes the installed modules in this process: the
+     * namespace resolver forgets what it memoised about them. Nwidart fires no event when its repository is only
+     * rescanned (resetModules()), so a module folder added by hand needs a new process.
+     */
+    private function registerModuleChangeListeners(): void
+    {
+        Event::listen(['modules.*.' . ModuleEvent::CREATED, 'modules.*.' . ModuleEvent::DELETED], function (): void {
+            if ($this->app->resolved(IModuleNamespaceResolver::class)) {
+                $this->app->make(IModuleNamespaceResolver::class)->flush();
+            }
+        });
     }
 
     /**
@@ -699,7 +764,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
         $this->app->alias(BaseSoftDeletes::class, SoftDeletes::class);
 
-        if ($this->app->isLocal()) {
+        if ($this->app->isLocal() && class_exists(IdeHelperServiceProvider::class)) {
             $this->app->register(IdeHelperServiceProvider::class);
         }
     }
@@ -782,6 +847,21 @@ final class CoreServiceProvider extends ModuleServiceProvider
             'isLaraplateOwned',
             fn (): bool => is_laraplate_owned_module($this->getName()),
         );
+    }
+
+    /**
+     * The configuration files an application needs before Laraplate can boot in it, published by `laraplate:install`
+     * only where the application has none: the module scan, the Filament module settings and the Horizon supervisors.
+     */
+    private function registerInstallConfigTemplates(): void
+    {
+        $templates = module_path($this->name, 'resources/install/config');
+
+        $this->publishes([
+            $templates . '/modules.php' => config_path('modules.php'),
+            $templates . '/filament-modules.php' => config_path('filament-modules.php'),
+            $templates . '/horizon.php' => config_path('horizon.php'),
+        ], 'laraplate-install-config');
     }
 
     private function configureFortifyFeatures(): void
@@ -977,7 +1057,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         // The order inside each group is load-bearing. The overlay copies dotted
         // settings onto config, app.locale included, so it has to run before the locale
         // is resolved; AddContext records the resolved locale, so it runs last.
-        // /admin declares its own stack and is wired in AdminPanelProvider instead.
+        // /admin declares its own stack and is wired in LaraplatePanelProvider instead.
         $surfaces = ['web' => 'app', 'api' => 'api'];
 
         foreach ($surfaces as $group => $scope) {

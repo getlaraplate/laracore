@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Locking\Console;
+namespace Laraplate\Core\Locking\Console;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
 use Override;
 
 class OptimisticLockAddCommand extends LockedAddCommand
@@ -14,7 +14,7 @@ class OptimisticLockAddCommand extends LockedAddCommand
     public $signature = 'model:optimistic-lock-add {model} {--namespace=}';
 
     #[Override]
-    public $description = 'Add a migration to add optimistic locking columns to a model <fg=green>(⚡ Modules\Core)</fg=green>';
+    public $description = 'Add a migration to add optimistic locking columns to a model <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     #[Override]
     public function generateMigrationPath(Model $instance): string

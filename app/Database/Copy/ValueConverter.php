@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Database\Copy;
+namespace Laraplate\Core\Database\Copy;
 
 /**
  * Adapts a value read from one engine to the column type of the table it is written to.

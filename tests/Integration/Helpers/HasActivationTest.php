@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Tests\Stubs\ActivationStubModel;
+use Laraplate\Core\Tests\Stubs\ActivationStubModel;
 
 beforeEach(function (): void {
     Schema::create('activation_stub', function (Blueprint $table): void {

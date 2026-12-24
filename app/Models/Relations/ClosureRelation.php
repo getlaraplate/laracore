@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Relations;
+namespace Laraplate\Core\Models\Relations;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -27,8 +27,8 @@ use WeakMap;
  * itself, the nodes beyond it stay. The key of the nodes is the last order, after any order a global scope adds,
  * so nodes that tie on every other order come back in the same order on every database.
  *
- * The closure rows are written only by {@see \Modules\Core\Support\Hierarchy\ClosureTableMaintainer}, through the
- * model events of {@see \Modules\Core\Models\Concerns\HasClosureTable}: every pivot write of the relation throws.
+ * The closure rows are written only by {@see \Laraplate\Core\Support\Hierarchy\ClosureTableMaintainer}, through the
+ * model events of {@see \Laraplate\Core\Models\Concerns\HasClosureTable}: every pivot write of the relation throws.
  *
  * @template TRelatedModel of Model
  * @template TDeclaringModel of Model

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -11,9 +11,9 @@ use Illuminate\Database\Eloquent\Model;
  * A model whose rows are retired rather than removed, and whose soft deletion can
  * be switched off per installation.
  *
- * Supplied by {@see \Modules\Core\SoftDeletes\SoftDeletes}, which wraps Laravel's
+ * Supplied by {@see \Laraplate\Core\SoftDeletes\SoftDeletes}, which wraps Laravel's
  * own trait and adds the settings-driven switch. Every model extending
- * {@see \Modules\Core\Overrides\Model} has it, which is where the contract is
+ * {@see \Laraplate\Core\Overrides\Model} has it, which is where the contract is
  * declared: generic code taking an `Illuminate\Database\Eloquent\Model` cannot know
  * that, and asked for `getDeletedAtColumn()` on faith.
  *

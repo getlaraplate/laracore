@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Casts;
+namespace Laraplate\Core\Casts;
 
 use Cron\CronExpression as CoreCronExpression;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;

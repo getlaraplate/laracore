@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Utils;
+namespace Laraplate\Core\Filament\Utils;
 
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\IOptimisticLockableModel;
-use Modules\Core\Helpers\LocaleContext;
+use Laraplate\Core\Contracts\IOptimisticLockableModel;
+use Laraplate\Core\Helpers\LocaleContext;
 use Override;
 
 /**

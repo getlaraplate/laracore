@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * A model carrying an on/off flag, whose column it names itself.
  *
- * Supplied in full by {@see \Modules\Core\Models\Concerns\HasActivation}. Generic
+ * Supplied in full by {@see \Laraplate\Core\Models\Concerns\HasActivation}. Generic
  * code asks for this contract rather than for an Eloquent Model, so a table that
  * renders an activation toggle states the requirement it actually has.
  *

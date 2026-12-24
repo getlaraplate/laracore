@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support;
+namespace Laraplate\Core\Support;
 
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use InvalidArgumentException;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use ReflectionMethod;
 use ReflectionNamedType;
 
@@ -118,8 +119,8 @@ final class ComputedColumnGuard
 
     /**
      * Whether a method may be called on a row by the CRUD read: a public, non-static method with no required
-     * parameter, written in the application (not inherited from Eloquent, its query builders or a vendor
-     * package), not a relation and not a write.
+     * parameter, written in the application or in a module (not inherited from Eloquent, its query builders or a
+     * vendor package that is not a module), not a relation and not a write.
      */
     public static function isSafeMethod(Model $model, string $name): bool
     {
@@ -147,7 +148,22 @@ final class ComputedColumnGuard
 
         $file = $method->getFileName();
 
-        return $file === false || ! str_contains($file, DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR);
+        return $file === false
+            || ! str_contains($file, DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR)
+            || self::isModuleFile($file);
+    }
+
+    /**
+     * Whether a file belongs to an installed module: Laraplate's own code, even where Composer put the module under
+     * `vendor/`. Without a module resolver in the container no file is a module's.
+     */
+    private static function isModuleFile(string $file): bool
+    {
+        if (! app()->bound(IModuleNamespaceResolver::class)) {
+            return false;
+        }
+
+        return app(IModuleNamespaceResolver::class)->moduleOfPath($file) !== null;
     }
 
     private static function isDeclaredComputed(Model $model, string $name): bool

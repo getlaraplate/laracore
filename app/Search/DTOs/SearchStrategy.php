@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\DTOs;
+namespace Laraplate\Core\Search\DTOs;
 
-use Modules\Core\Search\Contracts\IQueryIntentParser;
-use Modules\Core\Search\Contracts\IReranker;
-use Modules\Core\Search\Contracts\ISearchPlanner;
-use Modules\Core\Search\Contracts\ITextEmbedder;
-use Modules\Core\Search\Enums\SearchMode;
+use Laraplate\Core\Search\Contracts\IQueryIntentParser;
+use Laraplate\Core\Search\Contracts\IReranker;
+use Laraplate\Core\Search\Contracts\ISearchPlanner;
+use Laraplate\Core\Search\Contracts\ITextEmbedder;
+use Laraplate\Core\Search\Enums\SearchMode;
 
 /**
- * The coherent set of components one search runs with, as decided by an {@see \Modules\Core\Search\Contracts\ISearchStrategyResolver}.
+ * The coherent set of components one search runs with, as decided by an {@see \Laraplate\Core\Search\Contracts\ISearchStrategyResolver}.
  *
  * Built as a whole so an incoherent mixture cannot be assembled by accident, and so the caller has what it needs to
  * fill the response meta. A null embedder means the vector stage is skipped.

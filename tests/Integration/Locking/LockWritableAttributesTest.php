@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Locking\Exceptions\LockedModelException;
-use Modules\Core\Tests\Stubs\Locking\PartiallyWritableLockModel;
-use Modules\Core\Tests\Stubs\Locking\StrictlyLockedTestModel;
+use Laraplate\Core\Locking\Exceptions\LockedModelException;
+use Laraplate\Core\Tests\Stubs\Locking\PartiallyWritableLockModel;
+use Laraplate\Core\Tests\Stubs\Locking\StrictlyLockedTestModel;
 
 beforeEach(function (): void {
     config()->set('core.locking.prevent_modifications', true);

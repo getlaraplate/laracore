@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Requests;
+namespace Laraplate\Core\Http\Requests;
 
 use function modules;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
-use Modules\Core\Casts\CrudRequestData;
-use Modules\Core\Casts\IParsableRequest;
-use Modules\Core\Models\DynamicEntity;
-use Modules\Core\Services\Crud\CrudEntityGuard;
+use Laraplate\Core\Casts\CrudRequestData;
+use Laraplate\Core\Casts\IParsableRequest;
+use Laraplate\Core\Models\DynamicEntity;
+use Laraplate\Core\Services\Crud\CrudEntityGuard;
 use Nwidart\Modules\Facades\Module;
 use Override;
 

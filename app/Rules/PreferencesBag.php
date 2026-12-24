@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Rules;
+namespace Laraplate\Core\Rules;
 
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;

@@ -6,7 +6,7 @@ namespace App\Models\Pivot;
 
 use App\Models\Entity;
 use App\Models\Preset;
-use Modules\Core\Models\Pivot\Presettable as CorePresettable;
+use Laraplate\Core\Models\Pivot\Presettable as CorePresettable;
 use Override;
 
 /**

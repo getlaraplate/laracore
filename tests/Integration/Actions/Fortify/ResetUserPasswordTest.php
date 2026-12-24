@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Actions\Fortify\ResetUserPassword;
-use Modules\Core\Models\User;
+use Laraplate\Core\Actions\Fortify\ResetUserPassword;
+use Laraplate\Core\Models\User;
 
 it('resets user password with valid input', function (): void {
     $user = User::factory()->create(['password' => Hash::make('old')]);

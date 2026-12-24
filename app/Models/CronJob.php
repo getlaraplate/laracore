@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
-use Modules\Core\Casts\CronExpression as CronExpressionCast;
-use Modules\Core\Contracts\IActivatableModel;
-use Modules\Core\Contracts\ILockableModel;
-use Modules\Core\Database\Factories\CronJobFactory;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Locking\Traits\HasLocks;
-use Modules\Core\Models\Concerns\HasActivation;
-use Modules\Core\Overrides\Model;
-use Modules\Core\Rules\CronExpression as CronExpressionRule;
-use Modules\Core\Rules\CronParametersList;
+use Laraplate\Core\Casts\CronExpression as CronExpressionCast;
+use Laraplate\Core\Contracts\IActivatableModel;
+use Laraplate\Core\Contracts\ILockableModel;
+use Laraplate\Core\Database\Factories\CronJobFactory;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Locking\Traits\HasLocks;
+use Laraplate\Core\Models\Concerns\HasActivation;
+use Laraplate\Core\Overrides\Model;
+use Laraplate\Core\Rules\CronExpression as CronExpressionRule;
+use Laraplate\Core\Rules\CronParametersList;
 use Override;
 
 /**

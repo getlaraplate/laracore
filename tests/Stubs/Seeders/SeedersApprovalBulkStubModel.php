@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Seeders;
+namespace Laraplate\Core\Tests\Stubs\Seeders;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\Concerns\HasApprovals;
+use Laraplate\Core\Models\Concerns\HasApprovals;
 
 final class SeedersApprovalBulkStubModel extends Model
 {

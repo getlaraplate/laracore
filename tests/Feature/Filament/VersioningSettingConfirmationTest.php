@@ -7,17 +7,17 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Schema;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Filament\Resources\Settings\Pages\EditSetting;
+use Laraplate\Core\Jobs\PurgeVersionHistoryJob;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocument;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
+use Laraplate\Core\Versioning\VersionHistoryPurger;
 use Livewire\Livewire;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Filament\Resources\Settings\Pages\EditSetting;
-use Modules\Core\Jobs\PurgeVersionHistoryJob;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Models\Version;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocument;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocumentTranslation;
-use Modules\Core\Versioning\VersionHistoryPurger;
 
 uses(RefreshDatabase::class);
 

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Support;
+namespace Laraplate\Core\Tests\Support;
 
 use App\Casts\EntityType;
 use App\Models\Entity;
 use App\Models\Preset;
 use Illuminate\Support\Str;
-use Modules\Core\Helpers\HelpersCache;
+use Laraplate\Core\Helpers\HelpersCache;
 
 /**
  * Core-owned dynamic entity fixtures, so Core tests do not need a module (CMS, ERP...) to have

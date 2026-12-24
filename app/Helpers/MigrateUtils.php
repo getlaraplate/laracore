@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Helpers;
+namespace Laraplate\Core\Helpers;
 
+use Closure;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Model;
@@ -11,14 +12,20 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder as SchemaBuilder;
 use InvalidArgumentException;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Locking\Locked;
-use Modules\Core\Models\Concerns\HasValidity;
-use Modules\Core\Support\Db2Drivers;
+use Laraplate\Core\Database\BlueprintStatements;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Locking\Locked;
+use Laraplate\Core\Models\Concerns\HasValidity;
+use Laraplate\Core\Support\Db2Drivers;
 use PDOException;
 
 final class MigrateUtils
 {
+    /**
+     * The expression PostgreSQL and SQLite give the generated soft delete flag `is_deleted`.
+     */
+    public const string IS_DELETED_EXPRESSION = 'deleted_at IS NOT NULL';
+
     /**
      * The events a Db2 derived-column trigger is created for, one trigger each.
      *
@@ -56,11 +63,20 @@ final class MigrateUtils
         ?string $name = null,
         ?ConnectionInterface $connection = null,
     ): void {
-        $connection = self::connection($connection);
-        $index_name = $name ?? self::searchIndexName($table->getTable(), self::normalizeColumns($columns), 'prefix', $connection);
+        $index_name = $name ?? self::prefixIndexName($table->getTable(), $columns, $connection);
         self::assertIdentifier($index_name);
 
         $table->dropIndex($index_name);
+    }
+
+    /**
+     * The name {@see prefixIndex()} gives an index on the columns of a table when no name is passed.
+     *
+     * @param  string|list<string>  $columns
+     */
+    public static function prefixIndexName(string $table, string|array $columns, ?ConnectionInterface $connection = null): string
+    {
+        return self::searchIndexName($table, self::normalizeColumns($columns), 'prefix', self::connection($connection));
     }
 
     public static function fuzzyIndex(
@@ -149,8 +165,8 @@ final class MigrateUtils
      * Add a unique index over the rows that are not soft-deleted.
      *
      * `unique([..., 'deleted_at'])` does not do this: `deleted_at` is null on every live row, and a null in a
-     * unique key makes the row distinct on MySQL, MariaDB, PostgreSQL and SQLite. PostgreSQL and SQLite get a
-     * partial index; Oracle a function-based index whose key is all null on a deleted row; MySQL and MariaDB a
+     * unique key makes the row distinct on MySQL, MariaDB, PostgreSQL and SQLite. PostgreSQL, SQLite and SQL Server get
+     * a partial (filtered) index; Oracle a function-based index whose key is all null on a deleted row; MySQL and MariaDB a
      * stored `is_live` column (1, or null when deleted) added to the key; Db2 a `live_key` column (0 on a live row, the
      * row id on a deleted one) kept by a pair of triggers and added to the key, because the two Db2 variants have no
      * partial or null-skipping unique index in common. Call it after `Schema::create()`; the
@@ -178,7 +194,8 @@ final class MigrateUtils
         $wrapped_columns = array_map(static fn (string $column): string => $grammar->wrap($column), $columns);
 
         match (Db2Drivers::family($connection->getDriverName())) {
-            'pgsql', 'sqlite' => $connection->statement(sprintf(
+            // SQL Server ignores storedAs(), so is_live would stay null on every row; it has filtered indexes.
+            'pgsql', 'sqlite', 'sqlsrv' => $connection->statement(sprintf(
                 'CREATE UNIQUE INDEX %s ON %s (%s) WHERE %s IS NULL',
                 $grammar->wrap($name),
                 $grammar->wrapTable($table),
@@ -207,7 +224,7 @@ final class MigrateUtils
 
     /**
      * Create, when missing, the table of the hierarchy locks on the connection: one row per closure table, keyed by
-     * its name, that {@see \Modules\Core\Support\Hierarchy\ClosureTableMaintainer::lock()} locks and bumps before
+     * its name, that {@see \Laraplate\Core\Support\Hierarchy\ClosureTableMaintainer::lock()} locks and bumps before
      * any closure write, so writers of one hierarchy run one at a time. Rows are created on the first write.
      *
      * Every connection that holds a closure table needs it; Core's own migration creates it on the default one.
@@ -234,9 +251,9 @@ final class MigrateUtils
      * One row per ancestor and descendant pair, the node itself included at depth 0. Both keys reference the
      * model table's `id` and cascade on delete, so a deleted node takes its own rows with it; the rows that
      * link its ancestors to its descendants are removed by
-     * {@see \Modules\Core\Support\Hierarchy\ClosureTableMaintainer::detachChildren()} (a model delete) or
-     * {@see \Modules\Core\Support\Hierarchy\ClosureTableMaintainer::detachSubtreesOf()} (a bulk delete), or rooted by
-     * {@see \Modules\Core\Support\Hierarchy\ClosureTableMaintainer::rootParentless()} (an owner's cascade). No timestamps: rows
+     * {@see \Laraplate\Core\Support\Hierarchy\ClosureTableMaintainer::detachChildren()} (a model delete) or
+     * {@see \Laraplate\Core\Support\Hierarchy\ClosureTableMaintainer::detachSubtreesOf()} (a bulk delete), or rooted by
+     * {@see \Laraplate\Core\Support\Hierarchy\ClosureTableMaintainer::rootParentless()} (an owner's cascade). No timestamps: rows
      * are derived from the model table's parent column and rebuilt from it.
      *
      * Assumes the model table's key is a big-integer `id` (as created by `$table->id()`): both keys are
@@ -333,67 +350,75 @@ final class MigrateUtils
             $index_name = $table_name . '_validity_idx';
 
             if (! $schema->hasIndex($table_name, [$valid_from_column, $valid_to_column]) && ! $schema->hasIndex($table_name, $index_name)) {
-                $connection->afterCommit(function () use ($connection, $table, $table_name, $valid_from_column, $valid_to_column, $index_name): void {
-                    $grammar = $connection->getQueryGrammar();
-                    $driver_name = $connection->getDriverName();
-                    match (true) {
-                        $driver_name === 'pgsql' => $connection->statement(sprintf(
-                            'CREATE INDEX %s ON %s (%s DESC, %s)',
-                            $grammar->wrap($index_name),
-                            $grammar->wrapTable($table_name),
-                            $grammar->wrap($valid_from_column),
-                            $grammar->wrap($valid_to_column),
-                        )),
-                        Db2Drivers::is($driver_name) => $connection->statement(sprintf(
-                            'CREATE INDEX %s ON %s (%s, %s)',
-                            $grammar->wrap($index_name),
-                            $grammar->wrapTable($table_name),
-                            $grammar->wrap($valid_from_column),
-                            $grammar->wrap($valid_to_column),
-                        )),
-                        default => $table->index([$valid_from_column, $valid_to_column], $index_name),
-                    };
-                });
+                self::createValidityIndex($table, [$valid_from_column, $valid_to_column], $index_name, $connection);
             }
         }
 
         $index_name = $table_name . '_validity_deleted_idx';
 
         if ($hasSoftDelete && $hasValidity && ! $schema->hasIndex($table_name, [$valid_from_column, $valid_to_column, 'is_deleted']) && ! $schema->hasIndex($table_name, $index_name)) {
-            $connection->afterCommit(function () use ($connection, $table, $table_name, $valid_from_column, $valid_to_column, $index_name): void {
-                $grammar = $connection->getQueryGrammar();
-                $driver_name = $connection->getDriverName();
-                match (true) {
-                    $driver_name === 'pgsql' => $connection->statement(sprintf(
-                        'CREATE INDEX %s ON %s (%s DESC, %s, %s)',
-                        $grammar->wrap($index_name),
-                        $grammar->wrapTable($table_name),
-                        $grammar->wrap($valid_from_column),
-                        $grammar->wrap($valid_to_column),
-                        $grammar->wrap('is_deleted'),
-                    )),
-                    Db2Drivers::is($driver_name) => $connection->statement(sprintf(
-                        'CREATE INDEX %s ON %s (%s, %s, %s)',
-                        $grammar->wrap($index_name),
-                        $grammar->wrapTable($table_name),
-                        $grammar->wrap($valid_from_column),
-                        $grammar->wrap($valid_to_column),
-                        $grammar->wrap('is_deleted'),
-                    )),
-                    default => $table->index([$valid_from_column, $valid_to_column, 'is_deleted'], $index_name),
-                };
-            });
+            self::createValidityIndex($table, [$valid_from_column, $valid_to_column, 'is_deleted'], $index_name, $connection);
         }
     }
 
     /**
+     * The columns {@see timestamps()} adds for the parts asked for, whether or not the table has them.
+     *
+     * @return list<string>
+     */
+    public static function timestampColumns(
+        bool $hasCreateUpdate = true,
+        bool $hasSoftDelete = false,
+        bool $hasLocks = false,
+        bool $hasValidity = false,
+        bool $hasUpdatedAt = true,
+    ): array {
+        $columns = [];
+
+        if ($hasCreateUpdate) {
+            $columns[] = Model::CREATED_AT;
+
+            if ($hasUpdatedAt) {
+                $columns[] = Model::UPDATED_AT;
+            }
+        }
+
+        if ($hasSoftDelete) {
+            $columns[] = 'deleted_at';
+            $columns[] = 'is_deleted';
+        }
+
+        if ($hasLocks) {
+            $locked = new Locked();
+
+            foreach ([$locked->lockedAtColumn(), $locked->lockedByColumn(), $locked->lockedUntilColumn()] as $column) {
+                if ($column !== '' && $column !== '0') {
+                    $columns[] = $column;
+                }
+            }
+        }
+
+        if ($hasValidity) {
+            $columns[] = HasValidity::validFromKey();
+            $columns[] = HasValidity::validToKey();
+        }
+
+        return $columns;
+    }
+
+    /**
      * Drop common timestamp columns from a table.
+     *
+     * With `$only`, a column is dropped only when it is in the list: a table shared with the application keeps the
+     * columns it had before Laraplate. The indexes {@see timestamps()} names are dropped when present either way,
+     * and so are the Db2 triggers of a dropped `is_deleted`.
      *
      * @param  Blueprint  $table  The table blueprint
      * @param  bool  $hasCreateUpdate  Drop created_at and updated_at columns
      * @param  bool  $hasSoftDelete  Drop soft delete functionality
      * @param  bool  $hasLocks  Drop locking columns
      * @param  bool  $hasValidity  Drop validity period columns
+     * @param  list<string>|null  $only  The only columns that may be dropped; null for every one
      */
     public static function dropTimestamps(
         Blueprint $table,
@@ -402,12 +427,15 @@ final class MigrateUtils
         bool $hasLocks = false,
         bool $hasValidity = false,
         ?ConnectionInterface $connection = null,
+        ?array $only = null,
     ): void {
         $connection = self::connection($connection);
         $schema = $connection->getSchemaBuilder();
         $table_name = $table->getTable();
         $valid_from_column = HasValidity::validFromKey();
         $valid_to_column = HasValidity::validToKey();
+        $allowed = static fn (string $column): bool => $only === null || in_array($column, $only, true);
+        $drops = static fn (string $column): bool => $allowed($column) && $schema->hasColumn($table_name, $column);
 
         // Indexes first, under the names timestamps() gives them: SQLite refuses to drop an indexed
         // column, and the validity index also holds is_deleted.
@@ -421,29 +449,29 @@ final class MigrateUtils
         if ($hasCreateUpdate) {
             self::dropIndexIfPresent($table, $schema, $table_name . '_created_at_idx');
 
-            if ($schema->hasColumn($table_name, Model::CREATED_AT)) {
+            if ($drops(Model::CREATED_AT)) {
                 $table->dropColumn(Model::CREATED_AT);
             }
 
-            if ($schema->hasColumn($table_name, Model::UPDATED_AT)) {
+            if ($drops(Model::UPDATED_AT)) {
                 $table->dropColumn(Model::UPDATED_AT);
             }
         }
 
         if ($hasSoftDelete) {
-            self::dropSoftDeletes($table, $connection);
+            self::dropSoftDeletes($table, $connection, $allowed);
         }
 
         if ($hasLocks) {
-            self::dropLocked($table, $connection);
+            self::dropLocked($table, $schema, $allowed);
         }
 
         if ($hasValidity) {
-            if ($schema->hasColumn($table_name, $valid_from_column)) {
+            if ($drops($valid_from_column)) {
                 $table->dropColumn($valid_from_column);
             }
 
-            if ($schema->hasColumn($table_name, $valid_to_column)) {
+            if ($drops($valid_to_column)) {
                 $table->dropColumn($valid_to_column);
             }
         }
@@ -468,7 +496,7 @@ final class MigrateUtils
             switch (Db2Drivers::family($connection->getDriverName())) {
                 case 'pgsql':
                 case 'sqlite':
-                    $table->boolean('is_deleted')->storedAs('deleted_at IS NOT NULL')->index($table->getTable() . '_is_deleted_idx')->comment('Whether the entity is deleted');
+                    $table->boolean('is_deleted')->storedAs(self::IS_DELETED_EXPRESSION)->index($table->getTable() . '_is_deleted_idx')->comment('Whether the entity is deleted');
 
                     break;
                 case 'oracle':
@@ -476,12 +504,17 @@ final class MigrateUtils
                     $table->boolean('is_deleted')->virtualAs("CASE WHEN deleted_at IS NOT NULL THEN '1' ELSE '0' END")->index($table->getTable() . '_is_deleted_idx')->comment('Whether the entity is deleted');
 
                     break;
+                case 'sqlsrv':
+                    // SQL Server ignores storedAs(): a computed column, persisted so it can be indexed.
+                    $table->computed('is_deleted', sprintf('CAST(CASE WHEN %s IS NULL THEN 0 ELSE 1 END AS bit)', $connection->getQueryGrammar()->wrap('deleted_at')))
+                        ->persisted()->index($table->getTable() . '_is_deleted_idx')->comment('Whether the entity is deleted');
+
+                    break;
                 case Db2Drivers::FAMILY:
-                    // Db2 has no expression-based generated columns: a trigger keeps the column
+                    // Db2 has no expression-based generated columns: a trigger keeps the column. The triggers are a
+                    // command of the blueprint, so they run once it has added the column, in a transaction or not.
                     $table->boolean('is_deleted')->default(false)->index($table->getTable() . '_is_deleted_idx')->comment('Whether the entity is deleted');
-                    $connection->afterCommit(function () use ($connection, $table): void {
-                        self::createBooleanTriggers($table, 'deleted', $connection);
-                    });
+                    self::createBooleanTriggers($table, 'deleted', $connection);
 
                     break;
                 default:
@@ -496,18 +529,20 @@ final class MigrateUtils
     /**
      * `is_deleted` goes first, with its index: it is computed from `deleted_at`, and no driver drops a
      * column a generated one still reads (Oracle ORA-54031, MySQL error 3108, PostgreSQL without CASCADE).
+     *
+     * @param  Closure(string): bool  $allowed  Whether a column may be dropped
      */
-    private static function dropSoftDeletes(Blueprint $table, Connection $connection): void
+    private static function dropSoftDeletes(Blueprint $table, Connection $connection, Closure $allowed): void
     {
         // The Db2 is_deleted column is kept by a trigger: drop it before the columns it writes.
-        if (Db2Drivers::is($connection->getDriverName())) {
+        if ($allowed('is_deleted') && Db2Drivers::is($connection->getDriverName())) {
             self::dropBooleanTriggers($table, 'deleted', $connection);
         }
 
         $schema = $connection->getSchemaBuilder();
         $table_name = $table->getTable();
 
-        if ($schema->hasColumn($table_name, 'is_deleted')) {
+        if ($allowed('is_deleted') && $schema->hasColumn($table_name, 'is_deleted')) {
             if ($schema->hasIndex($table_name, $table_name . '_is_deleted_idx')) {
                 $table->dropIndex($table_name . '_is_deleted_idx');
             }
@@ -515,7 +550,7 @@ final class MigrateUtils
             $table->dropColumn('is_deleted');
         }
 
-        if ($schema->hasColumn($table_name, 'deleted_at')) {
+        if ($allowed('deleted_at') && $schema->hasColumn($table_name, 'deleted_at')) {
             $table->dropSoftDeletes();
         }
     }
@@ -526,7 +561,7 @@ final class MigrateUtils
      * There is deliberately no `is_locked` column: a lock is void once
      * {@see Locked::lockedUntilColumn()} has passed, and no engine accepts a non-deterministic
      * expression such as `NOW()` in a generated column. Lock state is therefore computed, by
-     * {@see \Modules\Core\Locking\Traits\HasLocks::isLocked()} and its matching query scope.
+     * {@see \Laraplate\Core\Locking\Traits\HasLocks::isLocked()} and its matching query scope.
      */
     private static function locked(Blueprint $table, Connection $connection): void
     {
@@ -553,31 +588,32 @@ final class MigrateUtils
         }
     }
 
-    private static function dropLocked(Blueprint $table, Connection $connection): void
+    /**
+     * @param  Closure(string): bool  $allowed  Whether a column may be dropped
+     */
+    private static function dropLocked(Blueprint $table, SchemaBuilder $schema, Closure $allowed): void
     {
-        $schema = $connection->getSchemaBuilder();
-
         $locked = new Locked();
         $locked_until_column = $locked->lockedUntilColumn();
 
-        if ($locked_until_column !== '' && $locked_until_column !== '0' && $schema->hasColumn($table->getTable(), $locked_until_column)) {
+        if ($locked_until_column !== '' && $locked_until_column !== '0' && $allowed($locked_until_column) && $schema->hasColumn($table->getTable(), $locked_until_column)) {
             self::dropIndexIfPresent($table, $schema, $table->getTable() . '_locked_until_idx');
             $table->dropColumn($locked_until_column);
         }
 
         $locked_at_column = $locked->lockedAtColumn();
 
-        if ($locked_at_column !== '' && $locked_at_column !== '0' && $schema->hasColumn($table->getTable(), $locked_at_column)) {
+        if ($locked_at_column !== '' && $locked_at_column !== '0' && $allowed($locked_at_column) && $schema->hasColumn($table->getTable(), $locked_at_column)) {
             $table->dropColumn($locked_at_column);
         }
 
         $locked_by_column = $locked->lockedByColumn();
 
-        if ($locked_by_column !== '' && $locked_by_column !== '0' && $schema->hasColumn($table->getTable(), $locked_by_column)) {
+        if ($locked_by_column !== '' && $locked_by_column !== '0' && $allowed($locked_by_column) && $schema->hasColumn($table->getTable(), $locked_by_column)) {
             $table->dropColumn($locked_by_column);
         }
 
-        if ($schema->hasColumn($table->getTable(), 'is_locked')) {
+        if ($allowed('is_locked') && $schema->hasColumn($table->getTable(), 'is_locked')) {
             $table->dropColumn('is_locked');
         }
     }
@@ -591,6 +627,12 @@ final class MigrateUtils
      * writes: on LUW the update trigger is `BEFORE UPDATE OF {suffix}_at`, on every table. An AFTER trigger that
      * updates the row would do too, but Db2 refuses it inside a MERGE on the same table (SQL0907N), which is what an
      * upsert compiles to.
+     *
+     * The triggers are added to the blueprint as one of its commands ({@see BlueprintStatements}), after the column
+     * they write, so they run once the blueprint has created the table or added the column. A trigger fires only on
+     * the rows written after it, so on a table the blueprint does not create an update follows them: it sets the
+     * column on the rows the table holds already, a soft-deleted row of an application's table included, as the
+     * generated column of the other engines does.
      */
     private static function createBooleanTriggers(Blueprint $table, string $suffix, Connection $connection): void
     {
@@ -600,16 +642,29 @@ final class MigrateUtils
             return;
         }
 
+        $grammar = $connection->getQueryGrammar();
         $source_column = $suffix . '_at';
-        $expression = sprintf('CASE WHEN N.%s IS NULL THEN 0 ELSE 1 END', $connection->getQueryGrammar()->wrap($source_column));
-
-        self::createDb2Triggers(
+        $wrapped_source = $grammar->wrap($source_column);
+        $expression = sprintf('CASE WHEN N.%s IS NULL THEN 0 ELSE 1 END', $wrapped_source);
+        $statements = self::db2TriggerStatements(
             $table->getTable(),
             'is_' . $suffix,
             $expression,
             $connection,
             Db2Drivers::isLuw($driver_name) ? $source_column : null,
         );
+
+        if (! $table->creating()) {
+            $statements[] = sprintf(
+                'UPDATE %s SET %s = CASE WHEN %s IS NULL THEN 0 ELSE 1 END WHERE %s IS NOT NULL',
+                $grammar->wrapTable($table->getTable()),
+                $grammar->wrap('is_' . $suffix),
+                $wrapped_source,
+                $wrapped_source,
+            );
+        }
+
+        BlueprintStatements::add($table, $statements);
     }
 
     private static function dropBooleanTriggers(Blueprint $table, string $suffix, Connection $connection): void
@@ -654,18 +709,28 @@ final class MigrateUtils
      */
     private static function createDb2Triggers(string $table, string $column, string $expression, Connection $connection, ?string $updateOfColumn = null): void
     {
+        foreach (self::db2TriggerStatements($table, $column, $expression, $connection, $updateOfColumn) as $statement) {
+            $connection->unprepared($statement);
+        }
+    }
+
+    /**
+     * The statements of {@see createDb2Triggers()}, one per event.
+     *
+     * @return non-empty-list<string>
+     */
+    private static function db2TriggerStatements(string $table, string $column, string $expression, Connection $connection, ?string $updateOfColumn = null): array
+    {
         $grammar = $connection->getQueryGrammar();
 
-        foreach (self::DB2_TRIGGER_EVENTS as $event) {
-            $connection->unprepared(sprintf(
-                'CREATE OR REPLACE TRIGGER %s NO CASCADE BEFORE %s ON %s REFERENCING NEW AS N FOR EACH ROW SET N.%s = %s',
-                $grammar->wrap($table . '_' . $column . '_' . $event . '_trigger'),
-                $event === 'update' && $updateOfColumn !== null ? 'UPDATE OF ' . $grammar->wrap($updateOfColumn) : mb_strtoupper($event),
-                $grammar->wrapTable($table),
-                $grammar->wrap($column),
-                $expression,
-            ));
-        }
+        return array_map(static fn (string $event): string => sprintf(
+            'CREATE OR REPLACE TRIGGER %s NO CASCADE BEFORE %s ON %s REFERENCING NEW AS N FOR EACH ROW SET N.%s = %s',
+            $grammar->wrap($table . '_' . $column . '_' . $event . '_trigger'),
+            $event === 'update' && $updateOfColumn !== null ? 'UPDATE OF ' . $grammar->wrap($updateOfColumn) : mb_strtoupper($event),
+            $grammar->wrapTable($table),
+            $grammar->wrap($column),
+            $expression,
+        ), self::DB2_TRIGGER_EVENTS);
     }
 
     /**
@@ -721,23 +786,32 @@ final class MigrateUtils
             return;
         }
 
-        if ($driver_name === 'pgsql') {
-            $connection->afterCommit(function () use ($connection, $table, $column, $index_name): void {
-                $grammar = $connection->getQueryGrammar();
-                $connection->statement(sprintf(
-                    'CREATE INDEX %s ON %s USING BRIN (%s)',
-                    $grammar->wrap($index_name),
-                    $grammar->wrapTable($table->getTable()),
-                    $grammar->wrap($column),
-                ));
-            });
+        // A command of the blueprint, so it runs after the blueprint adds the column. An afterCommit() callback ran
+        // before that whenever no migration transaction deferred it, as inside a test's RefreshDatabase transaction.
+        $table->index($column, $index_name, $driver_name === 'pgsql' ? 'brin' : null);
+    }
+
+    /**
+     * Index the validity columns, as a command of the blueprint that adds them, so it runs after they exist in a
+     * migration transaction, without one, and inside a test's transaction alike.
+     *
+     * PostgreSQL leads with `valid_from DESC`, which the blueprint cannot express but as a raw index; the other engines,
+     * Db2 included, get a plain index.
+     *
+     * @param  non-empty-list<string>  $columns  `valid_from` first.
+     */
+    private static function createValidityIndex(Blueprint $table, array $columns, string $indexName, Connection $connection): void
+    {
+        if ($connection->getDriverName() !== 'pgsql') {
+            $table->index($columns, $indexName);
 
             return;
         }
 
-        // MySQL and Oracle are not able to handle DESC indexes through Blueprint; to avoid
-        // race conditions during table creation we use a standard index created along with the table.
-        $table->index($column, $index_name);
+        $wrapped = array_map($connection->getQueryGrammar()->wrap(...), $columns);
+        $wrapped[0] .= ' DESC';
+
+        $table->rawIndex(implode(', ', $wrapped), $indexName);
     }
 
     /**

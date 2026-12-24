@@ -34,7 +34,7 @@ The closure table has no timestamps: its rows are derived from the parent column
 The helper also creates `core_hierarchy_locks` on the same connection when it is missing (see
 [Concurrent writers](#concurrent-writers)); Core's migration creates it on the default connection.
 
-3. The model uses `Modules\Core\Models\Concerns\HasClosureTable`:
+3. The model uses `Laraplate\Core\Models\Concerns\HasClosureTable`:
 
 ```php
 final class Department extends Model
@@ -106,10 +106,10 @@ for example from `php artisan tinker` or a one-off migration, and only when the 
 
 ```php
 use Illuminate\Support\Facades\Schema;
-use Modules\CMS\Models\Category;
-use Modules\CMS\Models\Comment;
-use Modules\Core\Helpers\MigrateUtils;
-use Modules\Core\Models\Role;
+use Laraplate\CMS\Models\Category;
+use Laraplate\CMS\Models\Comment;
+use Laraplate\Core\Helpers\MigrateUtils;
+use Laraplate\Core\Models\Role;
 
 foreach (['vend_roles', 'core_taxonomies', 'cms_comments'] as $modelTable) {
     if (! Schema::hasTable($modelTable . '_closure')) {
@@ -128,7 +128,7 @@ from the parent column in one transaction, soft-deleted rows included, so it can
 
 Other things a consumer of the removed API must change:
 
-- `Modules\Core\Models\Concerns\HasTypedRecursiveRelationships` is deleted. Models use `HasClosureTable`.
+- `Laraplate\Core\Models\Concerns\HasTypedRecursiveRelationships` is deleted. Models use `HasClosureTable`.
 - Core no longer requires `staudenmeir/laravel-adjacency-list`, so it no longer arrives transitively. A project
   model that uses `HasRecursiveRelationships` directly must require the package itself or move to `HasClosureTable`.
 - `HasClosureTable` lost `closure()`, `bloodlineAndSelf()`, the `withClosure`, `tree`, `withSiblings` and
@@ -145,7 +145,7 @@ connection:
   does not know, because a bulk insert added it without closure rows, is linked first from the parent column with
   its own unlinked ancestors, so the new node never lands under a missing parent (see below).
 - `updating` with a new parent: a move under the node itself or one of its descendants is refused with
-  `Modules\Core\Exceptions\HierarchyCycleException` before anything is saved.
+  `Laraplate\Core\Exceptions\HierarchyCycleException` before anything is saved.
 - `updated` with a new parent: the whole subtree moves: its rows to the old ancestors are removed and its rows to
   the ancestors-and-self of the parent the column names when the move holds the hierarchy lock are inserted
   (`ClosureTableMaintainer::moveSubtreeToParentColumn()`, one read more than `moveSubtree()`), so a writer that
@@ -157,9 +157,9 @@ connection:
   `deleted` writes from it; `deleted` takes it again before it reads back which children the delete left.
 - Soft deletes and restores leave the closure as it is. A trashed node hides only itself: its descendants stay
   reachable, and a trashed role between a user's role and its grandparent still lets the grandparent's permissions
-  flow. `Modules\Core\SoftDeletes\RowRemoval::inDelete()` tells a delete that removes the row from one that only
+  flow. `Laraplate\Core\SoftDeletes\RowRemoval::inDelete()` tells a delete that removes the row from one that only
   moves it to the bin.
-- Emptying the bin (`Modules\Core\SoftDeletes\TrashedRowsPurger`, behind `model:soft-deletes-remove`, its
+- Emptying the bin (`Laraplate\Core\SoftDeletes\TrashedRowsPurger`, behind `model:soft-deletes-remove`, its
   migration and the soft deletes setting switched off) force deletes each row through its model, so these events
   keep the closure, and the closures an owner's cascade reaches, in step without a rebuild.
 
@@ -182,7 +182,7 @@ import, a raw migration) leave the closure behind. After such a write:
   `ClosureTableMaintainer::forModel($model)` builds the maintainer from the model's connection, table, closure
   table, key and parent column.
 
-`ClosureTableMaintainer` (`Modules\Core\Support\Hierarchy`) owns every set-based statement on a closure table:
+`ClosureTableMaintainer` (`Laraplate\Core\Support\Hierarchy`) owns every set-based statement on a closure table:
 `insertNode()`, `moveSubtree()`, `moveSubtreeToParentColumn()`, `detachSubtreesOf()`, `detachChildren()`, `childrenLeftBy()`, `rootParentless()`,
 `rebuild()` and `lock()`.
 
@@ -224,7 +224,7 @@ share a closure table (every `Taxonomy` subclass) share the lock.
   which waits for the current holder and returns the last committed version without taking a snapshot, then reads
   it plainly, as the snapshot sees it. When the transaction read nothing before, the snapshot starts after the
   wait and the two reads agree. When it read before and another writer committed in between, they differ: the
-  transaction cannot see the last write, and it throws `Modules\Core\Exceptions\HierarchyWriteConflictException`
+  transaction cannot see the last write, and it throws `Laraplate\Core\Exceptions\HierarchyWriteConflictException`
   before any closure row changes. Drivers that read the latest commit per statement (PostgreSQL, SQL Server and
   Oracle under READ COMMITTED, SQLite) always see the two reads agree. Three extra statements per write; a
   model's hard delete takes it up to three times (`deleting` inside a caller's transaction, `deleted`, and the
@@ -307,7 +307,7 @@ deleting a user removes their comments, deleting a content its comments, deletin
 template its taxonomies. The closure rows of the removed nodes go with the closure table's own foreign keys, but
 the surviving children of those nodes would keep links to ancestors that no longer lead to them.
 
-`Modules\Core\Support\Hierarchy\OwnerCascadeRegistry` is the Core-owned registry of these cascades, so Core stays
+`Laraplate\Core\Support\Hierarchy\OwnerCascadeRegistry` is the Core-owned registry of these cascades, so Core stays
 agnostic of the modules that own the hierarchies. A module registers one `OwnerCascade` per owner at boot (owner
 class, owner table, hierarchy table, a closure giving the hierarchy's maintainer, and a closure narrowing a query
 on the hierarchy table to the rows the owner's delete takes along); Core registers the taxonomy ones in

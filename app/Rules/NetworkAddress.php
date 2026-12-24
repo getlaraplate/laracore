@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Rules;
+namespace Laraplate\Core\Rules;
 
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -10,7 +10,7 @@ use Override;
 
 /**
  * An address, or a network in CIDR notation whose prefix length fits the address family: what an API token
- * can be restricted to ({@see \Modules\Core\Http\Middleware\AuthenticateApiRequest}).
+ * can be restricted to ({@see \Laraplate\Core\Http\Middleware\AuthenticateApiRequest}).
  */
 final class NetworkAddress implements ValidationRule
 {

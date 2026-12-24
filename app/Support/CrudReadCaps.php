@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support;
+namespace Laraplate\Core\Support;
 
 /**
  * The ceilings of the CRUD read API and of its bulk write (`core.crud.*`), read when asked so a changed config applies at once. A value

@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Console;
+namespace Laraplate\Core\Search\Console;
 
 use function in_array;
 use function Laravel\Prompts\confirm;
 
 use Exception;
 use Illuminate\Support\Facades\Log;
+use Laraplate\Core\Contracts\ISearchableModel;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Search\Contracts\ISearchMaintenanceGuard;
+use Laraplate\Core\Search\DTOs\SearchIndexState;
+use Laraplate\Core\Search\Jobs\ReindexSearchJob;
+use Laraplate\Core\Search\Services\SearchIndexInspector;
+use Laraplate\Core\Search\Traits\SearchableCommandUtils;
 use Laravel\Scout\Exceptions\NotSupportedException;
-use Modules\Core\Contracts\ISearchableModel;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Search\Contracts\ISearchMaintenanceGuard;
-use Modules\Core\Search\DTOs\SearchIndexState;
-use Modules\Core\Search\Jobs\ReindexSearchJob;
-use Modules\Core\Search\Services\SearchIndexInspector;
-use Modules\Core\Search\Traits\SearchableCommandUtils;
 use Override;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 
@@ -56,7 +56,7 @@ final class RebuildIndexCommand extends Command
             {--queue : Queue the reindex instead of running it; its result is then not verified}';
 
     #[Override]
-    protected $description = 'Bring search indexes back in sync: sync the mapping and reindex, recreate only the indexes that cannot be patched <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Bring search indexes back in sync: sync the mapping and reindex, recreate only the indexes that cannot be patched <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(SearchIndexInspector $inspector, ISearchMaintenanceGuard $guard): int
     {

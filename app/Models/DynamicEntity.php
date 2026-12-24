@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Exception;
 use Illuminate\Database\Eloquent\Model as EloquentModel;
@@ -11,14 +11,14 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
-use Modules\Core\Exceptions\AmbiguousModelException;
-use Modules\Core\Inspector\Entities\Column;
-use Modules\Core\Inspector\Entities\ForeignKey;
-use Modules\Core\Inspector\Entities\Index;
-use Modules\Core\Inspector\Entities\Table;
-use Modules\Core\Inspector\SchemaInspector;
-use Modules\Core\Overrides\Model;
-use Modules\Core\Services\DynamicEntityService;
+use Laraplate\Core\Exceptions\AmbiguousModelException;
+use Laraplate\Core\Inspector\Entities\Column;
+use Laraplate\Core\Inspector\Entities\ForeignKey;
+use Laraplate\Core\Inspector\Entities\Index;
+use Laraplate\Core\Inspector\Entities\Table;
+use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Overrides\Model;
+use Laraplate\Core\Services\DynamicEntityService;
 use Override;
 use Symfony\Component\Finder\Exception\DirectoryNotFoundException;
 use UnexpectedValueException;

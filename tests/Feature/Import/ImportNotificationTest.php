@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Modules\Core\Import\Events\ImportSessionCompleted;
-use Modules\Core\Import\Events\ImportSessionFailed;
-use Modules\Core\Models\ImportSession;
-use Modules\Core\Models\User;
+use Laraplate\Core\Import\Events\ImportSessionCompleted;
+use Laraplate\Core\Import\Events\ImportSessionFailed;
+use Laraplate\Core\Models\ImportSession;
+use Laraplate\Core\Models\User;
 
 uses(RefreshDatabase::class);
 

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Observers;
+namespace Laraplate\Core\Observers;
 
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Models\Field;
-use Modules\Core\Models\Pivot\Fieldable;
-use Modules\Core\Models\Preset;
-use Modules\Core\Search\Extensions\ExtenderColumnGuard;
-use Modules\Core\Services\PresetVersioningService;
+use Laraplate\Core\Models\Field;
+use Laraplate\Core\Models\Pivot\Fieldable;
+use Laraplate\Core\Models\Preset;
+use Laraplate\Core\Search\Extensions\ExtenderColumnGuard;
+use Laraplate\Core\Services\PresetVersioningService;
 use ReflectionClass;
 
 final readonly class FieldableObserver

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Cache;
+namespace Laraplate\Core\Tests\Stubs\Cache;
 
-use Modules\Core\Cache\Labels\CacheDependencies;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Enums\CoreTables;
+use Laraplate\Core\Cache\Labels\CacheDependencies;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Enums\CoreTables;
 
 /**
  * Reads and seeds the settings caches of the resolver in the label index, under the label they are stored with.

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Requests;
+namespace Laraplate\Core\Http\Requests;
 
 use Illuminate\Validation\Rule;
-use Modules\Core\Casts\RevertRequestData;
-use Modules\Core\Enums\RevertMode;
+use Laraplate\Core\Casts\RevertRequestData;
+use Laraplate\Core\Enums\RevertMode;
 use Override;
 
 /**

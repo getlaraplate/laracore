@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Search;
+namespace Laraplate\Core\Tests\Stubs\Search;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Search\Contracts\IVariantAnchorScorer;
+use Laraplate\Core\Search\Contracts\IVariantAnchorScorer;
 use Override;
 
 /**

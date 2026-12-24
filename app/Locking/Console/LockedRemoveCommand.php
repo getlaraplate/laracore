@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Locking\Console;
+namespace Laraplate\Core\Locking\Console;
 
 use function Laravel\Prompts\confirm;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Cache\Labels\CacheLabelInvalidator;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Locking\LockedRowsReleaser;
-use Modules\Core\Models\Setting;
-use Modules\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Cache\Labels\CacheLabelInvalidator;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Locking\LockedRowsReleaser;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Services\PerModelSettingResolver;
 use Override;
 
 final class LockedRemoveCommand extends LockedAddCommand
@@ -20,7 +20,7 @@ final class LockedRemoveCommand extends LockedAddCommand
     public $signature = 'model:locked-remove {model} {--namespace=}';
 
     #[Override]
-    public $description = 'Add a migration to remove locked columns to a model <fg=green>(⚡ Modules\Core)</fg=green>';
+    public $description = 'Add a migration to remove locked columns to a model <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     #[Override]
     protected string $operation = 'remove';

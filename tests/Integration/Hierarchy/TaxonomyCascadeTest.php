@@ -7,13 +7,13 @@ use App\Models\Entity;
 use App\Models\Pivot\Presettable;
 use App\Models\Preset;
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Template;
-use Modules\Core\Support\Hierarchy\ClosureTableMaintainer;
-use Modules\Core\Tests\Stubs\DynamicEntities\StubEntityType;
-use Modules\Core\Tests\Stubs\Hierarchy\HardDeletingModuleEntityStub;
-use Modules\Core\Tests\Stubs\Hierarchy\ModuleEntityStub;
-use Modules\Core\Tests\Support\AppDynamicEntities;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Template;
+use Laraplate\Core\Support\Hierarchy\ClosureTableMaintainer;
+use Laraplate\Core\Tests\Stubs\DynamicEntities\StubEntityType;
+use Laraplate\Core\Tests\Stubs\Hierarchy\HardDeletingModuleEntityStub;
+use Laraplate\Core\Tests\Stubs\Hierarchy\ModuleEntityStub;
+use Laraplate\Core\Tests\Support\AppDynamicEntities;
 
 beforeEach(function (): void {
     $this->taxonomies = new ClosureTableMaintainer(DB::connection(), CoreTables::Taxonomies->value, CoreTables::TaxonomiesClosure->value);

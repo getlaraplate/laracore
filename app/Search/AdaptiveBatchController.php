@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search;
+namespace Laraplate\Core\Search;
 
 use Closure;
 use Throwable;

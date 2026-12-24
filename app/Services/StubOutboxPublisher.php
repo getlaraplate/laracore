@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
-use Modules\Core\Contracts\OutboxPublisher;
-use Modules\Core\Models\OutboxEvent;
+use Laraplate\Core\Contracts\OutboxPublisher;
+use Laraplate\Core\Models\OutboxEvent;
 
 final readonly class StubOutboxPublisher implements OutboxPublisher
 {

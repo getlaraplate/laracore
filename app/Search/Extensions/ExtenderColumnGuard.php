@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Extensions;
+namespace Laraplate\Core\Search\Extensions;
 
 use Illuminate\Database\Connection;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Contracts\IExtendsModel;
-use Modules\Core\Enums\CoreTables;
+use Laraplate\Core\Contracts\IExtendsModel;
+use Laraplate\Core\Enums\CoreTables;
 
 /**
  * Refuses a dynamic field named like an own column of an extender on a preset of that extender's entity.
@@ -15,8 +15,8 @@ use Modules\Core\Enums\CoreTables;
  * An extender's merge routes its own columns to itself and every other key to its host row, so a dynamic component
  * of the host with the name of an own column would be stored on the host and never read back through the extender:
  * the field would be shadowed, silently, whatever its type. Dynamic fields are configured at runtime, so the rule is
- * checked when a name enters a preset: when a field is attached to it ({@see \Modules\Core\Observers\FieldableObserver})
- * and when a field already attached is renamed ({@see \Modules\Core\Observers\FieldObserver}).
+ * checked when a name enters a preset: when a field is attached to it ({@see \Laraplate\Core\Observers\FieldableObserver})
+ * and when a field already attached is renamed ({@see \Laraplate\Core\Observers\FieldObserver}).
  * Spec `docs/superpowers/specs/2026-11-17-extended-entity-search-design.md`, XS17 (decided 2026-11-17; a matching
  * type does not make the shared name acceptable, unlike `extension` fields under XS16).
  */

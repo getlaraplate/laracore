@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Extensions;
+namespace Laraplate\Core\Search\Extensions;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\Sort;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Contracts\IExtendableModel;
-use Modules\Core\Contracts\IExtendsModel;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\Sort;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Contracts\IExtendableModel;
+use Laraplate\Core\Contracts\IExtendsModel;
 
 /**
  * A search of an extender, ready to run on the index of its host: the host, the filters and sort translated to the

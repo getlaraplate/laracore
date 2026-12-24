@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Seeding\Exceptions\MissingSeedDependencyException;
-use Modules\Core\Seeding\Exceptions\SeedGraphCycleException;
-use Modules\Core\Seeding\SeedGraph;
-use Modules\Core\Seeding\SeedNode;
+use Laraplate\Core\Seeding\Exceptions\MissingSeedDependencyException;
+use Laraplate\Core\Seeding\Exceptions\SeedGraphCycleException;
+use Laraplate\Core\Seeding\SeedGraph;
+use Laraplate\Core\Seeding\SeedNode;
 
 /**
  * @param  list<class-string>  $dependsOn

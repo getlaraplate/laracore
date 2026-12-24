@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
-use Modules\Core\Services\Crud\DTOs\FacetLabelSource;
+use Laraplate\Core\Services\Crud\DTOs\FacetLabelSource;
 
 /**
  * Opt-in contract for models whose open-facet labels live on a related table

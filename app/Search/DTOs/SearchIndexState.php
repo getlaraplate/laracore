@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\DTOs;
+namespace Laraplate\Core\Search\DTOs;
 
 /**
  * The state of one model's search index compared with what the model declares, as read by
- * {@see \Modules\Core\Search\Services\SearchIndexInspector}.
+ * {@see \Laraplate\Core\Search\Services\SearchIndexInspector}.
  */
 final readonly class SearchIndexState
 {

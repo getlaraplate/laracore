@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Enums\CoreTables;
+use Laraplate\Core\Enums\CoreTables;
 use Override;
 
 /**

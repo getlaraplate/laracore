@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * An extender: a model in its own table that extends a row of a host ({@see IExtendableModel}), keyed to it by a
- * host key. Registered for its host under a stable alias in {@see \Modules\Core\Search\Extensions\ExtensionRegistry}.
+ * host key. Registered for its host under a stable alias in {@see \Laraplate\Core\Search\Extensions\ExtensionRegistry}.
  * Spec `docs/superpowers/specs/2026-11-17-extended-entity-search-design.md`, XS11.
  */
 interface IExtendsModel

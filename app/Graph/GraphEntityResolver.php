@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Graph;
+namespace Laraplate\Core\Graph;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;

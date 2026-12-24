@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Enums\AggregateErrorCode;
-use Modules\Core\Enums\TimeBucket;
-use Modules\Core\Exceptions\AggregateException;
-use Modules\Core\Services\Crud\Aggregate\AggregateGroup;
-use Modules\Core\Services\Crud\Aggregate\AggregateLimits;
-use Modules\Core\Services\Crud\Aggregate\AggregateMeasure;
-use Modules\Core\Services\Crud\Aggregate\AggregateQuery;
+use Laraplate\Core\Enums\AggregateErrorCode;
+use Laraplate\Core\Enums\TimeBucket;
+use Laraplate\Core\Exceptions\AggregateException;
+use Laraplate\Core\Services\Crud\Aggregate\AggregateGroup;
+use Laraplate\Core\Services\Crud\Aggregate\AggregateLimits;
+use Laraplate\Core\Services\Crud\Aggregate\AggregateMeasure;
+use Laraplate\Core\Services\Crud\Aggregate\AggregateQuery;
 
 beforeEach(function (): void {
     $this->limits = new AggregateLimits(

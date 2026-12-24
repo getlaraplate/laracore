@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests;
+namespace Laraplate\Core\Tests;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 

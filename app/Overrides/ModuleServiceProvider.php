@@ -2,16 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Overrides;
+namespace Laraplate\Core\Overrides;
 
 use Closure;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Str;
 use Illuminate\Translation\Translator;
-use Modules\Core\Cache\CacheManager;
-use Modules\Core\Exceptions\ConfigurationException;
+use Laraplate\Core\Cache\CacheManager;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Exceptions\ConfigurationException;
+use Laraplate\Core\Support\ModuleClassNames;
+use Laraplate\Core\Support\ModuleNamespaceResolver;
 use Nwidart\Modules\Facades\Module;
 use Nwidart\Modules\Traits\PathNamespace;
 use Override;
@@ -36,15 +38,18 @@ class ModuleServiceProvider extends ServiceProvider
 
     public function register(): void
     {
+        // The same singleton CoreServiceProvider binds: an application module may register before Core, and its
+        // namespaces come from the resolver too.
+        $this->app->singletonIf(IModuleNamespaceResolver::class, ModuleNamespaceResolver::class);
+
         $this->assertRequiredModulesEnabled();
 
         $this->registerConfig();
 
-        $namespace = $this->module_namespace($this->name, $this->app_path(config('modules.paths.generator.provider.path')));
-        $namespace = str_replace('\\App\\', '\\', $namespace);
+        $namespace = $this->providerNamespace();
 
-        $this->app->register($namespace . '\EventServiceProvider');
-        $this->app->register($namespace . '\RouteServiceProvider');
+        $this->app->register($namespace . '\\EventServiceProvider');
+        $this->app->register($namespace . '\\RouteServiceProvider');
     }
 
     /**
@@ -97,8 +102,7 @@ class ModuleServiceProvider extends ServiceProvider
 
         $this->loadViewsFrom(array_merge($this->getPublishableViewPaths(), $hasViews ? [$sourcePath] : []), $this->nameLower);
 
-        $componentNamespace = $this->module_namespace($this->name, $this->app_path(config('modules.paths.generator.component-class.path')));
-        Blade::componentNamespace($componentNamespace, $this->nameLower);
+        Blade::componentNamespace($this->componentNamespace(), $this->nameLower);
 
         // Anonymous components: <x-cms::layouts.master> resolves to the module's own
         // resources/views/layouts/master.blade.php. componentNamespace() above only covers
@@ -153,7 +157,7 @@ class ModuleServiceProvider extends ServiceProvider
         $this->commands($this->cachedCommandClasses(function (): array {
             $module_commands_subpath = config('modules.paths.generator.command.path');
 
-            return $this->inspectFolderCommands($module_commands_subpath);
+            return $this->commandClassesIn(is_string($module_commands_subpath) ? $module_commands_subpath : 'app/Console');
         }));
     }
 
@@ -210,19 +214,33 @@ class ModuleServiceProvider extends ServiceProvider
         return CacheManager::key('modules', 'commands', $this->name, (string) ($modifiedAt === false ? 0 : $modifiedAt));
     }
 
-    protected function inspectFolderCommands(string $commandsSubpath): array
+    /**
+     * The namespace of the module's service providers, under the root the module declares.
+     */
+    protected function providerNamespace(): string
     {
-        $modules_namespace = config('modules.namespace');
-        $files = glob(module_path($this->name, $commandsSubpath . DIRECTORY_SEPARATOR . '*.php'));
+        return $this->namespaceOfAppPath('provider');
+    }
+
+    /**
+     * The namespace of the module's class-based Blade components, under the root the module declares.
+     */
+    protected function componentNamespace(): string
+    {
+        return $this->namespaceOfAppPath('component-class');
+    }
+
+    /**
+     * The console command classes declared in a folder of the module, such as `app/Console`.
+     *
+     * @return list<string>
+     */
+    protected function commandClassesIn(string $commandsSubpath): array
+    {
+        $files = glob(module_path($this->name, $commandsSubpath . DIRECTORY_SEPARATOR . '*.php')) ?: [];
 
         $classes = array_map(
-            fn (string $file): string => sprintf(
-                '%s\\%s\\%s\\%s',
-                $modules_namespace,
-                $this->name,
-                Str::replace(['app/', '/'], ['', '\\'], $commandsSubpath),
-                basename($file, '.php'),
-            ),
+            fn (string $file): string => $this->moduleClass($commandsSubpath, basename($file, '.php')),
             $files,
         );
 
@@ -246,6 +264,24 @@ class ModuleServiceProvider extends ServiceProvider
         //     $schedule = $this->app->make(Schedule::class);
         //     $schedule->command('inspire')->hourly();
         // });
+    }
+
+    /**
+     * The namespace of a generator path of `modules.paths.generator` (for example `app/Providers`), under the module root.
+     */
+    private function namespaceOfAppPath(string $generator): string
+    {
+        $path = config("modules.paths.generator.{$generator}.path");
+
+        return $this->moduleClass(is_string($path) ? $path : '');
+    }
+
+    /**
+     * A class name inside the module: the root it declares, then the namespace of a path below the app folder.
+     */
+    private function moduleClass(string $path, string $name = ''): string
+    {
+        return $this->app->make(ModuleClassNames::class)->classFromPath($this->name, $path, $name);
     }
 
     private function getResourcePath(string $prefix): string

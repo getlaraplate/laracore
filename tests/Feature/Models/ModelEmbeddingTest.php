@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\ModelEmbedding;
+use Laraplate\Core\Models\ModelEmbedding;
 
 // Feature: es-multilingual-index-and-multimodel-embeddings, Task 10
 it('scopes embeddings by model_key and locale', function (): void {

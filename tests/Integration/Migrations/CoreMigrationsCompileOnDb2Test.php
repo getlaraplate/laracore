@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Tests\Stubs\Database\Db2PretendConnection;
+use Laraplate\Core\Tests\Stubs\Database\Db2PretendConnection;
 
 /*
 | Every Core migration has to compile on both Db2 variants: the Db2 grammar has no column change (`->change()` throws

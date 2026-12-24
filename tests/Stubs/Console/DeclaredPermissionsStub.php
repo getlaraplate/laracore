@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Console;
+namespace Laraplate\Core\Tests\Stubs\Console;
 
-use Modules\Core\Authorization\Contracts\DeclaresPermissions;
+use Laraplate\Core\Authorization\Contracts\DeclaresPermissions;
 
 /**
  * Stands in for the modules' permission declarations in a real `PermissionManifest`, so the refresh tests do not

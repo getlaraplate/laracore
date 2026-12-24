@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
 
 /*
 | The Db2 test group. Run on Db2 with `composer test:db2` (phpunit.db2.xml); in the default suite these

@@ -2,14 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function Laravel\Prompts\multiselect;
 use function Laravel\Prompts\select;
 
-use Illuminate\Console\Command;
 use Illuminate\Support\Str;
-use Modules\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Support\ModuleWriteGuard;
 use Override;
 use ReflectionClass;
 use Throwable;
@@ -26,7 +28,7 @@ class TranslationMakeCommand extends Command
      * The console command description.
      */
     #[Override]
-    protected $description = 'Make a translation model for a given model <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Make a translation model for a given model <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * Execute the console command.
@@ -34,8 +36,18 @@ class TranslationMakeCommand extends Command
     public function handle(): int
     {
         $all_models = models(false);
-        $models_whitout_translations = array_filter($all_models, static fn (string $model): bool => ! Str::contains($model, 'Translation') && ! class_uses_trait($model, HasTranslations::class));
-        $model_full_name = select(label: 'Select from available models', options: $models_whitout_translations, required: true) |> (fn (int $choice): string => $models_whitout_translations[$choice]);
+        $models_without_translations = array_values(array_filter($all_models, static fn (string $model): bool => ! Str::contains($model, 'Translation') && ! class_uses_trait($model, HasTranslations::class)));
+        // Prompts returns the value of a list option, so the answer is the class name.
+        $choice = select(label: 'Select from available models', options: $models_without_translations, required: true);
+        $chosen_index = array_search($choice, $models_without_translations, true);
+
+        if ($chosen_index === false) {
+            $this->error(sprintf('%s is not one of the models offered.', $choice));
+
+            return Command::FAILURE;
+        }
+
+        $model_full_name = $models_without_translations[$chosen_index];
 
         $model_class_name = Str::of($model_full_name)->afterLast('\\')->value();
         $translation_class_name = $model_class_name . 'Translation';
@@ -44,6 +56,9 @@ class TranslationMakeCommand extends Command
         $this->info('Creating translation model for ' . $model_full_name . '...');
 
         ['new_class_path' => $new_class_path, 'new_migration_path' => $new_migration_path] = $this->resolveOutputPaths($model_full_name);
+        $guard = resolve(ModuleWriteGuard::class);
+        $guard->assertWritable($new_class_path);
+        $guard->assertWritable($new_migration_path);
 
         $model_instance = new $model_full_name();
         $fillables = multiselect('Select the fillable attributes to move to the translation model', [
@@ -118,14 +133,15 @@ class TranslationMakeCommand extends Command
      */
     private function resolveOutputPaths(string $model_full_name): array
     {
-        if (! Str::startsWith($model_full_name, 'Modules\\')) {
+        $module = resolve(IModuleNamespaceResolver::class)->moduleOfClass($model_full_name);
+
+        if ($module === null) {
             return [
                 'new_class_path' => app_path('Models/Translations/'),
                 'new_migration_path' => database_path('migrations/'),
             ];
         }
 
-        $module = Str::of($model_full_name)->after('Modules\\')->before('\\')->toString();
         $models_path = config('modules.paths.generator.model.path');
         $migrations_path = config('modules.paths.generator.migration.path');
 

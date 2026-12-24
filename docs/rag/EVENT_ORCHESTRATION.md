@@ -33,7 +33,7 @@ Full technical detail (extra diagrams): `Modules/Core/docs/EVENT_ORCHESTRATION.m
 
 ### Trigger
 
-Models with `Modules\Core\Search\Traits\Searchable` call `queueMakeSearchable()` / `makeSearchable()` → `ModelRequiresIndexing`.
+Models with `Laraplate\Core\Search\Traits\Searchable` call `queueMakeSearchable()` / `makeSearchable()` → `ModelRequiresIndexing`.
 
 ### Main classes
 

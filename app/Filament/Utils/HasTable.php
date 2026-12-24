@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Utils;
+namespace Laraplate\Core\Filament\Utils;
 
 use DateTimeInterface;
 use DomainException;
@@ -37,20 +37,20 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
 use InvalidArgumentException as GlobalInvalidArgumentException;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Contracts\IActivatableModel;
+use Laraplate\Core\Contracts\ILockableModel;
+use Laraplate\Core\Contracts\ISearchableModel;
+use Laraplate\Core\Contracts\ISoftDeletableModel;
+use Laraplate\Core\Contracts\IValidatableModel;
+use Laraplate\Core\Events\TranslatedModelSaved;
+use Laraplate\Core\Filament\FilamentTraitResolver;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Inspector\ModelMetadataRegistry;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\FlagCDNService;
+use Laraplate\Core\Support\PermissionName;
 use LogicException;
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Contracts\IActivatableModel;
-use Modules\Core\Contracts\ILockableModel;
-use Modules\Core\Contracts\ISearchableModel;
-use Modules\Core\Contracts\ISoftDeletableModel;
-use Modules\Core\Contracts\IValidatableModel;
-use Modules\Core\Events\TranslatedModelSaved;
-use Modules\Core\Filament\FilamentTraitResolver;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Inspector\ModelMetadataRegistry;
-use Modules\Core\Models\User;
-use Modules\Core\Services\FlagCDNService;
-use Modules\Core\Support\PermissionName;
 use PHPUnit\Event\InvalidArgumentException;
 use ReflectionClass;
 
@@ -1010,7 +1010,7 @@ trait HasTable
      */
     /**
      * A translated text column shows the text of another locale where the content locale has no translation
-     * ({@see \Modules\Core\Overrides\LocaleScope}); the column then follows the text with that locale, greyed
+     * ({@see \Laraplate\Core\Overrides\LocaleScope}); the column then follows the text with that locale, greyed
      * like a description, so the row does not pass for translated.
      *
      * @param  Collection<int, Column>  $columns

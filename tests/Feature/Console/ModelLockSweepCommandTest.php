@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\User;
 
 /**
  * The sweep is housekeeping: everything it does is already true on read. What matters is that it

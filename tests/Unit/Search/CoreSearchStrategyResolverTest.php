@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\Enums\SearchMode;
-use Modules\Core\Search\Services\CoreSearchStrategyResolver;
-use Modules\Core\Search\Services\FallbackSearchPlanner;
-use Modules\Core\Search\Services\HeuristicReranker;
-use Modules\Core\Search\Services\SimpleQueryIntentParser;
+use Laraplate\Core\Search\Enums\SearchMode;
+use Laraplate\Core\Search\Services\CoreSearchStrategyResolver;
+use Laraplate\Core\Search\Services\FallbackSearchPlanner;
+use Laraplate\Core\Search\Services\HeuristicReranker;
+use Laraplate\Core\Search\Services\SimpleQueryIntentParser;
 
 it('answers a fast request with the cheap components and no reason', function (): void {
     $strategy = app(CoreSearchStrategyResolver::class)->resolve(SearchMode::Fast);

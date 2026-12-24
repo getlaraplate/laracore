@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Services\Crud\Concerns\HasCrudOperations;
+use Laraplate\Core\Services\Crud\Concerns\HasCrudOperations;
 
 it('normalize_path uses directory separators', function (): void {
     expect(normalize_path('foo/bar\\baz'))->toContain(DIRECTORY_SEPARATOR);
@@ -45,13 +45,13 @@ it('preview toggles session flag', function (): void {
 });
 
 it('user_class accepts Core User and the models extending it, and refuses a bare Laravel user', function (): void {
-    config(['auth.providers.users.model' => Modules\Core\Models\User::class]);
-    expect(user_class())->toBe(Modules\Core\Models\User::class);
+    config(['auth.providers.users.model' => Laraplate\Core\Models\User::class]);
+    expect(user_class())->toBe(Laraplate\Core\Models\User::class);
 
     config(['auth.providers.users.model' => App\Models\User::class]);
     expect(user_class())->toBe(App\Models\User::class);
 
     // Extends Laravel's User but not Core's: Core relies on what its User adds.
-    config(['auth.providers.users.model' => Modules\Core\Tests\Stubs\FakeAuthUser::class]);
+    config(['auth.providers.users.model' => Laraplate\Core\Tests\Stubs\FakeAuthUser::class]);
     expect(fn (): string => user_class())->toThrow(InvalidArgumentException::class);
 });

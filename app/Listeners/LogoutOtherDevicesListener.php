@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Listeners;
+namespace Laraplate\Core\Listeners;
 
 use Illuminate\Auth\Events\Attempting;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\User;
 
 /**
  * With user licenses on, a login ends the user's sessions on every other device.

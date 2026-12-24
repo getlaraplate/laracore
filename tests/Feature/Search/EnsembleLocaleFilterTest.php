@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Search\Contracts\ILocaleFilterableEngine;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
+use Laraplate\Core\Search\Services\EnsembleSearchService;
+use Laraplate\Core\Search\Support\ScoutWheres;
+use Laraplate\Core\Tests\Stubs\Search\EngineBoundStubModel;
 use Laravel\Scout\Builder as ScoutBuilder;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Search\Contracts\ILocaleFilterableEngine;
-use Modules\Core\Search\Contracts\ISearchEngine;
-use Modules\Core\Search\Services\EnsembleSearchService;
-use Modules\Core\Search\Support\ScoutWheres;
-use Modules\Core\Tests\Stubs\Search\EngineBoundStubModel;
 
 /**
  * The language the results are requested in comes from the locale context, and it reaches every strategy as

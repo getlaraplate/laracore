@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Data;
+namespace Laraplate\Core\Data;
 
 /**
- * Domain-neutral moderation payload assembled by a {@see \Modules\Core\Contracts\ModerationAdapter}.
+ * Domain-neutral moderation payload assembled by a {@see \Laraplate\Core\Contracts\ModerationAdapter}.
  */
 final readonly class ModerationInput
 {

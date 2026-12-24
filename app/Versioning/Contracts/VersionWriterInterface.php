@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning\Contracts;
+namespace Laraplate\Core\Versioning\Contracts;
 
-use Modules\Core\Models\Version;
-use Modules\Core\Versioning\Data\VersionChange;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Versioning\Data\VersionChange;
 
 interface VersionWriterInterface
 {

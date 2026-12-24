@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Inspector\Entities\Table;
-use Modules\Core\Inspector\SchemaInspector;
-use Modules\Core\Models\DynamicEntity;
+use Laraplate\Core\Inspector\Entities\Table;
+use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Models\DynamicEntity;
 use UnexpectedValueException;
 
 /**

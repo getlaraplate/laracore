@@ -6,13 +6,13 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Approvals\PendingDeletionLock;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Services\ModificationVoteService;
-use Modules\Core\Tests\Stubs\Approvals\HiddenWhilePendingDeletionModel;
-use Modules\Core\Tests\Stubs\Approvals\SoftDeletableApprovalModel;
-use Modules\Core\Tests\Support\HttpContext;
+use Laraplate\Core\Approvals\PendingDeletionLock;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\ModificationVoteService;
+use Laraplate\Core\Tests\Stubs\Approvals\HiddenWhilePendingDeletionModel;
+use Laraplate\Core\Tests\Stubs\Approvals\SoftDeletableApprovalModel;
+use Laraplate\Core\Tests\Support\HttpContext;
 
 beforeEach(function (): void {
     Schema::create('approvals_soft_stub', function (Blueprint $table): void {

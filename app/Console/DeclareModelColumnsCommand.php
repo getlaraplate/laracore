@@ -2,13 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Contracts\ITranslatableModel;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Contracts\ITranslatableModel;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Support\ModuleWriteGuard;
 use Override;
 use ReflectionClass;
 use ReflectionMethod;
@@ -40,7 +42,7 @@ final class DeclareModelColumnsCommand extends Command
      * @var string
      */
     #[Override]
-    protected $description = 'Declare every model column as an @property tag in the model docblock <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Declare every model column as an @property tag in the model docblock <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(): int
     {
@@ -65,6 +67,14 @@ final class DeclareModelColumnsCommand extends Command
             }
 
             $tags_by_target[$target] ??= [...$this->columnTags($class, $lines), ...$this->translatedTags($class)];
+        }
+
+        if ($this->option('dry-run') !== true) {
+            $guard = resolve(ModuleWriteGuard::class);
+
+            foreach (array_keys($tags_by_target) as $target) {
+                $guard->assertWritable((string) new ReflectionClass($target)->getFileName());
+            }
         }
 
         foreach ($tags_by_target as $target => $tags) {
@@ -192,7 +202,7 @@ final class DeclareModelColumnsCommand extends Command
         $modules = array_filter((array) $this->option('module'), static fn (mixed $module): bool => is_string($module) && $module !== '');
         $prefixes = $modules === []
             ? ['App\\']
-            : array_map(static fn (string $module): string => 'Modules\\' . $module . '\\', $modules);
+            : array_map(static fn (string $module): string => resolve(IModuleNamespaceResolver::class)->rootOf($module) . '\\', $modules);
 
         return array_any($prefixes, static fn (string $prefix): bool => str_starts_with($class, $prefix));
     }
@@ -234,7 +244,7 @@ final class DeclareModelColumnsCommand extends Command
 
     private function isProjectModel(string $class): bool
     {
-        return (str_starts_with($class, 'Modules\\') || str_starts_with($class, 'App\\'))
+        return (resolve(IModuleNamespaceResolver::class)->moduleOfClass($class) !== null || str_starts_with($class, 'App\\'))
             && ! str_contains($class, '\\Overrides\\');
     }
 

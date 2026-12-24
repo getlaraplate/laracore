@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
  * A model whose rows are valid over a period, and are published, scheduled,
  * expired or draft depending on where now falls inside it.
  *
- * Supplied in full by {@see \Modules\Core\Models\Concerns\HasValidity}.
+ * Supplied in full by {@see \Laraplate\Core\Models\Concerns\HasValidity}.
  *
  * The query scopes HasValidity declares with #[Scope]. Named here because generic
  * code holds a Builder it cannot type to a concrete model, and an intersection

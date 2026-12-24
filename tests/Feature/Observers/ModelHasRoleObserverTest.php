@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Models\Pivot\ModelHasRole;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Observers\ModelHasRoleObserver;
-use Modules\Core\Tests\Stubs\UserForcedSuperRole;
+use Laraplate\Core\Models\Pivot\ModelHasRole;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Observers\ModelHasRoleObserver;
+use Laraplate\Core\Tests\Stubs\UserForcedSuperRole;
 
 it('prevents assigning another role to a user who already has superadmin role', function (): void {
     config(['permission.roles.superadmin' => 'superadmin']);
@@ -45,7 +45,7 @@ it('allows assigning other roles when user does not have superadmin role', funct
 
 it('returns early when model is not a User instance', function (): void {
     $pivot = new ModelHasRole;
-    $pivot->model_type = Modules\Core\Models\Setting::class;
+    $pivot->model_type = Laraplate\Core\Models\Setting::class;
     $pivot->model_id = 999;
     $pivot->role_id = 1;
 

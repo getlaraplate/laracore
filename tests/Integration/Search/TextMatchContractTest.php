@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
+use Laraplate\Core\Search\DTOs\TextMatchOptions;
+use Laraplate\Core\Search\Engines\DatabaseEngine;
+use Laraplate\Core\Search\Engines\ElasticsearchEngine;
+use Laraplate\Core\Search\Engines\TypesenseEngine;
+use Laraplate\Core\Search\Services\DatabaseTextMatchCompiler;
+use Laraplate\Core\Search\Services\SearchQueryAnalyzer;
+use Laraplate\Core\Search\Services\SearchQuerySyntaxParser;
+use Laraplate\Core\Search\Services\TextMatchOptionsResolver;
+use Laraplate\Core\Tests\Stubs\Search\DatabaseEngineSQLiteVectorSearchUser;
 use Laravel\Scout\Builder as ScoutBuilder;
-use Modules\Core\Search\DTOs\TextMatchOptions;
-use Modules\Core\Search\Engines\DatabaseEngine;
-use Modules\Core\Search\Engines\ElasticsearchEngine;
-use Modules\Core\Search\Engines\TypesenseEngine;
-use Modules\Core\Search\Services\DatabaseTextMatchCompiler;
-use Modules\Core\Search\Services\SearchQueryAnalyzer;
-use Modules\Core\Search\Services\SearchQuerySyntaxParser;
-use Modules\Core\Search\Services\TextMatchOptionsResolver;
-use Modules\Core\Tests\Stubs\Search\DatabaseEngineSQLiteVectorSearchUser;
 
 it('normalizes portable text match options without binding callers to named profiles', function (): void {
     $options = TextMatchOptions::fromArray([
@@ -97,7 +97,7 @@ it('lower-cases the pattern in PHP on Db2, which refuses an untyped marker insid
     expect($compiled['sql'])->toBe('LOWER("documents"."title") LIKE ?')
         ->and($compiled['bindings'])->toBe(['fattura è%'])
         ->and($compiled['degraded'])->toBeTrue();
-})->with(Modules\Core\Support\Db2Drivers::DRIVERS);
+})->with(Laraplate\Core\Support\Db2Drivers::DRIVERS);
 
 it('keeps the database case folding of the pattern on every other driver', function (): void {
     $compiled = (new DatabaseTextMatchCompiler())->compile('sqlite', '"documents"."title"', 'Fattura È', new TextMatchOptions());

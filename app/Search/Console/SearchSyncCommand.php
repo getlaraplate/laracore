@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Console;
+namespace Laraplate\Core\Search\Console;
 
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
@@ -11,11 +11,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Log;
+use Laraplate\Core\Contracts\ISearchableModel;
+use Laraplate\Core\Helpers\ModelKey;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Overrides\CustomSoftDeletingScope;
 use Laravel\Prompts\Progress;
-use Modules\Core\Contracts\ISearchableModel;
-use Modules\Core\Helpers\ModelKey;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Overrides\CustomSoftDeletingScope;
 use Override;
 
 final class SearchSyncCommand extends Command
@@ -24,7 +24,7 @@ final class SearchSyncCommand extends Command
     protected $signature = 'scout:sync {model : The model to sync} {--id= : The ID of the document to sync} {--from= : The date to sync from}';
 
     #[Override]
-    protected $description = 'Sync documents modified after the last indexing in Search Engine <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Sync documents modified after the last indexing in Search Engine <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(): int
     {

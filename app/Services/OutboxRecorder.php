@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
-use Modules\Core\Jobs\PublishOutboxEventJob;
-use Modules\Core\Models\OutboxEvent;
+use Laraplate\Core\Jobs\PublishOutboxEventJob;
+use Laraplate\Core\Models\OutboxEvent;
 
 final readonly class OutboxRecorder
 {

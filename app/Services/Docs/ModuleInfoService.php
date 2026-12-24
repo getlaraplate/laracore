@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Docs;
+namespace Laraplate\Core\Services\Docs;
 
 use Closure;
 use Illuminate\Support\Str;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Nwidart\Modules\Facades\Module;
 
 final readonly class ModuleInfoService
@@ -41,15 +42,17 @@ final readonly class ModuleInfoService
                 $grouped[$module] = ['models' => [], 'controllers' => [], 'routes' => [], 'authors' => []];
             }
 
+            $prefixes = [$module, resolve(IModuleNamespaceResolver::class)->rootOf($module)];
+
             foreach ($allModels as $index => $model) {
-                if (Str::startsWith($model, $module) || Str::startsWith($model, 'Modules\\' . $module)) {
+                if (Str::startsWith($model, $prefixes)) {
                     $grouped[$module]['models'][] = $model;
                     unset($allModels[$index]);
                 }
             }
 
             foreach ($allControllers as $index => $controller) {
-                if (Str::startsWith($controller, $module) || Str::startsWith($controller, 'Modules\\' . $module)) {
+                if (Str::startsWith($controller, $prefixes)) {
                     $grouped[$module]['controllers'][] = $controller;
                     unset($allControllers[$index]);
                 }

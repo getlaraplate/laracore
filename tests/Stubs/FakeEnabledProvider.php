@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs;
+namespace Laraplate\Core\Tests\Stubs;
 
 use Illuminate\Http\Request;
-use Modules\Core\Auth\Contracts\IAuthenticationProvider;
+use Laraplate\Core\Auth\Contracts\IAuthenticationProvider;
 
 class FakeEnabledProvider implements IAuthenticationProvider
 {

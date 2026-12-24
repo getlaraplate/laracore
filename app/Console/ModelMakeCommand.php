@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\multiselect;
@@ -21,8 +21,11 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
-use Modules\Core\Console\Concerns\HasBenchmark;
-use Modules\Core\Models\DynamicEntity;
+use Laraplate\Core\Console\Concerns\HasBenchmark;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Exceptions\ModuleNotWritableException;
+use Laraplate\Core\Models\DynamicEntity;
+use Laraplate\Core\Support\ModuleWriteGuard;
 use Override;
 use ReflectionClass;
 use ReflectionException;
@@ -32,6 +35,7 @@ use ReflectionType;
 use ReflectionUnionType;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Throwable;
 
 /**
  * @psalm-suppress PropertyNotSetInConstructor
@@ -42,7 +46,7 @@ final class ModelMakeCommand extends BaseModelMakeCommand
     use PromptsForMissingInput;
 
     #[Override]
-    protected $description = 'Create or modify an Eloquent model class <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Create or modify an Eloquent model class <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     private bool $isNewClass = false;
 
@@ -113,6 +117,7 @@ final class ModelMakeCommand extends BaseModelMakeCommand
         /** @var class-string $name */
         $name = $this->qualifyClass($name);
         $path = $this->getPath($name);
+        resolve(ModuleWriteGuard::class)->assertWritable($path);
 
         $bypass_interaction = false;
 
@@ -124,7 +129,8 @@ final class ModelMakeCommand extends BaseModelMakeCommand
             $class_code = $this->sortImports($this->buildClass($name));
             $class_code = $this->addDefaultSections($name, $class_code);
 
-            $schema = DB::connection((string) config('database.default'))->getSchemaBuilder();
+            $default_connection = config('database.default');
+            $schema = DB::connection(is_string($default_connection) ? $default_connection : null)->getSchemaBuilder();
 
             if ($schema->hasTable($table_name)) {
                 $this->info('An unmapped table with the same name was found in the schema');
@@ -226,7 +232,7 @@ final class ModelMakeCommand extends BaseModelMakeCommand
 
         $rootNamespace = $this->rootNamespace();
 
-        if (Str::startsWith($name, $rootNamespace) || Str::startsWith($name, $this->getModulesNamespace())) {
+        if (Str::startsWith($name, $rootNamespace) || $this->moduleOfModel($name) !== null) {
             return $name;
         }
 
@@ -243,11 +249,11 @@ final class ModelMakeCommand extends BaseModelMakeCommand
     {
         $name = Str::replaceFirst($this->rootNamespace(), '', $name);
         $path_suffix = Str::after($name, 'Models\\');
-        $modules_namespace = $this->getModulesNamespace();
+        $module = $this->moduleOfModel($name);
         $module_model_path = $this->getModulesModelPath();
 
-        return (Str::startsWith($name, $modules_namespace)
-            ? module_path(Str::trim(Str::before(Str::after($name, $modules_namespace), 'Models\\'), '\\')) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $module_model_path)
+        return ($module !== null
+            ? module_path($module) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $module_model_path)
             : $this->laravel->make('path')) . DIRECTORY_SEPARATOR . str_replace('\\', DIRECTORY_SEPARATOR, $path_suffix) . '.php';
     }
 
@@ -256,7 +262,18 @@ final class ModelMakeCommand extends BaseModelMakeCommand
     {
         $this->availableClasses = $this->possibleModels();
 
-        return parent::execute($input, $output);
+        try {
+            return parent::execute($input, $output);
+        } catch (Throwable $exception) {
+            // The guard throws from inside handle(), which the parent's execute() declares nothing about.
+            if (! $exception instanceof ModuleNotWritableException) {
+                throw $exception;
+            }
+
+            $this->error($exception->getMessage());
+
+            return self::FAILURE;
+        }
     }
 
     #[Override]
@@ -341,11 +358,12 @@ final class ModelMakeCommand extends BaseModelMakeCommand
         ]);
     }
 
-    private function getModulesNamespace(): string
+    /**
+     * The installed module whose namespace contains the class, or null for an application class.
+     */
+    private function moduleOfModel(string $name): ?string
     {
-        $namespace = config('modules.namespace');
-
-        return is_string($namespace) && $namespace !== '' ? $namespace : 'Modules\\';
+        return resolve(IModuleNamespaceResolver::class)->moduleOfClass($name);
     }
 
     private function getModulesModelPath(): string

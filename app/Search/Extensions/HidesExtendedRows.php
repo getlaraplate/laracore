@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Extensions;
+namespace Laraplate\Core\Search\Extensions;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
-use Modules\Core\Contracts\IExtendableModel;
+use Laraplate\Core\Contracts\IExtendableModel;
 
 /**
  * Hides the rows of a host that an extender owns (`<type column> IS NOT NULL`) from every default read. A host opens

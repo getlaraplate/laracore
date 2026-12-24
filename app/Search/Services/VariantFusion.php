@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Services;
+namespace Laraplate\Core\Search\Services;
 
-use Modules\Core\Search\DTOs\QueryVariant;
-use Modules\Core\Search\DTOs\VariantFusionOptions;
+use Laraplate\Core\Search\DTOs\QueryVariant;
+use Laraplate\Core\Search\DTOs\VariantFusionOptions;
 
 /**
  * Second fusion level: merges the hit list of the original query with the lists of its variants.

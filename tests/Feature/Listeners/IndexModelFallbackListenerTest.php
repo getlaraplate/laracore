@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Queue;
-use Modules\Core\Events\ModelRequiresIndexing;
-use Modules\Core\Listeners\IndexModelFallbackListener;
-use Modules\Core\Search\Jobs\IndexInSearchJob;
+use Laraplate\Core\Events\ModelRequiresIndexing;
+use Laraplate\Core\Listeners\IndexModelFallbackListener;
+use Laraplate\Core\Search\Jobs\IndexInSearchJob;
 
 beforeEach(function (): void {
     config(['scout.driver' => 'null']);

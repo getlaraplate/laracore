@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Graph;
+namespace Laraplate\Core\Graph;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Graph\DTOs\GraphRelation;
-use Modules\Core\Support\RelationGuard;
+use Laraplate\Core\Graph\DTOs\GraphRelation;
+use Laraplate\Core\Support\RelationGuard;
 use ReflectionMethod;
 
 final class GraphRelationInspector

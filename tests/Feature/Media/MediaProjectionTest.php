@@ -8,15 +8,15 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Laraplate\Core\Models\Media;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User as CoreUser;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Support\CrudApiExposure;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Stubs\Media\MediaProjectionOwnerStub;
 use Mockery\MockInterface;
-use Modules\Core\Models\Media;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User as CoreUser;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Support\CrudApiExposure;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Tests\Stubs\Media\MediaProjectionOwnerStub;
 
 /*
  * On the api guard a media is returned in a safe projection (spec 7.2): identifiers, descriptive values and URLs, never the raw

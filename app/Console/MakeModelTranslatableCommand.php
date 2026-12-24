@@ -2,16 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\multiselect;
 use function Laravel\Prompts\select;
 
-use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
-use Modules\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Support\ModuleWriteGuard;
 use Override;
 use ReflectionClass;
 use Throwable;
@@ -44,7 +46,7 @@ class MakeModelTranslatableCommand extends Command
     protected $signature = 'make:model-translatable';
 
     #[Override]
-    protected $description = 'Make an existing model translatable with HasTranslations trait, translation table and data migration <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Make an existing model translatable with HasTranslations trait, translation table and data migration <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(): int
     {
@@ -76,6 +78,8 @@ class MakeModelTranslatableCommand extends Command
         if (! is_subclass_of($model_full_name, Model::class)) {
             return Command::FAILURE;
         }
+
+        $this->assertOutputsWritable($model_full_name);
 
         $model_instance = new $model_full_name();
         $table_name = $model_instance->getTable();
@@ -154,23 +158,7 @@ class MakeModelTranslatableCommand extends Command
             return Command::SUCCESS;
         }
 
-        $models_subpath = config('modules.paths.generator.model.path', 'Models');
-        $migrations_subpath = config('modules.paths.generator.migration.path', 'database/migrations');
-        $models_subpath = is_string($models_subpath) ? $models_subpath : 'Models';
-        $migrations_subpath = is_string($migrations_subpath) ? $migrations_subpath : 'database/migrations';
-
-        $is_module_model = Str::startsWith($model_full_name, 'Modules\\')
-            && ($models_subpath !== 'Models' || $migrations_subpath !== 'database/migrations');
-
-        if ($is_module_model) {
-            $module = Str::of($model_full_name)->after('Modules\\')->before('\\')->toString();
-
-            $new_class_path = module_path($module, $models_subpath . '/Translations/');
-            $new_migration_path = module_path($module, $migrations_subpath . '/');
-        } else {
-            $new_class_path = app_path('Models/Translations/');
-            $new_migration_path = database_path('migrations/');
-        }
+        ['class' => $new_class_path, 'migration' => $new_migration_path] = $this->outputPaths($model_full_name);
 
         $this->newLine();
         $this->info('Creating translation model...');
@@ -210,6 +198,46 @@ class MakeModelTranslatableCommand extends Command
         $this->info('All done! Review the generated files then run `php artisan migrate`.');
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Refuses, before any prompt or write, a model whose file or generated files would land inside a vendor module.
+     *
+     * @param  class-string<Model>  $model_full_name
+     */
+    private function assertOutputsWritable(string $model_full_name): void
+    {
+        $guard = resolve(ModuleWriteGuard::class);
+        $paths = $this->outputPaths($model_full_name);
+
+        $guard->assertWritable($paths['class']);
+        $guard->assertWritable($paths['migration']);
+        $guard->assertWritable((string) new ReflectionClass($model_full_name)->getFileName());
+    }
+
+    /**
+     * The directories of the translation model and of the migration: inside the module whose root contains the model,
+     * or under the application's app and database folders.
+     *
+     * @return array{class: string, migration: string}
+     */
+    private function outputPaths(string $model_full_name): array
+    {
+        $models_subpath = config('modules.paths.generator.model.path', 'Models');
+        $migrations_subpath = config('modules.paths.generator.migration.path', 'database/migrations');
+        $models_subpath = is_string($models_subpath) ? $models_subpath : 'Models';
+        $migrations_subpath = is_string($migrations_subpath) ? $migrations_subpath : 'database/migrations';
+
+        $module = resolve(IModuleNamespaceResolver::class)->moduleOfClass($model_full_name);
+
+        if ($module !== null && ($models_subpath !== 'Models' || $migrations_subpath !== 'database/migrations')) {
+            return [
+                'class' => module_path($module, $models_subpath . '/Translations/'),
+                'migration' => module_path($module, $migrations_subpath . '/'),
+            ];
+        }
+
+        return ['class' => app_path('Models/Translations/'), 'migration' => database_path('migrations/')];
     }
 
     /**
@@ -333,7 +361,7 @@ class MakeModelTranslatableCommand extends Command
 
         $stub = str_replace(
             "use {$model_full_name};",
-            "use {$model_full_name};\nuse Modules\\Core\\Services\\Translation\\Definitions\\ITranslated;",
+            "use {$model_full_name};\nuse Laraplate\\Core\\Services\\Translation\\Definitions\\ITranslated;",
             $stub,
         );
 
@@ -500,7 +528,7 @@ class MakeModelTranslatableCommand extends Command
             return;
         }
 
-        $import_line = 'use Modules\\Core\\Models\\Concerns\\HasTranslations;';
+        $import_line = 'use Laraplate\\Core\\Models\\Concerns\\HasTranslations;';
 
         if (! str_contains($content, $import_line)) {
             preg_match_all('/^use [^;]+;$/m', $content, $matches, PREG_OFFSET_CAPTURE);

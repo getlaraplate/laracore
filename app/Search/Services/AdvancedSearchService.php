@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Services;
+namespace Laraplate\Core\Search\Services;
 
 use Carbon\CarbonImmutable;
 use Closure;
@@ -10,28 +10,28 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Search\Contracts\ISearchEngine;
-use Modules\Core\Search\Contracts\ISearchStrategyResolver;
-use Modules\Core\Search\Contracts\ITextEmbedder;
-use Modules\Core\Search\Contracts\IVariantAnchorScorer;
-use Modules\Core\Search\Contracts\IVectorSearchAvailability;
-use Modules\Core\Search\DTOs\AdvancedSearchResult;
-use Modules\Core\Search\DTOs\QueryVariant;
-use Modules\Core\Search\DTOs\SearchStrategy;
-use Modules\Core\Search\DTOs\VariantFusionOptions;
-use Modules\Core\Search\DTOs\VectorAvailability;
-use Modules\Core\Search\DTOs\VectorProfile;
-use Modules\Core\Search\Enums\QueryClass;
-use Modules\Core\Search\Enums\SearchMode;
-use Modules\Core\Search\Enums\TextMatchPreference;
-use Modules\Core\Search\Support\DefaultSearchFilters;
-use Modules\Core\Search\Support\QueryDateFilter;
-use Modules\Core\Search\Support\SearchDegradations;
-use Modules\Core\Search\Support\SearchStageTimings;
-use Modules\Core\Search\Support\VectorProfileContext;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
+use Laraplate\Core\Search\Contracts\ISearchStrategyResolver;
+use Laraplate\Core\Search\Contracts\ITextEmbedder;
+use Laraplate\Core\Search\Contracts\IVariantAnchorScorer;
+use Laraplate\Core\Search\Contracts\IVectorSearchAvailability;
+use Laraplate\Core\Search\DTOs\AdvancedSearchResult;
+use Laraplate\Core\Search\DTOs\QueryVariant;
+use Laraplate\Core\Search\DTOs\SearchStrategy;
+use Laraplate\Core\Search\DTOs\VariantFusionOptions;
+use Laraplate\Core\Search\DTOs\VectorAvailability;
+use Laraplate\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\Enums\QueryClass;
+use Laraplate\Core\Search\Enums\SearchMode;
+use Laraplate\Core\Search\Enums\TextMatchPreference;
+use Laraplate\Core\Search\Support\DefaultSearchFilters;
+use Laraplate\Core\Search\Support\QueryDateFilter;
+use Laraplate\Core\Search\Support\SearchDegradations;
+use Laraplate\Core\Search\Support\SearchStageTimings;
+use Laraplate\Core\Search\Support\VectorProfileContext;
 use Throwable;
 
 final readonly class AdvancedSearchService
@@ -74,7 +74,7 @@ final readonly class AdvancedSearchService
      * search on the whole question: see {@see SearchQueryAnalyzer::withoutRequestWords()}. The query class that
      * picks the tuning is read from the whole query, which is the shape of the question.
      *
-     * The model's default search filters ({@see \Modules\Core\Contracts\ProvidesDefaultSearchFilters}) are joined to
+     * The model's default search filters ({@see \Laraplate\Core\Contracts\ProvidesDefaultSearchFilters}) are joined to
      * `$filters` here, ahead of them, so every caller of this service keeps out of the engine hits what the basic
      * search path keeps out: see {@see DefaultSearchFilters}. A caller passes only its own filters. On a host of
      * extenders, `$hostRows` replaces the exclusion of the rows its extenders own: see {@see DefaultSearchFilters::merge()}.
@@ -88,7 +88,7 @@ final readonly class AdvancedSearchService
      * `meta['search']['variants']` reports each variant that ran. With no variant to run the search is the one
      * described above, unchanged.
      *
-     * @param  array<int, \Modules\Core\Casts\Sort>  $sort
+     * @param  array<int, \Laraplate\Core\Casts\Sort>  $sort
      * @param  list<QueryVariant>|null  $variants  the caller's own variants: they run whatever the `search.variants.enabled` setting says
      */
     public function search(
@@ -309,7 +309,7 @@ final readonly class AdvancedSearchService
      *
      * @param  list<QueryVariant>  $variants
      * @param  array<string, mixed>  $plan  the plan the original ran with
-     * @param  array<int, \Modules\Core\Casts\Sort>  $sort
+     * @param  array<int, \Laraplate\Core\Casts\Sort>  $sort
      * @param  array<string, mixed>  $matching_options
      * @return list<array{variant: QueryVariant, hits: list<array{id: string, score: float, raw_score?: float|null, score_details?: array<string, mixed>, source: array<string, mixed>}>}>
      */

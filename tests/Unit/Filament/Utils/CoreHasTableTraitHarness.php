@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Unit\Filament\Utils;
+namespace Laraplate\Core\Tests\Unit\Filament\Utils;
 
-use Modules\Core\Filament\Utils\HasTable;
+use Laraplate\Core\Filament\Utils\HasTable;
 
 final class CoreHasTableTraitHarness
 {

@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\File;
-use Modules\Core\Console\MakeFilamentResourcesCommand;
-use Modules\Core\Helpers\HelpersCache;
+use Laraplate\Core\Console\MakeFilamentResourcesCommand;
+use Laraplate\Core\Helpers\HelpersCache;
 use Symfony\Component\Console\Command\Command;
 
 it('rejects laraplate-owned modules', function (): void {

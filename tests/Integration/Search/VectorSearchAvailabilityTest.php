@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Search\DTOs\VectorProfile;
-use Modules\Core\Search\Services\VectorSearchAvailability;
-use Modules\Core\Tests\Stubs\Search\VectorGuardEngineStub;
-use Modules\Core\Tests\Stubs\Search\VectorGuardPlainEngineStub;
-use Modules\Core\Tests\Stubs\Search\VectorGuardSecondStubModel;
-use Modules\Core\Tests\Stubs\Search\VectorGuardStubModel;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\Services\VectorSearchAvailability;
+use Laraplate\Core\Tests\Stubs\Search\VectorGuardEngineStub;
+use Laraplate\Core\Tests\Stubs\Search\VectorGuardPlainEngineStub;
+use Laraplate\Core\Tests\Stubs\Search\VectorGuardSecondStubModel;
+use Laraplate\Core\Tests\Stubs\Search\VectorGuardStubModel;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 beforeEach(function (): void {
     Cache::flush();

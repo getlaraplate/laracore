@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support\Env;
+namespace Laraplate\Core\Support\Env;
 
 /**
  * How a value is written after `NAME=` in a `.env` file, and which names hold secrets.

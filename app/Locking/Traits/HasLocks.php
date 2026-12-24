@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Locking\Traits;
+namespace Laraplate\Core\Locking\Traits;
 
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -10,12 +10,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Cache\Labels\CacheLabelInvalidator;
-use Modules\Core\Contracts\ILockableModel;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Locking\Exceptions\CannotUnlockException;
-use Modules\Core\Locking\Locked;
-use Modules\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Cache\Labels\CacheLabelInvalidator;
+use Laraplate\Core\Contracts\ILockableModel;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Locking\Exceptions\CannotUnlockException;
+use Laraplate\Core\Locking\Locked;
+use Laraplate\Core\Services\PerModelSettingResolver;
 
 /**
  * Derived from sfolador/laravel-locked (MIT), see NOTICES/laravel-locked.md.
@@ -32,7 +32,7 @@ trait HasLocks
      * reaches for a request that does not exist on a queue or in the console, it trusts client input
      * inside a model event where nothing has authorized it, and on a write matching several rows it
      * stamped one client's version onto all of them. The CRUD service now applies it explicitly,
-     * and only where it means something. See {@see \Modules\Core\Services\Crud\CrudService}.
+     * and only where it means something. See {@see \Laraplate\Core\Services\Crud\CrudService}.
      */
     public static function bootHasLocks(): void
     {
@@ -108,7 +108,7 @@ trait HasLocks
      *
      * Reads the optional per-model property {@see $locksEnabled}, and otherwise the
      * `lock_{table}` setting in the `locking` group, mirroring
-     * {@see \Modules\Core\SoftDeletes\SoftDeletes::softDeletesEnabledBySettings()}.
+     * {@see \Laraplate\Core\SoftDeletes\SoftDeletes::softDeletesEnabledBySettings()}.
      * A model that declares the property pins the answer in code, which is why
      * {@see CoreDatabaseSeeder} seeds no setting for it:
      * offering a switch that the code overrules would be a lie.
@@ -135,7 +135,7 @@ trait HasLocks
      *
      * Asked of the model rather than read from outside because the property may be
      * private: a model pins the answer for itself, and only the model can be asked.
-     * {@see \Modules\Core\Console\PermissionsRefreshCommand} needs this half alone,
+     * {@see \Laraplate\Core\Console\PermissionsRefreshCommand} needs this half alone,
      * without the setting, to decide whether the `lock` and `unlock` permissions
      * belong in this model's vocabulary at all.
      */

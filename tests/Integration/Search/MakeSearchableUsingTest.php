@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Tests\Stubs\Search\SearchableChildStubModel;
-use Modules\Core\Tests\Stubs\Search\SearchableParentStubModel;
+use Laraplate\Core\Tests\Stubs\Search\SearchableChildStubModel;
+use Laraplate\Core\Tests\Stubs\Search\SearchableParentStubModel;
 
 beforeEach(function (): void {
     Schema::create('searchable_parent_stubs', function ($table): void {

@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Console\OutputStyle;
-use Modules\Core\Console\FreeAllLicensesCommand;
-use Modules\Core\Models\User;
+use Laraplate\Core\Console\FreeAllLicensesCommand;
+use Laraplate\Core\Models\User;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -13,7 +13,7 @@ it('frees all licenses and returns success', function (): void {
     /** @var class-string<User> $userClass */
     $userClass = user_class();
 
-    $license = Modules\Core\Models\License::factory()->create();
+    $license = Laraplate\Core\Models\License::factory()->create();
     $user = $userClass::factory()->create(['license_id' => $license->id]);
 
     $command = app(FreeAllLicensesCommand::class);

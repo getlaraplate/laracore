@@ -6,9 +6,9 @@ use App\Casts\EntityType;
 use App\Models\Pivot\Presettable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Support\Db2Drivers;
-use Modules\Core\Tests\Support\AppDynamicEntities;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Support\Db2Drivers;
+use Laraplate\Core\Tests\Support\AppDynamicEntities;
 
 /*
 | The taxonomy parent key is a plain nullOnDelete(). Db2 for LUW refuses it (SQL20255N: a self-referencing SET NULL

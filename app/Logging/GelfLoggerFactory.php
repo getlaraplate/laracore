@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Logging;
+namespace Laraplate\Core\Logging;
 
 use Gelf\Publisher;
 use Gelf\Transport\IgnoreErrorTransportWrapper;

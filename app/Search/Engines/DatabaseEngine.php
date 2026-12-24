@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Engines;
+namespace Laraplate\Core\Search\Engines;
 
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -11,20 +11,20 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use InvalidArgumentException;
+use Laraplate\Core\Models\ModelEmbedding;
+use Laraplate\Core\Search\Contracts\IReportsVectorSimilarity;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
+use Laraplate\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\Services\DatabaseTextMatchCompiler;
+use Laraplate\Core\Search\Services\TextMatchOptionsResolver;
+use Laraplate\Core\Search\Support\OracleTextIndexes;
+use Laraplate\Core\Search\Support\PgvectorProfileIndex;
+use Laraplate\Core\Search\Support\ScoutWheres;
+use Laraplate\Core\Search\Support\VectorProfileContext;
+use Laraplate\Core\Search\Traits\CommonEngineFunctions;
+use Laraplate\Core\Support\Db2Drivers;
 use Laravel\Scout\Builder;
 use Laravel\Scout\Engines\DatabaseEngine as BaseDatabaseEngine;
-use Modules\Core\Models\ModelEmbedding;
-use Modules\Core\Search\Contracts\IReportsVectorSimilarity;
-use Modules\Core\Search\Contracts\ISearchEngine;
-use Modules\Core\Search\DTOs\VectorProfile;
-use Modules\Core\Search\Services\DatabaseTextMatchCompiler;
-use Modules\Core\Search\Services\TextMatchOptionsResolver;
-use Modules\Core\Search\Support\OracleTextIndexes;
-use Modules\Core\Search\Support\PgvectorProfileIndex;
-use Modules\Core\Search\Support\ScoutWheres;
-use Modules\Core\Search\Support\VectorProfileContext;
-use Modules\Core\Search\Traits\CommonEngineFunctions;
-use Modules\Core\Support\Db2Drivers;
 use Override;
 
 final class DatabaseEngine extends BaseDatabaseEngine implements IReportsVectorSimilarity, ISearchEngine

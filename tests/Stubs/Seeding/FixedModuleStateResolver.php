@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Seeding;
+namespace Laraplate\Core\Tests\Stubs\Seeding;
 
-use Modules\Core\Seeding\ModuleState;
-use Modules\Core\Seeding\ModuleStateResolver;
+use Laraplate\Core\Seeding\ModuleState;
+use Laraplate\Core\Seeding\ModuleStateResolver;
 use Override;
 
 final class FixedModuleStateResolver extends ModuleStateResolver

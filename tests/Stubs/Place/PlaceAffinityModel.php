@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Place;
+namespace Laraplate\Core\Tests\Stubs\Place;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\Concerns\HasPlace;
+use Laraplate\Core\Models\Concerns\HasPlace;
 
 final class PlaceAffinityModel extends Model
 {

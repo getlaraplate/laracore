@@ -6,12 +6,12 @@ use Filament\Facades\Filament;
 use Filament\Pages\Dashboard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Redis;
+use Laraplate\Core\Filament\Pages\CacheHealth;
+use Laraplate\Core\Filament\Widgets\CacheStoreHealthWidget;
+use Laraplate\Core\Filament\Widgets\SearchEngineHealthTableWidget;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
 use Livewire\Livewire;
-use Modules\Core\Filament\Pages\CacheHealth;
-use Modules\Core\Filament\Widgets\CacheStoreHealthWidget;
-use Modules\Core\Filament\Widgets\SearchEngineHealthTableWidget;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
 
 uses(RefreshDatabase::class);
 

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Events\ModelRequiresIndexing;
+use Laraplate\Core\Events\ModelRequiresIndexing;
 
 it('allPreProcessingCompleted returns true when no pre-processing required', function (): void {
     $model = Mockery::mock(Model::class);

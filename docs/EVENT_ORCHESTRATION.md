@@ -23,7 +23,7 @@ Both mirror the same ideas: emit always, optional AI pre-processing, cache coord
 
 | Principle | Implementation |
 |-----------|----------------|
-| Core is the bus | Events and registries live in `Modules\Core` |
+| Core is the bus | Events and registries live in `Laraplate\Core` |
 | Domain modules register adapters | e.g. CMS registers `CommentModerationContextBuilder` |
 | AI never imports CMS/ERP | AI resolves builders via `ModerationContextBuilderRegistry` |
 | Opt-in per model | Settings: `translations.auto.{table}`, AI module's `ai.features.moderation.entities.{table}`; search: `Searchable` + `$embed` |
@@ -35,9 +35,9 @@ Both mirror the same ideas: emit always, optional AI pre-processing, cache coord
 
 ### Trigger
 
-Any model using `Modules\Core\Search\Traits\Searchable` calls `queueMakeSearchable()` / `makeSearchable()`, which dispatches:
+Any model using `Laraplate\Core\Search\Traits\Searchable` calls `queueMakeSearchable()` / `makeSearchable()`, which dispatches:
 
-- **Event:** `Modules\Core\Events\ModelRequiresIndexing`
+- **Event:** `Laraplate\Core\Events\ModelRequiresIndexing`
 - **Payload:** `Model $model`, `bool $sync`
 
 ### High-level flow
@@ -179,10 +179,10 @@ See also: [Modules/AI/docs/SEARCH_AND_TRANSLATION.md](../AI/docs/SEARCH_AND_TRAN
 
 When an **active** `Modification` is **created** (`wasRecentlyCreated`), Core emits:
 
-- **Event:** `Modules\Core\Events\ModificationRequiresModeration`
+- **Event:** `Laraplate\Core\Events\ModificationRequiresModeration`
 - **Payload:** `Modification $modification`, `bool $sync`
 
-Emitter: `Modules\Core\Providers\EventServiceProvider` (no CMS-specific listener).
+Emitter: `Laraplate\Core\Providers\EventServiceProvider` (no CMS-specific listener).
 
 > Pending comments create a modification **before** the comment row is public; the event fires on first save even if `modifiable_id` is still null. The AI builder reads context from the modification JSON (`body`, `content_id`, …).
 
@@ -291,7 +291,7 @@ sequenceDiagram
 ### Registry (opt-in per modifiable type)
 
 ```php
-// Modules\Core\Contracts\ModerationContextBuilder
+// Laraplate\Core\Contracts\ModerationContextBuilder
 interface ModerationContextBuilder {
     public function supports(Modification $modification): bool;
     public function build(Modification $modification): ModerationContext;

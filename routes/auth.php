@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Support\Facades\Route;
-use Modules\Core\Http\Controllers\ApiTokenController;
-use Modules\Core\Http\Controllers\UserController;
-use Modules\Core\Rules\PreferencesBag;
+use Laraplate\Core\Http\Controllers\ApiTokenController;
+use Laraplate\Core\Http\Controllers\UserController;
+use Laraplate\Core\Rules\PreferencesBag;
 
 // The caller's own API tokens (session only): list, create, revoke.
 Route::controller(ApiTokenController::class)->prefix('/user/tokens')->name('auth.tokens.')->group(function (): void {

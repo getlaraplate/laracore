@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Casts;
+namespace Laraplate\Core\Casts;
 
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Exceptions\ScopeFilterException;
-use Modules\Core\Http\Requests\ListRequest;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Support\BooleanInput;
-use Modules\Core\Support\ScopeGuard;
+use Laraplate\Core\Exceptions\ScopeFilterException;
+use Laraplate\Core\Http\Requests\ListRequest;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Support\BooleanInput;
+use Laraplate\Core\Support\ScopeGuard;
 
 class ListRequestData extends SelectRequestData
 {
@@ -64,7 +64,7 @@ class ListRequestData extends SelectRequestData
 
     /**
      * Whether a node of the client filters, at any depth, has a `relation` key. The aggregate refuses a request that
-     * holds one ({@see \Modules\Core\Services\Crud\CrudService::aggregate()}): it does not evaluate it, and a figure
+     * holds one ({@see \Laraplate\Core\Services\Crud\CrudService::aggregate()}): it does not evaluate it, and a figure
      * over the main record would be a figure of other rows.
      */
     public protected(set) bool $hasRelationFilterNode = false;

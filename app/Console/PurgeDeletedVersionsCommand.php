@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function config;
 
 use Illuminate\Database\Eloquent\Collection;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Versioning\HardDeleteSnapshots;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Versioning\HardDeleteSnapshots;
 use Override;
 
 /**
@@ -31,7 +31,7 @@ final class PurgeDeletedVersionsCommand extends Command
      * The console command description.
      */
     #[Override]
-    protected $description = 'Purge the expired snapshots of records deleted for good <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Purge the expired snapshots of records deleted for good <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(HardDeleteSnapshots $snapshots): void
     {

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Concerns;
+namespace Laraplate\Core\Models\Concerns;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\Exceptions\ReadOnlyModelException;
+use Laraplate\Core\Models\Exceptions\ReadOnlyModelException;
 
 /**
  * @phpstan-require-extends \Illuminate\Database\Eloquent\Model

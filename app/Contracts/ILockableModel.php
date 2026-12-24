@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\User;
 
 /**
  * A model that can be held against concurrent edits.
  *
- * Implemented by every model using {@see \Modules\Core\Locking\Traits\HasLocks},
+ * Implemented by every model using {@see \Laraplate\Core\Locking\Traits\HasLocks},
  * which supplies all of it. The contract exists so callers can say what they need
  * — a lockable record — instead of taking an Eloquent Model and hoping the trait
  * is there. Generic code (Filament tables, CrudService) receives models it cannot

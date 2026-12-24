@@ -13,29 +13,29 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\ScopeFilter;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Filament\Resources\ACLS\ACLResource;
-use Modules\Core\Filament\Resources\ACLS\Tables\ACLsTable;
-use Modules\Core\Filament\Resources\Modifications\Tables\ModificationsTable;
-use Modules\Core\Filament\Resources\Permissions\Tables\PermissionsTable;
-use Modules\Core\Filament\Resources\Settings\Tables\SettingsTable;
-use Modules\Core\Filament\Resources\Users\Tables\UsersTable;
-use Modules\Core\Filament\Utils\HasTable as HasTableTrait;
-use Modules\Core\Models\ACL;
-use Modules\Core\Models\Concerns\HasTranslations;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
-use Modules\Core\Services\ModerationAdapterRegistry;
-use Modules\Core\Tests\Stubs\Approvals\StubModerationAdapter;
-use Modules\Core\Tests\Stubs\HasApprovalsStubModel;
-use Modules\Core\Tests\Stubs\ValidityStubModel;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\ScopeFilter;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Filament\Resources\ACLS\ACLResource;
+use Laraplate\Core\Filament\Resources\ACLS\Tables\ACLsTable;
+use Laraplate\Core\Filament\Resources\Modifications\Tables\ModificationsTable;
+use Laraplate\Core\Filament\Resources\Permissions\Tables\PermissionsTable;
+use Laraplate\Core\Filament\Resources\Settings\Tables\SettingsTable;
+use Laraplate\Core\Filament\Resources\Users\Tables\UsersTable;
+use Laraplate\Core\Filament\Utils\HasTable as HasTableTrait;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\ModerationAdapterRegistry;
+use Laraplate\Core\Tests\Stubs\Approvals\StubModerationAdapter;
+use Laraplate\Core\Tests\Stubs\HasApprovalsStubModel;
+use Laraplate\Core\Tests\Stubs\ValidityStubModel;
 
 beforeEach(function (): void {
     if (! class_exists(App\Models\User::class)) {
@@ -251,14 +251,14 @@ it('shows the automated moderation status of a modification, and nothing when no
         'modifier_id' => $author->getKey(),
         'modifier_type' => $author::class,
         'active' => true,
-        'operation' => Modules\Core\Approvals\Operation::Create,
+        'operation' => Laraplate\Core\Approvals\Operation::Create,
         'approvers_required' => 2,
         'disapprovers_required' => 1,
         'modifications' => [],
     ];
     $reviewed = Modification::query()->create([...$attributes, 'md5' => md5('ai-reviewed')]);
     $unreviewed = Modification::query()->create([...$attributes, 'md5' => md5('ai-unreviewed')]);
-    Modules\Core\Models\Approval::query()->create([
+    Laraplate\Core\Models\Approval::query()->create([
         'modification_id' => $reviewed->getKey(),
         'approver_id' => $author->getKey(),
         'approver_type' => $author::class,

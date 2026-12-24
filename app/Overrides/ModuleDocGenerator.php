@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Overrides;
+namespace Laraplate\Core\Overrides;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Routing\RedirectController;
@@ -18,6 +18,9 @@ use ReflectionNamedType;
 
 final class ModuleDocGenerator extends Generator
 {
+    /**
+     * @param  string  $module  The module name (`App` for the application): it selects the routes and names the tag.
+     */
     public function __construct(mixed $config, private readonly string $module, mixed $routeFilter = null)
     {
         parent::__construct($config, $routeFilter);
@@ -29,8 +32,7 @@ final class ModuleDocGenerator extends Generator
     #[Override]
     protected function getAppRoutes(): array
     {
-        $module = Str::replace('Modules\\', '', $this->module);
-        $all_module_routes = routes(true, $module);
+        $all_module_routes = routes(true, $this->module);
         $module_routes = [];
 
         foreach ($all_module_routes as $route) {
@@ -74,7 +76,7 @@ final class ModuleDocGenerator extends Generator
         $group = Str::contains($uri, '/app/') ? 'App' : (Str::contains($uri, '/api/') ? 'Api' : 'Others');
         $path_method = &$this->docs['paths'][$this->route->uri()][$this->method];
         $path_method['operationId'] = $operationId;
-        $path_method['tags'] = array_unique([$group, Str::replace('Modules\\', '', $this->module)]);
+        $path_method['tags'] = array_unique([$group, $this->module]);
 
         if ($this->route->uri() === '/up') {
             $path_method['responses']['200']['content'] = [

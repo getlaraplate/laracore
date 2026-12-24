@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Filament\Resources\Modifications\Pages\ListModifications;
-use Modules\Core\Filament\Resources\Permissions\Tables\PermissionsTable;
-use Modules\Core\Filament\Resources\Settings\Tables\SettingsTable;
-use Modules\Core\Models\MediaDraft;
-use Modules\Core\Models\Setting;
-use Modules\Core\Services\DatabaseConfigOverlay;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\Services\SettingsCacheCoordinator;
-use Modules\Core\Tests\Stubs\ValidityStubModel;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Filament\Resources\Modifications\Pages\ListModifications;
+use Laraplate\Core\Filament\Resources\Permissions\Tables\PermissionsTable;
+use Laraplate\Core\Filament\Resources\Settings\Tables\SettingsTable;
+use Laraplate\Core\Models\MediaDraft;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Services\DatabaseConfigOverlay;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Services\SettingsCacheCoordinator;
+use Laraplate\Core\Tests\Stubs\ValidityStubModel;
 
 /**
  * Stores an operator's value on a seeded Core setting and applies the overlay the way a request does.

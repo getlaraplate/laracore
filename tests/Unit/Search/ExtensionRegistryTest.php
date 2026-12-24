@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\Extensions\ExtensionRegistry;
-use Modules\Core\Tests\Stubs\Extensions\ExtensionHostStub;
-use Modules\Core\Tests\Stubs\Extensions\FirstExtenderStub;
-use Modules\Core\Tests\Stubs\Extensions\SecondExtenderStub;
+use Laraplate\Core\Search\Extensions\ExtensionRegistry;
+use Laraplate\Core\Tests\Stubs\Extensions\ExtensionHostStub;
+use Laraplate\Core\Tests\Stubs\Extensions\FirstExtenderStub;
+use Laraplate\Core\Tests\Stubs\Extensions\SecondExtenderStub;
 
 /*
  * The extenders of a host, by alias, kept per host: an alias registered for one host is unknown to another.

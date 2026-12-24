@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\User;
 
 it('user model has correct structure', function (): void {
     $reflection = new ReflectionClass(User::class);
@@ -39,12 +39,12 @@ it('user model uses correct traits', function (): void {
     $traits = $reflection->getTraitNames();
 
     expect($traits)->toContain('Illuminate\\Database\\Eloquent\\Factories\\HasFactory');
-    expect($traits)->toContain('Modules\\Core\\Locking\\Traits\\HasLocks');
+    expect($traits)->toContain('Laraplate\\Core\\Locking\\Traits\\HasLocks');
     expect($traits)->toContain('Spatie\\Permission\\Traits\\HasRoles');
-    expect($traits)->toContain('Modules\\Core\\Models\\Concerns\\HasValidations');
-    expect($traits)->toContain('Modules\\Core\\Models\\Concerns\\HasVersions');
+    expect($traits)->toContain('Laraplate\\Core\\Models\\Concerns\\HasValidations');
+    expect($traits)->toContain('Laraplate\\Core\\Models\\Concerns\\HasVersions');
     expect($traits)->toContain('Illuminate\\Notifications\\Notifiable');
-    expect($traits)->toContain('Modules\\Core\\SoftDeletes\\SoftDeletes');
+    expect($traits)->toContain('Laraplate\\Core\\SoftDeletes\\SoftDeletes');
     expect($traits)->toContain('Laravel\\Fortify\\TwoFactorAuthenticatable');
 });
 
@@ -102,7 +102,7 @@ it('user model has correct method signatures', function (): void {
 
     // Test getImpersonator method
     $method = $reflection->getMethod('getImpersonator');
-    expect($method->getReturnType()->getName())->toBe('Modules\\Core\\Models\\User');
+    expect($method->getReturnType()->getName())->toBe('Laraplate\\Core\\Models\\User');
 
     // Test getRules method
     $method = $reflection->getMethod('getRules');

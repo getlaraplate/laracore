@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Hierarchy;
+namespace Laraplate\Core\Tests\Stubs\Hierarchy;
 
-use Modules\Core\Models\Entity;
-use Modules\Core\Tests\Stubs\DynamicEntities\StubEntityType;
+use Laraplate\Core\Models\Entity;
+use Laraplate\Core\Tests\Stubs\DynamicEntities\StubEntityType;
 use Override;
 
 /**

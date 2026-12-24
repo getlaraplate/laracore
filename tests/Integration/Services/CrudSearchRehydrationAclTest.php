@@ -6,26 +6,26 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\SearchMode;
-use Modules\Core\Casts\SearchRequestData;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Models\ACL;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Search\Contracts\ISearchEngine;
-use Modules\Core\Search\DTOs\AdvancedSearchResult;
-use Modules\Core\Search\Services\AdvancedSearchService;
-use Modules\Core\Search\Services\EnsembleSearchService;
-use Modules\Core\Search\Services\FallbackSearchPlanner;
-use Modules\Core\Search\Services\SimpleQueryIntentParser;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Services\Crud\QueryBuilder;
-use Modules\Core\Tests\Stubs\Search\AclRehydrationUserStub;
-use Modules\Core\Tests\Stubs\Search\FixedSearchStrategyResolver;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\SearchMode;
+use Laraplate\Core\Casts\SearchRequestData;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Models\ACL;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
+use Laraplate\Core\Search\DTOs\AdvancedSearchResult;
+use Laraplate\Core\Search\Services\AdvancedSearchService;
+use Laraplate\Core\Search\Services\EnsembleSearchService;
+use Laraplate\Core\Search\Services\FallbackSearchPlanner;
+use Laraplate\Core\Search\Services\SimpleQueryIntentParser;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Tests\Stubs\Search\AclRehydrationUserStub;
+use Laraplate\Core\Tests\Stubs\Search\FixedSearchStrategyResolver;
 
 /**
  * The ACL row filters of a user reach the search engine as filters. They are not the only barrier: the
@@ -185,7 +185,7 @@ it('serves a deep search over the per-person limit as fast and reports rate_limi
 
     foreach (range(1, 2) as $attempt) {
         $data = crud_acl_search_data(new AclRehydrationUserStub, $user);
-        crud_acl_set($data, 'cost', Modules\Core\Search\Enums\SearchMode::Deep);
+        crud_acl_set($data, 'cost', Laraplate\Core\Search\Enums\SearchMode::Deep);
         $meta = $service->search($data)->meta->search['search'];
         $reasons[] = [$meta['mode_requested'], $meta['degraded_reason']];
     }

@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Casts\SearchMode;
-use Modules\Core\Casts\SearchRequestData;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Models\Role;
-use Modules\Core\Search\Support\ScoutWheres;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Tests\Stubs\Search\AclRehydrationUserStub;
-use Modules\Core\Tests\Stubs\Search\LocaleRecordingSearchEngineStub;
-use Modules\Core\Tests\Stubs\Search\ValidatedSearchRequestStub;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Casts\SearchMode;
+use Laraplate\Core\Casts\SearchRequestData;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Search\Support\ScoutWheres;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Tests\Stubs\Search\AclRehydrationUserStub;
+use Laraplate\Core\Tests\Stubs\Search\LocaleRecordingSearchEngineStub;
+use Laraplate\Core\Tests\Stubs\Search\ValidatedSearchRequestStub;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 /*
  * The requested locale is an eligibility constraint: a search returns only the documents available in the language

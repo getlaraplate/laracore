@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support;
+namespace Laraplate\Core\Support;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use InvalidArgumentException;
-use Modules\Core\Casts\RelationFilter;
+use Laraplate\Core\Casts\RelationFilter;
 use ReflectionClass;
 use ReflectionException;
 use ReflectionMethod;

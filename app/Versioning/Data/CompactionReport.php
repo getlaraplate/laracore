@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Versioning\Data;
+namespace Laraplate\Core\Versioning\Data;
 
 /**
  * What a compaction of one record changed (D18): the sets and rows it deleted and the rows it rewrote. All zero when

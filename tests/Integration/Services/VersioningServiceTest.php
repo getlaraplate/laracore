@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\Version;
-use Modules\Core\Services\VersioningService;
-use Modules\Core\Tests\Stubs\FakeVersionedModel;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Services\VersioningService;
+use Laraplate\Core\Tests\Stubs\FakeVersionedModel;
 
 it('can be instantiated', function (): void {
     $service = app(VersioningService::class);

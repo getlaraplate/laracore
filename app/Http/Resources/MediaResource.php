@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Resources;
+namespace Laraplate\Core\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Modules\Core\Media\MediaUrls;
-use Modules\Core\Models\Media;
-use Modules\Core\Models\MediaDraft;
+use Laraplate\Core\Media\MediaUrls;
+use Laraplate\Core\Models\Media;
+use Laraplate\Core\Models\MediaDraft;
 use Override;
 
 /**

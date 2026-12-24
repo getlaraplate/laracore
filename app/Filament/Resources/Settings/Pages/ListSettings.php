@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Settings\Pages;
+namespace Laraplate\Core\Filament\Resources\Settings\Pages;
 
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Tables\Grouping\Group;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
-use Modules\Core\Filament\Resources\Settings\SettingResource;
-use Modules\Core\Filament\Utils\HasRecords;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Filament\Resources\Settings\SettingResource;
+use Laraplate\Core\Filament\Utils\HasRecords;
+use Laraplate\Core\Models\Setting;
 use Override;
 
 final class ListSettings extends ListRecords

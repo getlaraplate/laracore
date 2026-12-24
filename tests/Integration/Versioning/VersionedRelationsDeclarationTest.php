@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Enums\RelationOwnership;
-use Modules\Core\Tests\Stubs\Versioning\Relations\SymmetricRelationRoot;
-use Modules\Core\Tests\Stubs\Versioning\Relations\VersionedRelationRoot;
+use Laraplate\Core\Enums\RelationOwnership;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\SymmetricRelationRoot;
+use Laraplate\Core\Tests\Stubs\Versioning\Relations\VersionedRelationRoot;
 
 it('exposes the declared descriptor for a versioned relation', function (): void {
     $root = new VersionedRelationRoot();

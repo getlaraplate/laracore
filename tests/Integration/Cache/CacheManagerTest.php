@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Cache\ArrayStore;
-use Modules\Core\Cache\CacheManager;
-use Modules\Core\Cache\Repository;
+use Laraplate\Core\Cache\CacheManager;
+use Laraplate\Core\Cache\Repository;
 
 it('returns bound cache store for default driver', function (): void {
     config(['cache.default' => 'array']);

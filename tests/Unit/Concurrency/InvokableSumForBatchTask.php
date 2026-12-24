@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Unit\Concurrency;
+namespace Laraplate\Core\Tests\Unit\Concurrency;
 
 final class InvokableSumForBatchTask
 {

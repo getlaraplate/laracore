@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Services;
+namespace Laraplate\Core\Search\Services;
 
 /**
  * Pure rank-fusion math shared by {@see EnsembleSearchService} and the offline retrieval tuner.

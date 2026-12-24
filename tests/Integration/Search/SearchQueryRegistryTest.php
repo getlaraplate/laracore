@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
-use Modules\Core\Models\SearchQueryStat;
-use Modules\Core\Search\Services\SearchQueryRegistry;
+use Laraplate\Core\Models\SearchQueryStat;
+use Laraplate\Core\Search\Services\SearchQueryRegistry;
 
 function search_registry(): SearchQueryRegistry
 {
@@ -47,7 +47,7 @@ it('aggregates searches per day', function (): void {
 });
 
 it('seeds the registry settings, off by default', function (): void {
-    $definitions = collect(Modules\Core\Database\Seeders\CoreDatabaseSeeder::runtimeSettingDefinitions())->keyBy('name');
+    $definitions = collect(Laraplate\Core\Database\Seeders\CoreDatabaseSeeder::runtimeSettingDefinitions())->keyBy('name');
 
     expect($definitions->get('search.registry.enabled')['value'])->toBeFalse()
         ->and($definitions->get('search.registry.retention_days')['value'])->toBe(90)

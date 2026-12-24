@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 use Filament\Actions\CreateAction;
 use Filament\Facades\Filament;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Filament\Resources\Modifications\ModificationResource;
+use Laraplate\Core\Filament\Resources\Modifications\Pages\ListModifications;
+use Laraplate\Core\Helpers\HelpersCache;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
 use Livewire\Livewire;
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Filament\Resources\Modifications\ModificationResource;
-use Modules\Core\Filament\Resources\Modifications\Pages\ListModifications;
-use Modules\Core\Helpers\HelpersCache;
-use Modules\Core\Models\License;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
 
 function modificationPanelUser(): User
 {

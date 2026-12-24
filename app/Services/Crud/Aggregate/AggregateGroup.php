@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud\Aggregate;
+namespace Laraplate\Core\Services\Crud\Aggregate;
 
-use Modules\Core\Enums\TimeBucket;
+use Laraplate\Core\Enums\TimeBucket;
 
 /**
  * The one dimension an aggregate is split by: the value of a column, or the calendar bucket of a date column.

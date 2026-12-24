@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Exceptions;
+namespace Laraplate\Core\Exceptions;
 
 use InvalidArgumentException;
 
 /**
- * A scope filter node refused by {@see \Modules\Core\Support\ScopeGuard}: the scope is not declared, is ACL-only
+ * A scope filter node refused by {@see \Laraplate\Core\Support\ScopeGuard}: the scope is not declared, is ACL-only
  * in a client request, its parameters do not fit, or it does more than add where conditions.
  *
  * A subclass of InvalidArgumentException, so it fails closed wherever an invalid filter does, and a class of its

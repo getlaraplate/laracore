@@ -2,39 +2,39 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Providers;
+namespace Laraplate\Core\Providers;
 
 use Elastic\ScoutDriverPlus\Engine as BaseElasticsearchEngine;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
+use Laraplate\Core\Search\Contracts\IQueryIntentParser;
+use Laraplate\Core\Search\Contracts\IReranker;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
+use Laraplate\Core\Search\Contracts\ISearchMaintenanceGuard;
+use Laraplate\Core\Search\Contracts\ISearchPlanner;
+use Laraplate\Core\Search\Contracts\ISearchStrategyResolver;
+use Laraplate\Core\Search\Contracts\IVariantAnchorScorer;
+use Laraplate\Core\Search\Contracts\IVectorProfileProvider;
+use Laraplate\Core\Search\Contracts\IVectorSearchAvailability;
+use Laraplate\Core\Search\Engines\CollectionEngine;
+use Laraplate\Core\Search\Engines\DatabaseEngine;
+use Laraplate\Core\Search\Engines\ElasticsearchEngine;
+use Laraplate\Core\Search\Engines\TypesenseEngine;
+use Laraplate\Core\Search\Extensions\ExtensionRegistry;
+use Laraplate\Core\Search\Services\AdvancedSearchService;
+use Laraplate\Core\Search\Services\CoreSearchStrategyResolver;
+use Laraplate\Core\Search\Services\FallbackSearchPlanner;
+use Laraplate\Core\Search\Services\HeuristicReranker;
+use Laraplate\Core\Search\Services\NullSearchMaintenanceGuard;
+use Laraplate\Core\Search\Services\NullVariantAnchorScorer;
+use Laraplate\Core\Search\Services\NullVectorProfileProvider;
+use Laraplate\Core\Search\Services\RetrievalTuningProfile;
+use Laraplate\Core\Search\Services\SimpleQueryIntentParser;
+use Laraplate\Core\Search\Services\VectorSearchAvailability;
+use Laraplate\Core\Search\Support\SearchDegradations;
 use Laravel\Scout\EngineManager;
 use Laravel\Scout\Engines\DatabaseEngine as BaseDatabaseEngine;
 use Laravel\Scout\Engines\TypesenseEngine as BaseTypesenseEngine;
-use Modules\Core\Search\Contracts\IQueryIntentParser;
-use Modules\Core\Search\Contracts\IReranker;
-use Modules\Core\Search\Contracts\ISearchEngine;
-use Modules\Core\Search\Contracts\ISearchMaintenanceGuard;
-use Modules\Core\Search\Contracts\ISearchPlanner;
-use Modules\Core\Search\Contracts\ISearchStrategyResolver;
-use Modules\Core\Search\Contracts\IVariantAnchorScorer;
-use Modules\Core\Search\Contracts\IVectorProfileProvider;
-use Modules\Core\Search\Contracts\IVectorSearchAvailability;
-use Modules\Core\Search\Engines\CollectionEngine;
-use Modules\Core\Search\Engines\DatabaseEngine;
-use Modules\Core\Search\Engines\ElasticsearchEngine;
-use Modules\Core\Search\Engines\TypesenseEngine;
-use Modules\Core\Search\Extensions\ExtensionRegistry;
-use Modules\Core\Search\Services\AdvancedSearchService;
-use Modules\Core\Search\Services\CoreSearchStrategyResolver;
-use Modules\Core\Search\Services\FallbackSearchPlanner;
-use Modules\Core\Search\Services\HeuristicReranker;
-use Modules\Core\Search\Services\NullSearchMaintenanceGuard;
-use Modules\Core\Search\Services\NullVariantAnchorScorer;
-use Modules\Core\Search\Services\NullVectorProfileProvider;
-use Modules\Core\Search\Services\RetrievalTuningProfile;
-use Modules\Core\Search\Services\SimpleQueryIntentParser;
-use Modules\Core\Search\Services\VectorSearchAvailability;
-use Modules\Core\Search\Support\SearchDegradations;
 
 /**
  * Extended search service provider.

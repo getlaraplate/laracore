@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Requests;
+namespace Laraplate\Core\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
-use Modules\Core\Rules\PreferencesBag;
+use Laraplate\Core\Rules\PreferencesBag;
 
 /**
  * Self-service update of the authenticated user's own UI preferences, language and timezone. No target

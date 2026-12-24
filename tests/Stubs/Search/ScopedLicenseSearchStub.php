@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Search;
+namespace Laraplate\Core\Tests\Stubs\Search;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Concerns\HasValidity;
-use Modules\Core\Search\Engines\DatabaseEngine;
-use Modules\Core\Search\Traits\Searchable as CoreSearchable;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Concerns\HasValidity;
+use Laraplate\Core\Search\Engines\DatabaseEngine;
+use Laraplate\Core\Search\Traits\Searchable as CoreSearchable;
 use Override;
 
 /**

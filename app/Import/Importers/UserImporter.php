@@ -2,18 +2,20 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Importers;
+namespace Laraplate\Core\Import\Importers;
 
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use Modules\Core\Import\Contracts\EntityImporterInterface;
-use Modules\Core\Import\Enums\ImportRowOutcome;
-use Modules\Core\Import\Exceptions\RowImportException;
-use Modules\Core\Import\Support\ImportRowContext;
-use Modules\Core\Import\Support\RecordOriginRegistry;
-use Modules\Core\Import\ValueObjects\ExternalRecordIdentity;
-use Modules\Core\Import\ValueObjects\ImportField;
-use Modules\Core\Models\User;
+use Laraplate\Core\Database\UsernameBackfill;
+use Laraplate\Core\Import\Contracts\EntityImporterInterface;
+use Laraplate\Core\Import\Enums\ImportRowOutcome;
+use Laraplate\Core\Import\Exceptions\RowImportException;
+use Laraplate\Core\Import\Support\ImportRowContext;
+use Laraplate\Core\Import\Support\RecordOriginRegistry;
+use Laraplate\Core\Import\ValueObjects\ExternalRecordIdentity;
+use Laraplate\Core\Import\ValueObjects\ImportField;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Observers\UserObserver;
 use Override;
 
 /**
@@ -24,6 +26,11 @@ use Override;
  *
  * A row with no password creates the user with a random one, so imported accounts
  * exist and reset their password rather than being importable with a blank secret.
+ *
+ * A username is public, so it never comes from the email. A new user keeps the
+ * username its row gives when no user holds it; otherwise {@see UserObserver}
+ * gives it the one the name makes, as {@see UsernameBackfill} does: the slug of
+ * the name, suffixed with the id on a clash.
  */
 final readonly class UserImporter implements EntityImporterInterface
 {
@@ -80,7 +87,7 @@ final readonly class UserImporter implements EntityImporterInterface
         $user->name = $name;
 
         if (! $user->exists) {
-            $user->username = $this->uniqueUsername($row['username'] ?? '', $email);
+            $user->setAttribute('username', $this->providedUsername($user, $row['username'] ?? ''));
         }
 
         $password = $row['password'] ?? '';
@@ -103,22 +110,17 @@ final readonly class UserImporter implements EntityImporterInterface
     }
 
     /**
-     * The provided username, or the email local-part, made unique by a short
-     * email-derived suffix on collision (username is required and unique on create).
+     * The username the row gives, when it gives one no user holds; null otherwise,
+     * so that the observer derives it from the name.
      */
-    private function uniqueUsername(string $provided, string $email): string
+    private function providedUsername(User $user, string $provided): ?string
     {
-        $base = mb_trim($provided);
+        $username = mb_trim($provided);
 
-        if ($base === '') {
-            $base = (string) Str::of($email)->before('@')->slug();
-            $base = $base === '' ? 'user' : $base;
+        if ($username === '' || ! new UsernameBackfill($user->getConnection())->isFree($user->getTable(), $username)) {
+            return null;
         }
 
-        if (! User::query()->where('username', $base)->exists()) {
-            return $base;
-        }
-
-        return $base . '-' . mb_substr(hash('sha256', $email), 0, 6);
+        return $username;
     }
 }

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Auth;
+namespace Laraplate\Core\Tests\Stubs\Auth;
 
 use Illuminate\Auth\MustVerifyEmail;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\User;
 
 class ProviderUserAliasStub extends User
 {

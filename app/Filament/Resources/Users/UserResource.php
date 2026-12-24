@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Users;
+namespace Laraplate\Core\Filament\Resources\Users;
 
 use App\Models\User;
 use BackedEnum;
@@ -12,13 +12,13 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Modules\Core\Filament\Resources\Users\Pages\CreateUser;
-use Modules\Core\Filament\Resources\Users\Pages\EditUser;
-use Modules\Core\Filament\Resources\Users\Pages\ListUsers;
-use Modules\Core\Filament\Resources\Users\RelationManagers\ApiTokensRelationManager;
-use Modules\Core\Filament\Resources\Users\Schemas\UserForm;
-use Modules\Core\Filament\Resources\Users\Tables\UsersTable;
-use Modules\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Filament\Resources\Users\Pages\CreateUser;
+use Laraplate\Core\Filament\Resources\Users\Pages\EditUser;
+use Laraplate\Core\Filament\Resources\Users\Pages\ListUsers;
+use Laraplate\Core\Filament\Resources\Users\RelationManagers\ApiTokensRelationManager;
+use Laraplate\Core\Filament\Resources\Users\Schemas\UserForm;
+use Laraplate\Core\Filament\Resources\Users\Tables\UsersTable;
+use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
 use Override;
 use UnitEnum;
 

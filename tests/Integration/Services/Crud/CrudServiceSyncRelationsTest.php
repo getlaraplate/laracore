@@ -5,15 +5,15 @@ declare(strict_types=1);
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Casts\ModifyRequestData;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Services\Crud\QueryBuilder;
-use Modules\Core\Tests\Fixtures\CrudServiceTestSingleRelParent;
-use Modules\Core\Tests\Fixtures\CrudSyncRelChild;
-use Modules\Core\Tests\Fixtures\CrudSyncRelParent;
+use Laraplate\Core\Casts\ModifyRequestData;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Tests\Fixtures\CrudServiceTestSingleRelParent;
+use Laraplate\Core\Tests\Fixtures\CrudSyncRelChild;
+use Laraplate\Core\Tests\Fixtures\CrudSyncRelParent;
 
 function sync_rel_login_superadmin(): User
 {

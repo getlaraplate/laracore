@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Helpers\MigrateUtils;
+use Laraplate\Core\Helpers\MigrateUtils;
 
 /**
  * The hierarchy locks, dated before the first closure table (the roles') so a fresh install creates it first.

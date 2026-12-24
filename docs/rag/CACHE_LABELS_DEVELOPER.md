@@ -4,7 +4,7 @@ audience: developer
 ---
 # Cache membership labels: store a value, invalidate it by label
 
-Core caches through `Modules\Core\Contracts\ICacheLabelIndex`. A value is stored under a plain key; the labels it
+Core caches through `Laraplate\Core\Contracts\ICacheLabelIndex`. A value is stored under a plain key; the labels it
 carries are memberships used only to find and delete it when something it depends on changes. Laravel cache tags are
 not used for this, because with tags the tag set is part of the key: you need every tag to read or forget an entry, and
 a tag cannot be added after the value is computed.
@@ -14,7 +14,7 @@ The CRUD response cache is described in `docs/CRUD_SYSTEM.md` ("Response cache")
 
 ## Label vocabulary
 
-Label strings are built only by `Modules\Core\Cache\Labels\CacheLabel`; never write one by hand.
+Label strings are built only by `Laraplate\Core\Cache\Labels\CacheLabel`; never write one by hand.
 
 | Label | Builder | Meaning | Flushed by |
 |---|---|---|---|
@@ -154,7 +154,7 @@ model event and no relation override. A module that does this must flush what it
 per row:
 
 ```php
-use Modules\Core\Cache\Labels\CacheLabelInvalidator;
+use Laraplate\Core\Cache\Labels\CacheLabelInvalidator;
 
 $invalidator = resolve(CacheLabelInvalidator::class);
 
@@ -182,12 +182,12 @@ the pivot is a grant of roles or permissions, so the scope labels are flushed to
 
 ## Caching a value of your own
 
-Use `Modules\Core\Cache\Labels\LabelledCache` (resolve it from the container; it wraps the index singleton). It does
+Use `Laraplate\Core\Cache\Labels\LabelledCache` (resolve it from the container; it wraps the index singleton). It does
 the lookup, the compute and the store in one call:
 
 ```php
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Cache\Labels\LabelledCache;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\LabelledCache;
 
 $report = resolve(LabelledCache::class)->remember(
     'my-module:report:' . $id,
@@ -212,9 +212,9 @@ A value that carries row labels known only after the query (the CRUD response ca
 compute, store:
 
 ```php
-use Modules\Core\Cache\Labels\CacheDependencies;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Cache\Labels\CacheDependencies;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
 
 $index = resolve(ICacheLabelIndex::class);
 

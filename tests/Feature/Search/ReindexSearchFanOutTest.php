@@ -7,9 +7,9 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Search\Jobs\ReindexSearchJob;
-use Modules\Core\Search\Jobs\ReindexSearchRangeJob;
-use Modules\Core\Tests\Stubs\Search\ReindexFanOutStubModel;
+use Laraplate\Core\Search\Jobs\ReindexSearchJob;
+use Laraplate\Core\Search\Jobs\ReindexSearchRangeJob;
+use Laraplate\Core\Tests\Stubs\Search\ReindexFanOutStubModel;
 
 beforeEach(function (): void {
     ReindexFanOutStubModel::$indexed = [];

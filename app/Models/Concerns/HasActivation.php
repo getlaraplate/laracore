@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Concerns;
+namespace Laraplate\Core\Models\Concerns;
 
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
-use Modules\Core\Attributes\FilterScope;
-use Modules\Core\Contracts\IActivatableModel;
+use Laraplate\Core\Attributes\FilterScope;
+use Laraplate\Core\Contracts\IActivatableModel;
 
 /**
  * @phpstan-require-extends \Illuminate\Database\Eloquent\Model

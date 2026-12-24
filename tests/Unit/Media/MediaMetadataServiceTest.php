@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Media\MediaMetadata;
-use Modules\Core\Media\MediaMetadataService;
+use Laraplate\Core\Media\MediaMetadata;
+use Laraplate\Core\Media\MediaMetadataService;
 
 function metadata(?string $description, array $keywords, string $source, string $hash = 'abc'): MediaMetadata
 {

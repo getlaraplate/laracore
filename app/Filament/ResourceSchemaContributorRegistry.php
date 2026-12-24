@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament;
+namespace Laraplate\Core\Filament;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Filament\Contracts\IResourceSchemaContributor;
+use Laraplate\Core\Filament\Contracts\IResourceSchemaContributor;
 
 /**
  * Core-owned registry of {@see IResourceSchemaContributor}s keyed by the target
  * model class (M22). Populated at boot by contributing modules; an empty registry
  * is a safe no-op, so a resource that consults it renders unchanged until a
- * contributor registers. The UI twin of {@see \Modules\Core\Search\SearchableContributorRegistry};
+ * contributor registers. The UI twin of {@see \Laraplate\Core\Search\SearchableContributorRegistry};
  * Core stays agnostic of who contributes.
  */
 final class ResourceSchemaContributorRegistry

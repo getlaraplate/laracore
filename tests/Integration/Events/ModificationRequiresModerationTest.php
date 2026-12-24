@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Events\ModificationRequiresModeration;
-use Modules\Core\Models\Modification;
+use Laraplate\Core\Events\ModificationRequiresModeration;
+use Laraplate\Core\Models\Modification;
 
 it('treats missing pre-processing requirements as already complete', function (): void {
     $event = new ModificationRequiresModeration(new Modification());

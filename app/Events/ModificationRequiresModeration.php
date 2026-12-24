@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Events;
+namespace Laraplate\Core\Events;
 
-use Modules\Core\Models\Modification;
+use Laraplate\Core\Models\Modification;
 
 /**
  * Emitted when an active modification may need automated review before humans finish.

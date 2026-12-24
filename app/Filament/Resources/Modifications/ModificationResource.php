@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Modifications;
+namespace Laraplate\Core\Filament\Resources\Modifications;
 
 use BackedEnum;
 use Coolsam\Modules\Resource;
@@ -14,12 +14,12 @@ use Filament\Tables\Table;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Filament\Resources\Modifications\Pages\ListModifications;
-use Modules\Core\Filament\Resources\Modifications\Schemas\ModificationForm;
-use Modules\Core\Filament\Resources\Modifications\Tables\ModificationsTable;
-use Modules\Core\Filament\Utils\HasTranslatedResourceLabels;
-use Modules\Core\Models\Concerns\HasApprovals;
-use Modules\Core\Models\Modification;
+use Laraplate\Core\Filament\Resources\Modifications\Pages\ListModifications;
+use Laraplate\Core\Filament\Resources\Modifications\Schemas\ModificationForm;
+use Laraplate\Core\Filament\Resources\Modifications\Tables\ModificationsTable;
+use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Models\Concerns\HasApprovals;
+use Laraplate\Core\Models\Modification;
 use Override;
 use UnitEnum;
 

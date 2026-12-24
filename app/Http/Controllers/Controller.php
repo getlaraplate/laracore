@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Controllers;
+namespace Laraplate\Core\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as RoutingController;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\User;
 use Symfony\Component\HttpFoundation\Response;
 
 abstract class Controller extends RoutingController

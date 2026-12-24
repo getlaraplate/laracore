@@ -5,9 +5,9 @@ declare(strict_types=1);
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Search\Contracts\ISearchEngine;
-use Modules\Core\Tests\Stubs\Search\PlainSearchStubModel;
-use Modules\Core\Tests\Stubs\Search\SoftDeletableSearchStubModel;
+use Laraplate\Core\Search\Contracts\ISearchEngine;
+use Laraplate\Core\Tests\Stubs\Search\PlainSearchStubModel;
+use Laraplate\Core\Tests\Stubs\Search\SoftDeletableSearchStubModel;
 
 /**
  * The search mapping declares `is_deleted` as boolean, and Elasticsearch rejects

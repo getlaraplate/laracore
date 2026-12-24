@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud\Concerns;
+namespace Laraplate\Core\Services\Crud\Concerns;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Casts\ListRequestData;
+use Laraplate\Core\Casts\ListRequestData;
 
 /**
  * @template TModel of Model
@@ -141,7 +141,7 @@ trait HasCrudOperations
      * page back.
      *
      * The global scopes are applied to the copy first and then dropped from it, so that the orders they add (the
-     * default order of a model, the primary key that ends every list, {@see \Modules\Core\Services\Crud\QueryBuilder})
+     * default order of a model, the primary key that ends every list, {@see \Laraplate\Core\Services\Crud\QueryBuilder})
      * are reversed with the others and not added again when it runs. The reversed order returns the same rows only when
      * the order is total: without the primary key among its keys, with a raw order, a union or a join (which can
      * repeat a key), the copy is not made and the query keeps the forward offset.

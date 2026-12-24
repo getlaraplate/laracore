@@ -5,9 +5,9 @@ declare(strict_types=1);
 use Illuminate\Database\Connection;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Helpers\MigrateUtils;
-use Modules\Core\Support\Db2Drivers;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Helpers\MigrateUtils;
+use Laraplate\Core\Support\Db2Drivers;
 
 return new class extends Migration
 {
@@ -23,7 +23,8 @@ return new class extends Migration
      * (entity_id, preset_id).
      *
      * `fields_snapshot`: MySQL/MariaDB reject a literal DEFAULT on JSON; nullable JSON is created
-     * first, then {@see applyFieldsSnapshotNotNullConstraint()} runs once the table is still empty.
+     * first, then {@see applyFieldsSnapshotNotNullConstraint()} runs once the table is still empty. Db2 and Oracle
+     * create it NOT NULL at once.
      */
     public function up(): void
     {
@@ -36,7 +37,8 @@ return new class extends Migration
             $table->unsignedInteger('version')->default(1)
                 ->comment('Incremental version number scoped to preset+entity');
             // Db2 creates the column NOT NULL at once: altering it afterwards leaves a Db2 LUW table reorg-pending.
-            $table->json('fields_snapshot')->nullable(! Db2Drivers::is($connection->getDriverName()))
+            // Oracle too: below 21c the JSON column is a CLOB, whose type a MODIFY cannot repeat (ORA-22296).
+            $table->json('fields_snapshot')->nullable(! self::createsSnapshotRequired($connection))
                 ->comment('Frozen snapshot of the fields configuration at this version');
             $table->timestamp('created_at')->nullable()->useCurrent();
 
@@ -65,6 +67,15 @@ return new class extends Migration
     }
 
     /**
+     * Whether `fields_snapshot` is created NOT NULL at once instead of made so after the table exists: on Db2, where the
+     * alter leaves a Db2 LUW table reorg-pending, and on Oracle, which refuses to MODIFY a CLOB to a CLOB.
+     */
+    private static function createsSnapshotRequired(Connection $connection): bool
+    {
+        return Db2Drivers::is($connection->getDriverName()) || $connection->getDriverName() === 'oracle';
+    }
+
+    /**
      * Enforce NOT NULL on fields_snapshot after the table is created (same on MySQL, PostgreSQL, SQLite, etc.).
      */
     private function applyFieldsSnapshotNotNullConstraint(): void
@@ -75,7 +86,7 @@ return new class extends Migration
             );
         }
 
-        if (Db2Drivers::is($this->connection()->getDriverName())) {
+        if (self::createsSnapshotRequired($this->connection())) {
             return;
         }
 

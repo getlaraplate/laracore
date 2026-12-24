@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Modules\Core\Models\User;
-use Modules\Core\Support\CrudApiExposure;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\CrudApiExposure;
 
 uses(RefreshDatabase::class);
 

@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Models\Setting;
-use Modules\Core\Seeding\SeedDefinition;
-use Modules\Core\Seeding\SeedReconciler;
-use Modules\Core\Seeding\ValueComparator;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Seeding\SeedDefinition;
+use Laraplate\Core\Seeding\SeedReconciler;
+use Laraplate\Core\Seeding\ValueComparator;
 
 /**
  * @param  list<array<string,mixed>>  $rows

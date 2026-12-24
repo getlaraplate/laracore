@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts;
+namespace Laraplate\Core\Contracts;
 
-use Modules\Core\Models\OutboxEvent;
+use Laraplate\Core\Models\OutboxEvent;
 
 interface OutboxPublisher
 {

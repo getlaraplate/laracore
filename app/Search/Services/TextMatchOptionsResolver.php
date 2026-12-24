@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Services;
+namespace Laraplate\Core\Search\Services;
 
+use Laraplate\Core\Search\DTOs\ResolvedTextMatch;
+use Laraplate\Core\Search\DTOs\SearchQueryAnalysis;
+use Laraplate\Core\Search\DTOs\TextMatchOptions;
+use Laraplate\Core\Search\Enums\TextMatchPreference;
 use Laravel\Scout\Builder;
-use Modules\Core\Search\DTOs\ResolvedTextMatch;
-use Modules\Core\Search\DTOs\SearchQueryAnalysis;
-use Modules\Core\Search\DTOs\TextMatchOptions;
-use Modules\Core\Search\Enums\TextMatchPreference;
 
 final readonly class TextMatchOptionsResolver
 {

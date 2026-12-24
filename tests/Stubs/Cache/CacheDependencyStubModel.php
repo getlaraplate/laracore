@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Cache;
+namespace Laraplate\Core\Tests\Stubs\Cache;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,8 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Modules\Core\Models\Role;
-use Modules\Core\Tests\Stubs\Versioning\TranslatedDocument;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Tests\Stubs\Versioning\TranslatedDocument;
 
 /**
  * A model with one relation of each kind the cache dependency resolver tells apart. It has no table: the resolver

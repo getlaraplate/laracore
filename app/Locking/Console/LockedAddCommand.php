@@ -2,17 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Locking\Console;
+namespace Laraplate\Core\Locking\Console;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Str;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Models\Setting;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Support\ModuleWriteGuard;
 use Override;
 use ReflectionClass;
 use Symfony\Component\Console\Command\Command as BaseCommand;
@@ -26,7 +28,7 @@ class LockedAddCommand extends Command
     public $signature = 'model:locked-add {model} {--namespace=}';
 
     #[Override]
-    public $description = 'Add a migration to add locked columns to a model <fg=green>(⚡ Modules\Core)</fg=green>';
+    public $description = 'Add a migration to add locked columns to a model <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     protected string $operation = 'add';
 
@@ -69,7 +71,7 @@ class LockedAddCommand extends Command
         $module = class_module($instance);
 
         if ($module !== 'App') {
-            $enum_class = "Modules\\{$module}\\Enums\\{$module}Tables";
+            $enum_class = resolve(IModuleNamespaceResolver::class)->classIn($module, "Enums\\{$module}Tables");
 
             if (class_exists($enum_class)) {
                 $enum_case = $enum_class::tryFrom($table)?->name;
@@ -89,7 +91,8 @@ class LockedAddCommand extends Command
         ]);
 
         $filePath = now()->format('Y_m_d_His') . $this->generateMigrationPath($instance);
-        $directory = $this->migrationDirectoryForNamespace($namespace);
+        $directory = $this->migrationDirectoryForModule($module);
+        resolve(ModuleWriteGuard::class)->assertWritable($directory);
 
         if (! $this->files->isDirectory($directory)) {
             $this->files->makeDirectory($directory, 0755, true);
@@ -176,14 +179,10 @@ class LockedAddCommand extends Command
      * The migration must live in the same module as the model. When the model
      * is not modular (e.g. App\Models\*), it falls back to the app migrations.
      */
-    private function migrationDirectoryForNamespace(string $namespace): string
+    private function migrationDirectoryForModule(string $module): string
     {
-        $segments = explode('\\', $namespace);
-
-        if (($segments[0] ?? null) === 'Modules' && isset($segments[1]) && $segments[1] !== '') {
-            return module_path($segments[1], 'database/migrations');
-        }
-
-        return App::databasePath('migrations');
+        return $module === 'App'
+            ? App::databasePath('migrations')
+            : module_path($module, 'database/migrations');
     }
 }

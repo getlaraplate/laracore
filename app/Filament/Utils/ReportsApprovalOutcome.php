@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Utils;
+namespace Laraplate\Core\Filament\Utils;
 
 use Closure;
 use Filament\Actions\Action;
@@ -12,8 +12,8 @@ use Filament\Actions\RestoreAction;
 use Filament\Notifications\Notification;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Approvals\PendingDeletionLock;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Approvals\PendingDeletionLock;
 use Override;
 
 /**

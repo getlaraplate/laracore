@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\password;
@@ -10,11 +10,11 @@ use function Laravel\Prompts\suggest;
 use function Laravel\Prompts\text;
 
 use InvalidArgumentException;
-use Modules\Core\Contracts\RefreshesConfigCache;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Support\Env\EnvEntry;
-use Modules\Core\Support\Env\EnvFile;
-use Modules\Core\Support\Env\EnvValue;
+use Laraplate\Core\Contracts\RefreshesConfigCache;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Support\Env\EnvEntry;
+use Laraplate\Core\Support\Env\EnvFile;
+use Laraplate\Core\Support\Env\EnvValue;
 use Override;
 use RuntimeException;
 use Symfony\Component\Console\Command\Command as BaseCommand;
@@ -32,7 +32,7 @@ final class EnvFillCommand extends Command
                             {--example= : The file listing every variable (default: the application .env.example)}';
 
     #[Override]
-    protected $description = 'Add the variables of .env.example that the .env lacks, one prompt at a time <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Add the variables of .env.example that the .env lacks, one prompt at a time <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(RefreshesConfigCache $refresher): int
     {

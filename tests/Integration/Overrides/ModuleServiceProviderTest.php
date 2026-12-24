@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Console\AbstractImportCommand;
-use Modules\Core\Overrides\ModuleServiceProvider;
+use Illuminate\Support\Facades\Blade;
+use Laraplate\Core\Console\AbstractImportCommand;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Overrides\ModuleServiceProvider;
+use Laraplate\Core\Support\ModuleNamespaceResolver;
 
 it('registerDefaultTranslationPath registers translator paths after resolution', function (): void {
     $lang_path = resource_path('lang/modules/core');
@@ -48,21 +51,21 @@ it('provides returns empty array', function (): void {
     expect($provider->provides())->toBe([]);
 });
 
-it('inspectFolderCommands returns array of command class names', function (): void {
+it('commandClassesIn returns array of command class names', function (): void {
     $provider = new class(app()) extends ModuleServiceProvider
     {
         public string $name = 'Core';
 
         public string $nameLower = 'core';
 
-        public function publicInspectFolderCommands(string $path): array
+        public function publicCommandClassesIn(string $path): array
         {
-            return $this->inspectFolderCommands($path);
+            return $this->commandClassesIn($path);
         }
     };
 
     $path = config('modules.paths.generator.command.path', 'Console');
-    $commands = $provider->publicInspectFolderCommands($path);
+    $commands = $provider->publicCommandClassesIn($path);
 
     expect($commands)->toBeArray()
         ->not->toContain(AbstractImportCommand::class);
@@ -121,6 +124,25 @@ it('registerViews configures publishable view paths and component namespace', fu
     $provider->publicRegisterViews();
 
     expect(true)->toBeTrue();
+});
+
+it('registerViews registers the class components of the module under the root it declares', function (): void {
+    $provider = new class(app()) extends ModuleServiceProvider
+    {
+        public string $name = 'Core';
+
+        public string $nameLower = 'core';
+
+        public function publicRegisterViews(): void
+        {
+            $this->registerViews();
+        }
+    };
+
+    $provider->publicRegisterViews();
+
+    expect(Blade::getClassComponentNamespaces()['core'] ?? null)
+        ->toBe(app(IModuleNamespaceResolver::class)->classIn('Core', 'View\\Components'));
 });
 
 it('registerCommands inspects folder and registers command classes', function (): void {
@@ -227,8 +249,8 @@ it('register for core registers event and route service providers', function ():
 
     $provider->register();
 
-    expect(app()->getProvider(Modules\Core\Providers\EventServiceProvider::class))->not->toBeNull()
-        ->and(app()->getProvider(Modules\Core\Providers\RouteServiceProvider::class))->not->toBeNull();
+    expect(app()->getProvider(Laraplate\Core\Providers\EventServiceProvider::class))->not->toBeNull()
+        ->and(app()->getProvider(Laraplate\Core\Providers\RouteServiceProvider::class))->not->toBeNull();
 });
 
 it('registerTranslations loads from resource path when directory exists', function (): void {
@@ -296,4 +318,24 @@ it('getPublishableViewPaths includes existing view directory', function (): void
             @rmdir($module_view_path);
         }
     }
+});
+
+it('binds the namespace resolver itself when a module registers before Core', function (): void {
+    // What the container holds before CoreServiceProvider has registered: no resolver binding.
+    app()->offsetUnset(IModuleNamespaceResolver::class);
+
+    $provider = new class(app()) extends ModuleServiceProvider
+    {
+        public string $name = 'Core';
+
+        public string $nameLower = 'core';
+    };
+
+    $provider->register();
+
+    $first = app(IModuleNamespaceResolver::class);
+
+    expect($first)->toBeInstanceOf(ModuleNamespaceResolver::class)
+        ->and(app()->isShared(IModuleNamespaceResolver::class))->toBeTrue()
+        ->and(app(IModuleNamespaceResolver::class))->toBe($first);
 });

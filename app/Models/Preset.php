@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models;
+namespace Laraplate\Core\Models;
 
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -11,18 +11,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
-use Modules\Core\Cache\HasCache;
-use Modules\Core\Contracts\IActivatableModel;
-use Modules\Core\Contracts\IDynamicEntityTypable;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Concerns\HasActivation;
-use Modules\Core\Models\Concerns\HasApprovals;
-use Modules\Core\Models\Pivot\Fieldable;
-use Modules\Core\Models\Pivot\Presettable;
-use Modules\Core\Observers\DynamicContentMetadataObserver;
-use Modules\Core\Observers\HierarchyOwnerObserver;
-use Modules\Core\Overrides\Model;
-use Modules\Core\Services\PresetVersioningService;
+use Laraplate\Core\Cache\HasCache;
+use Laraplate\Core\Contracts\IActivatableModel;
+use Laraplate\Core\Contracts\IDynamicEntityTypable;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Concerns\HasActivation;
+use Laraplate\Core\Models\Concerns\HasApprovals;
+use Laraplate\Core\Models\Concerns\HasInsertTrigger;
+use Laraplate\Core\Models\Pivot\Fieldable;
+use Laraplate\Core\Models\Pivot\Presettable;
+use Laraplate\Core\Observers\DynamicContentMetadataObserver;
+use Laraplate\Core\Observers\HierarchyOwnerObserver;
+use Laraplate\Core\Overrides\Model;
+use Laraplate\Core\Services\PresetVersioningService;
+use Laraplate\Core\Support\ModuleClassNames;
 use Override;
 
 /**
@@ -45,6 +47,7 @@ abstract class Preset extends Model implements IActivatableModel
     }
     use HasApprovals;
     use HasCache;
+    use HasInsertTrigger;
 
     #[Override]
     final protected $table = CoreTables::Presets->value;
@@ -252,12 +255,6 @@ abstract class Preset extends Model implements IActivatableModel
      */
     private function getModuleModelClass(string $class): string
     {
-        $module = class_module(static::class);
-
-        if ($module !== 'App') {
-            return str_replace('Core', $module, $class);
-        }
-
-        return str_replace('Modules\\Core', $module, $class);
+        return resolve(ModuleClassNames::class)->counterpartOfCoreClass(class_module(static::class), $class);
     }
 }

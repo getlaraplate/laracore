@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Models\Place;
 use MatanYadaev\EloquentSpatial\Objects\Point;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Models\Place;
 
 it('excludes geolocation from versionable snapshot attributes', function (): void {
     $place = Place::query()->create([

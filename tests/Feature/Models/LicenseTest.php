@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Str;
-use Modules\Core\Models\License;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\User;
 
 beforeEach(function (): void {
     $this->license = License::factory()->create();

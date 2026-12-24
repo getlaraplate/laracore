@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 use App\Casts\EntityType;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Casts\FieldType;
-use Modules\Core\Models\Field;
-use Modules\Core\Models\Pivot\Fieldable;
-use Modules\Core\Search\Extensions\ExtensionRegistry;
-use Modules\Core\Tests\Stubs\Extensions\ExtensionHostStub;
-use Modules\Core\Tests\Stubs\Extensions\FirstExtenderStub;
-use Modules\Core\Tests\Support\AppDynamicEntities;
+use Laraplate\Core\Casts\FieldType;
+use Laraplate\Core\Models\Field;
+use Laraplate\Core\Models\Pivot\Fieldable;
+use Laraplate\Core\Search\Extensions\ExtensionRegistry;
+use Laraplate\Core\Tests\Stubs\Extensions\ExtensionHostStub;
+use Laraplate\Core\Tests\Stubs\Extensions\FirstExtenderStub;
+use Laraplate\Core\Tests\Support\AppDynamicEntities;
 
 /*
  * XS17 of spec docs/superpowers/specs/2026-11-17-extended-entity-search-design.md: a dynamic field never takes the

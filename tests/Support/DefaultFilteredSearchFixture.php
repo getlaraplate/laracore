@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Support;
+namespace Laraplate\Core\Tests\Support;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Casts\SearchMode;
-use Modules\Core\Casts\SearchRequestData;
-use Modules\Core\Casts\Sort;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Services\Crud\DTOs\CrudResult;
-use Modules\Core\Tests\Stubs\Search\DefaultFilteredSearchStub;
-use Modules\Core\Tests\Stubs\Search\ValidatedSearchRequestStub;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Casts\SearchMode;
+use Laraplate\Core\Casts\SearchRequestData;
+use Laraplate\Core\Casts\Sort;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Services\Crud\DTOs\CrudResult;
+use Laraplate\Core\Tests\Stubs\Search\DefaultFilteredSearchStub;
+use Laraplate\Core\Tests\Stubs\Search\ValidatedSearchRequestStub;
 use ReflectionClass;
 use ReflectionProperty;
 use RuntimeException;

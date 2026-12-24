@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Contracts;
+namespace Laraplate\Core\Search\Contracts;
 
-use Modules\Core\Search\DTOs\RerankResult;
+use Laraplate\Core\Search\DTOs\RerankResult;
 
 /**
  * A reranker that can say which model scored the pairs, so a search result and an evaluation report can

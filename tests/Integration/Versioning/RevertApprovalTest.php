@@ -5,20 +5,20 @@ declare(strict_types=1);
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Approvals\PendingDeletionLock;
-use Modules\Core\Enums\RevertMode;
-use Modules\Core\Enums\VersionSetKind;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Services\ModificationVoteService;
-use Modules\Core\Tests\Stubs\Versioning\VersionedApprovalDocument;
-use Modules\Core\Tests\Support\HttpContext;
-use Modules\Core\Versioning\Data\RevertReport;
-use Modules\Core\Versioning\Exceptions\RevisionConflictException;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Approvals\PendingDeletionLock;
+use Laraplate\Core\Enums\RevertMode;
+use Laraplate\Core\Enums\VersionSetKind;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Services\ModificationVoteService;
+use Laraplate\Core\Tests\Stubs\Versioning\VersionedApprovalDocument;
+use Laraplate\Core\Tests\Support\HttpContext;
+use Laraplate\Core\Versioning\Data\RevertReport;
+use Laraplate\Core\Versioning\Exceptions\RevisionConflictException;
 
 /*
  * A revert the writer may not run alone becomes one request (D26, D62): nothing is reverted until it is approved, the

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Queue\Console\MonitorCommand as LaravelQueueMonitorCommand;
-use Modules\Core\Overrides\QueueMonitorCommand;
+use Laraplate\Core\Overrides\QueueMonitorCommand;
 
 function queue_monitor_command(): QueueMonitorCommand
 {

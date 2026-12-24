@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
 use DateTimeInterface;
 use InvalidArgumentException;
-use Modules\Core\Support\FilterPlaceholders;
+use Laraplate\Core\Support\FilterPlaceholders;
 
 /**
  * The parameters of a cron job: a list of strings, each one a flag (`--all`), an option with a value

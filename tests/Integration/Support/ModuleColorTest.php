@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Filament\Support\Colors\Color;
-use Modules\Core\Support\ModuleColor;
+use Laraplate\Core\Support\ModuleColor;
 
 it('reads the terminal colour declared in module.json', function (): void {
     expect(ModuleColor::terminal('Core'))->toBe('green');

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\ModelEmbedding;
-use Modules\Core\Search\DTOs\VectorProfile;
-use Modules\Core\Search\Engines\DatabaseEngine;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Models\ModelEmbedding;
+use Laraplate\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\Engines\DatabaseEngine;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 /**
  * The Oracle vector search of the database engine, read as SQL: the suite runs on SQLite. Its behaviour on

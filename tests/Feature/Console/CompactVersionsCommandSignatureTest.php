@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Console\CompactVersions;
+use Laraplate\Core\Console\CompactVersions;
 
 test('compact versions command signature contains the command name', function (): void {
     $reflection = new ReflectionClass(CompactVersions::class);

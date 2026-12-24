@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support;
+namespace Laraplate\Core\Support;
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\User;
 
 /**
  * Dynamic values that a JSON-persisted setting cannot spell out: the ACL filters and the cron parameters are

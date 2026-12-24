@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Support;
+namespace Laraplate\Core\Import\Support;
 
-use Modules\Core\Models\ImportSession;
+use Laraplate\Core\Models\ImportSession;
 
 /**
  * The context handed to an entity importer for one row: which session is running

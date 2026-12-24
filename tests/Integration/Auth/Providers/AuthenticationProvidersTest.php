@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 use App\Models\User as AppUser;
 use Illuminate\Support\Facades\Hash;
+use Laraplate\Core\Auth\Providers\FortifyCredentialsProvider;
+use Laraplate\Core\Auth\Providers\SocialiteProvider;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\Pivot\ModelHasRole;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
-use Modules\Core\Auth\Providers\FortifyCredentialsProvider;
-use Modules\Core\Auth\Providers\SocialiteProvider;
-use Modules\Core\Models\License;
-use Modules\Core\Models\Pivot\ModelHasRole;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
 
 it('handles fortify canHandle/isEnabled/provider name branches', function (): void {
     $provider = new FortifyCredentialsProvider();
@@ -243,6 +243,28 @@ it('authenticates social user successfully when data is valid', function (): voi
         ->and($success['user'])->toBeInstanceOf(User::class);
 });
 
+it('gives a new social user without a nickname a username from the name, never from the email', function (): void {
+    $provider = new SocialiteProvider();
+    $social_user = (new SocialiteUser)
+        ->map([
+            'id' => 'social-no-nickname',
+            'name' => 'Nick Less',
+            'nickname' => null,
+            'email' => 'mario.rossi@example.test',
+        ])
+        ->setToken('token-no-nickname')
+        ->setRefreshToken('refresh-no-nickname');
+    $driver_mock = Mockery::mock();
+    $driver_mock->shouldReceive('user')->once()->andReturn($social_user);
+    Socialite::shouldReceive('driver')->once()->with('github')->andReturn($driver_mock);
+    config(['core.auth.licenses.enabled' => false, 'core.auth.registration.enabled' => true]);
+
+    $result = $provider->authenticate(request()->duplicate(['provider' => 'github']));
+
+    expect($result['success'])->toBeTrue()
+        ->and(User::query()->where('social_id', 'social-no-nickname')->value('username'))->toBe('nick-less');
+});
+
 it('covers socialite license error and enabled-license success branches', function (): void {
     $provider = new SocialiteProvider();
 
@@ -347,4 +369,55 @@ it('keeps logging in a known social user while registration is disabled', functi
 it('declares which login methods already carry a second factor', function (): void {
     expect((new FortifyCredentialsProvider())->satisfiesSecondFactor())->toBeFalse()
         ->and((new SocialiteProvider())->satisfiesSecondFactor())->toBeTrue();
+});
+
+it('keeps the username of a known social user when the provider gives no nickname', function (): void {
+    $provider = new SocialiteProvider();
+    $known = new AppUser;
+    $known->forceFill([
+        'name' => 'Known Social',
+        'email' => 'known-social@example.test',
+        'username' => 'kept-username',
+        'password' => Hash::make('secret'),
+        'social_id' => 'social-known',
+        'social_service' => 'github',
+    ])->save();
+    $social_user = (new SocialiteUser)
+        ->map(['id' => 'social-known', 'name' => 'Known Social', 'nickname' => null, 'email' => 'known-social@example.test'])
+        ->setToken('token-known')
+        ->setRefreshToken('refresh-known');
+    $driver_mock = Mockery::mock();
+    $driver_mock->shouldReceive('user')->once()->andReturn($social_user);
+    Socialite::shouldReceive('driver')->once()->with('github')->andReturn($driver_mock);
+    config(['core.auth.licenses.enabled' => false, 'core.auth.registration.enabled' => false]);
+
+    $result = $provider->authenticate(request()->duplicate(['provider' => 'github']));
+
+    expect($result['success'])->toBeTrue()
+        ->and($known->fresh()?->username)->toBe('kept-username');
+});
+
+it('gives a new social user whose nickname is taken a username from the name', function (): void {
+    $provider = new SocialiteProvider();
+    $holder = new AppUser;
+    $holder->forceFill([
+        'name' => 'Nickname Holder',
+        'email' => 'holder@example.test',
+        'username' => 'taken_nick',
+        'password' => Hash::make('secret'),
+    ])->save();
+    $social_user = (new SocialiteUser)
+        ->map(['id' => 'social-taken-nick', 'name' => 'Fresh Face', 'nickname' => 'taken_nick', 'email' => 'fresh-face@example.test'])
+        ->setToken('token-taken-nick')
+        ->setRefreshToken('refresh-taken-nick');
+    $driver_mock = Mockery::mock();
+    $driver_mock->shouldReceive('user')->once()->andReturn($social_user);
+    Socialite::shouldReceive('driver')->once()->with('github')->andReturn($driver_mock);
+    config(['core.auth.licenses.enabled' => false, 'core.auth.registration.enabled' => true]);
+
+    $result = $provider->authenticate(request()->duplicate(['provider' => 'github']));
+
+    expect($result['success'])->toBeTrue()
+        ->and(User::query()->where('social_id', 'social-taken-nick')->value('username'))->toBe('fresh-face')
+        ->and($holder->fresh()?->username)->toBe('taken_nick');
 });

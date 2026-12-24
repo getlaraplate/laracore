@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Tests\Support\RetrievalTuningProfileAudit;
+use Laraplate\Core\Tests\Support\RetrievalTuningProfileAudit;
 
 /**
  * A committed profile with measured values must say where they come from: a `report` key naming a

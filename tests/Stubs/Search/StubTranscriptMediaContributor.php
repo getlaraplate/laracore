@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Search;
+namespace Laraplate\Core\Tests\Stubs\Search;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\Media;
-use Modules\Core\Search\Contracts\ISearchableContributor;
+use Laraplate\Core\Models\Media;
+use Laraplate\Core\Search\Contracts\ISearchableContributor;
 use Override;
 
 /**

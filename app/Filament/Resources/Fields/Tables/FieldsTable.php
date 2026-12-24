@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Fields\Tables;
+namespace Laraplate\Core\Filament\Resources\Fields\Tables;
 
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Modules\Core\Filament\Utils\HasTable;
-use Modules\Core\Models\Field;
+use Laraplate\Core\Filament\Utils\HasTable;
+use Laraplate\Core\Models\Field;
 
 final class FieldsTable
 {

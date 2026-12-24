@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Enums;
+namespace Laraplate\Core\Enums;
 
-use Modules\Core\Enums\Concerns\HasModuleTablesUtils;
+use Laraplate\Core\Enums\Concerns\HasModuleTablesUtils;
 
 enum CoreTables: string
 {
@@ -65,10 +65,13 @@ enum CoreTables: string
     case ModelHasPermissions = 'vend_model_has_permissions';
     case RoleHasPermissions = 'vend_role_has_permissions';
 
-    // closure tables of the hierarchies ({@see \Modules\Core\Helpers\MigrateUtils::closureTable()})
+    // closure tables of the hierarchies ({@see \Laraplate\Core\Helpers\MigrateUtils::closureTable()})
     case RolesClosure = 'vend_roles_closure';
     case TaxonomiesClosure = 'core_taxonomies_closure';
 
-    // one lock row per closure table, serializing its writers ({@see \Modules\Core\Helpers\MigrateUtils::hierarchyLocksTable()})
+    // one lock row per closure table, serializing its writers ({@see \Laraplate\Core\Helpers\MigrateUtils::hierarchyLocksTable()})
     case HierarchyLocks = 'core_hierarchy_locks';
+
+    // the columns a Laraplate migration added to a table it shares with the application ({@see \Laraplate\Core\Database\AddedColumns})
+    case AddedColumns = 'core_added_columns';
 }

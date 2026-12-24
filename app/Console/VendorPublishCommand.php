@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function config;
 use function module_path;
@@ -11,7 +11,7 @@ use function modules;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Console\VendorPublishCommand as BaseVendorPublishCommand;
 use Illuminate\Support\Str;
-use Modules\Core\Console\Concerns\HasBenchmark;
+use Laraplate\Core\Console\Concerns\HasBenchmark;
 use Override;
 
 final class VendorPublishCommand extends BaseVendorPublishCommand
@@ -22,15 +22,13 @@ final class VendorPublishCommand extends BaseVendorPublishCommand
 
     public function __construct(Filesystem $files)
     {
-        $this->description .= ' <fg=green>(⚡ Modules\Core)</fg=green>';
+        $this->description .= ' <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
         parent::__construct($files);
 
         $modules = modules(false, true, false);
 
-        foreach ($modules as $module) {
-            $exploded_path = explode(DIRECTORY_SEPARATOR, $module);
-            $module_name = array_pop($exploded_path);
+        foreach ($modules as $module_name => $module) {
             $migrations_subpath = config('modules.paths.generator.migration.path');
             $configs_subpath = config('modules.paths.generator.config.path');
             $this->modules[$module_name] = [

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Versioning\Relations;
+namespace Laraplate\Core\Tests\Stubs\Versioning\Relations;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Modules\Core\Contracts\IVersionedModel;
-use Modules\Core\Enums\RelationOwnership;
-use Modules\Core\Models\Concerns\HasVersionedRelations;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Versioning\Data\RelationDescriptor;
+use Laraplate\Core\Contracts\IVersionedModel;
+use Laraplate\Core\Enums\RelationOwnership;
+use Laraplate\Core\Models\Concerns\HasVersionedRelations;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Versioning\Data\RelationDescriptor;
 
 /**
  * A root that registers a relation to records of its own class, like `Content::related()`: a change of it touches

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Support\Db2Drivers;
+use Laraplate\Core\Support\Db2Drivers;
 
 it('treats every Db2 driver as the db2 family', function (string $driver): void {
     expect(Db2Drivers::family($driver))->toBe('db2')

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\search;
@@ -11,10 +11,10 @@ use function Laravel\Prompts\select;
 use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
-use Modules\Core\Console\Concerns\PromptsForPassword;
-use Modules\Core\Locking\Locked;
-use Modules\Core\Models\User;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Console\Concerns\PromptsForPassword;
+use Laraplate\Core\Locking\Locked;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Overrides\Command;
 use Override;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 use Throwable;
@@ -37,7 +37,7 @@ final class ResetUserPasswordCommand extends Command
      * The console command description.
      */
     #[Override]
-    protected $description = 'Reset the password of an existing user <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Reset the password of an existing user <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * Execute the console command.

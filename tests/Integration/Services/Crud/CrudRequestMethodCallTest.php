@@ -6,17 +6,17 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Casts\Column;
-use Modules\Core\Casts\ColumnType;
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User as CoreUser;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Services\Crud\QueryBuilder;
-use Modules\Core\Support\CrudApiExposure;
-use Modules\Core\Tests\Stubs\Crud\ComputedMethodUserStub;
+use Laraplate\Core\Casts\Column;
+use Laraplate\Core\Casts\ColumnType;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User as CoreUser;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Support\CrudApiExposure;
+use Laraplate\Core\Tests\Stubs\Crud\ComputedMethodUserStub;
 
 /*
  * A read request never makes a model run a method it did not declare as computable for the CRUD: a `method`

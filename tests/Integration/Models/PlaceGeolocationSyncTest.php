@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
+use Laraplate\Core\Models\Place;
 use MatanYadaev\EloquentSpatial\Objects\Point;
-use Modules\Core\Models\Place;
 
 /**
  * The suite runs on SQLite, where {@see Place} skips its geometry sync. These tests point the place at a

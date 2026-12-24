@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Versioning\Relations;
+namespace Laraplate\Core\Tests\Stubs\Versioning\Relations;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Modules\Core\Contracts\IVersionedModel;
-use Modules\Core\Enums\RelationCoverage;
-use Modules\Core\Enums\RelationOwnership;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Models\Concerns\HasVersionedRelations;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Models\Concerns\ReturnsVersionedRelations;
-use Modules\Core\Versioning\Data\RelationDescriptor;
+use Laraplate\Core\Contracts\IVersionedModel;
+use Laraplate\Core\Enums\RelationCoverage;
+use Laraplate\Core\Enums\RelationOwnership;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Models\Concerns\HasVersionedRelations;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\Concerns\ReturnsVersionedRelations;
+use Laraplate\Core\Versioning\Data\RelationDescriptor;
 
 /**
  * A root whose one relation is declared complete (D57): it may be reverted completely. Every column of its table is versioned, so a column added to the table opens a new epoch. Stored in the tables of {@see VersionedRelationRoot}.

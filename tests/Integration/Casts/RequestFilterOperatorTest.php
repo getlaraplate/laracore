@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\RequestFilterOperator;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\RequestFilterOperator;
 
 it('maps filter operator to request operator', function (): void {
     expect(RequestFilterOperator::tryFromFilterOperator(FilterOperator::Equals))->toBe(RequestFilterOperator::Equals)

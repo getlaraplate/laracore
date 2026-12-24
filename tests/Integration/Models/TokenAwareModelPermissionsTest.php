@@ -8,16 +8,16 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Models\Approval;
-use Modules\Core\Models\License;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Support\PermissionName;
-use Modules\Core\Tests\Stubs\Approvals\HiddenWhilePendingDeletionModel;
-use Modules\Core\Tests\Stubs\HasApprovalsStubModel;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Models\Approval;
+use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Stubs\Approvals\HiddenWhilePendingDeletionModel;
+use Laraplate\Core\Tests\Stubs\HasApprovalsStubModel;
 
 /*
  * The model events and scopes that ask whether the acting user holds a permission ask it as the CRUD does: on the

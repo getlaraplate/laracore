@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Concurrency;
+namespace Laraplate\Core\Concurrency;
 
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
-use Modules\Core\Concurrency\Contracts\BatchReporter;
-use Modules\Core\Concurrency\Exceptions\BatchExecutionFailedException;
-use Modules\Core\Concurrency\Reporters\NullReporter;
-use Modules\Core\Concurrency\Sizing\ResourceSizer;
+use Laraplate\Core\Concurrency\Contracts\BatchReporter;
+use Laraplate\Core\Concurrency\Exceptions\BatchExecutionFailedException;
+use Laraplate\Core\Concurrency\Reporters\NullReporter;
+use Laraplate\Core\Concurrency\Sizing\ResourceSizer;
 use ReflectionObject;
 use Spatie\Fork\Exceptions\CouldNotManageTask;
 use Spatie\Fork\Fork;

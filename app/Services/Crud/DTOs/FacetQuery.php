@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud\DTOs;
+namespace Laraplate\Core\Services\Crud\DTOs;
 
 /**
  * One open (high-cardinality) facet request: what key to group and count on, the

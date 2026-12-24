@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Contracts\Geocoding;
+namespace Laraplate\Core\Contracts\Geocoding;
 
 /**
  * Normalized geocoding hit, independent of Cms Location.

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Graph\Data;
+namespace Laraplate\Core\Graph\Data;
 
 use InvalidArgumentException;
 

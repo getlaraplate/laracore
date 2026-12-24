@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
+use Laraplate\Core\Filament\Resources\Modules\Pages\EditModule;
+use Laraplate\Core\Models\Module;
+use Laraplate\Core\Tests\Support\HttpContext;
 use Livewire\Livewire;
-use Modules\Core\Filament\Resources\Modules\Pages\EditModule;
-use Modules\Core\Models\Module;
-use Modules\Core\Tests\Support\HttpContext;
 
 beforeEach(function (): void {
     HttpContext::panelActorWithoutApproval(new Module, ['select', 'update']);

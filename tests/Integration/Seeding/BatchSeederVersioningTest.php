@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Database\DatabaseManager;
-use Modules\Core\Helpers\BatchSeeder;
-use Modules\Core\Models\License;
+use Laraplate\Core\Helpers\BatchSeeder;
+use Laraplate\Core\Models\License;
 
 function makeVersioningSeeder(): BatchSeeder
 {

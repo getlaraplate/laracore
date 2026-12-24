@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\CronJobs;
+namespace Laraplate\Core\Filament\Resources\CronJobs;
 
 use BackedEnum;
 use Coolsam\Modules\Resource;
@@ -10,13 +10,13 @@ use Filament\Panel;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use Modules\Core\Filament\Resources\CronJobs\Pages\CreateCronJob;
-use Modules\Core\Filament\Resources\CronJobs\Pages\EditCronJob;
-use Modules\Core\Filament\Resources\CronJobs\Pages\ListCronJobs;
-use Modules\Core\Filament\Resources\CronJobs\Schemas\CronJobForm;
-use Modules\Core\Filament\Resources\CronJobs\Tables\CronJobsTable;
-use Modules\Core\Filament\Utils\HasTranslatedResourceLabels;
-use Modules\Core\Models\CronJob;
+use Laraplate\Core\Filament\Resources\CronJobs\Pages\CreateCronJob;
+use Laraplate\Core\Filament\Resources\CronJobs\Pages\EditCronJob;
+use Laraplate\Core\Filament\Resources\CronJobs\Pages\ListCronJobs;
+use Laraplate\Core\Filament\Resources\CronJobs\Schemas\CronJobForm;
+use Laraplate\Core\Filament\Resources\CronJobs\Tables\CronJobsTable;
+use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Models\CronJob;
 use Override;
 use UnitEnum;
 

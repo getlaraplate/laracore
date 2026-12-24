@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Users\Schemas;
+namespace Laraplate\Core\Filament\Resources\Users\Schemas;
 
 use Closure;
 use Filament\Forms\Components\Select;
@@ -10,8 +10,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
-use Modules\Core\Filament\Utils\HasForm;
-use Modules\Core\Models\Role;
+use Laraplate\Core\Filament\Utils\HasForm;
+use Laraplate\Core\Models\Role;
 
 final class UserForm
 {

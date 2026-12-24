@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Console;
+namespace Laraplate\Core\Tests\Stubs\Console;
 
 use Illuminate\Console\Command;
-use Modules\Core\Console\Concerns\HasCommandUtils;
+use Laraplate\Core\Console\Concerns\HasCommandUtils;
 use ReflectionMethod;
 
 final class HasCommandUtilsTestCommand extends Command

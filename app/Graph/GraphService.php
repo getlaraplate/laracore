@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Graph;
+namespace Laraplate\Core\Graph;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
-use Modules\Core\Casts\ExpandGraphRequestData;
-use Modules\Core\Casts\SearchGraphRequestData;
-use Modules\Core\Graph\Contracts\GraphProviderRegistryInterface;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Services\Crud\DTOs\CrudMeta;
-use Modules\Core\Services\Crud\DTOs\CrudResult;
+use Laraplate\Core\Casts\ExpandGraphRequestData;
+use Laraplate\Core\Casts\SearchGraphRequestData;
+use Laraplate\Core\Graph\Contracts\GraphProviderRegistryInterface;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Services\Crud\DTOs\CrudMeta;
+use Laraplate\Core\Services\Crud\DTOs\CrudResult;
 
 final class GraphService
 {

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\Media;
-use Modules\Core\Models\MediaDraft;
-use Modules\Core\Models\User;
-use Modules\Core\Search\SearchableContributorRegistry;
-use Modules\Core\Tests\Stubs\Search\StubMediaContributor;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Models\Media;
+use Laraplate\Core\Models\MediaDraft;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Search\SearchableContributorRegistry;
+use Laraplate\Core\Tests\Stubs\Search\StubMediaContributor;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 function makeMedia(array $custom = [], ?string $ownerType = User::class): Media
 {

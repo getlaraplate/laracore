@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Dotenv\Dotenv;
-use Modules\Core\Support\Env\EnvEntry;
-use Modules\Core\Support\Env\EnvFile;
+use Laraplate\Core\Support\Env\EnvEntry;
+use Laraplate\Core\Support\Env\EnvFile;
 
 beforeEach(function (): void {
     $this->envDir = sys_get_temp_dir() . '/env-file-test-' . bin2hex(random_bytes(6));

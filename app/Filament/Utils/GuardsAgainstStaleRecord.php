@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Utils;
+namespace Laraplate\Core\Filament\Utils;
 
 use Filament\Notifications\Notification;
-use Modules\Core\Contracts\IOptimisticLockableModel;
-use Modules\Core\Locking\Exceptions\StaleModelLockingException;
+use Laraplate\Core\Contracts\IOptimisticLockableModel;
+use Laraplate\Core\Locking\Exceptions\StaleModelLockingException;
 use Override;
 
 /**

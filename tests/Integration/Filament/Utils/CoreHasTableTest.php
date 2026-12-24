@@ -6,7 +6,7 @@ use App\Models\User;
 use Filament\Support\Enums\Alignment;
 use Filament\Tables\Contracts\HasTable as HasTableContract;
 use Filament\Tables\Table;
-use Modules\Core\Tests\Unit\Filament\Utils\CoreHasTableTraitHarness;
+use Laraplate\Core\Tests\Unit\Filament\Utils\CoreHasTableTraitHarness;
 
 it('centers translations flag column alignment', function (): void {
     $livewire = Mockery::mock(HasTableContract::class)->shouldIgnoreMissing();

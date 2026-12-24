@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Geocoding;
+namespace Laraplate\Core\Services\Geocoding;
 
 use Closure;
 use Exception;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
-use Modules\Core\Cache\CacheManager;
-use Modules\Core\Cache\Labels\CacheLabel;
-use Modules\Core\Cache\Labels\LabelledCache;
-use Modules\Core\Contracts\Geocoding\GeocodingResult;
-use Modules\Core\Contracts\Geocoding\IGeocodingService;
+use Laraplate\Core\Cache\CacheManager;
+use Laraplate\Core\Cache\Labels\CacheLabel;
+use Laraplate\Core\Cache\Labels\LabelledCache;
+use Laraplate\Core\Contracts\Geocoding\GeocodingResult;
+use Laraplate\Core\Contracts\Geocoding\IGeocodingService;
 use Override;
 
 abstract class AbstractGeocodingService implements IGeocodingService

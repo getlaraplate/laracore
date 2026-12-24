@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Settings;
+namespace Laraplate\Core\Filament\Resources\Settings;
 
 use BackedEnum;
 use Coolsam\Modules\Resource;
@@ -13,13 +13,13 @@ use Filament\Tables\Table;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Filament\Resources\Settings\Pages\EditSetting;
-use Modules\Core\Filament\Resources\Settings\Pages\ListSettings;
-use Modules\Core\Filament\Resources\Settings\Schemas\SettingForm;
-use Modules\Core\Filament\Resources\Settings\Tables\SettingsTable;
-use Modules\Core\Filament\Utils\HasTranslatedResourceLabels;
-use Modules\Core\Models\Setting;
-use Modules\Core\Services\ForcedVersionStrategySettings;
+use Laraplate\Core\Filament\Resources\Settings\Pages\EditSetting;
+use Laraplate\Core\Filament\Resources\Settings\Pages\ListSettings;
+use Laraplate\Core\Filament\Resources\Settings\Schemas\SettingForm;
+use Laraplate\Core\Filament\Resources\Settings\Tables\SettingsTable;
+use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Services\ForcedVersionStrategySettings;
 use Override;
 use UnitEnum;
 

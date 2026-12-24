@@ -9,7 +9,7 @@
     "core"
   ],
   "license": "AGPL-3.0-or-later",
-  "type": "laravel-module",
+  "type": "library",
   "authors": [
     {
       "name": "Swolley",
@@ -27,6 +27,9 @@
     "ext-sockets": "*",
     "doctrine/dbal": "^4.4.3",
     "laravel/framework": "^13.17",
+    "composer-runtime-api": "^2.2",
+    "laravel/prompts": "^0.3.25",
+    "symfony/process": "^7.4.5 || ^8.0.5",
     "laravel/fortify": "^1.36.2",
     "hedii/laravel-gelf-logger": "^13.0",
     "lab404/laravel-impersonate": "^1.7.8",
@@ -46,10 +49,27 @@
     "livewire/livewire": "^4.3",
     "filament/spatie-laravel-media-library-plugin": "^5.6.3",
     "spatie/fork": "^1.2.7",
-    "yajra/laravel-oci8": "^13.16",
-    "easi-power/laravel-db2": "dev-laraplate",
     "james-heinrich/getid3": "^1.9",
-    "smalot/pdfparser": "^2.12"
+    "smalot/pdfparser": "^2.12",
+    "coolsam/modules": "^5.4",
+    "filament/filament": "^5.6.3",
+    "laravel/sanctum": "^4.3.2",
+    "nwidart/laravel-modules": "^13.3",
+    "nikic/php-parser": "^5",
+    "symfony/yaml": "^8.2",
+    "league/csv": "^9.31",
+    "openspout/openspout": "^4.33"
+  },
+  "suggest": {
+    "getlaraplate/laraai": "Embeddings, vector search, automatic translation, moderation and an in-app assistant",
+    "getlaraplate/laracms": "Contents, categories, tags, moderated comments and multilingual publishing",
+    "getlaraplate/laracrm": "Counterparties, contacts, leads and opportunities",
+    "getlaraplate/laraerp": "Multi-company accounting, sales, purchases, invoicing, inventory and projects",
+    "getlaraplate/larames": "Work orders, routings, shop-floor events, traceability, quality and KPIs",
+    "getlaraplate/larasao": "Ticketing that correlates code, errors and work",
+    "getlaraplate/larashop": "Online sales channel built on CMS content, ERP items and SAO support",
+    "yajra/laravel-oci8": "Oracle database connections",
+    "easi-power/laravel-db2": "IBM Db2 database connections"
   },
   "scripts": {
     "update:requirements": [
@@ -59,7 +79,9 @@
   },
   "extra": {
     "laravel": {
-      "providers": [],
+      "providers": [
+        "Laraplate\\Core\\Install\\LaraplateBootstrapServiceProvider"
+      ],
       "aliases": {},
       "dont-discover": [
         "yajra/laravel-oci8",
@@ -69,9 +91,9 @@
   },
   "autoload": {
     "psr-4": {
-      "Modules\\Core\\": "app/",
-      "Modules\\Core\\Database\\Factories\\": "database/factories/",
-      "Modules\\Core\\Database\\Seeders\\": "database/seeders/"
+      "Laraplate\\Core\\": "app/",
+      "Laraplate\\Core\\Database\\Factories\\": "database/factories/",
+      "Laraplate\\Core\\Database\\Seeders\\": "database/seeders/"
     },
     "files": [
       "app/Helpers/helpers.php"
@@ -79,7 +101,10 @@
   },
   "autoload-dev": {
     "psr-4": {
-      "Modules\\Core\\Tests\\": "tests/"
+      "Laraplate\\Core\\Tests\\": "tests/",
+      "Laraplate\\Core\\LegacyNamespaceProbe\\": "tests/Stubs/LegacyNamespace/Core/",
+      "Laraplate\\Shop\\LegacyNamespaceProbe\\": "tests/Stubs/LegacyNamespace/Shop/",
+      "Laraplate\\Probe\\": "tests/Stubs/VendorLayout/vendor/getlaraplate/laraprobe/app/"
     },
     "classmap": [
       "stubs/App/"

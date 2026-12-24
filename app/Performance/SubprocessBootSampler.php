@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Performance;
+namespace Laraplate\Core\Performance;
 
-use Modules\Core\Contracts\BootSampler;
+use Laraplate\Core\Contracts\BootSampler;
 use Symfony\Component\Process\Process;
 
 /**

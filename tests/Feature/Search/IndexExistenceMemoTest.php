@@ -5,10 +5,10 @@ declare(strict_types=1);
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
-use Modules\Core\Cache\CacheManager;
-use Modules\Core\Search\Support\IndexExistenceMemo;
-use Modules\Core\Tests\Stubs\Search\IndexCheckCountingEngineStub;
-use Modules\Core\Tests\Stubs\Search\IndexMemoSearchableStubModel;
+use Laraplate\Core\Cache\CacheManager;
+use Laraplate\Core\Search\Support\IndexExistenceMemo;
+use Laraplate\Core\Tests\Stubs\Search\IndexCheckCountingEngineStub;
+use Laraplate\Core\Tests\Stubs\Search\IndexMemoSearchableStubModel;
 
 beforeEach(function (): void {
     config(['scout.queue' => true]);
@@ -92,7 +92,7 @@ it('degrades to unknown when the cache store throws, keeping a static-only memo'
 
 it('flushes the memo before a queued job but not a sync one', function (): void {
     $job = Mockery::mock(Illuminate\Contracts\Queue\Job::class);
-    $listener = new Modules\Core\Listeners\FlushIndexExistenceBeforeJob;
+    $listener = new Laraplate\Core\Listeners\FlushIndexExistenceBeforeJob;
 
     IndexExistenceMemo::remember('core_memo_index');
     Cache::forget(CacheManager::key('search', 'index_exists', 'core_memo_index'));
@@ -106,8 +106,8 @@ it('flushes the memo before a queued job but not a sync one', function (): void 
 it('ensures the index of a model of another class than the caller', function (): void {
     $engine = new IndexCheckCountingEngineStub;
     $other = (new IndexMemoSearchableStubModel)->withEngine($engine)->forceFill(['id' => 1]);
-    $caller = (new Modules\Core\Tests\Stubs\Search\BulkSearchableStubModel)
-        ->withEngine(new Modules\Core\Tests\Stubs\Search\RecordingSearchEngineStub);
+    $caller = (new Laraplate\Core\Tests\Stubs\Search\BulkSearchableStubModel)
+        ->withEngine(new Laraplate\Core\Tests\Stubs\Search\RecordingSearchEngineStub);
 
     $caller->queueMakeSearchable(collect([$other]));
 

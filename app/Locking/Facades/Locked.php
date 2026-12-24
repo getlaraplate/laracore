@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Locking\Facades;
+namespace Laraplate\Core\Locking\Facades;
 
 use Illuminate\Support\Facades\Facade;
 use Override;
@@ -15,6 +15,6 @@ final class Locked extends Facade
     #[Override]
     protected static function getFacadeAccessor(): string
     {
-        return \Modules\Core\Locking\Locked::class;
+        return \Laraplate\Core\Locking\Locked::class;
     }
 }

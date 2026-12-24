@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Casts\SortDirection;
+use Laraplate\Core\Casts\SortDirection;
 
 it('has asc and desc cases', function (): void {
     expect(SortDirection::Asc->value)->toBe('asc')

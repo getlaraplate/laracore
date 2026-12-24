@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Inspector\Entities;
+namespace Laraplate\Core\Inspector\Entities;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
-use Modules\Core\Inspector\Types\DoctrineTypeEnum;
+use Laraplate\Core\Inspector\Types\DoctrineTypeEnum;
 
 final readonly class Column
 {

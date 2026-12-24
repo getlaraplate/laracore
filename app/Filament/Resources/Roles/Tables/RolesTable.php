@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\Roles\Tables;
+namespace Laraplate\Core\Filament\Resources\Roles\Tables;
 
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
-use Modules\Core\Filament\Utils\HasTable;
+use Laraplate\Core\Filament\Utils\HasTable;
 
 final class RolesTable
 {

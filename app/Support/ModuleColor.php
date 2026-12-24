@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support;
+namespace Laraplate\Core\Support;
 
 use Filament\Support\Colors\Color;
 use Nwidart\Modules\Facades\Module;

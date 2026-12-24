@@ -9,48 +9,48 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
-use Modules\Core\Helpers\HelpersCache;
-use Modules\Core\Models\User as CoreUser;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Helpers\HelpersCache;
+use Laraplate\Core\Models\User as CoreUser;
+use Laraplate\Core\Support\ModuleClassNames;
+use Laraplate\Core\Support\SwaggerDocumentPaths;
+use Nwidart\Modules\Contracts\RepositoryInterface;
 use Nwidart\Modules\Module;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 
 if (! function_exists('class_module')) {
     /**
-     * Get the module of a class.
+     * Get the module of a class, or `App` when no installed module owns it or no namespace resolver is bound yet.
      *
      * @param  class-string  $class  The class to get the module of
      */
     function class_module(string|object $class): string
     {
         $class = is_string($class) ? $class : $class::class;
-        $exploded = explode('\\', $class);
 
-        if (head($exploded) === 'Modules' && count($exploded) > 1) {
-            $module_class = Nwidart\Modules\Facades\Module::class;
-
-            if ($module_class::has($exploded[1])) {
-                return $exploded[1];
-            }
+        // Log processors ask for every record, also before Core has bound the resolver.
+        if (! app()->bound(IModuleNamespaceResolver::class)) {
+            return 'App';
         }
 
-        return 'App';
+        return resolve(IModuleNamespaceResolver::class)->moduleOfClass($class) ?? 'App';
     }
 }
 
 if (! function_exists('file_module')) {
     /**
-     * Get the module of a file.
+     * Get the module of a file, or `App` when no installed module contains it or no namespace resolver is bound yet.
      *
      * @param  string  $file  The file to get the module of
      */
     function file_module(string $file): string
     {
-        if (! Str::contains($file, 'Modules')) {
+        if (! app()->bound(IModuleNamespaceResolver::class)) {
             return 'App';
         }
 
-        return Str::before(Str::after($file, 'Modules' . DIRECTORY_SEPARATOR), DIRECTORY_SEPARATOR);
+        return resolve(IModuleNamespaceResolver::class)->moduleOfPath($file) ?? 'App';
     }
 }
 
@@ -64,7 +64,7 @@ if (! function_exists('modules')) {
      * @param  string|null  $onlyModule  filter for specified module
      * @param  bool|null  $prioritySort  sort modules by priority
      * @param  callable|null  $filter  filter for specified modules
-     * @return array<int,string>
+     * @return ($fullpath is true ? array<string, string> : array<int, string>) paths keyed by module name, or module names
      */
     function modules(bool $showMainApp = false, bool $fullpath = false, bool $onlyActive = true, ?string $onlyModule = null, ?bool $prioritySort = false, ?callable $filter = null): array
     {
@@ -204,17 +204,11 @@ if (! function_exists('normalize_path')) {
 
 if (! function_exists('swagger_doc_path')) {
     /**
-     * Resolve the committed OpenAPI document path for a module or the main app shell.
+     * Resolve the OpenAPI document to read for a module or the main app shell.
      */
     function swagger_doc_path(string $moduleName): string
     {
-        $filename = $moduleName . '-swagger.json';
-
-        if ($moduleName === 'App') {
-            return resource_path('swagger' . DIRECTORY_SEPARATOR . $filename);
-        }
-
-        return module_path($moduleName, 'resources/swagger/' . $filename);
+        return resolve(SwaggerDocumentPaths::class)->read($moduleName);
     }
 }
 
@@ -288,6 +282,15 @@ if (! function_exists('translations')) {
     function translations(bool $fullpath = false, bool $onlyActive = true): array
     {
         static $memo = [];
+        static $memo_repository = null;
+
+        // The answer depends on the installed modules: a different module repository starts a new memo.
+        $repository = app(RepositoryInterface::class);
+
+        if ($memo_repository !== $repository) {
+            $memo = [];
+            $memo_repository = $repository;
+        }
 
         $memo_key = ($fullpath ? '1' : '0') . ($onlyActive ? '1' : '0');
 
@@ -388,8 +391,8 @@ if (! function_exists('models')) {
             $discovered = [];
             $all_modules = modules(true, true, $onlyActive);
 
-            foreach ($all_modules as $m) {
-                $is_app = (bool) preg_match("/[\\\\\/]app$/", $m);
+            foreach ($all_modules as $module_name => $m) {
+                $is_app = $module_name === 'App';
                 $configured_model_path = config('modules.paths.generator.model.path');
                 $modules_models_folder = is_string($configured_model_path) ? $configured_model_path : '';
                 $models_path = $m . DIRECTORY_SEPARATOR . ($is_app ? 'Models' : $modules_models_folder);
@@ -410,18 +413,9 @@ if (! function_exists('models')) {
                     continue;
                 }
 
-                if ($is_app) {
-                    $namespace = 'App\\Models\\';
-                } else {
-                    $module_name = basename($m);
-                    $configured_namespace = config('modules.namespace');
-                    $namespace = sprintf(
-                        '%s\\%s\\%s\\',
-                        is_string($configured_namespace) ? $configured_namespace : 'Modules',
-                        $module_name,
-                        Str::replace(['app/', '/'], ['', '\\'], $modules_models_folder),
-                    );
-                }
+                $namespace = $is_app
+                    ? 'App\\Models\\'
+                    : resolve(ModuleClassNames::class)->classFromPath($module_name, $modules_models_folder) . '\\';
 
                 foreach ($model_files as $model_file) {
                     if ($model_file->getExtension() !== 'php') {
@@ -449,13 +443,8 @@ if (! function_exists('models')) {
 
         if (! in_array($onlyModule, [null, '', '0'], true)) {
             $onlyModule = ucfirst($onlyModule);
-            $result = array_values(array_filter($result, static function (string $class) use ($onlyModule): bool {
-                if ($onlyModule === 'App') {
-                    return str_starts_with($class, 'App\\');
-                }
-
-                return str_starts_with($class, 'Modules\\' . $onlyModule . '\\');
-            }));
+            $prefix = ($onlyModule === 'App' ? 'App' : resolve(IModuleNamespaceResolver::class)->rootOf($onlyModule)) . '\\';
+            $result = array_values(array_filter($result, static fn (string $class): bool => str_starts_with($class, $prefix)));
         }
 
         if ($filter !== null) {
@@ -483,8 +472,8 @@ if (! function_exists('controllers')) {
         $modules = modules(true, true, $onlyActive, $onlyModule);
         $controllers = [];
 
-        foreach ($modules as $m) {
-            $is_app = (bool) preg_match("/[\\\\\/]app$/", $m);
+        foreach ($modules as $module_name => $m) {
+            $is_app = $module_name === 'App';
 
             $controllers_path = $m . DIRECTORY_SEPARATOR . ($is_app ? 'Http' . DIRECTORY_SEPARATOR . 'Controllers' : $modules_controllers_folder);
 
@@ -494,18 +483,9 @@ if (! function_exists('controllers')) {
 
             $controllers_files = File::allFiles($controllers_path);
 
-            if ($is_app) {
-                $namespace = 'App\\Http\\Controllers\\';
-            } else {
-                $module_name = basename($m);
-                $configured_namespace = config('modules.namespace');
-                $namespace = sprintf(
-                    '%s\\%s\\%s\\',
-                    is_string($configured_namespace) ? $configured_namespace : 'Modules',
-                    $module_name,
-                    str_replace(DIRECTORY_SEPARATOR, '\\', $modules_controllers_folder),
-                );
-            }
+            $namespace = $is_app
+                ? 'App\\Http\\Controllers\\'
+                : resolve(ModuleClassNames::class)->classFromPath($module_name, $modules_controllers_folder) . '\\';
 
             foreach ($controllers_files as $controller_file) {
                 $name = $controller_file->getFilenameWithoutExtension();
@@ -534,6 +514,7 @@ if (! function_exists('routes')) {
         $routes = [];
         $modules = modules(true, false, $onlyActive, $onlyModule);
         $all_routes = resolve(Router::class)->getRoutes()->getRoutes();
+        $resolver = resolve(IModuleNamespaceResolver::class);
         usort($all_routes, static fn (Route $a, Route $b): int => $a->uri() <=> $b->uri());
 
         foreach ($all_routes as $route) {
@@ -548,11 +529,12 @@ if (! function_exists('routes')) {
                 $reference = $class . '::' . (string) $reference[1];
             }
 
-            $exploded = explode('\\', (string) $reference);
+            // The separator lets a bare module namespace, such as a route group's, match its own root.
+            $module = $resolver->moduleOfClass((string) $reference . '\\') ?? 'App';
 
             if (
-                ($exploded[0] !== 'Modules' && (in_array($onlyModule, [null, '', '0', 'App'], true)))
-                || (isset($exploded[1]) && in_array($exploded[1], $modules, true) && (in_array($onlyModule, [null, '', '0'], true) || $exploded[1] === $onlyModule))) {
+                ($module === 'App' && in_array($onlyModule, [null, '', '0', 'App'], true))
+                || ($module !== 'App' && in_array($module, $modules, true) && (in_array($onlyModule, [null, '', '0'], true) || $module === $onlyModule))) {
                 $routes[] = $route;
             }
         }
@@ -616,7 +598,7 @@ if (! function_exists('preview')) {
     /**
      * Getter/Setter for the approvals preview flag.
      *
-     * Storage is chosen by {@see Modules\Core\Http\Middleware\PreviewMiddleware}:
+     * Storage is chosen by {@see Laraplate\Core\Http\Middleware\PreviewMiddleware}:
      * - `request` (app / api): the flag lives on the current request only; a missing
      *   `preview` query/body param is off, and the session is never read or written.
      * - `session` (admin): the flag persists across requests until explicitly cleared.
@@ -828,21 +810,5 @@ if (! function_exists('cast_value')) {
         }
 
         return $value;
-    }
-}
-
-if (! function_exists('class_module')) {
-    /**
-     * Get the module of a class.
-     *
-     * @param  string  $class  The class to get the module of
-     */
-    function class_module(string $class): ?string
-    {
-        if (! class_exists($class)) {
-            return null;
-        }
-
-        return Str::startsWith($class, 'Modules\\') ? Str::before(Str::after($class, 'Modules\\'), '\\') : null;
     }
 }

@@ -8,11 +8,11 @@ use App\Casts\EntityType;
 use App\Models\Translations\AuthorTranslation;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Contracts\IDynamicEntityTypable;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Helpers\MigrateUtils;
-use Modules\Core\Models\Concerns\HasTranslatedDynamicContents;
-use Modules\Core\Overrides\Model;
+use Laraplate\Core\Contracts\IDynamicEntityTypable;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Helpers\MigrateUtils;
+use Laraplate\Core\Models\Concerns\HasTranslatedDynamicContents;
+use Laraplate\Core\Overrides\Model;
 use Override;
 
 /**

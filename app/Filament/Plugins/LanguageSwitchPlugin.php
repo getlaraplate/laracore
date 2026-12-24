@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Plugins;
+namespace Laraplate\Core\Filament\Plugins;
 
 use Filament\Actions\Action;
 use Filament\Contracts\Plugin;
@@ -13,13 +13,13 @@ use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
+use Laraplate\Core\Models\User;
 use Livewire\Livewire;
-use Modules\Core\Models\User;
 
 /**
  * Lets the signed-in user pick the backoffice language from the user menu.
  *
- * The choice is stored on the user's own `lang`, which {@see \Modules\Core\Http\Middleware\LocalizationMiddleware}
+ * The choice is stored on the user's own `lang`, which {@see \Laraplate\Core\Http\Middleware\LocalizationMiddleware}
  * applies on every request. Keeping a single source of truth means the SPA, other devices and
  * notifications follow the same language, unlike a session or cookie switch.
  */

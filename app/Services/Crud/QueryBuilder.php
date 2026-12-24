@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud;
+namespace Laraplate\Core\Services\Crud;
 
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -18,28 +18,28 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
-use Modules\Core\Casts\ActionEnum;
-use Modules\Core\Casts\Column;
-use Modules\Core\Casts\ColumnType;
-use Modules\Core\Casts\Filter;
-use Modules\Core\Casts\FilterOperator;
-use Modules\Core\Casts\FiltersGroup;
-use Modules\Core\Casts\ListRequestData;
-use Modules\Core\Casts\RelationFilter;
-use Modules\Core\Casts\ScopeFilter;
-use Modules\Core\Casts\SelectRequestData;
-use Modules\Core\Casts\Sort;
-use Modules\Core\Casts\WhereClause;
-use Modules\Core\Contracts\IMountsRelatedAttributes;
-use Modules\Core\Contracts\IPreloadsAppendedRelations;
-use Modules\Core\Contracts\ITranslatableModel;
-use Modules\Core\Exceptions\ScopeFilterException;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Inspector\SchemaInspector;
-use Modules\Core\Overrides\CustomSoftDeletingScope;
-use Modules\Core\SoftDeletes\SoftDeletes;
-use Modules\Core\Support\RelationGuard;
-use Modules\Core\Support\ScopeGuard;
+use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Casts\Column;
+use Laraplate\Core\Casts\ColumnType;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Casts\ListRequestData;
+use Laraplate\Core\Casts\RelationFilter;
+use Laraplate\Core\Casts\ScopeFilter;
+use Laraplate\Core\Casts\SelectRequestData;
+use Laraplate\Core\Casts\Sort;
+use Laraplate\Core\Casts\WhereClause;
+use Laraplate\Core\Contracts\IMountsRelatedAttributes;
+use Laraplate\Core\Contracts\IPreloadsAppendedRelations;
+use Laraplate\Core\Contracts\ITranslatableModel;
+use Laraplate\Core\Exceptions\ScopeFilterException;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Overrides\CustomSoftDeletingScope;
+use Laraplate\Core\SoftDeletes\SoftDeletes;
+use Laraplate\Core\Support\RelationGuard;
+use Laraplate\Core\Support\ScopeGuard;
 use ReflectionMethod;
 
 /**

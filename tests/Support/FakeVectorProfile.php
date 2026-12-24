@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Support;
+namespace Laraplate\Core\Tests\Support;
 
-use Modules\Core\Search\Contracts\IVectorProfileProvider;
-use Modules\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\Contracts\IVectorProfileProvider;
+use Laraplate\Core\Search\DTOs\VectorProfile;
 
 /**
  * Pins the vector profile of a test by binding a fixed provider in the container.

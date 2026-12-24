@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services;
+namespace Laraplate\Core\Services;
 
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Cache\CacheManager;
-use Modules\Core\Models\Setting;
-use Modules\Core\Versioning\VersionStrategyCache;
+use Laraplate\Core\Cache\CacheManager;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Versioning\VersionStrategyCache;
 
 /**
  * Central invalidation for all settings-related caches.
  *
- * Call {@see flushAll()} from {@see \Modules\Core\Observers\SettingObserver} and any
+ * Call {@see flushAll()} from {@see \Laraplate\Core\Observers\SettingObserver} and any
  * code that bulk-updates settings outside Eloquent events.
  */
 final class SettingsCacheCoordinator

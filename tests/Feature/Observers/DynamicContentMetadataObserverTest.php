@@ -6,9 +6,9 @@ use App\Casts\EntityType;
 use App\Models\Entity;
 use App\Models\Preset;
 use Illuminate\Support\Facades\Cache;
-use Modules\Core\Casts\FieldType;
-use Modules\Core\Models\Field;
-use Modules\Core\Services\DynamicContentsService;
+use Laraplate\Core\Casts\FieldType;
+use Laraplate\Core\Models\Field;
+use Laraplate\Core\Services\DynamicContentsService;
 
 beforeEach(function (): void {
     Cache::flush();

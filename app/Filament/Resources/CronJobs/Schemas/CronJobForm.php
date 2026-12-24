@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Resources\CronJobs\Schemas;
+namespace Laraplate\Core\Filament\Resources\CronJobs\Schemas;
 
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
-use Modules\Core\Filament\Utils\HasForm;
-use Modules\Core\Rules\CronParametersList;
+use Laraplate\Core\Filament\Utils\HasForm;
+use Laraplate\Core\Rules\CronParametersList;
 
 final class CronJobForm
 {

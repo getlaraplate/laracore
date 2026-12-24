@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Services;
+namespace Laraplate\Core\Search\Services;
 
-use Modules\Core\Search\DTOs\ParsedSearchQuery;
+use Laraplate\Core\Search\DTOs\ParsedSearchQuery;
 
 /**
  * Parse the public `qs` operators without interpreting filters or engine syntax.

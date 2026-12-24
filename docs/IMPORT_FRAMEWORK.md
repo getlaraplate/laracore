@@ -43,7 +43,7 @@ Do not declare `$signature`. Core defines the shared options through `getOptions
 - `--max-same-error=`: stop after this many failed records with the same error, counted over the whole run (default 10); a value that is not a whole number of 1 or more is refused before the run starts;
 - `--failure-report=`: also write the failed records as JSON to this path. A file that cannot be written is reported as an error after the summary and makes the run exit with a failure code; it never hides the outcome of the run.
 
-Module marker interfaces should extend `Modules\Core\Import\Contracts\BulkImporterInterface`. Configure the module resolver and discovery with that marker so a command rejects importers targeting another module before execution.
+Module marker interfaces should extend `Laraplate\Core\Import\Contracts\BulkImporterInterface`. Configure the module resolver and discovery with that marker so a command rejects importers targeting another module before execution.
 
 ## Failed records
 
@@ -75,7 +75,7 @@ It does not roll back other connections, files, object storage, queued work, HTT
 
 ## Search indexing during an import
 
-The command runs the importer inside `Modules\Core\Search\DeferredSearchIndexing::run()`. While it runs, a `searchable()` call made by Scout's observer (or by the AI single-locale re-embed listener) does not index anything: it records the model class and its scout key. A searchable model saved inside a transaction is also recorded at save time, so an interruption between the commit and Scout's after-commit callbacks loses none of the models that transaction wrote. Several saves of the same record collapse into one entry, and only keys are kept in memory.
+The command runs the importer inside `Laraplate\Core\Search\DeferredSearchIndexing::run()`. While it runs, a `searchable()` call made by Scout's observer (or by the AI single-locale re-embed listener) does not index anything: it records the model class and its scout key. A searchable model saved inside a transaction is also recorded at save time, so an interruption between the commit and Scout's after-commit callbacks loses none of the models that transaction wrote. Several saves of the same record collapse into one entry, and only keys are kept in memory.
 
 The recorded records are indexed through the bulk path every `--index-batch` distinct records and once at the end. A flush reloads them by key through the model's Scout import query (`makeAllSearchableQuery()`), skips rows deleted in the meantime or no longer searchable, then calls `makeSearchableInBulk()`: one `ModelsRequireIndexing` pre-process pass (embeddings for every stale locale in one batched call) and adaptive engine writes.
 

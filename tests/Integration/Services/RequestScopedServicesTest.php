@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Services\DynamicContentsService;
-use Modules\Core\Services\DynamicEntityService;
+use Laraplate\Core\Services\DynamicContentsService;
+use Laraplate\Core\Services\DynamicEntityService;
 
 /*
 |--------------------------------------------------------------------------

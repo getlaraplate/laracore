@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\Enums\QueryClass;
-use Modules\Core\Search\Services\SearchQueryAnalyzer;
+use Laraplate\Core\Search\Enums\QueryClass;
+use Laraplate\Core\Search\Services\SearchQueryAnalyzer;
 
 it('derives the query class from the analyzer output', function (string $query, QueryClass $expected): void {
     $analysis = (new SearchQueryAnalyzer())->analyze($query);

@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Enums\VersionCaptureQuality;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Enums\VersionSetKind;
-use Modules\Core\Enums\VersionStrategy;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Models\VersionSet;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Versioning\AggregateAnchors;
-use Modules\Core\Versioning\HistoryRoots;
+use Laraplate\Core\Enums\VersionCaptureQuality;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Enums\VersionSetKind;
+use Laraplate\Core\Enums\VersionStrategy;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\VersionSet;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Versioning\AggregateAnchors;
+use Laraplate\Core\Versioning\HistoryRoots;
 use Override;
 
 /**
@@ -28,7 +28,7 @@ final class CheckVersionAnchorsCommand extends Command
     protected $signature = 'versions:check-anchors {--model= : Only the records of this model class or morph alias}';
 
     #[Override]
-    protected $description = 'List the records whose history does not start from a complete image <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'List the records whose history does not start from a complete image <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function handle(HistoryRoots $roots, AggregateAnchors $anchors): int
     {

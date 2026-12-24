@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Media;
+namespace Laraplate\Core\Tests\Stubs\Media;
 
 use Illuminate\Database\Eloquent\Model;
 use Override;

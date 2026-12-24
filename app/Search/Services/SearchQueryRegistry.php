@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Services;
+namespace Laraplate\Core\Search\Services;
 
 use Carbon\CarbonImmutable;
-use Modules\Core\Models\SearchQueryStat;
-use Modules\Core\Search\Enums\SearchTokenKind;
+use Laraplate\Core\Models\SearchQueryStat;
+use Laraplate\Core\Search\Enums\SearchTokenKind;
 
 /**
  * The application search registry: one row per normalized query, locale, searched model and day, holding

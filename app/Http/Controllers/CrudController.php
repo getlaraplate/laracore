@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Controllers;
+namespace Laraplate\Core\Http\Controllers;
 
 use BadMethodCallException;
 use Closure;
@@ -20,44 +20,44 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Laraplate\Core\Approvals\PendingDeletionLock;
+use Laraplate\Core\Casts\CrudRequestData;
+use Laraplate\Core\Casts\ManyRecordsData;
+use Laraplate\Core\Casts\ModifyRequestData;
+use Laraplate\Core\Enums\AggregateErrorCode;
+use Laraplate\Core\Exceptions\AggregateException;
+use Laraplate\Core\Exceptions\CrudWriteNotAllowedException;
+use Laraplate\Core\Helpers\ResponseBuilder;
+use Laraplate\Core\Http\Requests\AggregateRequest;
+use Laraplate\Core\Http\Requests\CrudRequest;
+use Laraplate\Core\Http\Requests\DetailRequest;
+use Laraplate\Core\Http\Requests\DomainActionRequest;
+use Laraplate\Core\Http\Requests\FacetsRequest;
+use Laraplate\Core\Http\Requests\HistoryRequest;
+use Laraplate\Core\Http\Requests\LatestDisapprovalRequest;
+use Laraplate\Core\Http\Requests\ListRequest;
+use Laraplate\Core\Http\Requests\ModifyRequest;
+use Laraplate\Core\Http\Requests\PendingApprovalsRequest;
+use Laraplate\Core\Http\Requests\RevertRequest;
+use Laraplate\Core\Http\Requests\SearchRequest;
+use Laraplate\Core\Http\Requests\TreeRequest;
+use Laraplate\Core\Locking\Exceptions\CannotUnlockException;
+use Laraplate\Core\Locking\Exceptions\LockedModelException;
+use Laraplate\Core\Locking\Exceptions\MissingLockVersionException;
+use Laraplate\Core\Locking\Exceptions\StaleModelLockingException;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Search\Services\SearchQueryRecorder;
+use Laraplate\Core\Services\Crud\Cache\CrudResponseCache;
+use Laraplate\Core\Services\Crud\CrudService;
+use Laraplate\Core\Services\Crud\DomainActionDispatcher;
+use Laraplate\Core\Services\Crud\DTOs\CrudResult;
+use Laraplate\Core\Services\Crud\DTOs\FacetQuery;
+use Laraplate\Core\Versioning\Exceptions\MembershipConflictException;
+use Laraplate\Core\Versioning\Exceptions\MissingRevertSubjectException;
+use Laraplate\Core\Versioning\Exceptions\MissingVersionAnchorException;
+use Laraplate\Core\Versioning\Exceptions\RevertRefusedException;
+use Laraplate\Core\Versioning\Exceptions\RevisionConflictException;
 use LogicException;
-use Modules\Core\Approvals\PendingDeletionLock;
-use Modules\Core\Casts\CrudRequestData;
-use Modules\Core\Casts\ManyRecordsData;
-use Modules\Core\Casts\ModifyRequestData;
-use Modules\Core\Enums\AggregateErrorCode;
-use Modules\Core\Exceptions\AggregateException;
-use Modules\Core\Exceptions\CrudWriteNotAllowedException;
-use Modules\Core\Helpers\ResponseBuilder;
-use Modules\Core\Http\Requests\AggregateRequest;
-use Modules\Core\Http\Requests\CrudRequest;
-use Modules\Core\Http\Requests\DetailRequest;
-use Modules\Core\Http\Requests\DomainActionRequest;
-use Modules\Core\Http\Requests\FacetsRequest;
-use Modules\Core\Http\Requests\HistoryRequest;
-use Modules\Core\Http\Requests\LatestDisapprovalRequest;
-use Modules\Core\Http\Requests\ListRequest;
-use Modules\Core\Http\Requests\ModifyRequest;
-use Modules\Core\Http\Requests\PendingApprovalsRequest;
-use Modules\Core\Http\Requests\RevertRequest;
-use Modules\Core\Http\Requests\SearchRequest;
-use Modules\Core\Http\Requests\TreeRequest;
-use Modules\Core\Locking\Exceptions\CannotUnlockException;
-use Modules\Core\Locking\Exceptions\LockedModelException;
-use Modules\Core\Locking\Exceptions\MissingLockVersionException;
-use Modules\Core\Locking\Exceptions\StaleModelLockingException;
-use Modules\Core\Models\User;
-use Modules\Core\Search\Services\SearchQueryRecorder;
-use Modules\Core\Services\Crud\Cache\CrudResponseCache;
-use Modules\Core\Services\Crud\CrudService;
-use Modules\Core\Services\Crud\DomainActionDispatcher;
-use Modules\Core\Services\Crud\DTOs\CrudResult;
-use Modules\Core\Services\Crud\DTOs\FacetQuery;
-use Modules\Core\Versioning\Exceptions\MembershipConflictException;
-use Modules\Core\Versioning\Exceptions\MissingRevertSubjectException;
-use Modules\Core\Versioning\Exceptions\MissingVersionAnchorException;
-use Modules\Core\Versioning\Exceptions\RevertRefusedException;
-use Modules\Core\Versioning\Exceptions\RevisionConflictException;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 use UnexpectedValueException;
@@ -472,7 +472,7 @@ class CrudController extends Controller
         $builder = new ResponseBuilder($request);
         $builder->setData($result->data);
 
-        if ($result->meta instanceof \Modules\Core\Services\Crud\DTOs\CrudMeta) {
+        if ($result->meta instanceof \Laraplate\Core\Services\Crud\DTOs\CrudMeta) {
             if ($result->meta->totalRecords !== null) {
                 $builder->setTotalRecords($result->meta->totalRecords);
             }

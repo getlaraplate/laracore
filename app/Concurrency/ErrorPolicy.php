@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Concurrency;
+namespace Laraplate\Core\Concurrency;
 
 /**
  * Behaviour adopted by the runner when a task fails.

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Plugins;
+namespace Laraplate\Core\Filament\Plugins;
 
 use Filament\Contracts\Plugin;
 use Filament\Panel;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\User;
 
 /**
  * Saves the timezone of the browser on the signed in user, once.

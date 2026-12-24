@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Services;
+namespace Laraplate\Core\Search\Services;
 
+use Laraplate\Core\Contracts\ISearchableModel;
+use Laraplate\Core\Search\DTOs\SearchIndexState;
 use Laravel\Scout\Engines\CollectionEngine;
 use Laravel\Scout\Engines\DatabaseEngine;
 use Laravel\Scout\Engines\NullEngine;
-use Modules\Core\Contracts\ISearchableModel;
-use Modules\Core\Search\DTOs\SearchIndexState;
 
 /**
  * Reads whether a model's search index matches the model, the check behind `scout:check-index`

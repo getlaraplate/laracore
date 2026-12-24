@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\DTOs\VectorProfile;
-use Modules\Core\Search\Schema\FieldDefinition;
-use Modules\Core\Search\Schema\FieldType;
-use Modules\Core\Search\Schema\IndexType;
-use Modules\Core\Search\Schema\SchemaDefinition;
-use Modules\Core\Search\Translators\ElasticsearchTranslator;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Search\DTOs\VectorProfile;
+use Laraplate\Core\Search\Schema\FieldDefinition;
+use Laraplate\Core\Search\Schema\FieldType;
+use Laraplate\Core\Search\Schema\IndexType;
+use Laraplate\Core\Search\Schema\SchemaDefinition;
+use Laraplate\Core\Search\Translators\ElasticsearchTranslator;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 it('maps a locale object field to per-language analyzers', function (): void {
     $schema = new SchemaDefinition('cms_contents');

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Middleware;
+namespace Laraplate\Core\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
  * The surface is passed in at registration (`AddContext:api`) rather than derived here:
  * the three surfaces are route groups, so the router already knows which one is serving
  * the request, and reading it back from the path would duplicate configuration that
- * `AdminPanelProvider` and the route files own.
+ * `LaraplatePanelProvider` and the route files own.
  */
 final class AddContext
 {

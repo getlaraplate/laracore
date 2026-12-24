@@ -5,11 +5,11 @@ declare(strict_types=1);
 use Illuminate\Console\Command as IlluminateCommand;
 use Illuminate\Console\OutputStyle;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Console\ClearExpiredModels;
-use Modules\Core\Helpers\HelpersCache;
-use Modules\Core\Tests\Stubs\Models\ClearExpiredModelsNoSoftStub;
-use Modules\Core\Tests\Stubs\Models\ClearExpiredModelsSoftStub;
-use Modules\Core\Versioning\HardDeleteCoordinator;
+use Laraplate\Core\Console\ClearExpiredModels;
+use Laraplate\Core\Helpers\HelpersCache;
+use Laraplate\Core\Tests\Stubs\Models\ClearExpiredModelsNoSoftStub;
+use Laraplate\Core\Tests\Stubs\Models\ClearExpiredModelsSoftStub;
+use Laraplate\Core\Versioning\HardDeleteCoordinator;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 

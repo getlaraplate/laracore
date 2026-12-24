@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Support;
+namespace Laraplate\Core\Search\Support;
 
 /**
  * What went wrong inside one search without stopping it: a model that timed out, an embedder or a reranker

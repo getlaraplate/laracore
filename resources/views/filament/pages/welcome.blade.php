@@ -1,4 +1,4 @@
-@use(\Modules\Core\Filament\Pages\Swagger)
+@use(\Laraplate\Core\Filament\Pages\Swagger)
 
 <x-filament-panels::page>
     <div class="fi-page-content p-6">

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Filesystem\Filesystem;
-use Modules\Core\Tests\Stubs\Locking\LockedAddCommandTestDouble;
+use Laraplate\Core\Tests\Stubs\Locking\LockedAddCommandTestDouble;
 use Symfony\Component\Console\Command\Command as BaseCommand;
 
 function locking_stub_path(): string
@@ -43,7 +43,7 @@ it('locked add command handles existing model and keeps file when migration exis
 
     $command = new LockedAddCommandTestDouble($files);
     $command->argModel = 'Setting';
-    $command->argNamespace = 'Modules\\Core\\Models';
+    $command->argNamespace = 'Laraplate\\Core\\Models';
     $command->stubPath = locking_stub_path();
 
     $result = $command->handle();
@@ -60,11 +60,11 @@ it('locked add command writes migration file when target does not exist', functi
 
     $command = new LockedAddCommandTestDouble($files);
     $command->argModel = 'Setting';
-    $command->argNamespace = 'Modules\\Core\\Models';
+    $command->argNamespace = 'Laraplate\\Core\\Models';
     $command->stubPath = locking_stub_path();
 
     expect($command->handle())->toBe(BaseCommand::SUCCESS)
-        ->and(Modules\Core\Models\Setting::query()->where('name', 'locking.enabled.' . (new Modules\Core\Models\Setting)->getTable())->value('value'))->toBeTrue();
+        ->and(Laraplate\Core\Models\Setting::query()->where('name', 'locking.enabled.' . (new Laraplate\Core\Models\Setting)->getTable())->value('value'))->toBeTrue();
 });
 
 it('locked add command helper methods build migration path and stub contents', function (): void {
@@ -72,7 +72,7 @@ it('locked add command helper methods build migration path and stub contents', f
     $command = new LockedAddCommandTestDouble($files);
     $command->stubPath = locking_stub_path();
 
-    $model = new Modules\Core\Models\Setting;
+    $model = new Laraplate\Core\Models\Setting;
     $path = $command->generateMigrationPath($model);
     $stub = $command->getStubPath();
     $contents = $command->getStubContents($stub, ['ModelTable' => "'settings'"]);

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Widgets;
+namespace Laraplate\Core\Filament\Widgets;
 
 use App\Models\User;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
+use Laraplate\Core\Models\License;
 use LogicException;
-use Modules\Core\Models\License;
 use Override;
 
 final class CoreStatsWidget extends BaseWidget

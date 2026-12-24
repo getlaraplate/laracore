@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Services;
+namespace Laraplate\Core\Search\Services;
 
-use Modules\Core\Search\DTOs\TextMatchOptions;
-use Modules\Core\Support\Db2Drivers;
+use Laraplate\Core\Search\DTOs\TextMatchOptions;
+use Laraplate\Core\Support\Db2Drivers;
 
 final readonly class DatabaseTextMatchCompiler
 {

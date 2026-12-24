@@ -2,20 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Actions\Users;
+namespace Laraplate\Core\Actions\Users;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use Laraplate\Core\Auth\Concerns\ChoosesSocialUsername;
+use Laraplate\Core\Auth\Concerns\ReadsSocialiteTokens;
+use Laraplate\Core\Events\SocialLoginCompleted;
+use Laraplate\Core\Models\User;
 use Laravel\Socialite\Contracts\Factory as SocialiteFactory;
 use Laravel\Socialite\Contracts\User as SocialUser;
-use Modules\Core\Auth\Concerns\ReadsSocialiteTokens;
-use Modules\Core\Events\SocialLoginCompleted;
 
 final readonly class HandleSocialLoginAction
 {
+    use ChoosesSocialUsername;
     use ReadsSocialiteTokens;
 
     /**
@@ -40,21 +44,12 @@ final readonly class HandleSocialLoginAction
             return redirect('/admin')->withErrors(['social' => $refusal]);
         }
 
-        $tokens = $this->socialiteTokens($socialUser);
-
         $user = $this->userUpserter
             ? ($this->userUpserter)($socialUser, $service)
-            : user_class()::query()->updateOrCreate([
-                'social_id' => $socialUser->getId(),
-            ], [
-                'name' => $socialUser->getName(),
-                'username' => $socialUser->getNickname(),
-                'email' => $socialUser->getEmail(),
-                'social_service' => $service,
-                'social_token' => $tokens['token'],
-                'social_refresh_token' => $tokens['refresh_token'],
-                'social_token_secret' => $tokens['token_secret'],
-            ]);
+            : $this->upsertWithSocialUsername(
+                static fn (array $attributes): User => user_class()::query()->updateOrCreate(['social_id' => $socialUser->getId()], $attributes),
+                $this->userAttributes($socialUser, $service),
+            );
 
         Auth::login($user);
 
@@ -66,6 +61,38 @@ final readonly class HandleSocialLoginAction
     public function redirect(string $service): RedirectResponse
     {
         return $this->socialite->driver($service)->redirect();
+    }
+
+    /**
+     * What the default path writes on the user of the social identity. Only a user it creates gets a username,
+     * the nickname when it is free, else the one {@see \Laraplate\Core\Observers\UserObserver} derives from the name,
+     * and a random password it never signs in with, which the model requires on create.
+     *
+     * @return array<string, mixed>
+     */
+    private function userAttributes(SocialUser $socialUser, string $service): array
+    {
+        $tokens = $this->socialiteTokens($socialUser);
+        $attributes = [
+            'name' => $socialUser->getName(),
+            'email' => $socialUser->getEmail(),
+            'social_service' => $service,
+            'social_token' => $tokens['token'],
+            'social_refresh_token' => $tokens['refresh_token'],
+            'social_token_secret' => $tokens['token_secret'],
+        ];
+
+        if (! user_class()::query()->where('social_id', $socialUser->getId())->exists()) {
+            $class = user_class();
+            $attributes['password'] = Str::random(40);
+            $username = $this->socialUsername($socialUser, new $class());
+
+            if ($username !== null) {
+                $attributes['username'] = $username;
+            }
+        }
+
+        return $attributes;
     }
 
     /**

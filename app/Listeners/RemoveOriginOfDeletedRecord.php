@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Listeners;
+namespace Laraplate\Core\Listeners;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Pivot;
-use Modules\Core\Models\RecordOrigin;
+use Laraplate\Core\Models\RecordOrigin;
 
 /**
  * The import origin of a record hangs from it by a polymorphic key, with no foreign key to take it along. Left

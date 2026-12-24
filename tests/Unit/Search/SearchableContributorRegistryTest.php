@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Search\Schema\FieldDefinition;
-use Modules\Core\Search\SearchableContributorRegistry;
-use Modules\Core\Tests\Stubs\Search\StubMediaContributor;
-use Modules\Core\Tests\Stubs\Search\StubOtherSearchableModel;
-use Modules\Core\Tests\Stubs\Search\StubSearchableModel;
+use Laraplate\Core\Search\Schema\FieldDefinition;
+use Laraplate\Core\Search\SearchableContributorRegistry;
+use Laraplate\Core\Tests\Stubs\Search\StubMediaContributor;
+use Laraplate\Core\Tests\Stubs\Search\StubOtherSearchableModel;
+use Laraplate\Core\Tests\Stubs\Search\StubSearchableModel;
 
 it('returns nothing when no contributor is registered', function (): void {
     $registry = new SearchableContributorRegistry();

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Auth;
+namespace Laraplate\Core\Auth;
 
 use App\Models\User;
-use Modules\Core\Auth\Concerns\ValidatesUserAccount;
+use Laraplate\Core\Auth\Concerns\ValidatesUserAccount;
 
 /**
  * The account checks a password login runs in `FortifyCredentialsProvider`, applied to a passkey login

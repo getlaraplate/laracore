@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Graph\Contracts;
+namespace Laraplate\Core\Graph\Contracts;
 
-use Modules\Core\Graph\Data\GraphExpandToolInput;
-use Modules\Core\Graph\Data\GraphSearchToolInput;
-use Modules\Core\Graph\Data\GraphStatsToolInput;
+use Laraplate\Core\Graph\Data\GraphExpandToolInput;
+use Laraplate\Core\Graph\Data\GraphSearchToolInput;
+use Laraplate\Core\Graph\Data\GraphStatsToolInput;
 
 interface GraphToolGatewayInterface
 {

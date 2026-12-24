@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use Illuminate\Console\OutputStyle;
 use Illuminate\Support\Facades\File;
-use Modules\Core\Cache\Labels\CacheDependencies;
-use Modules\Core\Console\SwaggerGenerateCommand;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Tests\Stubs\Cache\SpyLabelIndex;
+use Laraplate\Core\Cache\Labels\CacheDependencies;
+use Laraplate\Core\Console\SwaggerGenerateCommand;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex;
 use Mtrajano\LaravelSwagger\LaravelSwaggerException;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;

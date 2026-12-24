@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Locking;
+namespace Laraplate\Core\Tests\Stubs\Locking;
 
-use Modules\Core\Locking\Console\LockedAddCommand;
+use Laraplate\Core\Locking\Console\LockedAddCommand;
 
 final class LockedAddCommandTestDouble extends LockedAddCommand
 {

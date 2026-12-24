@@ -6,9 +6,9 @@ use App\Models\User;
 use Filament\Actions\ActionGroup;
 use Filament\Tables\Contracts\HasTable as HasTableContract;
 use Filament\Tables\Table;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Tests\Unit\Filament\Utils\CoreHasTableTraitHarness;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Tests\Unit\Filament\Utils\CoreHasTableTraitHarness;
 
 /**
  * Tables offer freeze and unfreeze, never the lease: a lease belongs to the edit lifecycle and is

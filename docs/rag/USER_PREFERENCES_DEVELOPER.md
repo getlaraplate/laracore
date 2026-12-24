@@ -21,7 +21,7 @@ overwrite each other. A namespace matches `^[a-z][a-z0-9_.-]{0,39}$`.
 | Values | JSON only: text (valid UTF-8), numbers (finite), booleans, null, lists and objects |
 | Top-level keys | namespaces; a list or a numeric key is refused |
 
-The limits live in code, in `Modules\Core\Rules\PreferencesBag`, not in env. A write that breaks one answers
+The limits live in code, in `Laraplate\Core\Rules\PreferencesBag`, not in env. A write that breaks one answers
 422. The size is checked on the payload and again on the bag it merges into, so two writes cannot add up
 past the limit.
 

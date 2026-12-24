@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Media;
+namespace Laraplate\Core\Media;
 
 use getID3;
 use Smalot\PdfParser\Parser as PdfParser;

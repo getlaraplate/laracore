@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Services\Crud\Cache;
+namespace Laraplate\Core\Services\Crud\Cache;
 
 use Closure;
 use Illuminate\Database\Eloquent\Model;
@@ -10,24 +10,24 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use InvalidArgumentException;
+use Laraplate\Core\Cache\Labels\CacheScope;
+use Laraplate\Core\Cache\Labels\PendingLabelFlushes;
+use Laraplate\Core\Cache\Repository;
+use Laraplate\Core\Casts\CrudRequestData;
+use Laraplate\Core\Casts\DetailRequestData;
+use Laraplate\Core\Casts\SelectRequestData;
+use Laraplate\Core\Casts\TreeRequestData;
+use Laraplate\Core\Contracts\ICacheLabelIndex;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Services\Crud\DTOs\CrudResult;
 use Laravel\Sanctum\PersonalAccessToken;
-use Modules\Core\Cache\Labels\CacheScope;
-use Modules\Core\Cache\Labels\PendingLabelFlushes;
-use Modules\Core\Cache\Repository;
-use Modules\Core\Casts\CrudRequestData;
-use Modules\Core\Casts\DetailRequestData;
-use Modules\Core\Casts\SelectRequestData;
-use Modules\Core\Casts\TreeRequestData;
-use Modules\Core\Contracts\ICacheLabelIndex;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Authorization\AuthorizationService;
-use Modules\Core\Services\Crud\DTOs\CrudResult;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The response cache of CRUD reads: look the response up, compute it only on a miss.
  *
- * A response is cached when the main model uses {@see \Modules\Core\Cache\HasCache} and the dependencies of the
+ * A response is cached when the main model uses {@see \Laraplate\Core\Cache\HasCache} and the dependencies of the
  * request are complete. It is stored under a key built from the request ({@see keyFor()}) with the labels of
  * {@see CrudCacheDependencyResolver}, for the default ttl ({@see Repository::resolveDefaultCacheSeconds()}), and only
  * when its status is 200 and the connection of the model has no transaction open. A hit still runs the permission check of the operation before it is returned. When the

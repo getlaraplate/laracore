@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Models\Concerns;
+namespace Laraplate\Core\Models\Concerns;
 
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Arr;
 use InvalidArgumentException;
-use Modules\Core\Enums\VersionChangeType;
-use Modules\Core\Versioning\Data\RelationDescriptor;
+use Laraplate\Core\Enums\VersionChangeType;
+use Laraplate\Core\Versioning\Data\RelationDescriptor;
 
 /**
  * @phpstan-require-extends \Illuminate\Database\Eloquent\Model

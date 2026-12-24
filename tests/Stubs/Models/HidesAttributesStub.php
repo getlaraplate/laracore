@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Models;
+namespace Laraplate\Core\Tests\Stubs\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Contracts\IHidesAttributesFromAnonymous;
-use Modules\Core\Models\Concerns\HidesAttributesFromAnonymous;
+use Laraplate\Core\Contracts\IHidesAttributesFromAnonymous;
+use Laraplate\Core\Models\Concerns\HidesAttributesFromAnonymous;
 use Override;
 
 /**

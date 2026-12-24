@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Namespace-local function overrides for testing.
  */
 
-namespace Modules\Core\Tests\Fixtures;
+namespace Laraplate\Core\Tests\Fixtures;
 
 final class HandleTestContext
 {
@@ -24,7 +24,7 @@ final class HandleTestContext
 
     /**
      * When true, the namespace-local config() delegates to the global config()
-     * helper. It must default to true so that other Modules\Core\Console code
+     * helper. It must default to true so that other Laraplate\Core\Console code
      * (e.g. commands unrelated to these tests) keeps reading the real config
      * once this fixture is loaded at file scope; the handle tests flip it off
      * to activate the stub map for the command under test.
@@ -36,6 +36,13 @@ final class HandleTestContext
     public static string $db_base = '';
 
     public static string $module_base = '';
+
+    /**
+     * The module of every module_path() call, in order.
+     *
+     * @var list<string>
+     */
+    public static array $module_path_modules = [];
 
     /**
      * @var array<string, mixed>

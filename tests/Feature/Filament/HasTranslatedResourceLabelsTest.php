@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Filament\Resources\Media\MediaResource;
-use Modules\Core\Filament\Resources\Users\UserResource;
-use Modules\Core\Tests\Stubs\Filament\UntranslatedResourceHarness;
+use Laraplate\Core\Filament\Resources\Media\MediaResource;
+use Laraplate\Core\Filament\Resources\Users\UserResource;
+use Laraplate\Core\Tests\Stubs\Filament\UntranslatedResourceHarness;
 
 /**
  * A resource names itself from `{group}.entities.{table}`: singular and plural model labels, and the

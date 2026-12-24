@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Http\Requests;
+namespace Laraplate\Core\Http\Requests;
 
-use Modules\Core\Casts\HistoryRequestData;
-use Modules\Core\Support\CrudReadCaps;
+use Laraplate\Core\Casts\HistoryRequestData;
+use Laraplate\Core\Support\CrudReadCaps;
 use Override;
 
 /**

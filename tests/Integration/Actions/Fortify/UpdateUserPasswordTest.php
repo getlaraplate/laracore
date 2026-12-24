@@ -5,8 +5,8 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
-use Modules\Core\Actions\Fortify\UpdateUserPassword;
-use Modules\Core\Models\User;
+use Laraplate\Core\Actions\Fortify\UpdateUserPassword;
+use Laraplate\Core\Models\User;
 
 it('updates user password when current password is correct', function (): void {
     $user = User::factory()->create(['password' => Hash::make('CurrentPassword123!')]);

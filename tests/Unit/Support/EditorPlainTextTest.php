@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Support\EditorPlainText;
+use Laraplate\Core\Support\EditorPlainText;
 
 /*
  * The plain text of an Editor field (`FieldType::Editor`, an Editor.js document of `blocks`): what the search index,

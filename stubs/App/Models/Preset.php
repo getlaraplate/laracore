@@ -7,8 +7,8 @@ namespace App\Models;
 use App\Casts\EntityType;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Preset as CorePreset;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Preset as CorePreset;
 use Override;
 
 /**

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Database\Factories\Concerns\HasTranslationsFactory;
-use Modules\Core\Tests\Fixtures\FakeTranslatableModel;
+use Laraplate\Core\Database\Factories\Concerns\HasTranslationsFactory;
+use Laraplate\Core\Tests\Fixtures\FakeTranslatableModel;
 
 beforeEach(function (): void {
     Schema::create('fake_translatable_models', function (Blueprint $table): void {

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Seeding;
+namespace Laraplate\Core\Tests\Stubs\Seeding;
 
 use Illuminate\Console\Command;
 use Illuminate\Database\Seeder;

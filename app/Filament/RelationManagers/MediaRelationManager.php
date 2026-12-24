@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\RelationManagers;
+namespace Laraplate\Core\Filament\RelationManagers;
 
 use BackedEnum;
 use Filament\Actions\EditAction;
@@ -14,12 +14,12 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Core\Models\Media;
+use Laraplate\Core\Models\Media;
 
 /**
  * Curate the Core display metadata (description / alt text / keywords) of the media
  * attached to an owning record (M22). Reusable: any owner resource whose model uses
- * {@see \Modules\Core\Helpers\HasMedia} adds this to `getRelations()`. Editing is
+ * {@see \Laraplate\Core\Helpers\HasMedia} adds this to `getRelations()`. Editing is
  * gated by the owner resource's own edit access (this lives on the owner's page), so
  * no separate media permission is introduced.
  *

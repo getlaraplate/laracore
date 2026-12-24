@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Console;
+namespace Laraplate\Core\Console;
 
 use function config;
 
-use Modules\Core\Models\SearchQueryStat;
-use Modules\Core\Overrides\Command;
+use Laraplate\Core\Models\SearchQueryStat;
+use Laraplate\Core\Overrides\Command;
 use Override;
 
 /**
@@ -26,7 +26,7 @@ final class PruneSearchQueryStatsCommand extends Command
      * The console command description.
      */
     #[Override]
-    protected $description = 'Prune search registry rows older than the retention window <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Prune search registry rows older than the retention window <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     /**
      * Execute the console command.

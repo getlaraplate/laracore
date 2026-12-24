@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Actions\Settings;
+namespace Laraplate\Core\Actions\Settings;
 
 use Illuminate\Support\Facades\App;
-use Modules\Core\Services\Translation\TranslationCatalogService;
+use Laraplate\Core\Services\Translation\TranslationCatalogService;
 
 final readonly class GetTranslationsAction
 {

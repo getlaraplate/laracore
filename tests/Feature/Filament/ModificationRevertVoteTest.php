@@ -6,14 +6,14 @@ use Filament\Facades\Filament;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
+use Laraplate\Core\Enums\RevertMode;
+use Laraplate\Core\Filament\Resources\Modifications\Pages\ListModifications;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Tests\Stubs\Versioning\VersionedApprovalDocument;
+use Laraplate\Core\Tests\Support\HttpContext;
 use Livewire\Livewire;
-use Modules\Core\Enums\RevertMode;
-use Modules\Core\Filament\Resources\Modifications\Pages\ListModifications;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
-use Modules\Core\Models\Version;
-use Modules\Core\Tests\Stubs\Versioning\VersionedApprovalDocument;
-use Modules\Core\Tests\Support\HttpContext;
 
 /*
  * An approver whose vote applies a revert the record no longer allows: the vote rolls back, the request stays pending,

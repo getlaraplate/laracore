@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Search;
+namespace Laraplate\Core\Tests\Stubs\Search;
 
 use Illuminate\Database\Eloquent\Model;
+use Laraplate\Core\Search\Engines\DatabaseEngine;
 use Laravel\Scout\Searchable;
-use Modules\Core\Search\Engines\DatabaseEngine;
 
 final class DatabaseEngineSQLiteVectorSearchUser extends Model
 {

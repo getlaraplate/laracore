@@ -5,8 +5,8 @@ declare(strict_types=1);
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Support\Facades\FilamentTimezone;
-use Modules\Core\Models\User;
-use Modules\Core\Support\DisplayTimezone;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\DisplayTimezone;
 
 it('reads date-times in the timezone saved on the signed in user', function (): void {
     $this->actingAs(User::factory()->create(['timezone' => 'America/New_York']));

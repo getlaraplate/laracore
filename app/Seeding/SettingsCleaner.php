@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Seeding;
+namespace Laraplate\Core\Seeding;
 
-use Modules\Core\Cache\Labels\CacheLabelInvalidator;
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Cache\Labels\CacheLabelInvalidator;
+use Laraplate\Core\Models\Setting;
 
 final class SettingsCleaner
 {
@@ -53,7 +53,7 @@ final class SettingsCleaner
             }
 
             // Bypass the model path: Setting::delete() routes through
-            // Modules\Core\SoftDeletes\SoftDeletes::performDeleteOnModel(),
+            // Laraplate\Core\SoftDeletes\SoftDeletes::performDeleteOnModel(),
             // which downgrades to forceDelete() when the operator-editable
             // soft_deletes_core_settings row is false. That row lives in the
             // very table being cleaned, so the one branch meant to preserve

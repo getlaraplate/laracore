@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Events;
+namespace Laraplate\Core\Import\Events;
 
 use Illuminate\Foundation\Events\Dispatchable;
-use Modules\Core\Models\ImportSession;
+use Laraplate\Core\Models\ImportSession;
 
 /**
  * Fired when a bulk import finishes streaming every row (some rows may have failed

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\Schema\FieldType;
-use Modules\Core\Search\Schema\IndexedRelation;
-use Modules\Core\Search\Schema\IndexType;
-use Modules\Core\Tests\Stubs\Search\IndexedRelationStubModel;
+use Laraplate\Core\Search\Schema\FieldType;
+use Laraplate\Core\Search\Schema\IndexedRelation;
+use Laraplate\Core\Search\Schema\IndexType;
+use Laraplate\Core\Tests\Stubs\Search\IndexedRelationStubModel;
 
 /*
  * A relation indexed in a search document is declared once, and the declaration yields both the document entry and

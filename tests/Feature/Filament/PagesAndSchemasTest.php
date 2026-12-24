@@ -3,16 +3,16 @@
 declare(strict_types=1);
 
 use Filament\Actions\DeleteAction;
-use Modules\Core\Filament\Resources\Roles\Pages\EditRole;
-use Modules\Core\Filament\Resources\Roles\RoleResource;
-use Modules\Core\Filament\Resources\Settings\Pages\EditSetting;
-use Modules\Core\Filament\Resources\Settings\Pages\ListSettings;
-use Modules\Core\Filament\Resources\Settings\SettingResource;
-use Modules\Core\Filament\Resources\Users\Pages\EditUser;
-use Modules\Core\Filament\Resources\Users\UserResource;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\Setting;
-use Modules\Core\Models\User;
+use Laraplate\Core\Filament\Resources\Roles\Pages\EditRole;
+use Laraplate\Core\Filament\Resources\Roles\RoleResource;
+use Laraplate\Core\Filament\Resources\Settings\Pages\EditSetting;
+use Laraplate\Core\Filament\Resources\Settings\Pages\ListSettings;
+use Laraplate\Core\Filament\Resources\Settings\SettingResource;
+use Laraplate\Core\Filament\Resources\Users\Pages\EditUser;
+use Laraplate\Core\Filament\Resources\Users\UserResource;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\User;
 
 beforeEach(function (): void {
     $this->admin = User::factory()->create([

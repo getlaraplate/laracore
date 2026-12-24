@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Seeding;
+namespace Laraplate\Core\Seeding;
 
-use Modules\Core\Models\SeedRun;
+use Laraplate\Core\Models\SeedRun;
 
 /**
  * Records the progress of a seeder orchestration run, one row per node, so a

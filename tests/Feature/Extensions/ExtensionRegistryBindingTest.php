@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Search\Extensions\ExtensionRegistry;
+use Laraplate\Core\Search\Extensions\ExtensionRegistry;
 
 /*
  * Every module registers its extenders into one registry at boot, and every host reads them from it: the container

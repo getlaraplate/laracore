@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Import\Readers;
+namespace Laraplate\Core\Import\Readers;
 
 use JsonException;
-use Modules\Core\Import\Contracts\SourceReaderInterface;
-use Modules\Core\Import\Support\CellStringifier;
+use Laraplate\Core\Import\Contracts\SourceReaderInterface;
+use Laraplate\Core\Import\Support\CellStringifier;
 use Override;
 use RuntimeException;
 

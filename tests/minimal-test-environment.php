@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Lightweight bindings for unit tests that use Modules\Core\Tests\TestCase (no Orchestra).
+ * Lightweight bindings for unit tests that use Laraplate\Core\Tests\TestCase (no Orchestra).
  * Composer autoload must already be loaded (phpunit.xml bootstrap = vendor/autoload.php).
  * Load it once per process: it returns the container, which TestCase makes global before every test.
  */
@@ -96,8 +96,8 @@ if (! function_exists('fake')) {
     }
 }
 
-// So that factory classes (in namespace Modules\Core\Database\Factories) resolve fake() to global
-if (! function_exists('Modules\Core\Database\Factories\fake')) {
+// So that factory classes (in namespace Laraplate\Core\Database\Factories) resolve fake() to global
+if (! function_exists('Laraplate\Core\Database\Factories\fake')) {
     require_once __DIR__ . '/Fixtures/fake_factory_helper.php';
 }
 

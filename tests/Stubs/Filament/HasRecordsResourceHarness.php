@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Filament;
+namespace Laraplate\Core\Tests\Stubs\Filament;
 
-use Modules\Core\Models\Setting;
+use Laraplate\Core\Models\Setting;
 
 final class HasRecordsResourceHarness
 {

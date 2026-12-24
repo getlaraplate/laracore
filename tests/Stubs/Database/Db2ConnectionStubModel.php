@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Tests\Stubs\Database;
+namespace Laraplate\Core\Tests\Stubs\Database;
 
 use Illuminate\Database\Eloquent\Model;
 

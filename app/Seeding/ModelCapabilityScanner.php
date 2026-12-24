@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Seeding;
+namespace Laraplate\Core\Seeding;
 
 use function class_uses_recursive;
 use function models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
-use Modules\Core\Locking\Traits\HasLocks;
-use Modules\Core\Locking\Traits\HasOptimisticLocking;
-use Modules\Core\Models\Concerns\HasApprovals;
-use Modules\Core\Models\Concerns\HasTranslations;
-use Modules\Core\Models\Concerns\HasVersions;
-use Modules\Core\Models\DynamicEntity;
-use Modules\Core\SoftDeletes\SoftDeletes;
-use Modules\Core\Versioning\NeverVersionedModels;
+use Laraplate\Core\Locking\Traits\HasLocks;
+use Laraplate\Core\Locking\Traits\HasOptimisticLocking;
+use Laraplate\Core\Models\Concerns\HasApprovals;
+use Laraplate\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Models\DynamicEntity;
+use Laraplate\Core\SoftDeletes\SoftDeletes;
+use Laraplate\Core\Versioning\NeverVersionedModels;
 use ReflectionClass;
 use Throwable;
 

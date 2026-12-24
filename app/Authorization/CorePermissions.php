@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Authorization;
+namespace Laraplate\Core\Authorization;
 
-use Modules\Core\Authorization\Contracts\DeclaresPermissions;
-use Modules\Core\Models\Approval;
-use Modules\Core\Models\Disapproval;
-use Modules\Core\Models\ImportRowError;
-use Modules\Core\Models\MediaDraft;
-use Modules\Core\Models\Notification;
-use Modules\Core\Models\OutboxEvent;
-use Modules\Core\Models\RecordOrigin;
-use Modules\Core\Models\SeedRun;
-use Modules\Core\Models\Version;
-use Modules\Core\Models\VersionEpoch;
-use Modules\Core\Models\VersionSet;
+use Laraplate\Core\Authorization\Contracts\DeclaresPermissions;
+use Laraplate\Core\Models\Approval;
+use Laraplate\Core\Models\Disapproval;
+use Laraplate\Core\Models\ImportRowError;
+use Laraplate\Core\Models\MediaDraft;
+use Laraplate\Core\Models\Notification;
+use Laraplate\Core\Models\OutboxEvent;
+use Laraplate\Core\Models\RecordOrigin;
+use Laraplate\Core\Models\SeedRun;
+use Laraplate\Core\Models\Version;
+use Laraplate\Core\Models\VersionEpoch;
+use Laraplate\Core\Models\VersionSet;
 use Override;
 
 /**
@@ -40,7 +40,7 @@ final class CorePermissions implements DeclaresPermissions
      * behind an imported record, the draft bucket behind an upload, and the
      * notification a user reads through its own user-scoped endpoint rather than
      * through the CRUD engine. {@see Version} and
-     * {@see \Modules\Core\Models\Modification} are already excluded by the
+     * {@see \Laraplate\Core\Models\Modification} are already excluded by the
      * command's own blacklist; these complete the same subsystems, which were
      * excluded only halfway.
      */

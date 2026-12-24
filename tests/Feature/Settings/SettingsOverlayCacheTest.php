@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use Modules\Core\Casts\SettingTypeEnum;
-use Modules\Core\Enums\CoreTables;
-use Modules\Core\Models\Setting;
-use Modules\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\Casts\SettingTypeEnum;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Services\PerModelSettingResolver;
 
 beforeEach(function (): void {
     foreach (range(1, 5) as $group) {

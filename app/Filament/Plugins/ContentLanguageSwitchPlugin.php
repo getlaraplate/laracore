@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Filament\Plugins;
+namespace Laraplate\Core\Filament\Plugins;
 
 use Filament\Actions\Action;
 use Filament\Contracts\Plugin;
@@ -10,9 +10,9 @@ use Filament\Forms\Components\Select;
 use Filament\Panel;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
+use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Http\Middleware\ApplyBackofficeContentLocale;
 use Livewire\Livewire;
-use Modules\Core\Helpers\LocaleContext;
-use Modules\Core\Http\Middleware\ApplyBackofficeContentLocale;
 
 /**
  * Lets the backoffice user pick the language translated content is read and written in, apart from the

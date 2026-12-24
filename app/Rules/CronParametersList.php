@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Rules;
+namespace Laraplate\Core\Rules;
 
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Modules\Core\Services\CronParameters;
+use Laraplate\Core\Services\CronParameters;
 use Override;
 
 final class CronParametersList implements ValidationRule

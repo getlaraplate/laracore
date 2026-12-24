@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Models\Media;
-use Modules\Core\Models\User;
-use Modules\Core\Search\OwnerAuthorizerRegistry;
-use Modules\Core\Tests\Stubs\Search\StubOwnerAuthorizer;
-use Modules\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Models\Media;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Search\OwnerAuthorizerRegistry;
+use Laraplate\Core\Tests\Stubs\Search\StubOwnerAuthorizer;
+use Laraplate\Core\Tests\Support\FakeVectorProfile;
 
 /**
  * A media row owned by a User (any model class works as an owner), sharing one content hash.

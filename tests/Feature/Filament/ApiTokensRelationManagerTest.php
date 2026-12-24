@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Hash;
+use Laraplate\Core\Filament\Resources\Users\Pages\CreateUser;
+use Laraplate\Core\Filament\Resources\Users\Pages\EditUser;
+use Laraplate\Core\Filament\Resources\Users\RelationManagers\ApiTokensRelationManager;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
 use Laravel\Sanctum\PersonalAccessToken;
 use Livewire\Livewire;
-use Modules\Core\Filament\Resources\Users\Pages\CreateUser;
-use Modules\Core\Filament\Resources\Users\Pages\EditUser;
-use Modules\Core\Filament\Resources\Users\RelationManagers\ApiTokensRelationManager;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
 
 const API_TOKENS_RM_PERMISSION = 'default.users.select';
 
@@ -94,7 +94,7 @@ it('offers only the api permissions the account holds', function (): void {
     $service = apiTokensRmAccount(serviceAccount: true);
     Permission::query()->firstOrCreate(['name' => 'default.roles.delete', 'guard_name' => 'api']);
 
-    $options = collect(app(Modules\Core\Services\ApiTokenService::class)->grantableAbilities($service));
+    $options = collect(app(Laraplate\Core\Services\ApiTokenService::class)->grantableAbilities($service));
 
     expect($options->all())->toBe([API_TOKENS_RM_PERMISSION]);
 });

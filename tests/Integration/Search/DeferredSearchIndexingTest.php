@@ -5,13 +5,13 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
-use Modules\Core\Events\ModelRequiresIndexing;
-use Modules\Core\Events\ModelsRequireIndexing;
-use Modules\Core\Search\DeferredSearchIndexing;
-use Modules\Core\Search\Exceptions\DeferredRunInterruptedException;
-use Modules\Core\Search\Jobs\IndexDeferredSearchChunkJob;
-use Modules\Core\Tests\Stubs\Search\DeferredSearchableStubModel;
-use Modules\Core\Tests\Stubs\Search\RecordingSearchEngineStub;
+use Laraplate\Core\Events\ModelRequiresIndexing;
+use Laraplate\Core\Events\ModelsRequireIndexing;
+use Laraplate\Core\Search\DeferredSearchIndexing;
+use Laraplate\Core\Search\Exceptions\DeferredRunInterruptedException;
+use Laraplate\Core\Search\Jobs\IndexDeferredSearchChunkJob;
+use Laraplate\Core\Tests\Stubs\Search\DeferredSearchableStubModel;
+use Laraplate\Core\Tests\Stubs\Search\RecordingSearchEngineStub;
 
 beforeEach(function (): void {
     DeferredSearchableStubModel::createTable();

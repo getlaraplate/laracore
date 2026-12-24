@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Listeners;
+namespace Laraplate\Core\Listeners;
 
 use Illuminate\Queue\Events\JobProcessing;
-use Modules\Core\Authorization\PermissionDecisionMemo;
-use Modules\Core\Authorization\PermissionExistenceMemo;
+use Laraplate\Core\Authorization\PermissionDecisionMemo;
+use Laraplate\Core\Authorization\PermissionExistenceMemo;
 
 /**
  * Drops the remembered permission existence and select decisions before every queued job, so a worker never trusts

@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Artisan;
-use Modules\Core\Contracts\RefreshesConfigCache;
-use Modules\Core\Support\Env\ConfigCacheRefresher;
+use Laraplate\Core\Contracts\RefreshesConfigCache;
+use Laraplate\Core\Support\Env\ConfigCacheRefresher;
 
 it('clears the configuration cache and then caches it again', function (): void {
     Artisan::shouldReceive('call')->once()->ordered()->with('config:clear')->andReturn(0);

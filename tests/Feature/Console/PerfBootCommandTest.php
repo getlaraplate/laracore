@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Artisan;
-use Modules\Core\Contracts\BootSampler;
+use Laraplate\Core\Contracts\BootSampler;
 
 it('child mode prints a parseable boot time', function (): void {
     Artisan::call('perf:boot', ['--child' => true]);

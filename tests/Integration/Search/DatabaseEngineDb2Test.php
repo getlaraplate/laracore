@@ -7,14 +7,14 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Database\SQLiteConnection;
 use Illuminate\Support\Facades\DB;
+use Laraplate\Core\Search\Engines\DatabaseEngine;
+use Laraplate\Core\Search\Services\TextMatchOptionsResolver;
+use Laraplate\Core\Support\Db2Drivers;
+use Laraplate\Core\Tests\Stubs\Database\Db2CodeKeyStubModel;
+use Laraplate\Core\Tests\Stubs\Database\Db2ConnectionStubModel;
+use Laraplate\Core\Tests\Stubs\Database\Db2PretendConnection;
+use Laraplate\Core\Tests\Stubs\Search\DatabaseEngineSQLiteVectorSearchUser;
 use Laravel\Scout\Builder as ScoutBuilder;
-use Modules\Core\Search\Engines\DatabaseEngine;
-use Modules\Core\Search\Services\TextMatchOptionsResolver;
-use Modules\Core\Support\Db2Drivers;
-use Modules\Core\Tests\Stubs\Database\Db2CodeKeyStubModel;
-use Modules\Core\Tests\Stubs\Database\Db2ConnectionStubModel;
-use Modules\Core\Tests\Stubs\Database\Db2PretendConnection;
-use Modules\Core\Tests\Stubs\Search\DatabaseEngineSQLiteVectorSearchUser;
 
 it('publishes the db2 text match capabilities like the oracle ones, without an adapter', function (): void {
     $capabilities = (new DatabaseEngine)->textMatchCapabilities();

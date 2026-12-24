@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Logging;
+namespace Laraplate\Core\Logging;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,7 +22,7 @@ final readonly class GelfAdditionalInfoProcessor implements ProcessorInterface
         'Illuminate\\Log\\',
         'Illuminate\\Support\\Facades\\',
         'Illuminate\\Foundation\\Bootstrap\\',
-        'Modules\\Core\\Logging\\',
+        __NAMESPACE__ . '\\',
         'Psr\\Log\\',
         'PHPUnit\\',
         'Pest\\',

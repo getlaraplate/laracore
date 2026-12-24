@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Search\Jobs;
+namespace Laraplate\Core\Search\Jobs;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
-use Modules\Core\Search\Services\SearchQueryRegistry;
+use Laraplate\Core\Search\Services\SearchQueryRegistry;
 
 /**
  * Adds one search to the application search registry. It carries the normalized query only: no user, IP or session.

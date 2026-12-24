@@ -5,9 +5,9 @@ declare(strict_types=1);
 use Illuminate\Contracts\Support\HasOnceHash;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
-use Modules\Core\Models\Permission;
-use Modules\Core\Models\User;
-use Modules\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Models\Permission;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
 
 it('memoizes permission lookups within one request and forgets them afterwards', function (): void {
     $permission_name = 'default.memoized_' . uniqid() . '.select';

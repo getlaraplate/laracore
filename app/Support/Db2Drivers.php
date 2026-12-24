@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\Support;
+namespace Laraplate\Core\Support;
 
 /**
  * The Db2 driver names of the `easi-power/laravel-db2` fork, seen as one family.

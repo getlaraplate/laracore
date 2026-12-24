@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Core\SoftDeletes\Console;
+namespace Laraplate\Core\SoftDeletes\Console;
 
 use function Laravel\Prompts\confirm;
 
@@ -10,12 +10,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Str;
-use Modules\Core\Cache\Labels\CacheLabelInvalidator;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Core\Models\Setting;
-use Modules\Core\Overrides\Command;
-use Modules\Core\Services\PerModelSettingResolver;
-use Modules\Core\SoftDeletes\TrashedRowsPurger;
+use Laraplate\Core\Cache\Labels\CacheLabelInvalidator;
+use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
+use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Overrides\Command;
+use Laraplate\Core\Services\PerModelSettingResolver;
+use Laraplate\Core\SoftDeletes\TrashedRowsPurger;
+use Laraplate\Core\Support\ModuleWriteGuard;
 use Override;
 use ReflectionClass;
 use Symfony\Component\Console\Command\Command as BaseCommand;
@@ -26,7 +27,7 @@ final class ModelSoftDeletesRemoveCommand extends Command
     protected $signature = 'model:soft-deletes-remove {model} {--namespace=}';
 
     #[Override]
-    protected $description = 'Remove SoftDeletes support (trait + migration + runtime setting) from a model. <fg=green>(⚡ Modules\Core)</fg=green>';
+    protected $description = 'Remove SoftDeletes support (trait + migration + runtime setting) from a model. <fg=green>(⚡ Laraplate\Core)</fg=green>';
 
     public function __construct(private readonly Filesystem $files)
     {
@@ -51,6 +52,8 @@ final class ModelSoftDeletesRemoveCommand extends Command
 
             return BaseCommand::INVALID;
         }
+
+        $this->assertModelWritable($reflection);
 
         $table = $instance->getTable();
         $purger = app(TrashedRowsPurger::class);
@@ -131,6 +134,18 @@ final class ModelSoftDeletesRemoveCommand extends Command
         return $instance instanceof Model ? $instance : null;
     }
 
+    /**
+     * @param  ReflectionClass<object>  $reflection
+     */
+    private function assertModelWritable(ReflectionClass $reflection): void
+    {
+        $file = $reflection->getFileName();
+
+        if (is_string($file)) {
+            resolve(ModuleWriteGuard::class)->assertWritable($file);
+        }
+    }
+
     private function removeSoftDeletesTrait(ReflectionClass $reflection): bool
     {
         $file = $reflection->getFileName();
@@ -141,7 +156,7 @@ final class ModelSoftDeletesRemoveCommand extends Command
 
         $source = (string) file_get_contents($file);
         $updated = str_replace(
-            ["use Modules\\Core\\SoftDeletes\\SoftDeletes;\n", "    use SoftDeletes;\n"],
+            ["use Laraplate\\Core\\SoftDeletes\\SoftDeletes;\n", "    use SoftDeletes;\n"],
             '',
             $source,
         );

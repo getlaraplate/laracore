@@ -1,0 +1,16 @@
+{
+    "name": "Probe",
+    "laraplate_owned": true,
+    "alias": "probe",
+    "description": "Test fixture: a Laraplate module installed by Composer, whose directory name differs from its module name.",
+    "keywords": [
+        "laraplate"
+    ],
+    "priority": 90,
+    "providers": [],
+    "aliases": {},
+    "files": [],
+    "requires": [
+        "Core"
+    ]
+}

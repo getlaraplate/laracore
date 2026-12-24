@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
-use Modules\Core\Enums\TimeBucket;
+use Laraplate\Core\Enums\TimeBucket;
 
 it('has the five buckets of the contract', function (): void {
     expect(array_map(static fn (TimeBucket $bucket): string => $bucket->value, TimeBucket::cases()))
