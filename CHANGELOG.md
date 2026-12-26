@@ -2,6 +2,265 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.0.0] - 2026-12-26
+
+### 🚀 Features
+
+- *(core)* Let db:copy load into MySQL and into another database of the same connection
+- *(core)* Migrate both the source and the target before db:copy copies
+- *(core)* The outcome of one record in a bulk operation
+- *(core)* Bulk table actions report the outcome of each record
+- *(core)* The request of a bulk operation
+- *(core)* Run a write over many records, one outcome each
+- *(core)* The bulk route of the CRUD API
+- *(core)* A bulk outcome carries its position
+- *(core)* A modify request can name many records
+- *(core)* CrudService::many runs each record as its own write
+- *(core)* The CRUD write routes take many records
+- *(core)* Run every migration on SQL Server
+- *(core)* Tell Db2 for LUW apart from Db2 for i with Db2Drivers::isLuw
+- *(db2)* Single-event triggers and live_key unique indexes on Db2
+- *(core)* Resolve module namespaces from what each module declares
+- *(core)* Load old module class names through a guarded fallback autoloader
+- *(core)* Rewrite stored module class names on upgrade
+- *(core)* Register module Filament plugins from the module repository
+- *(core)* Keep generated files out of vendor modules
+- *(core)* Let application configuration win over module defaults
+- *(core)* Carry the middleware groups, validation context and proxies
+- *(core)* Ship the backoffice panel behind a flag
+- *(core)* Own the personal access tokens table
+- *(core)* Fill usernames from names, never from emails
+- *(core)* Add the bootstrap provider and the queue list
+- *(core)* Add laraplate:install with its preflight
+- *(core)* Choose modules and require them in laraplate:install
+- *(core)* Publish configuration and enable the scan in laraplate:install
+- *(core)* Patch the user model and migrate in laraplate:install
+- *(core)* Print the dont-discover entries the database drivers need in laraplate:install (bootstrap Task 2)
+
+### 🐛 Bug Fixes
+
+- *(core)* A fault in one bulk record is a refusal, and an id has one spelling
+- *(core)* A list of records reads like a single request and a shared patch is judged by every key
+- *(core)* An empty JSON array is the single request with no fields
+- *(core)* Fold the datetime source_updated_at into the record origins create migration
+- *(db2)* Keep is_deleted with AFTER triggers on Db2 LUW
+- *(core)* Store date casts as the calendar date alone
+- *(db2)* Keep is_deleted with BEFORE triggers scoped to deleted_at on LUW
+- *(core)* Cast the taxonomy order_column, not a missing order column
+- *(core)* Settle the minors of the many-records writes
+- *(core)* Never rewrite module names inside PHP-serialized values
+- *(core)* Rewrite quadruple-backslash class names in stored JSON
+- *(core)* Scan the host for hand-built module namespaces and move the upgrade test to CMS
+- *(core)* Forward old class names inside queued commands, register the legacy loader first
+- *(core)* Count the JSON documents the class-name rewrite leaves whole
+- *(core)* Answer App without a resolver, memoise module directories, read psr-4 lists
+- *(core)* Keep the rename snapshot and module-class tests off the version and the alias
+- *(core)* Key the namespace resolver memos by module name and forget them on module changes
+- *(core)* Find approval models through the enabled modules
+- *(core)* Match legacy names after JSON escapes and keep no container in the loader
+- *(core)* Log skipped documents when the class name migration rolls back
+- *(core)* Resolve approval model classes through the module root
+- *(core)* Take module names and paths from the repository in the vendor layout
+- *(core)* Guard every write target before writing
+- *(core)* Read TRUSTED_PROXIES from Core's own app config
+- *(core)* Refuse a panel provider that is not a LaraplatePanelProvider
+- *(core)* Drop the redundant hasTable guards of the rename migration
+- *(core)* Integrate a users table with rows on sqlite, keep the placeholder out of history
+- *(core)* Plan the username backfill on a table without the column
+- *(core)* Report an unreachable database in the preflight, keep test helpers local
+- *(core)* Give the --continue child the terminal when interactive
+- *(core)* Read installed and checked-out modules' requirements locally
+- *(core)* Print every install step's instructions on a real run
+- *(core)* Merge the user overlaps and detect route clashes in laraplate:install
+- *(core)* Keep the panel provider out of the folder coolsam registers (bootstrap Task 9)
+- *(core)* Register the database drivers before the module repository (bootstrap Task 2)
+- *(core)* Keep the Oracle presence verifier with the drivers registered early (bootstrap Task 2)
+- *(core)* Keep the install's module choice in the modules table (bootstrap Task 15, final review)
+- *(core)* Keep the users columns an application already has (bootstrap Task 13, final review)
+- *(core)* Print what the application's config takes from Laraplate (bootstrap Task 15, final review)
+- *(core)* Default the migrate question to no when users get a username (bootstrap Task 16, final review)
+- *(core)* Ask before rebasing a model with an empty fillable or a guarded list (bootstrap Task 16, final review)
+- *(core)* Cut a username to fit its column (bootstrap Task 11, final review)
+- *(core)* Declare the process, prompts and runtime packages it imports (bootstrap Task 13, final review)
+- *(core)* Type the PHPStan errors of the files the bootstrap plan touched (bootstrap Task 18, final review)
+- *(core)* Keep ModelMakeCommand on the named default connection (bootstrap Task 18, final review)
+- *(core)* Check the pgsql users key by its sequence and report database errors exactly (bootstrap Task 13, follow-up)
+- *(core)* Refuse non-module requirements, print the chain, show composer errors once (bootstrap Task 14, follow-up)
+- *(core)* Clear the route cache and publish the panel assets on install (bootstrap Task 15, follow-up)
+- *(core)* Stop the install when the modules scan cannot be placed (bootstrap Task 15, follow-up)
+- *(core)* Report the members a rebased user model replaces, keep AUTH_MODEL (bootstrap Task 16, follow-up)
+- *(core)* Drop stale trait use tags and prune group imports in the user patcher (bootstrap Task 16, follow-up)
+- *(core)* Print the error of a failed migrate once (bootstrap Task 16, follow-up)
+- *(core)* Pair route clashes by uri pattern and count every route laraplate adds (bootstrap Task 16, follow-up)
+- *(core)* Read pending migrations from the exit code of migrate:status (bootstrap Task 16, follow-up)
+- *(core)* Never pair a cached application route with itself in the clash check (bootstrap Task 16, follow-up)
+- *(core)* Skip panel plugins that need arguments, share the vendor-layout test kit (bootstrap Tasks 5 and 6, follow-up)
+- *(core)* Read the class name make:translation's prompt returns for a list (bootstrap Task 6, follow-up)
+- *(core)* Read a module's OpenAPI document where generation writes it (bootstrap Task 6, follow-up)
+- *(core)* Keep the chosen model of make:translation a class name (bootstrap Task 6, follow-up)
+- *(core)* Load the version counter label index without ext-memcached (bootstrap final fix wave, follow-up)
+- *(core)* Keep live modules rows on a later install run (bootstrap Task 15, follow-up)
+- *(core)* Warn once and emit an event when the activator falls back to the file (bootstrap Task 1, follow-up)
+- *(core)* Say when the early providers came after the module repository (bootstrap Task 1, follow-up)
+- *(core)* Describe under pretend the modules a run would require first (bootstrap Task 15, follow-up)
+- *(core)* Keep the boot going when a fallback listener throws (bootstrap Task 1, follow-up)
+- *(core)* Mask every credential shape in the activator fallback warning (bootstrap Task 1, follow-up)
+- *(core)* Roll the users migration back to the table the application had (bootstrap Task 11, follow-up)
+- *(core)* Make the backfilled username required on Db2 too (bootstrap Task 11, follow-up)
+- *(core)* Never derive an imported username from the email (bootstrap Task 11, follow-up)
+- *(core)* Write the social nickname as username only on create, when free (bootstrap Task 11, follow-up)
+- *(core)* Replace the username placeholder with a query on the username alone (bootstrap Task 11, follow-up)
+- *(core)* Retry a derived username that a concurrent creation took (bootstrap Task 11, follow-up)
+- *(core)* Honour a subclass's $factory property in User::newFactory() (bootstrap Task 16, follow-up)
+- *(core)* Read the factory property and the claimed columns with checked types (bootstrap Task 11 and 16, follow-up)
+- *(core)* Keep the columns a claimless users rollback cannot attribute (bootstrap Task 11, follow-up)
+- *(core)* Retry only the clashing insert of a derived username (bootstrap Task 11, follow-up)
+- *(core)* Write missing modules rows without insert-or-ignore (bootstrap Task 15, follow-up H)
+- *(core)* Build the date and validity indexes as blueprint commands (bootstrap Task 11, follow-up H)
+- *(core)* Derive is_deleted and the live unique key on SQL Server (bootstrap follow-up H)
+- *(core)* Start the validity of existing users at their creation on every engine (bootstrap Task 11, follow-up H)
+- *(core)* Create presettables.fields_snapshot required at once on Oracle (bootstrap Task 11, follow-up H)
+- *(core)* Fire the Oracle embedding trigger on UPDATING('embedding') (bootstrap Task 11, follow-up H)
+- *(core)* Default ORA_MAX_NAME_LEN to 128 (bootstrap Task 11, follow-up H)
+- *(core)* Accept the users.id yajra/laravel-oci8 feeds from a sequence (bootstrap Task 11, follow-up H)
+- *(core)* Insert a version through the query builder (bootstrap Task 11, follow-up H)
+- *(core)* Type the quoted columns of the valid_from backfill (bootstrap Task 11, follow-up H)
+- *(core)* Insert a missing modules row with insert-or-ignore where the grammar compiles it (bootstrap Task 15, follow-up H)
+- *(core)* Share the Oracle insert of a model with a sequence column (bootstrap Task 11, follow-up H)
+- *(core)* Compare the stored permission names in PHP on refresh (bootstrap Task 17, follow-up H)
+- *(core)* Accept the users columns yajra creates on Oracle (bootstrap Task 17, follow-up H)
+- *(core)* Read a new preset's key in the scope of its insert on SQL Server (bootstrap Task 17, follow-up H)
+- *(core)* Type the SQL Server key read-back of HasInsertTrigger (bootstrap Task 17, follow-up H)
+- *(core)* Mask braced, quoted and prefixed DSN passwords and spaced URL user information (bootstrap Task 15, residual)
+- *(core)* Record a users migration run that claims nothing, and read the record table made before change kinds (bootstrap Task 11, residual)
+- *(core)* Find a users migration on a nested connection call, and mask short connection names only where they stand alone (bootstrap Task 13, residual)
+- *(core)* Name where a stopping warning was raised under -v, and leave a chain through a chosen module to it (bootstrap Task 14, residual)
+- *(core)* Stop on AUTH_MODEL without a published auth config, repeat the assets warning, list routes without the route cache (bootstrap Task 16, residual)
+- *(core)* Give a child process the whole inherited environment when the runner sets variables (bootstrap Task 16, residual)
+- *(core)* Skip a module plugin whose make() the container cannot build, and name an answer make:translation does not offer (bootstrap Task 5 and 6, residual)
+- *(core)* Keep a permission a case-insensitive collation matched to a generated name (bootstrap Task 15, residual)
+- *(core)* Refuse a NULL SQL Server identity and set no key under pretend in HasInsertTrigger (bootstrap Task 17, residual)
+- *(core)* Keep the valid_from values of an application in the users migration (bootstrap Task 11, residual)
+- *(core)* Switch a module on when a concurrent session wrote its row first (bootstrap Task 15, residual)
+- *(core)* Type the stored permission names and the refused translation answer for PHPStan (bootstrap Task 15, residual)
+- *(core)* Decide each stored permission for its own guard and delete it by key (bootstrap Task 15, residual)
+- *(core)* Fail the install when pending migrations are left unrun (bootstrap global review, CORE-I1)
+- *(core)* Refuse a users table without a name column in the preflight (bootstrap global review, CORE-I2)
+- *(core)* Name on the first install run every Redis connection the printed keys need (bootstrap global review, DOCS-C1)
+- *(core)* Prescribe cache.serializable_classes null for the cached models (bootstrap global review, DOCS-C2)
+- *(core)* Do not report a package route Laraplate moves as a route clash (bootstrap global review, DOCS-I5)
+- *(core)* Refuse usernames of the application that several rows share (bootstrap global review, CORE-M1)
+- *(core)* Turn SQL Server NOCOUNT off after an aborted insert batch (bootstrap global review, CORE-M3)
+- *(core)* Fall back to the derived username when a concurrent social login takes the nickname (bootstrap global review, CORE-M4)
+- *(core)* Remind to run php artisan optimize again after clearing a cached configuration (bootstrap global review, CORE-M5)
+- *(core)* Mask the connection details of a database error that stops the install (bootstrap global review, CORE-M8)
+- *(core)* Store milliseconds in Oracle dateTime columns with a precision (bootstrap package, Oracle milliseconds)
+- *(core)* Warn at install when MES runs on an Oracle session format without milliseconds (bootstrap package, Oracle milliseconds)
+- *(core)* Run the Db2 is_deleted triggers and validity indexes in blueprint order (bootstrap package, Db2 LUW)
+- *(core)* Stop forcing a second registration of the Db2 provider (bootstrap package, Db2 LUW)
+- *(core)* Set the Db2 is_deleted column on the rows of a table it is added to (bootstrap package, Db2 LUW)
+
+### 💼 Other
+
+- *(core)* Declare dependencies and the library type
+
+### 🚜 Refactor
+
+- *(core)* Drop the pgsql connection override, Laravel binds booleans for emulated prepares
+- *(core)* Type the bulk request without a PHPStan ignore
+- *(core)* Remove the bulk route
+- *(core)* Throw the first refusal of a patch no key accepts
+- *(core)* Derive module classes through the namespace resolver
+- *(core)* One resolver for every module namespace, guarded by an architecture test
+- *(core)* Route and locking module lookups through the resolver, gate root comparisons
+- [**breaking**] Move the module namespace to Laraplate\Core
+- *(core)* Derive module class names in one place
+- *(core)* Share one sort predicate in lang:check-translations (bootstrap Task 6, follow-up)
+- *(core)* Count shared usernames in the database and drop a redundant instanceof (bootstrap global review, CORE-M1, CORE-M8)
+- *(core)* Register the blueprint statements macros at boot (bootstrap package, Db2 LUW)
+
+### 📚 Documentation
+
+- *(core)* Bulk writes with an outcome per record
+- *(core)* Document writing many records through the existing routes
+- *(core)* Document Db2 for LUW setup, behaviour and limits
+- *(core)* Note the LUW is_deleted update trigger in the migration helpers
+- *(core)* Drop the CI and status wording for Db2 LUW until the CI gate holds
+- *(core)* Mark Db2 for LUW experimental and soften the CI wording
+- *(core)* Load the LUW pdo_odbc build last and leave ibm_db2 out
+- *(core)* Correct the Db2 LUW trigger and test notes, and say the CI job does not run
+- *(core)* Module namespaces and the upgrade guide
+- *(core)* Complete the unique keys and the rollback notes of the upgrade guide
+- *(core)* Queued commands, boot order and upgrade notes of the namespace rename
+- *(core)* Note that later links of a queued chain are not rewritten
+- *(core)* Describe the resolver flush, class name helper and header-only marker
+- *(core)* Drop the module installer instructions
+- *(core)* Document installing into an application
+- *(core)* Describe the install behaviour of the final review fixes (bootstrap Task 18, final review)
+- *(core)* Wrap the registerPanel docblock (bootstrap Task 9, follow-up)
+- *(core)* Describe the username rules after the follow-up fixes (bootstrap Task 11, follow-up)
+- *(core)* Describe the engine differences follow-up H fixed (bootstrap Task 11, follow-up H)
+- *(core)* Describe the engine-portable writes and the Oracle users column types (bootstrap Task 17, follow-up H)
+- *(core)* Describe the install behaviour of the follow-up fixes (bootstrap Task 18, follow-up G)
+- *(core)* Complete the install guide and the move to a clean application (bootstrap global review, DOCS-C1, C2, I1 to I4, I6, I7)
+- *(core)* Complete the namespace upgrade guide (bootstrap global review, RENAME-M1, M2, M4, M5)
+- *(core)* Say that the auth group reaches the application's bare auth routes (bootstrap global review, CORE-M6)
+- *(core)* The preflight refuses shared usernames and masks later database errors (bootstrap global review, CORE-M1, CORE-M8)
+- *(core)* Describe the Oracle millisecond columns and the session timestamp format (bootstrap package, Oracle milliseconds)
+- *(core)* Raw Oracle DATE and TIMESTAMP(0) values differ in text (bootstrap package, Oracle milliseconds)
+- *(core)* Describe the Oracle session format traps and accepted costs of the millisecond columns (bootstrap package, Oracle milliseconds)
+- *(core)* Describe the Db2 LUW REORG after a dropped column, the blueprint-ordered triggers and runtime Db2 connections (bootstrap package, Db2 LUW)
+
+### 🧪 Testing
+
+- *(core)* Align three tests left behind by the December changes
+- *(core)* The bulk route on both surfaces and behind the API switch
+- *(db2)* Pin the set null taxonomy parent on both Db2 variants
+- *(db2)* Prove the taxonomy parent set null on a real database
+- *(core)* Baseline snapshots for the namespace rename
+- *(core)* Capture the FakeModuleTree bindings before replacing them
+- *(core)* Assert on the paths and class MakeModelTranslatable writes
+- *(core)* Extend the namespace literals gate to switch, match and in_array
+- *(core)* Remove the one-shot namespace rename snapshots
+- *(core)* Pin the early framework provider order
+- *(core)* Check the Db2 drivers on the booted manager only where Core registers them (bootstrap Task 2)
+- *(core)* Never delete a developer's own Modules/Blog (bootstrap Task 5, final review)
+- *(core)* Assert the early providers and their order (bootstrap Task 12, final review)
+- *(core)* Remove the install sandbox without a shell (bootstrap Task 13, follow-up)
+- *(core)* Cover make:translation when the filter leaves a keyed model list (bootstrap Task 6, follow-up)
+- *(core)* Prove the Laraplate connections through Core's merge on the stock files (bootstrap Task 7, follow-up)
+- *(core)* Assert the logged exception context, the Horizon timeout and duplicate-free groups (bootstrap Task 8, follow-up)
+- *(core)* Drop the duplicate generator-path case of the config merge test (bootstrap Task 7, follow-up)
+- *(core)* Check the preflight on a users table of the test's own (bootstrap Task 13, follow-up H)
+- *(core)* Run the username backfill tests on every engine (bootstrap Task 11, follow-up H)
+- *(core)* Run the activator race and the users round trip on Oracle (bootstrap Task 11, follow-up H)
+- *(core)* Pin the Oracle embedding trigger that Oracle accepts (bootstrap Task 11, follow-up H)
+- *(core)* Run InsertIfMissingTest on every engine (bootstrap Task 15, follow-up H)
+- *(core)* Prove the PostgreSQL savepoint of the username insert retry in the engines group (bootstrap Task 11, residual)
+- *(core)* Prove that InstallSandbox::destroy() removes its tree, keeps link targets and restores the base path (bootstrap Task 13, residual)
+- *(core)* Prove the Horizon environments timeout of the retry_after warning, and move a global test helper into a stub (bootstrap Task 8, residual)
+- *(core)* Run the stored class name rewrite in the engines group (bootstrap global review, RENAME-M3)
+- *(core)* Compare JSON documents as the database stores them in the class name rewrite (bootstrap global review, RENAME-M3)
+- *(core)* Compare valid_from with created_at to the second in the users backfill tests (bootstrap package, Oracle milliseconds)
+- *(core)* Reorganise the backfill scratch table after its username is dropped on Db2 LUW (bootstrap package, Db2 LUW)
+- *(core)* Tell a Db2 connection by its driver in the InsertIfMissing engines test (bootstrap package, Db2 LUW)
+- *(core)* Resolve the connections the engines tests declare at runtime on Db2 (bootstrap package, Db2 LUW)
+- *(core)* Create the soft delete table of the MigrateUtils engines test in a transaction on Db2 (bootstrap package, Db2 LUW)
+- *(core)* Pin the single wrap of the Oracle resolver and compare a raw Oracle timestamp to the second (bootstrap package, Oracle milliseconds)
+- *(core)* Declare runtime Db2 connections through the configuration alone (bootstrap package, Db2 LUW)
+- *(core)* Rely on the driver's REORG after a dropped username and migrate afresh after a users round trip on Db2 LUW (bootstrap package, Db2 LUW)
+- *(core)* Pin the grammar form and blueprint order of the taxonomies validity indexes on Db2 (bootstrap package, Db2 LUW)
+- *(core)* Make the users name nullable with SQL on Db2 and drop the backfill scratch table after the rollback (bootstrap package, Db2 LUW)
+
+### ⚙️ Miscellaneous Tasks
+
+- *(core)* Keep the lang keys of the bulk outcome sorted
+- *(core)* Restore files reformatted by accident
+
+### ◀️ Revert
+
+- *(core)* Drop the dont-discover notice of laraplate:install (bootstrap Task 2)
+
 ## [2.13.0] - 2026-12-17
 
 ### 🚀 Features
@@ -1842,6 +2101,10 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - *(core)* Add materialized graph edge store
 - *(core)* Add orchestrated scout search
 
+### 🐛 Bug Fixes
+
+- *(core)* Encode array attributes before json validation rules
+
 ### 🚜 Refactor
 
 - *(core)* Update command descriptions, improve model checks, and enhance table widget functionality
@@ -1854,12 +2117,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ◀️ Revert
 
 - *(core)* Defer materialized graph edge store
-
-## [1.58.8] - 2026-07-10
-
-### 🐛 Bug Fixes
-
-- *(core)* Encode array attributes before json validation rules
 
 ## [1.58.7] - 2026-07-10
 
