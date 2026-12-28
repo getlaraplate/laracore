@@ -545,11 +545,12 @@ if (! function_exists('routes')) {
 
 if (! function_exists('version')) {
     /**
-     * Return App Version.
+     * Return the version of Laraplate, which is the version of Core: the composer.json of Core, wherever Core is
+     * installed. The host application's own composer.json is not read, since an application need not declare one.
      */
     function version(): string
     {
-        $json = file_get_contents(base_path('composer.json'));
+        $json = file_get_contents(dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'composer.json');
 
         if ($json === false) {
             return '';
