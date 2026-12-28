@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.1.0] - 2026-12-28
+
+### 🚀 Features
+
+- *(helpers)* Answer Core's version from version()
+
 ## [3.0.0] - 2026-12-26
 
 ### 🚀 Features
@@ -2101,10 +2107,6 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 - *(core)* Add materialized graph edge store
 - *(core)* Add orchestrated scout search
 
-### 🐛 Bug Fixes
-
-- *(core)* Encode array attributes before json validation rules
-
 ### 🚜 Refactor
 
 - *(core)* Update command descriptions, improve model checks, and enhance table widget functionality
@@ -2117,6 +2119,12 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 ### ◀️ Revert
 
 - *(core)* Defer materialized graph edge store
+
+## [1.58.8] - 2026-07-10
+
+### 🐛 Bug Fixes
+
+- *(core)* Encode array attributes before json validation rules
 
 ## [1.58.7] - 2026-07-10
 
