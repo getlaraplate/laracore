@@ -24,6 +24,8 @@ use Laraplate\Core\Install\InstallPreflight;
 use Laraplate\Core\Install\InstallReport;
 use Laraplate\Core\Install\LocalPackages;
 use Laraplate\Core\Install\ModuleCatalog;
+use Laraplate\Core\Install\ModuleRepositories;
+use Laraplate\Core\Install\PackageNotFound;
 use Laraplate\Core\Install\Steps\ApplicationRoutesStep;
 use Laraplate\Core\Install\Steps\ClearCachesStep;
 use Laraplate\Core\Install\Steps\ComposerScriptsStep;
@@ -75,6 +77,7 @@ final class InstallCommand extends Command
         ModuleDependencies $dependencies,
         LocalPackages $local,
         Repository $config,
+        ModuleRepositories $repositories,
     ): int {
         $connection = $connections->connection();
 
@@ -101,6 +104,8 @@ final class InstallCommand extends Command
             $packages = $this->option('continue')
                 ? $this->requestedPackages($catalog)
                 : $this->resolveWithRequirements($dependencies, $catalog, $this->chooseModules($catalog, $facts));
+        } catch (PackageNotFound $exception) {
+            return $this->failWithRepositories($exception, $catalog, $repositories, $local);
         } catch (ErrorException|InvalidArgumentException|JsonException|RuntimeException $exception) {
             return $this->failWith($exception, $connection);
         }
@@ -195,6 +200,29 @@ final class InstallCommand extends Command
 
         if ($this->output->isVerbose()) {
             $this->line(OutputFormatter::escape(sprintf('Raised at %s:%d (%s)', $exception->getFile(), $exception->getLine(), $exception::class)));
+        }
+
+        return self::FAILURE;
+    }
+
+    /**
+     * Say which repositories to add when Composer cannot find a chosen module: the module is not on Packagist, and
+     * Composer reads `repositories` only from the application's own `composer.json`. Lists every package of the
+     * catalog that is not on disk, because the modules a chosen one requires are not known until it can be read.
+     *
+     * @throws JsonException when Core's `composer.json` cannot be read
+     */
+    private function failWithRepositories(PackageNotFound $exception, ModuleCatalog $catalog, ModuleRepositories $repositories, LocalPackages $local): int
+    {
+        $absent = array_values(array_filter(
+            [ModuleCatalog::CORE, ...array_keys($catalog->optional())],
+            static fn (string $package): bool => $package === $exception->package || $local->directory($package) === null,
+        ));
+
+        $this->components->error(sprintf("Composer cannot find %s. Laraplate's modules are not on Packagist yet: add their repositories, then run the install again:", $exception->package));
+
+        foreach ($repositories->configCommands($absent) as $command) {
+            $this->line($command);
         }
 
         return self::FAILURE;

@@ -467,6 +467,43 @@ it('reports a composer failure while resolving as a command failure', function (
         ->assertExitCode(1);
 });
 
+it('names the repositories to add when Composer cannot find a chosen module', function (): void {
+    // What Composer 2.11.4 prints on stderr, exit code 1, for a package no repository of the application offers.
+    $notFound = new ProcessResult(1, '', "Composer could not detect the root package (acme/shop) version, defaulting to '1.0.0'. See https://getcomposer.org/root-version\n\nIn ShowCommand.php line 333:\n\n  Package \"getlaraplate/larames\" not found.\n");
+    $this->sandbox->write('Modules/Core/composer.json', '{"name":"getlaraplate/laracore"}');
+    $this->runner = new FakeProcessRunner([$notFound]);
+    $this->app->instance(ProcessRunner::class, $this->runner);
+    $this->app->instance(ModuleDependencies::class, new ComposerModuleDependencies($this->runner, $this->app, new LocalPackages($this->app)));
+
+    $command = $this->artisan('laraplate:install', ['--modules' => 'mes', '--no-interaction' => true])
+        ->expectsOutputToContain('Composer cannot find getlaraplate/larames')
+        ->doesntExpectOutputToContain('composer config repositories.laracore ');
+
+    foreach (['ai', 'cms', 'crm', 'erp', 'mes', 'sao', 'shop'] as $short) {
+        $command->expectsOutputToContain(sprintf('composer config repositories.lara%s vcs https://github.com/getlaraplate/lara%s', $short, $short));
+    }
+
+    $command->assertExitCode(1)->run();
+
+    expect(array_column($this->runner->calls, 'command'))->toBe([['composer', 'show', '--all', '--format=json', 'getlaraplate/larames']])
+        ->and($this->runner->commandsWith('require'))->toBe([]);
+});
+
+it('keeps Composer\'s own error when show fails for another reason', function (ProcessResult $result): void {
+    $this->runner = new FakeProcessRunner([$result]);
+    $this->app->instance(ProcessRunner::class, $this->runner);
+    $this->app->instance(ModuleDependencies::class, new ComposerModuleDependencies($this->runner, $this->app, new LocalPackages($this->app)));
+
+    $this->artisan('laraplate:install', ['--modules' => 'mes', '--no-interaction' => true])
+        ->expectsOutputToContain('Composer could not describe getlaraplate/larames')
+        ->doesntExpectOutputToContain('composer config repositories.')
+        ->assertExitCode(1);
+})->with([
+    'a download failure' => [new ProcessResult(1, '', 'Failed to download getlaraplate/larames from dist: curl error 6')],
+    // What Composer 2.11.4 prints offline: the same "not found", after saying Packagist could not be loaded.
+    'no network' => [new ProcessResult(1, '', "https://repo.packagist.org could not be fully loaded (Network disabled, request canceled: https://repo.packagist.org/p2/getlaraplate/larames.json), package information was loaded from the local cache and may be out of date\n\nIn ShowCommand.php line 333:\n\n  Package \"getlaraplate/larames\" not found.\n")],
+]);
+
 it('streams the output of a real child process to the callback', function (): void {
     $chunks = [];
 
