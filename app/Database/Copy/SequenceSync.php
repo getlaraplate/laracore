@@ -9,7 +9,7 @@ use Illuminate\Database\Connection;
 /**
  * Sets the identity counters of a table to its highest id after rows were inserted with explicit ids.
  *
- * MySQL and SQLite follow the highest id by themselves; PostgreSQL and Oracle do not.
+ * MySQL, SQL Server and SQLite follow the highest id by themselves; PostgreSQL and Oracle do not.
  */
 final readonly class SequenceSync
 {

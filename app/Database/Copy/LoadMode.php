@@ -15,7 +15,7 @@ use Throwable;
  */
 final class LoadMode
 {
-    private const array FAMILIES = ['mysql', 'mariadb', 'pgsql', 'sqlite', 'oracle'];
+    private const array FAMILIES = ['mysql', 'mariadb', 'pgsql', 'sqlite', 'oracle', 'sqlsrv'];
 
     /**
      * The `CREATE TRIGGER` statements taken off a MySQL target for the load, to run again at the end.
@@ -23,6 +23,13 @@ final class LoadMode
      * @var list<string>
      */
     private array $dropped_triggers = [];
+
+    /**
+     * The SQL Server statements that switch back on what was switched off for the load.
+     *
+     * @var list<string>
+     */
+    private array $enable_statements = [];
 
     public function __construct(private readonly Connection $target, private readonly string $family) {}
 
@@ -41,6 +48,7 @@ final class LoadMode
             'pgsql' => $this->target->statement('set session_replication_role = replica'),
             'oracle' => $this->oracle('DISABLE'),
             'mysql', 'mariadb' => $this->beginMysql(),
+            'sqlsrv' => $this->beginSqlServer(),
             default => $this->target->getSchemaBuilder()->disableForeignKeyConstraints(),
         };
     }
@@ -54,6 +62,7 @@ final class LoadMode
             'pgsql' => $this->restorePostgres(),
             'oracle' => $this->oracle('ENABLE'),
             'mysql', 'mariadb' => $this->endMysql(),
+            'sqlsrv' => $this->endSqlServer(),
             default => $this->restoreSchemaBuilder(),
         };
     }
@@ -104,6 +113,78 @@ final class LoadMode
         }
 
         $this->dropped_triggers = [];
+
+        return $failures;
+    }
+
+    /**
+     * Switches off the foreign keys and triggers that are on, and keeps the statements that switch those back on:
+     * one that was already off before the copy stays off.
+     */
+    private function beginSqlServer(): void
+    {
+        $this->enable_statements = [];
+
+        $foreign_keys = <<<'SQL'
+            select quotename(schema_name(t.schema_id)) + '.' + quotename(t.name) as table_name, quotename(f.name) as name
+            from sys.foreign_keys f join sys.tables t on t.object_id = f.parent_object_id
+            where f.is_disabled = 0
+            SQL;
+
+        foreach ($this->sqlServerObjects($foreign_keys) as [$table, $name]) {
+            $this->target->statement("ALTER TABLE {$table} NOCHECK CONSTRAINT {$name}");
+            // WITH CHECK validates the loaded rows, so the key is trusted again and a violation is reported.
+            $this->enable_statements[] = "ALTER TABLE {$table} WITH CHECK CHECK CONSTRAINT {$name}";
+        }
+
+        $triggers = <<<'SQL'
+            select quotename(schema_name(t.schema_id)) + '.' + quotename(t.name) as table_name, quotename(r.name) as name
+            from sys.triggers r join sys.tables t on t.object_id = r.parent_id
+            where r.is_disabled = 0
+            SQL;
+
+        foreach ($this->sqlServerObjects($triggers) as [$table, $name]) {
+            $this->target->statement("DISABLE TRIGGER {$name} ON {$table}");
+            $this->enable_statements[] = "ENABLE TRIGGER {$name} ON {$table}";
+        }
+    }
+
+    /**
+     * @return list<array{string, string}> The quoted table and object name of every row.
+     */
+    private function sqlServerObjects(string $query): array
+    {
+        $objects = [];
+
+        foreach ($this->target->select($query) as $row) {
+            $row = array_change_key_case((array) $row);
+            $table = $row['table_name'] ?? null;
+            $name = $row['name'] ?? null;
+
+            if (is_string($table) && is_string($name)) {
+                $objects[] = [$table, $name];
+            }
+        }
+
+        return $objects;
+    }
+
+    /**
+     * @return list<string> The statements that failed, with the database message.
+     */
+    private function endSqlServer(): array
+    {
+        $failures = [];
+
+        foreach ($this->enable_statements as $statement) {
+            try {
+                $this->target->statement($statement);
+            } catch (Throwable $e) {
+                $failures[] = $statement . ': ' . ($e->getPrevious() ?? $e)->getMessage();
+            }
+        }
+
+        $this->enable_statements = [];
 
         return $failures;
     }

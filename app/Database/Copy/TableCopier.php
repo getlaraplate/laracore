@@ -36,11 +36,16 @@ final readonly class TableCopier
         $source_schema = $this->source->getSchemaBuilder();
         $target_types = [];
         $target_names = [];
+        $identity_columns = [];
 
         foreach ($this->target->getSchemaBuilder()->getColumns($table) as $column) {
             // A generated column is computed by the engine and refuses an explicit value.
             if ($column['generation'] !== null) {
                 continue;
+            }
+
+            if ($column['auto_increment']) {
+                $identity_columns[] = $column['name'];
             }
 
             $target_names[mb_strtolower($column['name'])] = $column['name'];
@@ -49,6 +54,7 @@ final readonly class TableCopier
 
         $columns = [];
         $points = [];
+        $uuids = [];
 
         foreach ($source_schema->getColumns($table) as $column) {
             $target_name = $target_names[mb_strtolower($column['name'])] ?? null;
@@ -65,6 +71,11 @@ final readonly class TableCopier
                 $points[$column['name']] = $target_name;
             }
 
+            // SQL Server hands a uniqueidentifier back in upper case, whatever case it was written in.
+            if (mb_strtolower($column['type_name']) === 'uniqueidentifier') {
+                $uuids[] = $column['name'];
+            }
+
             $columns[$column['name']] = $target_name;
         }
 
@@ -75,31 +86,47 @@ final readonly class TableCopier
         $primary_key = $this->singlePrimaryKey($table, $columns);
         // Oracle and Db2 build a multi-row insert as a union of selects, which fails when a LOB column is null in one row
         // and filled in another (ORA-01790): they take one row per statement.
-        $per_insert = in_array($this->converter->family(), ['oracle', 'db2'], true)
-            ? 1
-            : max(1, min($this->chunk, intdiv(60000, count($columns))));
+        // SQL Server takes at most 1000 rows in one VALUES list and 2100 bound values in one statement.
+        $per_insert = match ($this->converter->family()) {
+            'oracle', 'db2' => 1,
+            'sqlsrv' => max(1, min($this->chunk, 1000, intdiv(2000, count($columns)))),
+            default => max(1, min($this->chunk, intdiv(60000, count($columns)))),
+        };
+        // SQL Server refuses a value for an identity column unless the session asks to give it, one table at a time.
+        $explicit_identity = $this->converter->family() === 'sqlsrv' && array_intersect($identity_columns, $columns) !== [];
         $written = 0;
         $chunk_number = 0;
 
-        foreach ($this->readChunks($table, $columns, $points, $primary_key) as $rows) {
-            $chunk_number++;
+        if ($explicit_identity) {
+            $this->identityInsert($table, 'ON');
+        }
 
-            try {
-                $this->target->transaction(function () use ($table, $rows, $columns, $points, $target_types, $per_insert): void {
-                    foreach (array_chunk($rows, $per_insert) as $batch) {
-                        $this->target->table($table)->insert(
-                            array_map(fn (array $row): array => $this->prepare($row, $columns, $points, $target_types), $batch),
-                        );
-                    }
-                });
-            } catch (Throwable $e) {
-                throw new RuntimeException(
-                    sprintf('Table %s, chunk %d: %s', $table, $chunk_number, self::withoutBindings(($e->getPrevious() ?? $e)->getMessage())),
-                    previous: $e,
-                );
+        try {
+            foreach ($this->readChunks($table, $columns, $points, $primary_key) as $chunk) {
+                $rows = $this->lowerCased($chunk, $uuids);
+                $chunk_number++;
+
+                try {
+                    $this->target->transaction(function () use ($table, $rows, $columns, $points, $target_types, $per_insert): void {
+                        foreach (array_chunk($rows, $per_insert) as $batch) {
+                            $this->target->table($table)->insert(
+                                array_map(fn (array $row): array => $this->prepare($row, $columns, $points, $target_types), $batch),
+                            );
+                        }
+                    });
+                } catch (Throwable $e) {
+                    throw new RuntimeException(
+                        sprintf('Table %s, chunk %d: %s', $table, $chunk_number, self::withoutBindings(($e->getPrevious() ?? $e)->getMessage())),
+                        previous: $e,
+                    );
+                }
+
+                $written += count($rows);
             }
-
-            $written += count($rows);
+        } finally {
+            if ($explicit_identity) {
+                $this->identityInsert($table, 'OFF');
+            }
         }
 
         return $written;
@@ -113,6 +140,36 @@ final readonly class TableCopier
         $position = mb_strpos($message, 'Bindings');
 
         return mb_substr(mb_trim($message), 0, $position === false ? 400 : $position);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @param  list<string>  $uuids  The columns to lower-case, by source name.
+     * @return list<array<string, mixed>>
+     */
+    private function lowerCased(array $rows, array $uuids): array
+    {
+        if ($uuids === []) {
+            return $rows;
+        }
+
+        return array_map(static function (array $row) use ($uuids): array {
+            foreach ($uuids as $column) {
+                if (is_string($row[$column] ?? null)) {
+                    $row[$column] = mb_strtolower($row[$column]);
+                }
+            }
+
+            return $row;
+        }, $rows);
+    }
+
+    /**
+     * The statement goes through `exec`: a prepared one would scope the setting to itself.
+     */
+    private function identityInsert(string $table, string $state): void
+    {
+        $this->target->getPdo()->exec('SET IDENTITY_INSERT ' . $this->target->getQueryGrammar()->wrapTable($table) . ' ' . $state);
     }
 
     /**
