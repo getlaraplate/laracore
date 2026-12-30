@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.2.0] - 2026-12-30
+
+### 🚀 Features
+
+- *(db-copy)* Support SQL Server as source and target
+
+### ⚙️ Miscellaneous Tasks
+
+- Call the reusable release workflow
+
 ## [3.1.0] - 2026-12-28
 
 ### 🚀 Features
