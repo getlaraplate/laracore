@@ -106,8 +106,44 @@ The install only adds modules. Deselecting a preselected module in the prompt, o
 | `getlaraplate/larasao` | SAO | Core |
 | `getlaraplate/larashop` | Shop | Core, CMS, ERP, SAO |
 
-Until a release carries this package layout, require the packages from a path or VCS repository, as
-`scripts/fresh-app/build.sh` in the development host does.
+### The repositories to add
+
+The modules are not on Packagist yet, and Composer reads `repositories` only from the application's own
+`composer.json`, never from a dependency's. Add the repositories of the packages you need before the first
+`composer require`; the lines for all eight are:
+
+```bash
+composer config repositories.laracore vcs https://github.com/getlaraplate/laracore
+composer config repositories.laraai vcs https://github.com/getlaraplate/laraai
+composer config repositories.laracms vcs https://github.com/getlaraplate/laracms
+composer config repositories.laracrm vcs https://github.com/getlaraplate/laracrm
+composer config repositories.laraerp vcs https://github.com/getlaraplate/laraerp
+composer config repositories.larames vcs https://github.com/getlaraplate/larames
+composer config repositories.larasao vcs https://github.com/getlaraplate/larasao
+composer config repositories.larashop vcs https://github.com/getlaraplate/larashop
+```
+
+A module needs its own repository and those of every module it requires, directly or not:
+
+| Package | Repositories to add |
+|---|---|
+| `getlaraplate/laracore` | `laracore` |
+| `getlaraplate/laraai` | `laraai`, `laracore` |
+| `getlaraplate/laracms` | `laracms`, `laracore` |
+| `getlaraplate/laracrm` | `laracrm`, `laracore` |
+| `getlaraplate/laraerp` | `laraerp`, `laracrm`, `laracore` |
+| `getlaraplate/larames` | `larames`, `laraerp`, `laracrm`, `laracore` |
+| `getlaraplate/larasao` | `larasao`, `laracore` |
+| `getlaraplate/larashop` | `larashop`, `laracms`, `laraerp`, `laracrm`, `larasao`, `laracore` |
+
+Database drivers keep their own repository: the Db2 fork, `https://github.com/swolley/laravel-db2`, is added as
+shown under [Database drivers](#database-drivers).
+
+The modules carry release tags, so `minimum-stability` stays `stable` in your application: `composer require
+getlaraplate/laracore` takes the latest tag. If you pick a module and miss the repository of another one, the
+install command stops before `composer require`, names the package Composer could not find and prints the
+`composer config` lines for the packages of the catalog that are not installed. Once the packages are on Packagist,
+this section and those lines go away.
 
 After the require, every console command prints this line on stderr until Laraplate is set up:
 
