@@ -10,6 +10,9 @@ use JsonException;
 /**
  * Where the module packages live while they are not on Packagist: the GitHub repository that has the name of the package.
  * Composer reads `repositories` only from the root project, so the application has to add them itself.
+ *
+ * Each repository is added with `no-api`: Composer then clones it instead of asking the GitHub API for every tag, and
+ * the API allows 60 requests an hour without a token, which the tags of eight repositories use up.
  */
 final readonly class ModuleRepositories
 {
@@ -27,7 +30,7 @@ final readonly class ModuleRepositories
     }
 
     /**
-     * One `composer config repositories.<short name> vcs <url>` command per package, in the order given.
+     * One `composer config repositories.<short name> '<json>'` command per package, in the order given: a `vcs` repository with `no-api`.
      *
      * @param  list<string>  $packages
      *
@@ -39,7 +42,11 @@ final readonly class ModuleRepositories
     public function configCommands(array $packages): array
     {
         return array_map(
-            fn (string $package): string => sprintf('composer config repositories.lara%s vcs %s', $this->catalog->shortName($package), $this->url($package)),
+            fn (string $package): string => sprintf(
+                "composer config repositories.lara%s '%s'",
+                $this->catalog->shortName($package),
+                json_encode(['type' => 'vcs', 'url' => $this->url($package), 'no-api' => true], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
+            ),
             $packages,
         );
     }

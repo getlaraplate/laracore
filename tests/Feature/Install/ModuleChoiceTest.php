@@ -480,7 +480,7 @@ it('names the repositories to add when Composer cannot find a chosen module', fu
         ->doesntExpectOutputToContain('composer config repositories.laracore ');
 
     foreach (['ai', 'cms', 'crm', 'erp', 'mes', 'sao', 'shop'] as $short) {
-        $command->expectsOutputToContain(sprintf('composer config repositories.lara%s vcs https://github.com/getlaraplate/lara%s', $short, $short));
+        $command->expectsOutputToContain(sprintf('composer config repositories.lara%1$s \'{"type":"vcs","url":"https://github.com/getlaraplate/lara%1$s","no-api":true}\'', $short));
     }
 
     $command->assertExitCode(1)->run();

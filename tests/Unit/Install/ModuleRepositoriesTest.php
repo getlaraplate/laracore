@@ -11,14 +11,14 @@ it('points a package at the GitHub repository of the same name', function (): vo
 
 it('writes one composer config line per package, in the order given', function (): void {
     expect((new ModuleRepositories(new ModuleCatalog()))->configCommands(['getlaraplate/larames', 'getlaraplate/laraerp']))->toBe([
-        'composer config repositories.larames vcs https://github.com/getlaraplate/larames',
-        'composer config repositories.laraerp vcs https://github.com/getlaraplate/laraerp',
+        'composer config repositories.larames \'{"type":"vcs","url":"https://github.com/getlaraplate/larames","no-api":true}\'',
+        'composer config repositories.laraerp \'{"type":"vcs","url":"https://github.com/getlaraplate/laraerp","no-api":true}\'',
     ]);
 });
 
 it('names the repository of Core too', function (): void {
     expect((new ModuleRepositories(new ModuleCatalog()))->configCommands(['getlaraplate/laracore']))->toBe([
-        'composer config repositories.laracore vcs https://github.com/getlaraplate/laracore',
+        'composer config repositories.laracore \'{"type":"vcs","url":"https://github.com/getlaraplate/laracore","no-api":true}\'',
     ]);
 });
 

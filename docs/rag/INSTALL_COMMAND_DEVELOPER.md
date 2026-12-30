@@ -326,12 +326,15 @@ transaction stays usable (`UserInsertRetryEnginesTest`). An explicit username is
 - The modules are not on Packagist, and Composer reads `repositories` only from the application's own
   `composer.json`. When `composer show` says `Package "<name>" not found` while the command resolves what a chosen
   module requires, `ComposerModuleDependencies` throws `PackageNotFound` and the command stops before `composer
-  require`: it names the package and prints one `composer config repositories.lara<short> vcs
-  https://github.com/<package>` line (`ModuleRepositories`) for every package of the catalog, Core included, that is
-  not on disk (`LocalPackages`) and for the one that was not found. The modules a chosen one requires are not known
+  require`: it names the package and prints one
+  `composer config repositories.lara<short> '{"type":"vcs","url":"https://github.com/<package>","no-api":true}'` line
+  (`ModuleRepositories`) for every package of the catalog, Core included, that is not on disk (`LocalPackages`) and
+  for the one that was not found. The modules a chosen one requires are not known
   until it can be read, so the list is the whole catalog, not only the package named. The text counts only when it
   comes without `could not be fully loaded`: Composer 2.11 answers the same "not found" offline, after saying that
-  Packagist could not be loaded, and then the package may exist, so that run keeps Composer's own error.
+  Packagist could not be loaded, and then the package may exist, so that run keeps Composer's own error. The
+  repositories carry `no-api`: without it Composer asks the GitHub API for every tag and runs into its 60 requests an
+  hour without a token.
 
 ## Testing
 

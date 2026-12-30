@@ -113,15 +113,19 @@ The modules are not on Packagist yet, and Composer reads `repositories` only fro
 `composer require`; the lines for all eight are:
 
 ```bash
-composer config repositories.laracore vcs https://github.com/getlaraplate/laracore
-composer config repositories.laraai vcs https://github.com/getlaraplate/laraai
-composer config repositories.laracms vcs https://github.com/getlaraplate/laracms
-composer config repositories.laracrm vcs https://github.com/getlaraplate/laracrm
-composer config repositories.laraerp vcs https://github.com/getlaraplate/laraerp
-composer config repositories.larames vcs https://github.com/getlaraplate/larames
-composer config repositories.larasao vcs https://github.com/getlaraplate/larasao
-composer config repositories.larashop vcs https://github.com/getlaraplate/larashop
+composer config repositories.laracore '{"type":"vcs","url":"https://github.com/getlaraplate/laracore","no-api":true}'
+composer config repositories.laraai '{"type":"vcs","url":"https://github.com/getlaraplate/laraai","no-api":true}'
+composer config repositories.laracms '{"type":"vcs","url":"https://github.com/getlaraplate/laracms","no-api":true}'
+composer config repositories.laracrm '{"type":"vcs","url":"https://github.com/getlaraplate/laracrm","no-api":true}'
+composer config repositories.laraerp '{"type":"vcs","url":"https://github.com/getlaraplate/laraerp","no-api":true}'
+composer config repositories.larames '{"type":"vcs","url":"https://github.com/getlaraplate/larames","no-api":true}'
+composer config repositories.larasao '{"type":"vcs","url":"https://github.com/getlaraplate/larasao","no-api":true}'
+composer config repositories.larashop '{"type":"vcs","url":"https://github.com/getlaraplate/larashop","no-api":true}'
 ```
+
+`no-api` makes Composer clone each repository instead of asking the GitHub API for every tag. The API allows 60
+requests an hour without a token, and the tags of eight repositories use them up: the `composer require` then stops
+with "GitHub API limit exhausted". Leave `no-api` out only if you have a GitHub token configured.
 
 A module needs its own repository and those of every module it requires, directly or not:
 
