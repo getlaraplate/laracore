@@ -19,6 +19,7 @@ final readonly class ComposerModuleDependencies implements ModuleDependencies
     public function __construct(private ProcessRunner $runner, private Application $app, private LocalPackages $local) {}
 
     /**
+     * @throws PackageNotFound when no repository of the application offers the package
      * @throws RuntimeException when Composer fails or does not answer with JSON
      *
      * @return list<string>
@@ -35,7 +36,9 @@ final readonly class ComposerModuleDependencies implements ModuleDependencies
         $result = $this->runner->run(['composer', 'show', '--all', '--format=json', $package], $this->app->basePath());
 
         if (! $result->successful()) {
-            throw new RuntimeException(sprintf('Composer could not describe %s (exit code %d): %s', $package, $result->exitCode, mb_trim($result->errorOutput !== '' ? $result->errorOutput : $result->output)));
+            $message = sprintf('Composer could not describe %s (exit code %d): %s', $package, $result->exitCode, mb_trim($result->errorOutput !== '' ? $result->errorOutput : $result->output));
+
+            throw $this->isNotFound($package, $result->errorOutput) ? new PackageNotFound($package, $message) : new RuntimeException($message);
         }
 
         $show = json_decode($result->output, true);
@@ -45,6 +48,15 @@ final readonly class ComposerModuleDependencies implements ModuleDependencies
         }
 
         return $this->laraplatePackages(is_array($show['requires'] ?? null) ? $show['requires'] : []);
+    }
+
+    /**
+     * Whether Composer says that no repository offers the package. When it adds that a repository could not be loaded, the
+     * package may be there: Composer then answers "not found" for a package it could not look up, so it is not a missing repository.
+     */
+    private function isNotFound(string $package, string $errorOutput): bool
+    {
+        return str_contains($errorOutput, sprintf('Package "%s" not found', $package)) && ! str_contains($errorOutput, 'could not be fully loaded');
     }
 
     /**
