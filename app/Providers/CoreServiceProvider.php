@@ -116,6 +116,7 @@ use Laraplate\Core\Locking\LockingSettingConfirmation;
 use Laraplate\Core\Logging\SlowQueryLogger;
 use Laraplate\Core\Models\CronJob;
 use Laraplate\Core\Models\License;
+use Laraplate\Core\Models\Place;
 use Laraplate\Core\Models\User as CoreUser;
 use Laraplate\Core\Overrides\CallQueuedHandler;
 use Laraplate\Core\Overrides\ContextualValidator;
@@ -127,6 +128,9 @@ use Laraplate\Core\Overrides\RouteListCommand;
 use Laraplate\Core\Overrides\StatusCommand;
 use Laraplate\Core\Performance\BootTime;
 use Laraplate\Core\Performance\SubprocessBootSampler;
+use Laraplate\Core\Privacy\PersonalDataMap;
+use Laraplate\Core\Privacy\PersonalDataRegistry;
+use Laraplate\Core\Privacy\PersonalDataStrategy;
 use Laraplate\Core\Search\Contracts\IProfileVectorIndex;
 use Laraplate\Core\Search\DeferredSearchIndexing;
 use Laraplate\Core\Search\Engines\ElasticsearchEngine;
@@ -255,6 +259,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->registerImportListeners();
         $this->registerSlowQueryLog();
         $this->registerTaxonomyOwnerCascades();
+        $this->registerPersonalData();
         $this->registerModuleChangeListeners();
         $this->registerInstallConfigTemplates();
     }
@@ -389,6 +394,9 @@ final class CoreServiceProvider extends ModuleServiceProvider
         // Singleton so every module registering an owner cascade into its hierarchy at boot writes into the
         // registry the owners' observer reads, and the pending reads of a delete outlive one observer call.
         $this->app->singleton(OwnerCascadeRegistry::class);
+
+        // Singleton so every module registering what is personal data at boot writes into the registry the export reads.
+        $this->app->singleton(PersonalDataRegistry::class);
 
         // Singleton so every module registering a setting-change confirmation at boot
         // writes into the registry the settings edit page reads.
@@ -565,6 +573,25 @@ final class CoreServiceProvider extends ModuleServiceProvider
     {
         $this->app->make(EntityImporterRegistry::class)
             ->register($this->app->make(UserImporter::class));
+    }
+
+    /**
+     * What is personal data in Core, for the export of a subject: a user. A user's name, email and username identify
+     * the person; the id at the social login provider links the account to that person. Passwords, tokens and
+     * two-factor secrets are credentials, not data about the person, and are never exported.
+     */
+    private function registerPersonalData(): void
+    {
+        $registry = $this->app->make(PersonalDataRegistry::class);
+        $registry->registerModel(Place::class, new PersonalDataMap(columns: ['address' => ['strategy' => PersonalDataStrategy::Clear]]));
+        $registry->register('user', CoreUser::class, new PersonalDataMap(
+            columns: [
+                'name' => ['strategy' => PersonalDataStrategy::Replace],
+                'email' => ['strategy' => PersonalDataStrategy::Replace],
+                'username' => ['strategy' => PersonalDataStrategy::Replace],
+                'social_id' => ['strategy' => PersonalDataStrategy::Clear],
+            ],
+        ));
     }
 
     /**

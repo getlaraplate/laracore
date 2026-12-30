@@ -796,6 +796,10 @@ When building new module features, reuse these primitives instead of re-implemen
 - `auth:free-all-licenses`
 - `auth:free-expired-licenses`
 
+### Personal data
+
+- `privacy:export {subject} --user=<key>`: exports the personal data of one subject (`user:12`, `crm_contact:7`) to a zip under `storage/app/privacy-exports`, reading as the user named by `--user`. `PersonalDataRegistry` (a Core singleton filled by each module's provider) holds, per model, a `PersonalDataMap`: the personal `columns` with their `PersonalDataStrategy` (`Clear`, `Replace`, `Keep` with a reason), the relation `paths` that lead to more of the subject's rows and the media `files` collections. `PersonalDataExporter` writes `data.json` (subject, rows by path, files, `skipped`) and the files; a path whose model the user may not `select`, or that has no map, is skipped and named in `skipped`. One `core_privacy_exports` row records who exported whom and when, with no personal value. History and search indexes are not exported. `Tests\Integration\Architecture\PersonalColumnsAreClassifiedTest` fails when a column named like a name, email, phone, address, birth date, tax code or IP is neither classified nor in its reasoned allowlist.
+
 ### Locking and concurrency
 
 - `model:lock-refresh`

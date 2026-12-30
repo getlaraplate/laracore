@@ -45,6 +45,7 @@ The Core Module contains all the necessary functionalities to build a new Larave
 -   [Installing Laraplate](docs/INSTALLING_LARAPLATE.md): requirements, the Composer plugins, `laraplate:install` and its options, the global helpers, the configuration left to the application, the username backfill and the database drivers.
 -   [The install command](docs/rag/INSTALL_COMMAND_DEVELOPER.md): the bootstrap provider and the early providers, the step order, the contracts the tests fake, the user model patcher and the fresh-application CI job.
 -   [Module namespaces](docs/rag/MODULE_NAMESPACES_DEVELOPER.md): the `Laraplate` and application roots, `IModuleNamespaceResolver`, the architecture gate, the vendor layout (names from `module.json`, the write guard, the Swagger paths), the legacy alias and the skip-file marker.
+-   Personal data export: `privacy:export` and the classification of personal data, see "Exporting the personal data of a subject" in Configuration.
 -   [Upgrading to the Laraplate namespace](docs/UPGRADING_TO_LARAPLATE_NAMESPACE.md): the upgrade order, the stored class names the migrations rewrite, and the rollback.
 
 ## Installation
@@ -465,6 +466,25 @@ php artisan db:copy sqlsrv --set=host=127.0.0.1 --set=port=1433 --set=database=l
 The load runs with foreign keys and triggers off, as a dump is restored: PostgreSQL uses the replica role (the connecting role must be allowed to set it, a superuser in practice), Oracle disables every foreign key and trigger of the schema and enables them again at the end, MySQL and MariaDB switch foreign key checks off and drop their triggers for the load, creating them again at the end, SQL Server disables with `NOCHECK CONSTRAINT` and `DISABLE TRIGGER` the foreign keys and triggers that are on, and enables them again with `WITH CHECK`, so the keys are validated and trusted, SQLite switches foreign key checks off. Values follow the type of the target column: booleans, JSON, `vector` embeddings, MySQL zero dates and spatial points (read as text and rebuilt, and left out where the target has no `geolocation` column). Identity counters are moved to the highest id copied on PostgreSQL and Oracle. SQL Server gets the ids with `IDENTITY_INSERT` on, and UUIDs read from it are lower-cased, since it returns them in upper case. Oracle and Db2 get one row per insert statement.
 
 The command prints, per table, the row count on the source and on the target, and exits with failure on any difference, any table that could not be copied, or any constraint that could not be enabled again. It never writes to the source, and an error from the database is shown without the bound values.
+
+### Exporting the personal data of a subject (`privacy:export`)
+
+`php artisan privacy:export {subject} --user=<key>` writes a zip with the personal data of one subject: a user (`user:12`) or a CRM contact (`crm_contact:7`). `--user` is required: the export reads as that user, so a related table the user may not `select` is left out of the archive and named in its `skipped` list, and the subject itself is refused when the user may not read it. The command prints the path of the archive, written under `storage/app/privacy-exports` on the `local` disk.
+
+What is personal data is declared, not guessed from the schema. A module registers it at boot in the `PersonalDataRegistry`:
+
+```php
+$registry->register('crm_contact', Contact::class, new PersonalDataMap(
+    columns: ['name' => ['strategy' => PersonalDataStrategy::Replace]],
+    paths: ['counterparties', 'leads'],
+    files: ['avatar'],
+));
+$registry->registerModel(Lead::class, new PersonalDataMap(columns: ['notes' => ['strategy' => PersonalDataStrategy::Clear]]));
+```
+
+`columns` lists the personal columns with what an erasure does to each (`Clear`, `Replace`, or `Keep` with a `reason` naming the legal duty); `paths` lists Eloquent relations that lead to rows holding more of the subject's data, each reached model needing a map of its own (a path to a model with none is skipped and named); `files` lists media collections whose files go into the archive. A column no map lists is never exported. The archive holds `data.json` (the subject, the rows by path, the files and the `skipped` list) and the files under `files/`. Each run writes one row in `core_privacy_exports` with the subject, who ran it and when, and no personal value.
+
+`PersonalColumnsAreClassifiedTest` fails the build when a column named like a name, email, phone, address, birth date, tax code or IP address is neither in a map nor in its allowlist with a reason, so a new personal column cannot ship unclassified. The history of a record and the search indexes are not exported in this version.
 
 ### Versioning configuration
 
