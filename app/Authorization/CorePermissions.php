@@ -11,6 +11,7 @@ use Laraplate\Core\Models\ImportRowError;
 use Laraplate\Core\Models\MediaDraft;
 use Laraplate\Core\Models\Notification;
 use Laraplate\Core\Models\OutboxEvent;
+use Laraplate\Core\Models\PrivacyExport;
 use Laraplate\Core\Models\RecordOrigin;
 use Laraplate\Core\Models\SeedRun;
 use Laraplate\Core\Models\Version;
@@ -54,6 +55,7 @@ final class CorePermissions implements DeclaresPermissions
             MediaDraft::class,
             Notification::class,
             OutboxEvent::class,
+            PrivacyExport::class,
             RecordOrigin::class,
             SeedRun::class,
             // The history is read only through its root, with `history` and the root's ACL: a permission on the

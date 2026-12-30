@@ -30,6 +30,7 @@ enum CoreTables: string
     case ImportSessions = 'core_import_sessions';
     case ImportRowErrors = 'core_import_row_errors';
     case SearchQueryStats = 'core_search_query_stats';
+    case PrivacyExports = 'core_privacy_exports';
 
     // Approvals: the schema came from stephenlake/laravel-approval, but the mechanism now lives in
     // Core (app/Approvals, HasApprovals, ModificationVoteService) and the package is on its way out,
