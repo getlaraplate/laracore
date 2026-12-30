@@ -703,6 +703,31 @@ The native modules (`Core`, `CMS`, `AI`, `ERP`, `MES`, `SAO`) share one schema o
 
 Code still derives every query and transaction from the model that owns the data, never from the implicit `DB::` default: `$model->getConnection()->transaction(...)`, `$model->newQuery()`, the parent model's connection for its pivot and translation tables. `Modules/Core/tests/Unit/Architecture/DatabaseConnectionAffinityTest.php` scans the application code (not the tests) and fails on implicit default-connection calls; its baseline is empty. Services that write through a model (closure tables, ACL resolution, CRUD, preset versioning) have tests proving they follow a model moved to a secondary connection. Tests may still use `DB::` directly: under a single connection they are default-connection tests on purpose.
 
+### Microsoft SQL Server
+
+The `sqlsrv` connection (`pdo_sqlsrv` and the ODBC Driver 18) runs every migration. Core replaces the connection class (`Laraplate\Core\Database\SqlServer\SqlServerConnection`) and the schema grammar (`SqlServerSchemaGrammar`) for the `sqlsrv` driver; the user-facing summary is in the Core README, *Microsoft SQL Server*.
+
+What differs on SQL Server:
+
+- **Foreign keys.** `restrict` is written as `no action`. A cascading action (`cascade`, `set null`) SQL Server refuses with error 1785 (a key to its own table, the two columns of a closure table, a table reached by two paths or in a cycle) is emulated by `ForeignKeyEmulation`: the key is created `no action` and disabled (`nocheck`), an `after delete` trigger `{key}_ad` on the parent deletes or nulls the children, and an `after insert, update` trigger `{key}_ck` on the child refuses a row whose key columns are all set and that has no parent. Keys SQL Server accepts stay real. Trigger names over 128 characters are cut and hashed (`ForeignKeyEmulation::triggerNames()`). Measured on 2026-12-17 with every native module enabled: 76 of 281 cascading keys emulated, 205 real.
+- **Error 50547.** Everything that leaves an emulation trigger is rethrown with number 50547, so the connection can recognise it.
+- **Locking reads.** The triggers read with the `readcommittedlock` hint, so under `READ_COMMITTED_SNAPSHOT` a child insert and a parent delete that run at the same time wait for each other instead of both committing. Checked on the container on 2026-12-17 under read committed snapshot and under `SNAPSHOT` isolation: orphans refused, children cascaded, concurrent insert and delete blocked (lock timeout 1222) with no orphan left; without the hint one orphan was committed.
+- **Drops and enabling.** `dropForeign` drops both triggers before the key; `drop` and `dropIfExists` drop the delete triggers that live on the parents of the table's keys. `Schema::enableForeignKeyConstraints()` re-validates every key, so it fails with error 547 if an emulated key has orphans; it then disables the emulated keys again, in the same batch. `Schema::disableForeignKeyConstraints()` and `withoutForeignKeyConstraints()` leave the triggers on: orphans are still refused with 50547 and deletes still cascade.
+- **Transaction guard.** SQL Server rolls back the whole transaction on a trigger error, unlike a real key violation. After an error 50547 the connection refuses every statement, the commit and the end of `DB::transaction()` with `Laraplate\Core\Exceptions\SqlServerTransactionLostException`, until the caller rolls back to level 0. The caller must roll back and start again, never carry on in the same transaction.
+
+Known limits of the emulation:
+
+- A disabled key is not trusted by the query optimizer, so it gives up the join elimination a trusted key allows.
+- A self-referencing `cascade` is refused at migration time with a `LogicException` (it would need `recursive_triggers`); a self-referencing `set null` is emulated.
+- Schema introspection reports an emulated key's delete rule as `no action`.
+- An update of a parent column referenced by an emulated key is not checked (on the current schema only `ai_write_proposals.turn_id` to `ai_assistant_turns.id`, a uuid).
+- Renaming a table or a column an emulated key depends on is refused with a `LogicException` naming the keys (the triggers name tables and columns as text): drop the foreign key, rename, add it back.
+- An emulated key declared with a cascading `on update` is refused with a `LogicException`, because the update action would be lost.
+- `db:copy` disables the triggers while it loads and enables them again (`LoadMode`). It only touches enabled keys, so the emulated ones stay disabled and an orphan on them is not reported.
+- A SQL Server database migrated by an earlier Laraplate keeps its `no action` keys and needs a rebuild: no migration converts them.
+
+`CascadingKeysEnginesTest` (group `engines`) proves the cascades, the self-referencing `set null` and the refused orphan on every engine, and the catalog state on SQL Server.
+
 ### IBM Db2 for i (experimental)
 
 The `db2` connection runs Laraplate on Db2 for i through the `easi-power/laravel-db2` fork (`swolley/laravel-db2`, branch `laraplate`), over `pdo_odbc` and the IBM i Access ODBC driver. `Laraplate\Core\Support\Db2Drivers` names the driver family: code that branches on the driver calls `Db2Drivers::family($driver)` (which folds `db2_ibmi_odbc`, `db2_ibmi_ibm` and `db2_expressc_odbc` into `db2`) or `Db2Drivers::is($driver)`, never the three names. Installation and the `DB2_*` variables are in the Core README.

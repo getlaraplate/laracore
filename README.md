@@ -67,10 +67,25 @@ The `laraplate` repository is the development host of the modules, where Core is
 
 The `sqlsrv` connection (`config/database.php`, `pdo_sqlsrv` and the ODBC Driver 18) runs every migration: `php artisan migrate:fresh` builds the whole schema. The `engines` test group and a fresh application build run on it. `insertOrIgnore` has no SQL Server grammar, so code that runs on every engine inserts a missing row through `Laraplate\Core\Database\InsertIfMissing`, which falls back to a check and an insert in a transaction there, as `ModuleDatabaseActivator` does. `is_deleted` is a persisted computed column there, and `liveUniqueIndex()` a filtered unique index.
 
-SQL Server refuses two things the other engines accept, and the Core schema grammar (`Laraplate\Core\Database\SqlServer\SqlServerSchemaGrammar`, registered for the `sqlsrv` driver) rewrites them to `no action`:
+SQL Server refuses two things the other engines accept, and the Core schema grammar (`Laraplate\Core\Database\SqlServer\SqlServerSchemaGrammar`, registered for the `sqlsrv` driver) handles them:
+-   `restrict`, which it does not have, is written as `no action`;
+-   a cascading action (`cascade`, `set null`) on a key that would reach a table by two paths or close a cycle (error 1785): a key to its own table, the two columns of a closure table, a table reached both directly and through another one. Such a key is emulated by `Laraplate\Core\Database\SqlServer\ForeignKeyEmulation`: the key is created `no action` and disabled, an `after delete` trigger `{key}_ad` on the parent deletes or nulls the children, and an `after insert, update` trigger `{key}_ck` on the child refuses orphans. Keys SQL Server accepts stay real cascading keys. Measured on 2026-12-17 with every native module enabled: 76 of 281 cascading keys are emulated and 205 are real. Both triggers read with the `readcommittedlock` hint, so under `READ_COMMITTED_SNAPSHOT` a child insert and a parent delete that run at the same time wait for each other, as they do on a real key.
 
--   `restrict`, which it does not have;
--   a cascading action (`cascade`, `set null`) on a key that would reach a table by two paths or close a cycle: a key to its own table, the two columns of a closure table, a table reached both directly and through another one. The first key keeps its action, the next ones become `no action`. Deleting a parent that still has children is then refused, so the code has to detach or delete the children first (the history compactor already clears `reverted_from_set_id` before it deletes a set).
+`dropForeign`, `drop` and `dropIfExists` remove the triggers of an emulated key, and `Schema::enableForeignKeyConstraints()` keeps the emulated keys disabled, but it re-validates every other key and the emulated ones too before disabling them: it fails with error 547 if an emulated key has orphans. `Schema::disableForeignKeyConstraints()` and `withoutForeignKeyConstraints()` leave the emulation triggers on: orphans are still refused with 50547 and deletes still cascade.
+
+An error that leaves an emulation trigger carries the number 50547. SQL Server rolls back the whole transaction on a trigger error, unlike a real key violation, which fails only the statement. The Core connection then refuses every statement, the commit and the end of `DB::transaction()` with `Laraplate\Core\Exceptions\SqlServerTransactionLostException`, until the caller rolls back to level 0. The caller cannot carry on in the same transaction after catching such an error: it has to roll back and start again.
+
+Known limits of the emulation:
+
+-   a disabled key is not trusted by the query optimizer, so it gives up the join elimination a trusted key allows;
+-   a self-referencing `cascade` is refused at migration time with a `LogicException`, because it would need the database option `recursive_triggers`; a self-referencing `set null` is emulated;
+-   schema introspection reports an emulated key's delete rule as `no action`;
+-   an update of a parent column referenced by an emulated key is not checked (on the current schema only `ai_write_proposals.turn_id` to `ai_assistant_turns.id`, a uuid);
+-   renaming a table or a column an emulated key depends on is refused at migration time with a `LogicException` (the triggers name tables and columns as text, and a stale name would fail the next parent delete with error 208, inside a lost transaction): drop the foreign key, rename, and add it back. It applies to a table that owns an emulated key or is referenced by one, and to a column that is part of one;
+-   an emulated key declared with a cascading `on update` (`cascade`, `set null`, `set default`) is refused with a `LogicException`, because the update action would be lost once the key is disabled;
+-   under `SNAPSHOT` isolation the hinted triggers were checked on 2026-12-17 and still refuse orphans and block a concurrent child insert against a parent delete, so it needs no extra care;
+-   `db:copy` disables the triggers while it loads and enables them again. The keys stay disabled, so the copy does not report an orphan on an emulated key, as it does on a real one;
+-   a SQL Server database migrated by an earlier Laraplate keeps its `no action` keys: no migration converts them, it needs a rebuild.
 
 `DB_ENCRYPT` and `DB_TRUST_SERVER_CERTIFICATE` (set to `true` for a container with a self-signed certificate) are read from the environment.
 

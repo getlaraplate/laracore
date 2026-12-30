@@ -222,6 +222,11 @@ database user the right to create the extension, or the extension created before
   rebuild: no migration converts it.
 - SQL Server has no insert-or-ignore and binds at most 2100 parameters. Core inserts a missing row with a check and
   an insert in a transaction there, and `permission:refresh` compares the permission names in PHP.
+- SQL Server refuses a cascading foreign key that gives a table a second cascading path, and one from a table to
+  itself. Core emulates them with a disabled key and triggers, so a delete behaves as on the other engines. This holds
+  for the application's own migrations too: a self-referencing `cascadeOnDelete()`, and the rename of a table or a
+  column such a key uses, stop the migration with an error that says why. A database migrated by an earlier Laraplate
+  has plain `no action` keys instead and needs a rebuild. The limits are in the Core README, *Microsoft SQL Server*.
 
 ### Oracle
 

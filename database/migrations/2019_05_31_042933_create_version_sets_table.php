@@ -63,18 +63,12 @@ return new class() extends Migration
             $table->index('root_table_ref', "{$table_name}_root_table_ref_idx");
             MigrateUtils::prefixIndex($table, 'user_id');
             MigrateUtils::prefixIndex($table, 'reverted_from_set_id');
-            // A revert whose target was purged or compacted keeps a null link (D58); Oracle supports SET NULL.
-            $revert_link = $table->foreign('reverted_from_set_id', 'vsets_reverted_FK')
+            // A revert whose target was purged or compacted keeps a null link (D58). SQL Server refuses a
+            // self-referencing SET NULL; its schema grammar emulates the key with triggers.
+            $table->foreign('reverted_from_set_id', 'vsets_reverted_FK')
                 ->references('id')
-                ->on($table_name);
-
-            // SQL Server refuses a self-referencing SET NULL (multiple cascade paths). The compactor clears the link
-            // itself before it deletes a set (HistoryCompactor), so there the key only restricts.
-            if (Schema::getConnection()->getDriverName() === 'sqlsrv') {
-                $revert_link->noActionOnDelete();
-            } else {
-                $revert_link->nullOnDelete();
-            }
+                ->on($table_name)
+                ->nullOnDelete();
         });
     }
 
