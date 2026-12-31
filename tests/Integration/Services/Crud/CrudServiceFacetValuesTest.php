@@ -9,6 +9,7 @@ use Laraplate\Core\Casts\FilterOperator;
 use Laraplate\Core\Casts\FiltersGroup;
 use Laraplate\Core\Models\License;
 use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\SearchQueryStat;
 use Laraplate\Core\Services\Crud\CrudService;
 use Laraplate\Core\Services\Crud\DTOs\FacetPage;
 use Laraplate\Core\Services\Crud\DTOs\FacetQuery;
@@ -124,6 +125,26 @@ it('resolves a single-hop BelongsTo label whose foreign key is the group key', f
 
     expect($row['count'])->toBe(2)
         ->and($row['attributes'])->toBe(['license.uuid' => $license->uuid]);
+});
+
+test('a display field of a facet must be a readable attribute', function (string $field): void {
+    $admin = facet_values_superadmin();
+    $license = License::factory()->create(['uuid' => Str::uuid()->toString()]);
+    User::factory()->create(['license_id' => $license->id]);
+
+    expect(fn (): FacetPage => facet_values_service($admin, null, new FacetQuery(groupBy: 'license_id', fields: [$field])))
+        ->toThrow(InvalidArgumentException::class);
+})->with(['nope', 'colour', 'isValid', 'license.nope', 'license.colour', 'license.isDraft']);
+
+test('a display field of a facet can be any column of the row', function (): void {
+    $admin = facet_values_superadmin();
+    $row = SearchQueryStat::query()->create(['query' => 'ada', 'locale' => 'en', 'model' => User::class, 'day' => '2026-01-01', 'searches' => 2, 'low_result_searches' => 0, 'result_sum' => 4]);
+
+    $base = AggregateTestKit::listData(new SearchQueryStat);
+    $base->request->setUserResolver(fn (): User => $admin);
+    $page = app(CrudService::class)->facetValues($base, new FacetQuery(groupBy: 'id', fields: ['query', 'locale']));
+
+    expect($page->values[0])->toMatchArray(['key' => $row->id, 'attributes' => ['query' => 'ada', 'locale' => 'en']]);
 });
 
 it('sorts an open facet by a relation label via a correlated subquery', function (): void {

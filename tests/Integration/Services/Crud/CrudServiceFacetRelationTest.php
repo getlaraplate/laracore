@@ -94,6 +94,14 @@ it('facets over a many-to-many relation with the double counter and related labe
         ->and($byLabel['viewer']['attributes'])->toBe(['name' => 'viewer']);
 });
 
+test('a display field of a facet must be a readable attribute', function (string $field): void {
+    $admin = facet_rel_superadmin();
+    User::factory()->create()->assignRole(Role::factory()->create(['name' => 'editor', 'guard_name' => 'web']));
+
+    expect(fn (): FacetPage => facet_rel_service($admin, null, new FacetQuery(groupBy: 'id', relation: 'roles', fields: [$field])))
+        ->toThrow(InvalidArgumentException::class);
+})->with(['nope', 'colour', 'isRoot', 'children.isLeaf']);
+
 it('keeps a relation total unfiltered while count reflects a base filter', function (): void {
     $admin = facet_rel_superadmin();
     $editor = Role::factory()->create(['name' => 'editor', 'guard_name' => 'web']);

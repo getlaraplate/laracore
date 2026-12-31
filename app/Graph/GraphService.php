@@ -15,6 +15,8 @@ use Laraplate\Core\Services\Authorization\AuthorizationService;
 use Laraplate\Core\Services\Crud\CrudService;
 use Laraplate\Core\Services\Crud\DTOs\CrudMeta;
 use Laraplate\Core\Services\Crud\DTOs\CrudResult;
+use Laraplate\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Services\Crud\RelationAuthorizer;
 
 final class GraphService
 {
@@ -28,6 +30,7 @@ final class GraphService
         private readonly GraphNodeSerializer $serializer,
         private readonly GraphStatsCalculator $stats,
         ?GraphProviderRuleEnforcer $rules = null,
+        private readonly QueryBuilder $query_builder = new QueryBuilder(),
     ) {
         $this->rules = $rules ?? new GraphProviderRuleEnforcer(new GraphEntityResolver(), $this->providers);
     }
@@ -113,6 +116,8 @@ final class GraphService
 
         $query = $model->newQuery()->where($key, $requestData->recordKey);
         $this->auth->applyAclFiltersToQuery($query, $permissionName);
+        // The relations the center loads on its own, as those of the other nodes: see GraphTraversal.
+        $this->query_builder->guardEngineQuery($query, new RelationAuthorizer($this->auth), $requestData->request);
 
         return $query->sole();
     }

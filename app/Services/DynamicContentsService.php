@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Laraplate\Core\Services;
 
 use Closure;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -76,6 +77,14 @@ final class DynamicContentsService
      * @var array<string, Collection<int, Presettable>>
      */
     private array $presettables_cache = [];
+
+    /**
+     * Names of the active entities by key, for each connection and concrete entity class. Read once, so a key that is
+     * missing has no active entity.
+     *
+     * @var array<string, array<int|string, string>>
+     */
+    private array $entity_names = [];
 
     /**
      * Get the request-scoped service instance.
@@ -213,12 +222,44 @@ final class DynamicContentsService
     }
 
     /**
+     * The name of the active entity a presettable belongs to, null when there is none: the type of the contents built
+     * on it.
+     *
+     * Whoever may read a content reads its type, whatever they may read of the entities. So the name is read as a
+     * column: no entity is hydrated, which is what the `select` check of the entities guards, and none is left on the
+     * presettable, where it would be serialized with the content. The names of the class are read together, once per
+     * request, so a list of contents costs one query whatever the entities on it. A write to an entity drops them, and
+     * so does its rollback.
+     */
+    public function entityName(Presettable $presettable): ?string
+    {
+        $entity_id = $presettable->getAttribute('entity_id');
+
+        if (! is_int($entity_id) && ! is_string($entity_id)) {
+            return null;
+        }
+
+        /** @var Entity $entity */
+        $entity = $presettable->entity()->getRelated();
+        $memo_key = $entity->getConnection()->getName() . '|' . $entity::class;
+
+        if (! array_key_exists($memo_key, $this->entity_names)) {
+            /** @var array<int|string, string> $names */
+            $names = $entity->newQuery()->toBase()->pluck('name', $entity->getKeyName())->all();
+            $this->entity_names[$memo_key] = $names;
+        }
+
+        return $this->entity_names[$memo_key][$entity_id] ?? null;
+    }
+
+    /**
      * Clear in-memory cache for entities.
      * Should be called when entities are modified, with the written model as owner (see bumpMetadataGeneration()).
      */
     public function clearEntitiesCache(?Model $owner = null): void
     {
         $this->entities_cache = [];
+        $this->forgetEntityNames($owner);
         $this->forgetRegisteredMemoKeys(self::$registered_entity_memo_keys);
         $this->forgetMemoCacheKey('entities');
         $this->bumpMetadataGeneration($owner);
@@ -254,6 +295,7 @@ final class DynamicContentsService
     public function clearAllCaches(?Model $owner = null): void
     {
         $this->entities_cache = [];
+        $this->forgetEntityNames($owner);
         $this->presets_cache = [];
         $this->presettables_cache = [];
         $this->forgetRegisteredMemoKeys(self::$registered_entity_memo_keys);
@@ -263,6 +305,21 @@ final class DynamicContentsService
         $this->forgetMemoCacheKey('presets');
         $this->forgetMemoCacheKey('presettables');
         $this->bumpMetadataGeneration($owner);
+    }
+
+    /**
+     * Drops the names read so far, and those read between the write and the rollback of its transaction.
+     */
+    private function forgetEntityNames(?Model $owner): void
+    {
+        $this->entity_names = [];
+        $connection = $owner?->getConnection();
+
+        if ($connection instanceof Connection && $connection->transactionLevel() > 0) {
+            $connection->afterRollBack(function (): void {
+                $this->entity_names = [];
+            });
+        }
     }
 
     /**

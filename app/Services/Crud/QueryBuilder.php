@@ -36,6 +36,7 @@ use Laraplate\Core\Contracts\ITranslatableModel;
 use Laraplate\Core\Exceptions\ScopeFilterException;
 use Laraplate\Core\Helpers\LocaleContext;
 use Laraplate\Core\Inspector\SchemaInspector;
+use Laraplate\Core\Models\Concerns\HasDynamicContents;
 use Laraplate\Core\Overrides\CustomSoftDeletingScope;
 use Laraplate\Core\SoftDeletes\SoftDeletes;
 use Laraplate\Core\Support\RelationGuard;
@@ -93,6 +94,16 @@ final class QueryBuilder
         'rootAncestor',
         'siblings',
         'siblingsAndSelf',
+    ];
+
+    /**
+     * The attributes of {@see HasDynamicContents} whose value is a related record, and the relation path each reads.
+     *
+     * @var array<string, string>
+     */
+    private const array DYNAMIC_CONTENT_ATTRIBUTES = [
+        'entity' => 'presettable.entity',
+        'preset' => 'presettable.preset',
     ];
 
     /**
@@ -214,6 +225,9 @@ final class QueryBuilder
      * sorts and filters. A path used both ways is in both lists. The guards and the black-list handling are those
      * of {@see requestedRelationPaths()}.
      *
+     * A name that is itself a relation, bare (`tags`) or at the end of a path (`author.tags`), names it as `tags.id`
+     * does, and is in `membership` whatever parameter holds it ({@see namedRelationPaths()}).
+     *
      * @throws InvalidArgumentException when a relation name of the request is not a relation
      *
      * @return array{display: list<string>, membership: list<string>}
@@ -230,7 +244,7 @@ final class QueryBuilder
         $loaded_for_membership = array_merge(
             array_keys($columns['aggregates']),
             array_keys($this->extractComputedColumns($main_entity, $request_columns)['relations']),
-            $this->groupByRelations($request_data),
+            $this->groupByRelations($model, $request_data),
         );
         $this->cleanRelations($displayed);
         $this->cleanRelations($loaded_for_membership);
@@ -273,10 +287,32 @@ final class QueryBuilder
             }
         }
 
+        // The relation of a displayed column is in the display list already.
+        $column_paths = $include_columns ? $this->namedRelationPaths($model, $this->columnNames($request_data)) : [];
+        array_push($membership, ...array_diff($column_paths, $display), ...$this->namedRelationPaths($model, $this->rowNames($request_data)));
+
         return [
             'display' => array_values(array_unique($display)),
             'membership' => array_values(array_unique($membership)),
         ];
+    }
+
+    /**
+     * The relation path each name of a request leads to, wherever the request puts the name (a column, a sort, a
+     * filter, a group_by key, a facet): its longest leading part made of relations, the last segment included, so
+     * `tags`, `tags.name` and `author.tags` all name the tags. Names that lead to no relation give nothing.
+     *
+     * The name of a column of the table is the column, also when a relation has the same name. The attributes a content
+     * reads its entity and its preset from ({@see HasDynamicContents}) stand for the relations behind them.
+     *
+     * @param  list<string>  $names
+     * @return list<string>
+     */
+    public function namedRelationPaths(Model $model, array $names): array
+    {
+        $paths = array_map(fn (string $name): string => $this->namedRelationPath($model, $name), $names);
+
+        return array_values(array_unique(array_filter($paths, static fn (string $path): bool => $path !== '')));
     }
 
     /**
@@ -459,7 +495,7 @@ final class QueryBuilder
 
         // A group_by key through a relation is read from each row: the relation is loaded here, asked for, so that
         // it obeys the related permission and ACL instead of loading lazily and unchecked while grouping.
-        foreach ($this->groupByRelations($request_data) as $group_relation) {
+        foreach ($this->groupByRelations($main_model, $request_data) as $group_relation) {
             $requested_relations[] = $group_relation;
 
             if (! in_array($group_relation, $normalized_relations, true)) {
@@ -827,11 +863,12 @@ final class QueryBuilder
     }
 
     /**
-     * The relation part of each group_by key (`relation.column` gives `relation`).
+     * The relations the group_by keys read: the relation part of a dotted key (`relation.column` gives `relation`) and
+     * the relation a key names itself (`relation`), whose value is the related record.
      *
      * @return list<string>
      */
-    private function groupByRelations(SelectRequestData $request_data): array
+    private function groupByRelations(Model $model, SelectRequestData $request_data): array
     {
         if (! $request_data instanceof ListRequestData) {
             return [];
@@ -845,7 +882,120 @@ final class QueryBuilder
             }
         }
 
-        return array_values(array_unique($relations));
+        return array_values(array_unique([...$relations, ...$this->namedRelationPaths($model, array_values($request_data->group_by))]));
+    }
+
+    /**
+     * The names of the requested columns. One under a black-listed relation is left out, as the query leaves it out.
+     *
+     * @return list<string>
+     */
+    private function columnNames(SelectRequestData $request_data): array
+    {
+        $names = array_map(static fn (Column $column): string => $column->name, array_values($request_data->columns));
+
+        return array_values(array_filter(
+            $names,
+            static fn (string $name): bool => ! Str::contains($name, '.') || ! self::isBlackListedPath(Str::beforeLast($name, '.')),
+        ));
+    }
+
+    /**
+     * The names a request chooses, orders and groups its rows by: its sorts, its filters (also those inside a relation
+     * node, which are names of the related entity) and its group_by keys.
+     *
+     * @return list<string>
+     */
+    private function rowNames(SelectRequestData $request_data): array
+    {
+        if (! $request_data instanceof ListRequestData) {
+            return [];
+        }
+
+        return [
+            ...array_map(static fn (Sort $sort): string => (string) $sort->property, array_values($request_data->sort ?? [])),
+            ...($request_data->filters instanceof FiltersGroup ? $this->filterNames($request_data->filters) : []),
+            ...array_values($request_data->group_by),
+        ];
+    }
+
+    /**
+     * The names in a group of filters, each from the model the group is applied to.
+     *
+     * @return list<string>
+     */
+    private function filterNames(FiltersGroup $filters, string $prefix = ''): array
+    {
+        $names = [];
+
+        foreach ($filters->filters as $filter) {
+            if ($filter instanceof FiltersGroup) {
+                array_push($names, ...$this->filterNames($filter, $prefix));
+            } elseif ($filter instanceof RelationFilter && $filter->from_client) {
+                array_push($names, ...$this->filterNames($filter->filters, $prefix . $filter->relation . '.'));
+            } elseif ($filter instanceof Filter) {
+                $names[] = $prefix . $filter->property;
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * {@see namedRelationPaths()} for one name, '' when it leads to no relation.
+     */
+    private function namedRelationPath(Model $model, string $name): string
+    {
+        $segments = explode('.', $name);
+
+        if (count($segments) > 1 && $segments[0] === $model->getTable()) {
+            array_shift($segments);
+        }
+
+        $path = [];
+        $current = $model;
+        $last = count($segments) - 1;
+
+        foreach ($segments as $index => $segment) {
+            $relation = RelationGuard::relationOf($current, $segment);
+
+            if (! $relation instanceof Relation) {
+                $behind = $this->relationBehindAttribute($current, $segment);
+
+                if ($behind !== null) {
+                    $path[] = $behind;
+                }
+
+                break;
+            }
+
+            if ($index === $last && SchemaInspector::getInstance()->hasColumn($segment, $current->getTable(), $current->getConnectionName())) {
+                break;
+            }
+
+            $path[] = $segment;
+
+            if ($relation instanceof MorphTo) {
+                break;
+            }
+
+            $current = $relation->getRelated();
+        }
+
+        return implode('.', $path);
+    }
+
+    /**
+     * The relation path behind an attribute whose value is a related record, null for any other name. Eloquent finds
+     * the accessor by the camel case of the name, whatever its case.
+     */
+    private function relationBehindAttribute(Model $model, string $name): ?string
+    {
+        if (! class_uses_trait($model, HasDynamicContents::class)) {
+            return null;
+        }
+
+        return self::DYNAMIC_CONTENT_ATTRIBUTES[mb_strtolower(Str::camel($name))] ?? null;
     }
 
     /**

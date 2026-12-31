@@ -23,6 +23,7 @@ use Laraplate\Core\Contracts\IsPartOfParent;
 use Laraplate\Core\Models\Concerns\HasTranslations;
 use Laraplate\Core\Models\ModelEmbedding;
 use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\Pivot\Presettable;
 use Laraplate\Core\Models\User;
 use Laraplate\Core\Services\Authorization\AuthorizationService;
 use Laraplate\Core\Support\PermissionName;
@@ -66,7 +67,7 @@ final class RelationAuthorizer
         }
 
         throw_unless(
-            $this->isReadable($request, $relation->getParent(), $relation->getRelated()),
+            $this->isReadableOnRequest($request, $relation->getParent(), $relation->getRelated()),
             AuthorizationException::class,
             sprintf('User not allowed to read %s through %s', $relation->getRelated()->getTable(), $relation->getParent()->getTable()),
         );
@@ -126,7 +127,7 @@ final class RelationAuthorizer
                 $related = $relation->getRelated();
 
                 throw_unless(
-                    $this->isReadable($request, $parent, $related),
+                    $this->isReadableOnRequest($request, $parent, $related),
                     AuthorizationException::class,
                     sprintf('User not allowed to read %s through %s', $related->getTable(), $parent->getTable()),
                 );
@@ -229,7 +230,7 @@ final class RelationAuthorizer
     public function visibleKeysQuery(Request $request, Model $parent, Model $related, ?string $key_column = null): ?Builder
     {
         throw_unless(
-            $this->isReadable($request, $parent, $related),
+            $this->isReadableOnRequest($request, $parent, $related),
             AuthorizationException::class,
             sprintf('User not allowed to read %s through %s', $related->getTable(), $parent->getTable()),
         );
@@ -360,6 +361,21 @@ final class RelationAuthorizer
         }
 
         return true;
+    }
+
+    /**
+     * {@see isReadable()} for a relation the caller names. The presettable a content loads for its dynamic fields is
+     * read with the content, but it is the link to the entity and the preset of the content, and what it holds (their
+     * keys, the version, the snapshot of the fields) is theirs: naming it, to load it or to filter and sort on it,
+     * takes the `select` of the entity. The type of the content, the name of the entity, needs none of this.
+     */
+    private function isReadableOnRequest(Request $request, Model $parent, Model $related): bool
+    {
+        if (! $this->isReadable($request, $parent, $related)) {
+            return false;
+        }
+
+        return ! $related instanceof Presettable || $this->isReadable($request, $related, $related->entity()->getRelated());
     }
 
     /**

@@ -379,9 +379,9 @@ Details in [rag/API_ACCESS_CONTROL.md](./rag/API_ACCESS_CONTROL.md#tokens).
 
 Select, detail, search, tree, history, facets and aggregate share one visibility rule for related records. A relation
 to an independent entity is loaded only if the caller holds that entity's `select` permission on the
-request's guard, and its query receives that entity's ACL, as a root query does. This holds for `relations`,
-dotted `columns`, relation filters, sorts, group-by keys and aggregates, and for search, which reloads the
-hits through the same relation handling.
+request's guard, and its query receives that entity's ACL, as a root query does. This holds wherever a request
+names a relation, bare (`tags`) or in a path (`tags.name`, `author.tags`): `relations`, `columns`, filters, sorts,
+group-by keys, facets and aggregates, and for search, which reloads the hits through the same relation handling.
 
 - A relation the request **explicitly asked for** and the caller may not read answers `403` (`401` for the
   anonymous user). A relation the model loads on its own (default eager loads, a computed column's
@@ -1385,6 +1385,10 @@ A facet's `groupBy` (and `relation`) is validated up front: if it resolves to a
 column that does not exist — e.g. a magic accessor whose value lives on another
 table, like `country` on a `HasPlace` model — the request fails fast with a clear
 error naming the real path to use (`place.country`), never a cryptic SQL error.
+
+A facet that names a relation (`columns[]=tags`, `groupBy`, `fields`, `labelField`, `relation`) needs the `select` of
+the related entity (`403` otherwise). A relation is not a value: as a flat facet or as a display field it answers
+`400`, name one of its columns instead. A display field of a facet must be a readable attribute (`400` otherwise).
 
 ### Related-column facets
 

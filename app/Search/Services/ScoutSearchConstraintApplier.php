@@ -6,6 +6,7 @@ namespace Laraplate\Core\Search\Services;
 
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
+use Laraplate\Core\Authorization\RetrievedSelectGuard;
 use Laraplate\Core\Casts\Filter;
 use Laraplate\Core\Casts\FilterOperator;
 use Laraplate\Core\Casts\FiltersGroup;
@@ -651,8 +652,10 @@ final readonly class ScoutSearchConstraintApplier
             return null;
         }
 
+        // The mapping is made from the document of an empty model, which reads the preset and the entity a new content
+        // would have: only the names of its fields are used here, whatever the caller may read of those.
         try {
-            $mapping = $model->getSearchMapping();
+            $mapping = RetrievedSelectGuard::forSystemRead(static fn (): mixed => $model->getSearchMapping());
         } catch (UnsupportedSearchEngineException) {
             return null;
         }

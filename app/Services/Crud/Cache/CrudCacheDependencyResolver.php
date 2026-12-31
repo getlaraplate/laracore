@@ -18,6 +18,8 @@ use Laraplate\Core\Casts\SelectRequestData;
 use Laraplate\Core\Casts\TreeRequestData;
 use Laraplate\Core\Contracts\ICacheLabelIndex;
 use Laraplate\Core\Contracts\IDeclaresCacheDependencies;
+use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Concerns\HasDynamicContents;
 use Laraplate\Core\Models\Concerns\HasTranslations;
 use Laraplate\Core\Models\User;
 use Laraplate\Core\Services\Crud\QueryBuilder;
@@ -382,7 +384,8 @@ final readonly class CrudCacheDependencyResolver
     }
 
     /**
-     * The set labels a read of the model brings wherever it is reached: its translations and its declared tables.
+     * The set labels a read of the model brings wherever it is reached: its translations, the entities its type is
+     * read from and its declared tables.
      *
      * @return list<string>
      */
@@ -396,6 +399,11 @@ final readonly class CrudCacheDependencyResolver
             if ($translations instanceof Relation) {
                 $labels[] = CacheLabel::table($translations->getRelated()->getTable());
             }
+        }
+
+        // The type of a content is the name of its entity, read also when the caller is not given the entity itself.
+        if (class_uses_trait($model, HasDynamicContents::class)) {
+            $labels[] = CacheLabel::table(CoreTables::Entities->value);
         }
 
         if ($model instanceof IDeclaresCacheDependencies) {

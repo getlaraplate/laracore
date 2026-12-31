@@ -14,6 +14,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\MissingAttributeException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,6 +26,7 @@ use Illuminate\Database\Eloquent\SoftDeletes as EloquentSoftDeletes;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Database\Query\Builder as BaseQueryBuilder;
 use Illuminate\Database\Query\JoinClause;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -38,6 +40,7 @@ use Laraplate\Core\Approvals\PendingDeletionStrategy;
 use Laraplate\Core\Authorization\RetrievedSelectGuard;
 use Laraplate\Core\Cache\Repository as CacheRepository;
 use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Casts\Column;
 use Laraplate\Core\Casts\ColumnType;
 use Laraplate\Core\Casts\CrudRequestData;
 use Laraplate\Core\Casts\DetailRequestData;
@@ -70,6 +73,7 @@ use Laraplate\Core\Exceptions\AggregateException;
 use Laraplate\Core\Exceptions\CrudWriteNotAllowedException;
 use Laraplate\Core\Helpers\LocaleContext;
 use Laraplate\Core\Helpers\ModelKey;
+use Laraplate\Core\Inspector\SchemaInspector;
 use Laraplate\Core\Locking\Exceptions\LockedModelException;
 use Laraplate\Core\Locking\Locked;
 use Laraplate\Core\Locking\LockIntent;
@@ -324,6 +328,8 @@ class CrudService
         // The relations the request names (its filters included) obey their own permission, as in a list.
         // The columns of a facet request are facet fields of the main table, not relation paths.
         $this->authorizeRequestedRelations($base, include_columns: false);
+        $names = array_map(static fn (Column $column): string => $column->name, array_values($base->columns));
+        $this->authorizeNamedRelations($base, [...$names, ...array_map($this->facetKey(...), $names)]);
 
         foreach ($base->columns as $column) {
             ReadableColumnGuard::assertReadablePath($model, $this->facetKey($column->name));
@@ -344,14 +350,14 @@ class CrudService
             // A field that is not a column is read from each row as an attribute: it must not name a method,
             // which Eloquent would call on the row as if it were a relation.
             if (! $is_real_column) {
-                ComputedColumnGuard::assertReadableAttribute($model, $field);
+                $this->assertFacetValue($model, $field);
             }
 
             // Both universes stay within the ACL-visible rows: `total` ignores the
             // request filters but not the row-level ACL, `count` applies both.
             $total_query = $model->newQuery();
             $this->auth->applyAclFiltersToQuery($total_query, $permission_name);
-            $totals = $this->columnValueCounts($total_query, $field, $is_real_column);
+            $totals = $this->columnValueCounts($total_query, $field, $is_real_column, $base->request);
 
             $count_query = $model->newQuery();
             $this->auth->applyAclFiltersToQuery($count_query, $permission_name);
@@ -361,7 +367,7 @@ class CrudService
                 $this->query_builder->applyFilters($count_query, $this->excludeFacetField($base->filters, $field), $relation_columns, $this->relationAuthorizer(), $base->request);
             }
 
-            $counts = $this->columnValueCounts($count_query, $field, $is_real_column);
+            $counts = $this->columnValueCounts($count_query, $field, $is_real_column, $base->request);
 
             $result[$field] = $totals
                 ->map(static fn (int $occurrences, mixed $value): array => [
@@ -402,6 +408,7 @@ class CrudService
 
         // The columns of a facet request are facet fields of the main table, not relation paths.
         $this->authorizeRequestedRelations($base, include_columns: false);
+        $this->authorizeNamedRelations($base, $this->facetNames($facet));
         $this->assertReadableFacet($model, $facet);
 
         $to_one = $facet->relation === null ? $this->resolveToOneColumn($model, $facet->groupBy) : null;
@@ -537,6 +544,7 @@ class CrudService
         // The fields of an aggregate are not list columns: they are checked below, against the aggregate rules.
         $this->authorizeRequestedRelations($base, include_columns: false);
         $this->assertAggregateFields($model, $query);
+        $this->authorizeNamedRelations($base, array_values(array_filter([$query->group?->field, $query->group?->label])));
 
         $scope = new AggregateScope(
             model: $model,
@@ -1636,12 +1644,13 @@ class CrudService
      * A real base-table column is counted with a single portable `GROUP BY`
      * aggregate on the underlying query (nothing hydrated into PHP). A computed
      * accessor has no column to group on, so it falls back to hydrating the models
-     * and counting the resolved attribute values in memory. Both paths return a
-     * value-keyed map of integer counts.
+     * and counting the resolved attribute values in memory, with the relations the
+     * model loads on its own under the caller's permissions, as in a list. Both
+     * paths return a value-keyed map of integer counts.
      *
      * @return \Illuminate\Support\Collection<array-key, int>
      */
-    private function columnValueCounts(Builder $query, string $field, bool $is_real_column): \Illuminate\Support\Collection
+    private function columnValueCounts(Builder $query, string $field, bool $is_real_column, Request $request): \Illuminate\Support\Collection
     {
         if (! $is_real_column) {
             $max_rows = CrudReadCaps::facetRows();
@@ -1649,6 +1658,8 @@ class CrudService
             if ($max_rows < $query->count()) {
                 throw ValidationException::withMessages(['columns' => sprintf('facet too large: "%s" is computed over more than %d rows', $field, $max_rows)]);
             }
+
+            $this->query_builder->guardEngineQuery($query, $this->relationAuthorizer(), $request);
 
             return $query->get()->pluck($field)->countBy();
         }
@@ -1680,6 +1691,97 @@ class CrudService
             $request_data->model,
             $this->query_builder->requestedRelationPaths($request_data->model, $request_data, $lenient_filters, $include_columns),
         );
+    }
+
+    /**
+     * {@see authorizeRequestedRelations()} for names a request holds outside the parameters of a list: the fields of
+     * its facets and of its aggregate.
+     *
+     * @param  list<string>  $names
+     *
+     * @throws AuthorizationException when the caller may not select an entity one of the names leads to
+     */
+    private function authorizeNamedRelations(SelectRequestData $request_data, array $names): void
+    {
+        $this->relationAuthorizer()->authorizePaths(
+            $request_data->request,
+            $request_data->model,
+            $this->query_builder->namedRelationPaths($request_data->model, $names),
+        );
+    }
+
+    /**
+     * Every name of an open facet, from the main model: the fields and the label of a relation facet are names of the
+     * related entity.
+     *
+     * @return list<string>
+     */
+    private function facetNames(FacetQuery $facet): array
+    {
+        $labels = [...$facet->fields, ...($facet->labelField === null ? [] : [$facet->labelField])];
+
+        if ($facet->relation === null) {
+            return [$facet->groupBy, ...$labels];
+        }
+
+        return [$facet->relation, ...array_map(static fn (string $label): string => $facet->relation . '.' . $label, $labels)];
+    }
+
+    /**
+     * A facet counts and labels values: a related record is not one, and reading it from each row would load it row by
+     * row, outside its ACL. A display field of a facet must be a readable attribute.
+     *
+     * @throws InvalidArgumentException when the name is a relation of the model or not a readable attribute
+     */
+    private function assertFacetValue(Model $model, string $field): void
+    {
+        throw_if(
+            $this->query_builder->namedRelationPaths($model, [$field]) !== [],
+            InvalidArgumentException::class,
+            sprintf("Facet field '%s' is a relation of %s, not a value: name one of its columns.", $field, $model::class),
+        );
+
+        if (! SchemaInspector::getInstance()->hasColumn($field, $model->getTable(), $model->getConnectionName())) {
+            ComputedColumnGuard::assertReadableAttribute($model, $field);
+        }
+    }
+
+    /**
+     * Reads the display fields of a facet. One that is not a column is read only where the query and the row can give
+     * it; where they cannot, the request is refused by its name.
+     *
+     * @param  list<string>  $fields
+     * @param  Closure(): void  $read
+     *
+     * @throws InvalidArgumentException when a field is not a readable attribute
+     */
+    private function readDisplayFields(Model $model, array $fields, Closure $read): void
+    {
+        foreach ($fields as $field) {
+            $this->assertFacetValue($model, $field);
+        }
+
+        try {
+            $read();
+        } catch (QueryException|MissingAttributeException $exception) {
+            $this->assertFacetColumns($model, $fields, $exception);
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @param  list<string>  $fields
+     *
+     * @throws InvalidArgumentException when a field is not a column of the model
+     */
+    private function assertFacetColumns(Model $model, array $fields, ?Throwable $previous = null): void
+    {
+        foreach ($fields as $field) {
+            if (! SchemaInspector::getInstance()->hasColumn($field, $model->getTable(), $model->getConnectionName())) {
+                throw new InvalidArgumentException(sprintf("Facet field '%s' is not a readable attribute of %s.", $field, $model::class), previous: $previous);
+            }
+        }
     }
 
     /**
@@ -1828,7 +1930,8 @@ class CrudService
             foreach ($request_data->group_by as $group) {
                 // The grouping reads the relation from each row: one the CRUD never loads cannot be grouped on.
                 throw_if(
-                    Str::contains($group, '.') && QueryBuilder::isBlackListedPath(Str::beforeLast($group, '.')),
+                    (Str::contains($group, '.') && QueryBuilder::isBlackListedPath(Str::beforeLast($group, '.')))
+                        || array_any($this->query_builder->namedRelationPaths($model, [$group]), QueryBuilder::isBlackListedPath(...)),
                     InvalidArgumentException::class,
                     sprintf('"%s" cannot be grouped on: the CRUD does not load that relation.', $group),
                 );
@@ -2495,6 +2598,12 @@ class CrudService
             return;
         }
 
+        foreach ($columns as $column) {
+            $this->assertFacetValue($related, $column);
+        }
+
+        $this->assertFacetColumns($related, $columns);
+
         // Read on the query builder (applying the related scopes, never Eloquent
         // hydration) so a heavy related model is not built from a partial select.
         $rows = $related->newQuery()
@@ -2522,16 +2631,18 @@ class CrudService
      */
     private function resolveTranslatedRelationLabel(array $page_keys, string $field, array $translation, array &$resolved): void
     {
-        $rows = $translation['model']->newQuery()
-            ->whereIn($translation['foreign'], $page_keys)
-            ->where('locale', $translation['locale'])
-            ->get([$translation['foreign'], $translation['column']]);
+        $this->readDisplayFields($translation['model'], [$translation['column']], static function () use ($page_keys, $field, $translation, &$resolved): void {
+            $rows = $translation['model']->newQuery()
+                ->whereIn($translation['foreign'], $page_keys)
+                ->where('locale', $translation['locale'])
+                ->get([$translation['foreign'], $translation['column']]);
 
-        foreach ($rows as $row) {
-            $value = $row->{$translation['foreign']};
-            $resolved[$value] ??= [];
-            $resolved[$value][$field] ??= $row->{$translation['column']};
-        }
+            foreach ($rows as $row) {
+                $value = $row->{$translation['foreign']};
+                $resolved[$value] ??= [];
+                $resolved[$value][$field] ??= $row->{$translation['column']};
+            }
+        });
     }
 
     /**
@@ -3178,18 +3289,22 @@ class CrudService
             return;
         }
 
-        $rows = $model->newQuery()
-            ->whereIn($key, $page_keys)
-            ->get(array_values(array_unique([$key, ...$columns])));
+        $this->readDisplayFields($model, $columns, static function () use ($model, $key, $page_keys, $columns, &$resolved): void {
+            // Only columns of the row are read: the relations the model loads on its own stay out.
+            $rows = $model->newQuery()
+                ->setEagerLoads([])
+                ->whereIn($key, $page_keys)
+                ->get(array_values(array_unique([$key, ...$columns])));
 
-        foreach ($rows as $row) {
-            $value = $row->{$key};
+            foreach ($rows as $row) {
+                $value = $row->{$key};
 
-            foreach ($columns as $column) {
-                $resolved[$value] ??= [];
-                $resolved[$value][$column] ??= $row->{$column};
+                foreach ($columns as $column) {
+                    $resolved[$value] ??= [];
+                    $resolved[$value][$column] ??= $row->{$column};
+                }
             }
-        }
+        });
     }
 
     /**
@@ -3219,20 +3334,23 @@ class CrudService
         $owner_key = $target['ownerKey'];
         $columns = array_column($specs, 'column');
 
-        $related = $target['related']->newQuery()
-            ->whereIn($owner_key, $page_keys)
-            ->when($visible !== null, fn (Builder $query): Builder => $query->whereIn($owner_key, $visible))
-            ->get(array_values(array_unique([$owner_key, ...$columns])))
-            ->keyBy($owner_key);
+        $this->readDisplayFields($target['related'], $columns, static function () use ($target, $owner_key, $page_keys, $visible, $columns, $specs, &$resolved): void {
+            $related = $target['related']->newQuery()
+                ->setEagerLoads([])
+                ->whereIn($owner_key, $page_keys)
+                ->when($visible !== null, fn (Builder $query): Builder => $query->whereIn($owner_key, $visible))
+                ->get(array_values(array_unique([$owner_key, ...$columns])))
+                ->keyBy($owner_key);
 
-        foreach ($page_keys as $page_key) {
-            $row = $related->get($page_key);
+            foreach ($page_keys as $page_key) {
+                $row = $related->get($page_key);
 
-            foreach ($specs as $spec) {
-                $resolved[$page_key] ??= [];
-                $resolved[$page_key][$spec['field']] = $row?->{$spec['column']};
+                foreach ($specs as $spec) {
+                    $resolved[$page_key] ??= [];
+                    $resolved[$page_key][$spec['field']] = $row?->{$spec['column']};
+                }
             }
-        }
+        });
     }
 
     /**
@@ -3248,6 +3366,8 @@ class CrudService
      */
     private function resolveTranslatedFacetLabels(array $translation, array $page_keys, array $specs, array &$resolved, ?BaseQueryBuilder $visible = null): void
     {
+        $this->assertFacetValue($translation['model'], $translation['column']);
+
         $rows = $translation['model']->newQuery()
             ->whereIn($translation['foreign'], $page_keys)
             ->when($visible !== null, fn (Builder $query): Builder => $query->whereIn($translation['foreign'], $visible))
@@ -3631,19 +3751,25 @@ class CrudService
             return $this->invalidSearchConstraintsResult($exception->getMessage());
         }
 
-        if ($requestData->page !== null) {
-            $paginator = $builder->paginate($requestData->pagination, 'page', $requestData->page);
-            $search_results = $paginator->getCollection();
-            $total_records = $paginator->total();
-        } else {
-            $search_results = $builder->take($requestData->limit)->get();
-            $total_records = $search_results->count();
-        }
+        // Only the keys and the total of what the engine reads leave this closure: the hits are read again below,
+        // with the relations the caller may read.
+        [$ids, $total_records] = RetrievedSelectGuard::forSearchedRows($model_class, static function () use ($builder, $requestData): array {
+            if ($requestData->page !== null) {
+                $paginator = $builder->paginate($requestData->pagination, 'page', $requestData->page);
+                $search_results = $paginator->getCollection();
+                $total_records = $paginator->total();
+            } else {
+                $search_results = $builder->take($requestData->limit)->get();
+                $total_records = $search_results->count();
+            }
 
-        $ids = $search_results
-            ->map(static fn (Model $record): mixed => $record->getKey())
-            ->filter(static fn (mixed $key): bool => $key !== null && $key !== '')
-            ->values();
+            $ids = $search_results
+                ->map(static fn (Model $record): mixed => $record->getKey())
+                ->filter(static fn (mixed $key): bool => $key !== null && $key !== '')
+                ->values();
+
+            return [$ids, $total_records];
+        });
 
         if ($ids->isEmpty()) {
             return new CrudResult(
@@ -3723,7 +3849,8 @@ class CrudService
             : null;
 
         try {
-            $result = $advanced_search->search(
+            // As in searchWithScout(): the hits are read again by key, and the engine's own rows go no further.
+            $result = RetrievedSelectGuard::forSearchedRows($engine_model::class, static fn (): AdvancedSearchResult => $advanced_search->search(
                 $engine_model,
                 $requestData->qs,
                 $requestData->page ?? 1,
@@ -3736,7 +3863,7 @@ class CrudService
                 $cost_guard->clampRetries($requestData->retry),
                 $withheld_reason,
                 $extender?->hostRows() ?? $readable?->hostRows(app(ExtenderFilterTranslator::class)),
-            );
+            ));
         } catch (InvalidArgumentException $exception) {
             return $this->invalidSearchConstraintsResult($exception->getMessage());
         }

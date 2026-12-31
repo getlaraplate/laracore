@@ -242,10 +242,18 @@ trait HasTranslatedDynamicContents
     {
         $raw_components = $this->getTranslatableFieldValue('components') ?? [];
 
+        $snapshot_fields = $this->fields();
+
         // Filter to only include translatable fields
         $translatable_components = [];
 
         foreach ($raw_components as $field_name => $field_value) {
+            // The merge below drops a value whose field left the preset: asking whether that field is translatable
+            // would query the preset for each such value of each record.
+            if ($snapshot_fields->isNotEmpty() && ! $snapshot_fields->contains('name', $field_name)) {
+                continue;
+            }
+
             if ($this->isFieldTranslatable($field_name)) {
                 $translatable_components[$field_name] = $field_value;
             }
@@ -292,11 +300,25 @@ trait HasTranslatedDynamicContents
             return (bool) $field_from_snapshot->is_translatable;
         }
 
-        // Fallback to live query when field is absent from the snapshot
-        $preset = $presettable->getRelationValue('preset');
-        $field_model = $preset?->fields()->where('name', $field)->first();
+        // Fallback to live query when field is absent from the snapshot. The flag is read as a column: who reads a
+        // content may hold no `select` on the presets and the fields, and a preset loaded here would stay on the
+        // presettable.
+        $has_preset = $presettable->relationLoaded('preset')
+            ? $presettable->getRelation('preset') !== null
+            : $presettable->preset()->toBase()->exists();
 
-        return $field_model !== null ? ($field_model->is_translatable ?? false) : null;
+        if (! $has_preset) {
+            return null;
+        }
+
+        $is_translatable = $presettable->preset()->getRelated()->newInstance()
+            ->forceFill(['id' => $presettable->preset_id])
+            ->fields()
+            ->where('name', $field)
+            ->toBase()
+            ->value('is_translatable');
+
+        return $is_translatable !== null ? (bool) $is_translatable : null;
     }
 
     /**
