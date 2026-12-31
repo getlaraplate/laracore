@@ -12,15 +12,21 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection as DbCollection;
+use Illuminate\Database\Eloquent\Model as EloquentModel;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Laraplate\Core\Contracts\IDeclaresCacheDependencies;
 use Laraplate\Core\Contracts\ITranslatableModel;
+use Laraplate\Core\Contracts\RestrictsCrudWrites;
 use Laraplate\Core\Database\Factories\TagFactory;
 use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Helpers\HasTags;
 use Laraplate\Core\Helpers\LocaleContext;
+use Laraplate\Core\Models\Concerns\DeniesGenericCrudWrites;
 use Laraplate\Core\Models\Concerns\HasTranslations;
 use Laraplate\Core\Models\Concerns\SortableTrait;
+use Laraplate\Core\Models\Pivot\Taggable;
 use Laraplate\Core\Models\Translations\TagTranslation;
 use Laraplate\Core\Overrides\LocaleScope;
 use Laraplate\Core\Overrides\Model;
@@ -38,8 +44,12 @@ use Spatie\EloquentSortable\Sortable;
  * @property string|null $name
  * @property string|null $slug
  */
-final class Tag extends Model implements ITranslatableModel, Sortable
+final class Tag extends Model implements IDeclaresCacheDependencies, ITranslatableModel, RestrictsCrudWrites, Sortable
 {
+    use DeniesGenericCrudWrites {
+        deniedCrudWrites as private everyGenericCrudWrite;
+    }
+
     /** @use HasTranslations<Tag, TagTranslation> */
     use HasTranslations;
     use SortableTrait;
@@ -68,12 +78,34 @@ final class Tag extends Model implements ITranslatableModel, Sortable
     protected bool $translation_fallback_enabled = true;
 
     /**
+     * The morph names of the records whose tags this instance reads; null when it reads every tag. Not private:
+     * Eloquent serializes only the properties it can see, and an instance that lost this one would read them all.
+     *
+     * @var list<string>|null
+     */
+    protected ?array $limited_to_taggable_types = null;
+
+    /**
      * @var array<string, mixed>
      */
     protected array $sortable = [
         'order_column_name' => 'order_column',
         'sort_when_creating' => true,
     ];
+
+    /**
+     * The models of a module (`App` included) whose records carry tags. The module is compared as
+     * {@see DynamicEntity::tryResolveModel()} compares it, whatever the case of its name.
+     *
+     * @return list<class-string<EloquentModel>>
+     */
+    public static function taggableClassesOf(string $module): array
+    {
+        return array_values(array_filter(
+            models(),
+            static fn (string $class): bool => strcasecmp(class_module($class), $module) === 0 && class_uses_trait($class, HasTags::class),
+        ));
+    }
 
     /**
      * @param  string|Tag|array<int|string, string|Tag>|ArrayAccess<int|string, string|Tag>  $values
@@ -236,6 +268,62 @@ final class Tag extends Model implements ITranslatableModel, Sortable
         $normalized = Str::slug($type);
 
         return $normalized === '' ? null : $normalized;
+    }
+
+    /**
+     * A copy of this instance that reads only the tags attached to at least one record of the module, in the bin
+     * included, and refuses the generic CRUD writes: a tag is shared, so a change there would reach the other modules.
+     * It is not a permission. The tags it reads are plain ones, without the limit.
+     */
+    public function limitedToModule(string $module): static
+    {
+        $limited = clone $this;
+        $limited->limited_to_taggable_types = array_map(
+            static fn (string $class): string => new $class()->getMorphClass(),
+            self::taggableClassesOf($module),
+        );
+
+        return $limited;
+    }
+
+    /**
+     * Carries the limit of {@see limitedToModule()}. `newQuery()` is built on this one, so both hold it, and as a plain
+     * condition it stays when the global scopes are removed.
+     *
+     * @return Builder<static>
+     */
+    #[Override]
+    public function newQueryWithoutScopes(): Builder
+    {
+        /** @var Builder<static> $query */
+        $query = parent::newQueryWithoutScopes();
+
+        if ($this->limited_to_taggable_types !== null) {
+            $query->whereIn(
+                $this->getQualifiedKeyName(),
+                Taggable::query()->select('tag_id')->whereIn('taggable_type', $this->limited_to_taggable_types),
+            );
+        }
+
+        return $query;
+    }
+
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function deniedCrudWrites(): array
+    {
+        return $this->limited_to_taggable_types === null ? [] : [...$this->everyGenericCrudWrite(), 'withdraw'];
+    }
+
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function cacheDependencyTables(): array
+    {
+        return $this->limited_to_taggable_types === null ? [] : [CoreTables::Taggables->value];
     }
 
     /**

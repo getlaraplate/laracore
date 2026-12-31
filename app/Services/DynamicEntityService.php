@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Laraplate\Core\Inspector\Entities\Table;
 use Laraplate\Core\Inspector\SchemaInspector;
 use Laraplate\Core\Models\DynamicEntity;
+use Laraplate\Core\Models\Tag;
 use UnexpectedValueException;
 
 /**
@@ -64,7 +65,12 @@ final class DynamicEntityService
         $model = DynamicEntity::tryResolveModel($tableName, $connection, $module);
 
         if (! in_array($model, [null, '', '0'], true)) {
-            return new $model($attributes);
+            $instance = new $model($attributes);
+
+            // At the address of another module the Tag of Core shows only the tags of that module.
+            return $instance instanceof Tag && $module !== null && $module !== '' && strcasecmp(class_module(Tag::class), $module) !== 0
+                ? $instance->limitedToModule($module)
+                : $instance;
         }
 
         // Cache config value to avoid repeated calls

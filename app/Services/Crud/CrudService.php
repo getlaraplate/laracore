@@ -1291,6 +1291,7 @@ class CrudService
     public function withdraw(ModifyRequestData $requestData): CrudResult
     {
         $model = $requestData->model;
+        $this->assertCrudWriteAllowed($model, 'withdraw');
         $this->auth->ensurePermission($requestData->request, $model->getTable(), 'select', $model->getConnectionName());
 
         $modification_key = $requestData->changes['modification'] ?? null;

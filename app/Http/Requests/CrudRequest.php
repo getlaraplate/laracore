@@ -15,6 +15,8 @@ use Laraplate\Core\Models\DynamicEntity;
 use Laraplate\Core\Services\Crud\CrudEntityGuard;
 use Nwidart\Modules\Facades\Module;
 use Override;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use UnexpectedValueException;
 
 /**
  * @property ?string $connection
@@ -101,8 +103,14 @@ abstract class CrudRequest extends FormRequest implements IParsableRequest
         $entity = $this->resolveMainEntity();
         $module = $this->resolveModule();
 
-        /** @phpstan-ignore method.notFound */
-        $this->model = DynamicEntity::resolve($entity, $connection, [], null, $module);
+        try {
+            /** @phpstan-ignore method.notFound */
+            $this->model = DynamicEntity::resolve($entity, $connection, [], null, $module);
+        } catch (UnexpectedValueException $exception) {
+            // No model and no table: the answer of {@see CrudEntityGuard} for an entity that is not served.
+            throw new NotFoundHttpException('Entity not found.', $exception);
+        }
+
         CrudEntityGuard::assertServed($this->model);
         $this->primaryKey = $this->model->getKeyName();
 
