@@ -401,6 +401,7 @@ return [
         'creationSentForApprovalBody' => 'Il record viene creato quando la richiesta è approvata in Modifiche.',
         'deleteFailed' => 'Eliminazione non riuscita.',
         'deletionAwaitingApproval' => 'Un\'eliminazione di questo record è in attesa di approvazione',
+        'importNotAllowed' => 'Importazione non consentita',
         'importQueued' => 'Importazione in coda',
         'importingInBackground' => 'Importazione di :file in background.',
         'loadFailed' => 'Caricamento non riuscito.',

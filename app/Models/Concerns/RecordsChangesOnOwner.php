@@ -95,6 +95,14 @@ trait RecordsChangesOnOwner
     }
 
     /**
+     * The owner that handed itself over to write this part, if any.
+     */
+    public function ownerWritingThis(): ?Model
+    {
+        return $this->history_owner;
+    }
+
+    /**
      * The fields of this part that are its owner's state, as they are now: the locale's row of the owner's snapshot
      * set at a hard delete (D55).
      *

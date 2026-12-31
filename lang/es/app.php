@@ -401,6 +401,7 @@ return [
         'creationSentForApprovalBody' => 'El registro se crea cuando la solicitud se aprueba en Modificaciones.',
         'deleteFailed' => 'Error al eliminar.',
         'deletionAwaitingApproval' => 'Una eliminación de este registro está pendiente de aprobación',
+        'importNotAllowed' => 'Importación no permitida',
         'importQueued' => 'Importación en cola',
         'importingInBackground' => 'Importando :file en segundo plano.',
         'loadFailed' => 'Error al cargar.',

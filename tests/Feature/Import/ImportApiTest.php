@@ -9,11 +9,11 @@ use Laraplate\Core\Import\Enums\ImportSessionStatus;
 use Laraplate\Core\Jobs\ProcessImportSessionJob;
 use Laraplate\Core\Models\ImportRowError;
 use Laraplate\Core\Models\ImportSession;
-use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Support\Import\ImportTestKit;
 
 beforeEach(function (): void {
     Storage::fake('local');
-    $this->actingAs(User::factory()->create());
+    $this->person = ImportTestKit::signIn(ImportTestKit::userOperator('insert', 'update'));
 });
 
 function uploadUsersCsv(): array
@@ -67,7 +67,7 @@ test('a fully mapped session queues the processing job', function (): void {
 });
 
 test('the errors endpoint streams the failure report as csv', function (): void {
-    $session = ImportSession::factory()->create(['status' => ImportSessionStatus::Completed]);
+    $session = ImportSession::factory()->create(['status' => ImportSessionStatus::Completed, 'user_id' => $this->person->getKey()]);
     ImportRowError::factory()->create([
         'import_session_id' => $session->id,
         'row_number' => 7,

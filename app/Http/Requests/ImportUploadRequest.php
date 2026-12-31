@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Http\Requests;
 
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Laraplate\Core\Import\Enums\ImportSourceFormat;
 use Laraplate\Core\Import\Support\EntityImporterRegistry;
+use Laraplate\Core\Import\Support\ImportAuthorization;
+use Laraplate\Core\Models\User;
 
 /**
  * Starts a bulk import: an uploaded file and the target entity to import it into.
@@ -16,9 +19,27 @@ use Laraplate\Core\Import\Support\EntityImporterRegistry;
  */
 final class ImportUploadRequest extends FormRequest
 {
-    public function authorize(): bool
+    /**
+     * An entity the person may not import and one that is not registered get the same answer; only a superadmin, who may
+     * import them all, is told that the key names none.
+     *
+     * @throws AuthorizationException
+     */
+    public function authorize(ImportAuthorization $authorization): bool
     {
-        return $this->user() !== null;
+        $person = $this->user();
+
+        if (! $person instanceof User) {
+            return false;
+        }
+
+        $entity_key = $this->input('entity_key');
+
+        if (is_string($entity_key) && $entity_key !== '') {
+            $authorization->ensureMayImport($person, $entity_key);
+        }
+
+        return true;
     }
 
     /**

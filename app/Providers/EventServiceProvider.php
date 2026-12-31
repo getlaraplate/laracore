@@ -17,6 +17,7 @@ use Laraplate\Core\Authorization\PermissionDecisionMemo;
 use Laraplate\Core\Authorization\PermissionExistenceMemo;
 use Laraplate\Core\Events\ModificationPreProcessingCompleted;
 use Laraplate\Core\Events\ModificationRequiresModeration;
+use Laraplate\Core\Import\Support\ImportWriteGuard;
 use Laraplate\Core\Listeners\FlushCacheLabelsOnModelWrite;
 use Laraplate\Core\Listeners\RemoveOriginOfDeletedRecord;
 use Laraplate\Core\Locking\LockedModelSubscriber;
@@ -85,6 +86,11 @@ final class EventServiceProvider extends ServiceProvider
     #[Override]
     public function boot(): void
     {
+        // Before the lock guard: it answers `true`, and the first answer to a `saving` or a `deleting` ends the event.
+        Event::listen('eloquent.saving: *', [ImportWriteGuard::class, 'saving']);
+        Event::listen('eloquent.deleting: *', [ImportWriteGuard::class, 'deleting']);
+        Event::listen('eloquent.creating: ' . Modification::class, [ImportWriteGuard::class, 'requesting']);
+
         // The lock guard was written but never wired up, so `locking.prevent_modifications`
         // enforced nothing: a record locked by one user could be saved, deleted or replicated by
         // anybody. Subscribing it here is what makes the setting mean something. It stays off by

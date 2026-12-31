@@ -401,6 +401,7 @@ return [
         'creationSentForApprovalBody' => 'Der Datensatz wird erstellt, sobald die Anfrage unter Änderungen freigegeben ist.',
         'deleteFailed' => 'Löschen fehlgeschlagen.',
         'deletionAwaitingApproval' => 'Eine Löschung dieses Datensatzes wartet auf Freigabe',
+        'importNotAllowed' => 'Import nicht erlaubt',
         'importQueued' => 'Import eingereiht',
         'importingInBackground' => ':file wird im Hintergrund importiert.',
         'loadFailed' => 'Laden fehlgeschlagen.',

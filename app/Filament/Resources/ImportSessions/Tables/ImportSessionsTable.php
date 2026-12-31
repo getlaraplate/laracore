@@ -9,10 +9,15 @@ use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Laraplate\Core\Filament\Utils\HasTable;
+use Laraplate\Core\Import\Exceptions\ImportNotAllowedException;
+use Laraplate\Core\Import\Support\ImportAuthorization;
 use Laraplate\Core\Import\Support\ImportLauncher;
 use Laraplate\Core\Models\ImportSession;
+use Laraplate\Core\Models\User;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ImportSessionsTable
@@ -55,8 +60,20 @@ final class ImportSessionsTable
                         ->label(__('app.actions.run'))
                         ->icon(Heroicon::OutlinedPlay)
                         ->requiresConfirmation()
-                        ->visible(static fn (ImportSession $record): bool => app(ImportLauncher::class)->isLaunchable($record))
+                        ->visible(static fn (ImportSession $record): bool => app(ImportLauncher::class)->isLaunchable($record) && self::mayLaunch($record))
                         ->action(static function (ImportSession $record): void {
+                            try {
+                                app(ImportAuthorization::class)->ensureMayLaunch(self::person(), $record);
+                            } catch (AuthorizationException $exception) {
+                                Notification::make()
+                                    ->title(__('app.messages.importNotAllowed'))
+                                    ->body($exception instanceof ImportNotAllowedException ? $exception->getMessage() : null)
+                                    ->danger()
+                                    ->send();
+
+                                return;
+                            }
+
                             $launcher = app(ImportLauncher::class);
                             $missing = $launcher->missingRequiredFields($record);
 
@@ -81,11 +98,35 @@ final class ImportSessionsTable
                     Action::make('downloadErrors')
                         ->label(__('app.actions.errorsCsv'))
                         ->icon(Heroicon::OutlinedArrowDownTray)
-                        ->visible(static fn (ImportSession $record): bool => $record->failed_rows > 0)
+                        ->visible(static fn (ImportSession $record): bool => $record->failed_rows > 0 && self::maySee($record))
                         ->action(static fn (ImportSession $record): StreamedResponse => self::errorReport($record)),
                 );
             },
         );
+    }
+
+    /**
+     * The person signed in to the panel, on its guard.
+     *
+     * @throws AuthorizationException
+     */
+    private static function person(): User
+    {
+        $person = Auth::user();
+
+        throw_unless($person instanceof User, AuthorizationException::class);
+
+        return $person;
+    }
+
+    private static function maySee(ImportSession $record): bool
+    {
+        return app(ImportAuthorization::class)->maySee(self::person(), $record);
+    }
+
+    private static function mayLaunch(ImportSession $record): bool
+    {
+        return app(ImportAuthorization::class)->mayLaunch(self::person(), $record);
     }
 
     private static function errorReport(ImportSession $record): StreamedResponse

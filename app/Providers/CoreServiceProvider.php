@@ -105,6 +105,7 @@ use Laraplate\Core\Import\Events\ImportSessionFailed;
 use Laraplate\Core\Import\Importers\UserImporter;
 use Laraplate\Core\Import\Support\EntityImporterRegistry;
 use Laraplate\Core\Import\Support\ImportFailureReport;
+use Laraplate\Core\Import\Support\ImportTargetResolver;
 use Laraplate\Core\Inspector\SchemaInspector;
 use Laraplate\Core\Install\LaraplateBootstrapServiceProvider;
 use Laraplate\Core\Listeners\LogoutOtherDevicesListener;
@@ -380,6 +381,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         // Singleton so every module registering its importable entities at boot
         // writes into the same registry the import framework later resolves from.
         $this->app->singleton(EntityImporterRegistry::class);
+        $this->app->singleton(ImportTargetResolver::class);
 
         // Singleton so the import command and the Searchable hook share one run.
         $this->app->singleton(DeferredSearchIndexing::class);

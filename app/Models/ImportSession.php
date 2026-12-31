@@ -8,10 +8,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Laraplate\Core\Contracts\RestrictsCrudWrites;
 use Laraplate\Core\Database\Factories\ImportSessionFactory;
 use Laraplate\Core\Enums\CoreTables;
 use Laraplate\Core\Import\Enums\ImportSessionStatus;
 use Laraplate\Core\Import\Enums\ImportSourceFormat;
+use Laraplate\Core\Models\Concerns\DeniesGenericCrudWrites;
 use Override;
 
 /**
@@ -19,6 +21,9 @@ use Override;
  * chosen target entity and column mapping, the run status and the per-outcome
  * counters. It is the durable record a preview reads from, the queued job advances,
  * and the UI polls for progress.
+ *
+ * Its author, file, mapping and status decide what an import writes and with whose permissions, so it is written by the
+ * import only, never by the generic CRUD.
  *
  * @property int $id
  * @property int|null $user_id
@@ -42,8 +47,9 @@ use Override;
  * @property array<array-key, mixed>|null $mapping Target field name => source column header
  * @property array<array-key, mixed>|null $options Reader hints: delimiter, etc.
  */
-final class ImportSession extends Model
+final class ImportSession extends Model implements RestrictsCrudWrites
 {
+    use DeniesGenericCrudWrites;
     use HasFactory;
 
     /**

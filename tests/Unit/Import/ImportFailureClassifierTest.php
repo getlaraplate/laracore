@@ -182,3 +182,10 @@ it('builds a failure carrying resource, id, stage, kind, class, message and sign
         ->and($failure->message)->toBe('Story 74 has no title')
         ->and($failure->signature)->toBe((new ImportFailureClassifier)->signature(new RuntimeException('Story 74 has no title'), ImportFailureStage::Map, 'stories'));
 });
+
+it('keeps the paths and the addresses of a readable message for the operator of the console', function (string $message): void {
+    expect((new ImportFailureClassifier)->message(new RuntimeException($message)))->toBe($message);
+})->with([
+    'a file' => ['Could not open /srv/app/storage/x.ods for reading!'],
+    'an address of the site' => ['Story /it/news/hello has no title'],
+]);

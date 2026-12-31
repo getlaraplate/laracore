@@ -401,6 +401,7 @@ return [
         'creationSentForApprovalBody' => 'The record is created once the request is approved in Modifications.',
         'deleteFailed' => 'Delete failed.',
         'deletionAwaitingApproval' => 'A deletion of this record is waiting for approval',
+        'importNotAllowed' => 'Import not allowed',
         'importQueued' => 'Import queued',
         'importingInBackground' => 'Importing :file in the background.',
         'loadFailed' => 'Load failed.',

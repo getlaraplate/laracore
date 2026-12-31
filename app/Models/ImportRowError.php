@@ -8,8 +8,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Laraplate\Core\Contracts\IsPartOfParent;
+use Laraplate\Core\Contracts\RestrictsCrudWrites;
 use Laraplate\Core\Database\Factories\ImportRowErrorFactory;
 use Laraplate\Core\Enums\CoreTables;
+use Laraplate\Core\Models\Concerns\DeniesGenericCrudWrites;
 use Override;
 
 /**
@@ -25,8 +27,9 @@ use Override;
  * @property array<array-key, mixed> $errors Field name => list of messages; "_" for row-level
  * @property array<array-key, mixed>|null $raw The raw mapped row that failed, for the downloadable report
  */
-final class ImportRowError extends Model implements IsPartOfParent
+final class ImportRowError extends Model implements IsPartOfParent, RestrictsCrudWrites
 {
+    use DeniesGenericCrudWrites;
     use HasFactory;
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Http\Controllers;
 
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,10 +13,12 @@ use Laraplate\Core\Http\Requests\ImportUploadRequest;
 use Laraplate\Core\Import\Enums\ImportSessionStatus;
 use Laraplate\Core\Import\Enums\ImportSourceFormat;
 use Laraplate\Core\Import\Support\EntityImporterRegistry;
+use Laraplate\Core\Import\Support\ImportAuthorization;
 use Laraplate\Core\Import\Support\ImportLauncher;
 use Laraplate\Core\Import\Support\ImportPreviewService;
 use Laraplate\Core\Import\ValueObjects\ImportField;
 use Laraplate\Core\Models\ImportSession;
+use Laraplate\Core\Models\User;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -26,16 +29,24 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 final class ImportSessionController extends Controller
 {
-    public function __construct(private readonly ImportPreviewService $preview) {}
+    public function __construct(
+        private readonly ImportPreviewService $preview,
+        private readonly ImportAuthorization $authorization,
+    ) {}
 
     /**
-     * The registered importable entities and their target fields, for the picker.
+     * The entities the person may import and their target fields, for the picker.
      */
-    public function entities(EntityImporterRegistry $registry): JsonResponse
+    public function entities(Request $request, EntityImporterRegistry $registry): JsonResponse
     {
+        $person = $request->user();
         $entities = [];
 
         foreach ($registry->all() as $importer) {
+            if (! $person instanceof User || ! $this->authorization->mayImport($person, $importer->key())) {
+                continue;
+            }
+
             $entities[] = [
                 'key' => $importer->key(),
                 'label' => $importer->label(),
@@ -81,9 +92,13 @@ final class ImportSessionController extends Controller
 
     /**
      * The mapping grid: columns, sample rows, target fields and a suggested mapping.
+     *
+     * @throws AuthorizationException when the person may not import the entity
      */
     public function preview(ImportSession $import, Request $request): JsonResponse
     {
+        $this->authorization->ensureMayImport($this->person($request), $import->entity_key);
+
         $limit = max(1, min(100, (int) $request->integer('limit', 20)));
 
         return response()->json(['data' => $this->preview->preview($import, $limit)->toArray()]);
@@ -110,9 +125,13 @@ final class ImportSessionController extends Controller
 
     /**
      * Queue the import. Requires a mapping that covers every required field.
+     *
+     * @throws AuthorizationException when the person, or the author the import runs as, may not import the entity
      */
-    public function run(ImportSession $import, ImportLauncher $launcher): JsonResponse
+    public function run(ImportSession $import, Request $request, ImportLauncher $launcher): JsonResponse
     {
+        $this->authorization->ensureMayLaunch($this->person($request), $import);
+
         if (! $launcher->isLaunchable($import)) {
             return response()->json(['message' => 'This import is already running or finished.'], Response::HTTP_CONFLICT);
         }
@@ -157,6 +176,18 @@ final class ImportSessionController extends Controller
 
             fclose($handle);
         }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    /**
+     * @throws AuthorizationException
+     */
+    private function person(Request $request): User
+    {
+        $person = $request->user();
+
+        throw_unless($person instanceof User, AuthorizationException::class, 'User not allowed to access this resource');
+
+        return $person;
     }
 
     /**
