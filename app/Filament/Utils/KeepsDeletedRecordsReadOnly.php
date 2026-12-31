@@ -28,6 +28,7 @@ use Override;
 trait KeepsDeletedRecordsReadOnly
 {
     use ReportsLockRefusal;
+    use ShowsModelValidation;
 
     /**
      * Told to the relation managers of the page once its record is restored, see {@see IsReadOnlyForDeletedOwner}.

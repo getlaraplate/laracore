@@ -6,7 +6,9 @@ namespace Laraplate\Core\Filament\Utils;
 
 use Carbon\CarbonInterface;
 use Filament\Actions\Action;
+use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Notifications\Notification;
@@ -20,9 +22,8 @@ use Throwable;
 
 /**
  * Asks who holds a record before the page restores it, deletes it or deletes it for good, and tells the user when the
- * lock refuses, instead of answering with a server error.
- *
- * A save is not covered.
+ * lock refuses, instead of answering with a server error. A save finds out from the lock itself: the transaction of the
+ * panel leaves nothing of it, and what was typed stays in the form.
  *
  * It comes with {@see HasRecords} for the lists and with {@see KeepsDeletedRecordsReadOnly} for the create and edit
  * pages. The bulk actions of {@see HasTable} ask in {@see ReportsBulkOutcome}, record by record.
@@ -53,27 +54,30 @@ trait ReportsLockRefusal
     }
 
     /**
-     * The lock met once the operation has started, as that of another record it reaches. What was written before it
-     * stays, so the exception is reported. Called by Livewire, with these argument names, for whatever a method of the
-     * page throws.
+     * The lock met once the write has started: that of the record saved, or that of another record the operation
+     * reaches, which is reported because nobody asked for it. The transaction of the panel has been rolled back. Called
+     * by Livewire, with these argument names, for whatever a method of the page throws.
      */
     public function exceptionReportsLockRefusal(Throwable $e, callable $stopPropagation): void
     {
-        $action = $this->getMountedAction();
-
-        if (! $e instanceof LockedModelException || ! self::operationTheLockMayRefuse($action) instanceof Operation) {
+        if (! $e instanceof LockedModelException) {
             return;
         }
 
-        report($e);
-        $record = $action?->getRecord();
+        $action = $this->getMountedAction();
+
+        if (self::operationTheLockMayRefuse($action) instanceof Operation) {
+            report($e);
+        }
+
+        $record = $action instanceof Action ? $action->getRecord() : ($this->record ?? null);
 
         // The write that was refused left its values on the record: a refused restore would look restored.
         if ($record instanceof Model && $record->exists) {
             $record->refresh();
         }
 
-        $this->tellLockRefusal($record instanceof Model ? $record : null);
+        $this->tellLockRefusal($record instanceof Model ? $record : null, closing: ! $action instanceof EditAction && ! $action instanceof CreateAction);
         $stopPropagation();
     }
 
@@ -116,11 +120,16 @@ trait ReportsLockRefusal
             : __('app.locking.held.by_until', ['user' => $owner, 'until' => $deadline]);
     }
 
-    private function tellLockRefusal(?Model $record): void
+    /**
+     * @param  bool  $closing  whether the window of the action goes away: one that holds a form keeps what was typed
+     */
+    private function tellLockRefusal(?Model $record, bool $closing = true): void
     {
         $description = $record instanceof Model && $record->exists ? self::describeLockOf($record) : null;
 
-        $this->unmountAction();
+        if ($closing) {
+            $this->unmountAction();
+        }
 
         Notification::make()
             ->danger()

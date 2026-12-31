@@ -21,6 +21,7 @@ use ReflectionClass;
 trait HasRecords
 {
     use ReportsLockRefusal;
+    use ShowsModelValidation;
 
     /**
      * @var list<\Filament\Tables\Grouping\Group|string>

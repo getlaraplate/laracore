@@ -36,6 +36,7 @@ use Laraplate\Core\Filament\Plugins\ContentLanguageSwitchPlugin;
 use Laraplate\Core\Filament\Plugins\EnvironmentIndicatorPlugin;
 use Laraplate\Core\Filament\Plugins\LanguageSwitchPlugin;
 use Laraplate\Core\Filament\Support\ModuleFilamentPlugins;
+use Laraplate\Core\Filament\Support\PanelAbilities;
 use Laraplate\Core\Http\Middleware\AddContext;
 use Laraplate\Core\Http\Middleware\ApplyBackofficeContentLocale;
 use Laraplate\Core\Http\Middleware\ApplyDatabaseSettingsOverlay;
@@ -154,6 +155,13 @@ class LaraplatePanelProvider extends PanelProvider
                 LanguageSwitchPlugin::make(),
                 ContentLanguageSwitchPlugin::make(),
             ])
+            // PERMISSIONS
+            // The abilities of the models are answered by a rule of the gate, see CoreServiceProvider::registerAuths().
+            ->bootUsing(static function (): void {
+                PanelAbilities::governRelationActions();
+            })
+            // A save is whole or nothing: Filament writes the relationships of a form before its record.
+            ->databaseTransactions()
             // AUTHENTICATION
             ->login(Login::class)
             ->profile(EditProfile::class)

@@ -154,6 +154,8 @@ final class SettingsTable
     private static function runActionAction(): Action
     {
         return Action::make('runSettingAction')
+            // A command opens the transactions it needs, and may run for long.
+            ->databaseTransaction(false)
             ->hiddenLabel()
             ->icon(Heroicon::OutlinedPlay)
             ->tooltip(static fn (Setting $record): string => (string) $record->action_command)

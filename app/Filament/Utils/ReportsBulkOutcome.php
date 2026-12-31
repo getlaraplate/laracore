@@ -137,7 +137,8 @@ trait ReportsBulkOutcome
         try {
             throw_if($operation instanceof Operation && HeldRecord::refuses($record, $operation), LockedModelException::class, 'This model is locked');
 
-            if ($apply($record)) {
+            // Each record on its own: one that is refused leaves nothing behind, and the others go on.
+            if ($record->getConnection()->transaction(static fn (): ?bool => $apply($record))) {
                 return new BulkOutcome($id, BulkOutcomeStatus::Applied);
             }
         } catch (Throwable $exception) {
