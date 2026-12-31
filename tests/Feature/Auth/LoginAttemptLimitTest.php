@@ -3,10 +3,16 @@
 declare(strict_types=1);
 
 use App\Models\User as AppUser;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
+use Laraplate\Core\Auth\LoginAttemptLimit;
 use Laraplate\Core\Auth\LoginIdentifier;
 use Laraplate\Core\Casts\SettingTypeEnum;
 use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
@@ -14,46 +20,10 @@ use Laraplate\Core\Models\Role;
 use Laraplate\Core\Models\Setting;
 use Laraplate\Core\Models\User;
 use Laraplate\Core\Services\PerModelSettingResolver;
-use Laraplate\Core\Services\SettingsCacheCoordinator;
+use Laraplate\Core\Tests\Support\LoginAttemptSetting;
 use Laravel\Fortify\Features;
 
-const LOGIN_LIMIT_SETTING = 'auth.login.max_attempts';
 const LOGIN_LIMIT_ADDRESS = '203.0.113.5';
-
-/**
- * Stores the value as an operator does, replacing the one saved before.
- */
-function saveLoginLimit(mixed $value): void
-{
-    $setting = Setting::query()->where('name', LOGIN_LIMIT_SETTING)->first();
-
-    if ($setting instanceof Setting) {
-        $setting->setSkipValidation(true);
-        $setting->setForcedApprovalUpdate(true);
-        $setting->forceFill(['value' => $value])->save();
-
-        return;
-    }
-
-    // The column refuses an SQL null: a row without a value holds the JSON one, which only a raw write leaves.
-    if ($value === null) {
-        saveLoginLimit(7);
-        Setting::query()->toBase()->where('name', LOGIN_LIMIT_SETTING)->update(['value' => 'null']);
-        app(SettingsCacheCoordinator::class)->flushAll();
-
-        return;
-    }
-
-    Setting::factory()->persistedWithoutApprovalCapture()->create([
-        'name' => LOGIN_LIMIT_SETTING,
-        'module' => 'Core',
-        'value' => $value,
-        'choices' => null,
-        'encrypted' => false,
-        'type' => SettingTypeEnum::Integer,
-        'group_name' => 'auth',
-    ]);
-}
 
 function loginLimitAccount(string $username): AppUser
 {
@@ -77,7 +47,7 @@ function loginLimitAccount(string $username): AppUser
  */
 function attemptLogin(array $credentials, string $address = LOGIN_LIMIT_ADDRESS, array $query = []): TestResponse
 {
-    config()->set('core.' . LOGIN_LIMIT_SETTING, null);
+    config()->set('core.' . LoginAttemptLimit::SETTING, null);
     app()->forgetInstance(PerModelSettingResolver::class);
 
     return test()
@@ -105,20 +75,41 @@ function answeredLogins(int $attempts, Closure $attempt): int
     return $attempts;
 }
 
+/**
+ * Makes the database match usernames and emails as the default collation of MySQL and MariaDB does (the Unicode
+ * algorithm at its first level): case and accents do not count, and U+2776, a one in a circle, equals 1.
+ */
+function matchAccountsLikeMySql(): void
+{
+    $collator = new Collator('root');
+    $collator->setStrength(Collator::PRIMARY);
+    $pdo = DB::connection()->getPdo();
+    $compare = static fn (string $first, string $second): int => (int) $collator->compare($first, $second);
+
+    $pdo instanceof Pdo\Sqlite
+        ? $pdo->createCollation('unicode_ci', $compare)
+        : $pdo->sqliteCreateCollation('unicode_ci', $compare);
+
+    Schema::table((new User)->getTable(), static function (Blueprint $table): void {
+        $table->string('username')->nullable()->collation('unicode_ci')->change();
+        $table->string('email')->nullable()->collation('unicode_ci')->change();
+    });
+}
+
 describe('the setting', function (): void {
     it('is seeded with five attempts a minute and says that 0 is no limit', function (): void {
-        $definition = collect(CoreDatabaseSeeder::runtimeSettingDefinitions())->firstWhere('name', LOGIN_LIMIT_SETTING);
+        $definition = collect(CoreDatabaseSeeder::runtimeSettingDefinitions())->firstWhere('name', 'auth.login.max_attempts');
 
         expect($definition)->not->toBeNull()
             ->and($definition['value'])->toBe(5)
             ->and($definition['type'])->toBe(SettingTypeEnum::Integer)
             ->and($definition['group_name'])->toBe('auth')
-            ->and($definition['description'])->toContain('0 = no limit')
+            ->and($definition['description'])->toContain('0 = no limit')->toContain('the backoffice counts the whole address')
             ->and($definition)->not->toHaveKey('is_public');
     });
 
     it('is the number of attempts a minute', function (int $limit): void {
-        saveLoginLimit($limit);
+        LoginAttemptSetting::save($limit);
         loginLimitAccount('victim');
 
         expect(answeredLogins($limit + 2, static fn (): TestResponse => attemptLogin(['email' => 'victim@example.test'])))->toBe($limit);
@@ -131,7 +122,7 @@ describe('the setting', function (): void {
     })->with(['two' => 2, 'five' => 5, 'eight' => 8]);
 
     it('turns the limit off with 0', function (): void {
-        saveLoginLimit(0);
+        LoginAttemptSetting::save(0);
         loginLimitAccount('victim');
 
         expect(answeredLogins(12, static fn (): TestResponse => attemptLogin(['email' => 'victim@example.test'])))->toBe(12);
@@ -140,12 +131,12 @@ describe('the setting', function (): void {
     });
 
     it('counts as five when there is no row', function (): void {
-        expect(Setting::query()->where('name', LOGIN_LIMIT_SETTING)->exists())->toBeFalse()
+        expect(Setting::query()->where('name', LoginAttemptLimit::SETTING)->exists())->toBeFalse()
             ->and(answeredLogins(7, static fn (): TestResponse => attemptLogin(['email' => 'victim@example.test'])))->toBe(5);
     });
 
     it('counts as five when the value is not a number of attempts', function (mixed $value): void {
-        saveLoginLimit($value);
+        LoginAttemptSetting::save($value);
 
         expect(answeredLogins(7, static fn (): TestResponse => attemptLogin(['email' => 'victim@example.test'])))->toBe(5);
     })->with([
@@ -158,24 +149,98 @@ describe('the setting', function (): void {
     ]);
 
     it('holds from the next request after a change', function (): void {
-        saveLoginLimit(2);
+        LoginAttemptSetting::save(2);
         $attempt = static fn (): TestResponse => attemptLogin(['email' => 'victim@example.test']);
         expect(answeredLogins(3, $attempt))->toBe(2);
 
-        saveLoginLimit(4);
+        LoginAttemptSetting::save(4);
         expect(answeredLogins(3, $attempt))->toBe(2);
 
-        saveLoginLimit(0);
+        LoginAttemptSetting::save(0);
         expect(answeredLogins(3, $attempt))->toBe(3);
 
-        saveLoginLimit(1);
+        LoginAttemptSetting::save(1);
         expect(answeredLogins(1, $attempt))->toBe(0);
     });
 });
 
+it('lets nobody in and asks for no password while the settings cannot be read', function (): void {
+    loginLimitAccount('victim');
+    Event::fake([Failed::class]);
+
+    foreach (['wrong', 'Password1!', 'Password1!'] as $password) {
+        $settings = Mockery::mock(PerModelSettingResolver::class)->makePartial();
+        $settings->shouldReceive('overlay')->andThrow(new RuntimeException('settings out of reach'));
+        config()->set('core.' . LoginAttemptLimit::SETTING, null);
+        $this->app->instance(PerModelSettingResolver::class, $settings);
+
+        $response = $this->postJson(route('login.store'), ['email' => 'victim@example.test', 'password' => $password]);
+
+        $response->assertInternalServerError();
+        expect($response->exception?->getMessage())->toBe('settings out of reach');
+        $this->assertGuest();
+    }
+
+    Event::assertNotDispatched(Failed::class);
+});
+
+describe('a database that matches more spellings than the limit folds', function (): void {
+    beforeEach(function (): void {
+        LoginAttemptSetting::save(3);
+        matchAccountsLikeMySql();
+    });
+
+    it('never signs in an account counted under another key', function (string $column, string $suffix): void {
+        $account = loginLimitAccount('user-20417');
+        $spelling = "user-204\u{2776}7" . $suffix;
+        expect(User::query()->where($column, $spelling)->first()?->is($account))->toBeTrue();
+
+        attemptLogin(['email' => 'someone@example.test', $column => $spelling, 'password' => 'Password1!'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['email' => trans('auth.failed')]);
+        $this->assertGuest();
+    })->with([
+        'username' => ['username', ''],
+        'email' => ['email', '@example.test'],
+    ]);
+
+    it('signs in with capitals and accents the database matches', function (array $credentials): void {
+        $account = loginLimitAccount('jose.nunez');
+
+        attemptLogin(['email' => 'someone@example.test', ...$credentials, 'password' => 'Password1!'])->assertSuccessful();
+        $this->assertAuthenticatedAs($account);
+    })->with([
+        'username in capitals' => [['username' => 'JOSE.NUNEZ']],
+        'username with accents' => [['username' => 'José.Núñez']],
+        'email in capitals' => [['email' => 'JOSE.NUNEZ@EXAMPLE.TEST']],
+        'email with accents' => [['email' => 'josé.núñez@example.test']],
+    ]);
+
+    it('folds a capital letter as its small one, also where the two are written differently in ASCII', function (): void {
+        // Fortify lowercases the email between the limiter and the provider. Transliterated, a capital xi is "Ks" and
+        // a small one is "x": folded before the case, one account would have two keys.
+        $account = loginLimitAccount('ξένια');
+
+        attemptLogin(['username' => 'ΞΈΝΙΑ', 'email' => 'x@example.test', 'password' => 'Password1!'])->assertSuccessful();
+        $this->assertAuthenticatedAs($account);
+        auth()->logout();
+
+        expect(answeredLogins(3, static fn (): TestResponse => attemptLogin(['email' => 'ΞΈΝΙΑ@example.test'])))->toBe(3);
+        attemptLogin(['email' => 'ξένια@example.test', 'password' => 'Password1!'])->assertTooManyRequests();
+    });
+
+    it('signs in a name without an ASCII letter', function (string $name): void {
+        $account = loginLimitAccount('someone');
+        $account->forceFill(['username' => $name])->saveQuietly();
+
+        attemptLogin(['username' => $name, 'email' => 'x@example.test', 'password' => 'Password1!'])->assertSuccessful();
+        $this->assertAuthenticatedAs($account);
+    })->with(['kanji' => '山田太郎', 'cyrillic' => 'Мария', 'pictures' => "\u{1F642}\u{1F680}"]);
+});
+
 describe('who is counted', function (): void {
     beforeEach(function (): void {
-        saveLoginLimit(3);
+        LoginAttemptSetting::save(3);
     });
 
     it('is the username when the request has one, whatever the email', function (): void {
@@ -280,7 +345,7 @@ describe('who is counted', function (): void {
 
 describe('the second factor', function (): void {
     beforeEach(function (): void {
-        saveLoginLimit(0);
+        LoginAttemptSetting::save(0);
     });
 
     it('keeps its five codes a minute when the sign in has no limit', function (): void {

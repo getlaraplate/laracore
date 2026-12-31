@@ -4,26 +4,12 @@ declare(strict_types=1);
 
 use App\Models\User as AppUser;
 use Filament\Facades\Filament;
-use Laraplate\Core\Casts\SettingTypeEnum;
 use Laraplate\Core\Filament\Pages\Login;
 use Laraplate\Core\Models\Role;
-use Laraplate\Core\Models\Setting;
 use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Support\LoginAttemptSetting;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
-
-function saveBackofficeLoginLimit(int $value): void
-{
-    Setting::factory()->persistedWithoutApprovalCapture()->create([
-        'name' => 'auth.login.max_attempts',
-        'module' => 'Core',
-        'value' => $value,
-        'choices' => null,
-        'encrypted' => false,
-        'type' => SettingTypeEnum::Integer,
-        'group_name' => 'auth',
-    ]);
-}
 
 function attemptBackofficeLogin(string $password = 'wrong'): Testable
 {
@@ -59,7 +45,7 @@ it('is the sign in page of the panel', function (): void {
 });
 
 it('allows as many attempts a minute as the setting says', function (int $limit): void {
-    saveBackofficeLoginLimit($limit);
+    LoginAttemptSetting::save($limit);
 
     expectBackofficeLoginLimit($limit);
 })->with(['three' => 3, 'seven' => 7]);
@@ -69,7 +55,7 @@ it('allows five attempts a minute when there is no setting', function (): void {
 });
 
 it('has no limit with 0', function (): void {
-    saveBackofficeLoginLimit(0);
+    LoginAttemptSetting::save(0);
 
     for ($number = 1; $number <= 8; $number++) {
         attemptBackofficeLogin()->assertHasErrors(['data.email'])->assertNotNotified();

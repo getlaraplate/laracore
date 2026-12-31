@@ -100,7 +100,7 @@ final class CoreDatabaseSeeder extends Seeder implements DeclaresSeedDependencie
             self::setting('auth.passkeys.enabled', false, SettingTypeEnum::Boolean, 'auth', 'Enable passkey login (an addition to the password, never a replacement)'),
             self::setting('auth.licenses.enabled', false, SettingTypeEnum::Boolean, 'auth', 'Enable user license checks'),
             self::setting('auth.social_login.enabled', false, SettingTypeEnum::Boolean, 'auth', 'Enable social login providers'),
-            self::setting(LoginAttemptLimit::SETTING, LoginAttemptLimit::DEFAULT_PER_MINUTE, SettingTypeEnum::Integer, 'auth', 'Sign in attempts allowed per minute for one account from one address (0 = no limit); two-factor codes keep their own fixed limit'),
+            self::setting(LoginAttemptLimit::SETTING, LoginAttemptLimit::DEFAULT_PER_MINUTE, SettingTypeEnum::Integer, 'auth', 'Sign in attempts allowed per minute for one account from one address (0 = no limit); the backoffice counts the whole address; two-factor codes keep their own fixed limit'),
             self::setting('locking.unlock_allowed', true, SettingTypeEnum::Boolean, 'locking', 'Allow unlocking locked records'),
             self::setting('locking.prevent_modifications', true, SettingTypeEnum::Boolean, 'locking', 'Whether saves, deletes, and replicates on locked models should be blocked'),
             self::setting('locking.prevent_notifications', false, SettingTypeEnum::Boolean, 'locking', 'Prevents notifications to locked records'),

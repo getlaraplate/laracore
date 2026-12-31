@@ -36,7 +36,7 @@ final class FortifyCredentialsProvider implements IAuthenticationProvider
             ? null
             : User::query()->has('roles')->where($identifier->column, $identifier->value)->first();
 
-        if (! $user || ! is_string($password) || ! Hash::check($password, $user->password)) {
+        if (! $user || ! $identifier->countsAgainst($user) || ! is_string($password) || ! Hash::check($password, $user->password)) {
             return [
                 'success' => false,
                 'user' => null,

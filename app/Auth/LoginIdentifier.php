@@ -6,6 +6,7 @@ namespace Laraplate\Core\Auth;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Laraplate\Core\Models\User;
 
 /**
  * Who a password sign in asks for: the username when the request has one, else the email.
@@ -37,15 +38,36 @@ final readonly class LoginIdentifier
     }
 
     /**
-     * The key attempts are counted under, for one address. A database may match an account whatever the case, the
-     * accents, the spaces around or the invisible characters of what was typed: those spellings share one key. A
-     * request that names nobody is counted for its address alone.
+     * The key attempts are counted under, for one address. A request that names nobody is counted for its address
+     * alone.
      */
     public function throttleKey(?string $address): string
     {
-        $spelling = Str::lower(Str::transliterate($this->value ?? '', ''));
+        return self::fold($this->value ?? '') . '|' . $address;
+    }
 
-        return preg_replace('/[^\x21-\x7E]+/', '', $spelling) . '|' . $address;
+    /**
+     * Whether attempts on this account are counted under the key of what was typed. A database may match more
+     * spellings than the key folds (MySQL and MariaDB hold a one in a circle equal to 1): a password tried under
+     * such a spelling would not count against the account, so it must not be able to succeed.
+     */
+    public function countsAgainst(User $user): bool
+    {
+        $stored = $user->getAttribute($this->column);
+
+        return $this->value !== null && is_string($stored) && self::fold($stored) === self::fold($this->value);
+    }
+
+    /**
+     * One spelling for the case, the accents, the spaces and the invisible characters a database may ignore. The case
+     * goes first: Fortify lowercases the email after the limiter read it, and some capitals are transliterated
+     * differently from their small letter.
+     */
+    private static function fold(string $value): string
+    {
+        $spelling = Str::lower(Str::transliterate(Str::lower($value), ''));
+
+        return (string) preg_replace('/[^\x21-\x7E]+/', '', $spelling);
     }
 
     /**
