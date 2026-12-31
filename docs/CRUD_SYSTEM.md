@@ -283,8 +283,9 @@ Some models must never be written through the generic verbs: posted accounting v
 stock movements and other rows derived by a service that enforces invariants CRUD cannot.
 Such a model implements `Laraplate\Core\Contracts\RestrictsCrudWrites` and lists the
 operations it denies in `deniedCrudWrites()`, a subset of `insert`, `update`, `delete`,
-`forceDelete`, `restore`, `approve`, `disapprove`, `lock` and `unlock`. The
-`DeniesGenericCrudWrites` trait denies all of them.
+`forceDelete`, `restore`, `approve`, `disapprove`, `withdraw`, `lock` and `unlock`. The
+`DeniesGenericCrudWrites` trait denies all of them except `withdraw`, which drops a pending
+request and writes nothing on the record: a model that must refuse it too adds it to the list.
 
 ```php
 final class StockMovement extends Model implements RestrictsCrudWrites
@@ -297,6 +298,10 @@ final class StockMovement extends Model implements RestrictsCrudWrites
 check, and throws `CrudWriteNotAllowedException`, which `CrudController` answers with `403`.
 A model that does not implement the contract is unaffected, and services and domain actions
 that write the model directly are not subject to it.
+
+The contract belongs to the model, so it does not cover the raw table: with the
+`crud.dynamic_entities` setting on, the same rows can be written under the name of their table.
+See [Raw tables](#raw-tables).
 
 #### Responses
 
@@ -956,6 +961,48 @@ Resolution is based on:
 1. Registered entity mappings
 2. Table name matching
 3. Class name convention
+
+An entity that nothing matches is answered with `404` and `Entity not found.`, on every CRUD route.
+
+### The tags of one module
+
+Tags are shared by every module and live in Core (see `docs/rag/MODULE.md`, *Tags*). They have two kinds of address:
+
+| Address | Answers | Writes |
+|---|---|---|
+| `core/tags` | every tag, also one that no record carries | as any entity, under the `default.core_tags.*` permissions |
+| `{module}/tags`, such as `cms/tags` | the tags that at least one record of the module carries, records in the bin included | refused with `403`, all of them |
+
+The second one exists for every module that has a model using Core's `HasTags`, the application's own (`app/tags`)
+included, and needs no registration. A module with no such model has no tags: `404`. A module with a `Tag` model of its
+own keeps that one under its address.
+
+The limit holds for the list, the detail, the history, the freshness check, the facets, the aggregates and the graph. A
+tag that only another module uses is a `404` on `{module}/tags`. In a list asked with `abilities[]`, both abilities are
+`false`: a tag is shared, so a change made for one module would reach the others. Change it on `core/tags`.
+
+**The limit is not a permission.** Both addresses ask for `default.core_tags.select` and apply its ACLs, so whoever
+reads `cms/tags` also reads every tag on `core/tags`. To hide tags from somebody, use an ACL.
+
+A tag is not searchable and is not a tree, so `/search` and `/tree` answer `400` on both addresses. A tag does not
+know the records that carry it: ask for the records, and filter them by `tags`.
+
+In code, `new Tag()->limitedToModule('cms')` gives the same limited model. The limit is a plain condition of the query,
+so a bare `orWhere()` on it escapes the limit: put the alternatives in a `where()` closure.
+
+### Raw tables
+
+With the `crud.dynamic_entities` setting on (**off by default**), a name that matches no model but is the name of a
+table is answered with the rows of that table, through a `DynamicEntity` built from its columns. The permissions of
+the table still apply. What the model of that table adds does not:
+
+- a model that implements `RestrictsCrudWrites` refuses writes only under its own name. Under the name of its table the
+  same rows can be written by whoever holds the permission: `erp/journal_entries` refuses an `update`,
+  `erp/erp_journal_entries` does not;
+- `{module}/core_tags` answers with every tag and accepts writes, for any module, while `{module}/tags` is limited and
+  only reads.
+
+Turn it on only where everybody who holds a write permission on such a table may use it without those limits.
 
 ## ACL Integration
 
@@ -1802,6 +1849,7 @@ Contract covered by `tests/Feature/Controllers/CrudFreshnessTest.php`.
 
 - [ACL System](./ACL_SYSTEM.md) - Row-level security
 - [API access control](./rag/API_ACCESS_CONTROL.md) - Guards, tokens, default roles, related records, media projection
+- [Upgrading: the tags move from the CMS to Core](./UPGRADING_TAGS_TO_CORE.md) - For an installation with tags in the CMS
 - [Permissions](./PERMISSIONS.md) - Permission system
 - [Roles](./ROLES.md) - Role hierarchy
 

@@ -105,12 +105,14 @@ Public list of `guest` (`api`), all `select`:
 | `cms_contents_references` | owner content published | |
 | `vend_media` | owner is a published CMS content (relation filter with morph type) | safe media projection |
 | `core_taxonomies` (CMS categories) | scopes `valid` and `active` plus a relation filter on the CMS entity type (the table is shared) | |
-| `cms_tags`, `cms_locations` | none | |
+| `core_tags`, `cms_locations` | none | |
 | `cms_contributors` | none | `user_id`, `user`, `shared_components` |
 | `cms_comments` | none (pending comments never reach the table) | `user_id` |
 | `cms_contents_ratings` | none | `user_id` |
 
-"None" means no default ACL, not that ACLs are excluded: an installation may add its own. A guard test fails when the
+"None" means no default ACL, not that ACLs are excluded: an installation may add its own. The grant on `core_tags`
+comes from the CMS, for the tags of the public contents, but it reads every tag: `cms/tags` is a shorter list, not a
+narrower permission (see `CRUD_SYSTEM.md`, *The tags of one module*). A guard test fails when the
 `api` guest grants differ from this list or when the `web` guest holds any permission.
 
 The publisher (a `web` role) also holds `core_settings.select`, narrowed to public settings by an ACL, and

@@ -2,15 +2,23 @@
 
 declare(strict_types=1);
 
+use App\Models\TaggedNote;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Exceptions\EntityNotFoundException;
+use Laraplate\Core\Helpers\HelpersCache;
 use Laraplate\Core\Inspector\Entities\Column;
 use Laraplate\Core\Inspector\Entities\ForeignKey;
 use Laraplate\Core\Inspector\Entities\Index;
 use Laraplate\Core\Inspector\SchemaInspector;
 use Laraplate\Core\Models\DynamicEntity;
+use Laraplate\Core\Models\Tag;
 use Laraplate\Core\Services\DynamicEntityService;
+use Laraplate\Core\Tests\Stubs\FakeModuleNamespaceResolver;
+use Laraplate\Core\Tests\Stubs\ModuleTags\Tag as ModuleTag;
+use Laraplate\Core\Tests\Stubs\ModuleTags\TaggedRecord;
 
 beforeEach(function (): void {
     DynamicEntityService::reset();
@@ -202,7 +210,7 @@ it('verifyTableExistence throws when table is missing', function (): void {
     $entity = new DynamicEntity();
     $entity->setTable('missing_table_' . bin2hex(random_bytes(4)));
 
-    expect(fn () => $method->invoke($entity))->toThrow(UnexpectedValueException::class);
+    expect(fn () => $method->invoke($entity))->toThrow(EntityNotFoundException::class);
 });
 
 it('setPrimaryKeyInfo handles composite primary keys', function (): void {
@@ -383,3 +391,37 @@ it('keeps the inspected rules through serialization', function (): void {
 
     expect($restored->getRules()[DynamicEntity::DEFAULT_RULE]['qty'] ?? [])->toContain('min:0');
 });
+
+it('prefers the Tag a module owns over the one of Core', function (): void {
+    app()->instance(IModuleNamespaceResolver::class, new FakeModuleNamespaceResolver(
+        ['Blog' => 'Laraplate\\Core\\Tests\\Stubs\\ModuleTags'],
+        fallback: app(IModuleNamespaceResolver::class),
+    ));
+
+    try {
+        HelpersCache::setModels('active', [Tag::class, TaggedRecord::class]);
+        expect(DynamicEntity::tryResolveModel('tags', null, 'blog'))->toBe(Tag::class);
+
+        HelpersCache::setModels('active', [Tag::class, TaggedRecord::class, ModuleTag::class]);
+        expect(DynamicEntity::tryResolveModel('tags', null, 'blog'))->toBe(ModuleTag::class)
+            ->and(DynamicEntity::tryResolveModel('tags', null, 'core'))->toBe(Tag::class);
+    } finally {
+        HelpersCache::clearModels();
+    }
+});
+
+it('gives the Tag of Core to a module with records that carry tags, and to no other', function (string $entity, ?string $connection, ?string $module, ?string $expected): void {
+    try {
+        HelpersCache::setModels('active', [Tag::class, TaggedNote::class]);
+
+        expect(DynamicEntity::tryResolveModel($entity, $connection, $module))->toBe($expected);
+    } finally {
+        HelpersCache::clearModels();
+    }
+})->with([
+    'tags' => ['tags', null, 'app', Tag::class],
+    'tag' => ['tag', null, 'App', Tag::class],
+    'no taggable model' => ['tags', null, 'nowhere', null],
+    'another entity' => ['taggables', null, 'app', null],
+    'another connection' => ['tags', 'elsewhere', 'app', null],
+]);

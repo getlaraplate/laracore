@@ -126,7 +126,7 @@ An entity importer validates the mapped row, upserts idempotently (typically via
 |---|---|---|---|
 | `core.user` | Core | email | Reference importer. |
 | `sao.ticket` | SAO | `TicketLink` / `RecordOrigin` external id | The tracker "file-dump" path. |
-| `cms.tag` | CMS | translated name within `type` | Name is a per-locale translation. |
+| `cms.tag` | CMS | translated slug, the given one or that of the name | One tag per locale and slug, whatever its `type`: a row gives its type only to a tag that has none. |
 | `cms.contributor` | CMS | name (unique) | Anchored to the `contributors` entity's default preset. |
 | `cms.category` | CMS | slug | Hierarchy via an optional `parent` column (slug/name). |
 | `cms.content` | CMS | translated slug | Attaches `tags` (by name, created on the fly), `categories` and `contributors` (by slug/name, must pre-exist) from multi-value columns via `RelationValueResolver`. |

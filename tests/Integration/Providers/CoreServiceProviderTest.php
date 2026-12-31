@@ -20,6 +20,7 @@ use Laraplate\Core\Providers\FortifyServiceProvider;
 use Laraplate\Core\Providers\RouteServiceProvider;
 use Laraplate\Core\Search\Engines\ElasticsearchEngine;
 use Laraplate\Core\Search\Engines\TypesenseEngine;
+use Laraplate\Core\Services\TagTypeRegistry;
 use Laraplate\Core\SoftDeletes\SoftDeletes;
 use Laraplate\Core\Tests\Stubs\UserForcedSuperRole;
 use Laravel\Scout\EngineManager;
@@ -465,4 +466,8 @@ function scheduledCronProbe(): Illuminate\Console\Scheduling\Event
 it('records the instant the framework finished booting', function (): void {
     expect(app()->bound(BootTime::BOOTED_AT_BINDING))->toBeTrue()
         ->and(app(BootTime::BOOTED_AT_BINDING))->toBeFloat()->toBeLessThanOrEqual(microtime(true));
+});
+
+it('shares one registry of the tag types among the modules', function (): void {
+    expect(app(TagTypeRegistry::class))->toBe(app(TagTypeRegistry::class));
 });

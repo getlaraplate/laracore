@@ -49,6 +49,19 @@ it('crud request prepareForValidation resolves model and updates primary key', f
     expect($request->getPrimaryKey())->toBe((new Laraplate\Core\Models\Setting())->getKeyName());
 });
 
+it('crud request reads the entity from the input when the address names none', function (): void {
+    $request = new class() extends CrudRequest
+    {
+        public function validated($key = null, $default = null): array
+        {
+            return [];
+        }
+    };
+    $request->merge(['entity' => 'settings']);
+
+    expect($request->parsed()->mainEntity)->toBe('settings');
+});
+
 it('crud request resolves registered module names case insensitively', function (): void {
     $request = new class() extends CrudRequest
     {

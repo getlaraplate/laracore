@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use Laraplate\Core\Http\Controllers\CrudController;
+use Laraplate\Core\Http\Controllers\TagTypesController;
 
 /*
 |--------------------------------------------------------------------------
@@ -53,3 +54,9 @@ Route::name('crud.')->prefix('/crud')->group(function (): void {
 
 // In-app notification tray (user-scoped, outside the /crud group): `/app/notifications`.
 require __DIR__ . '/notifications.php';
+
+// The registered tag types with their label and icons: `/app/core/tag-types`. Outside the /crud group, so the
+// catch-all above can never take it.
+Route::get('/core/tag-types', [TagTypesController::class, 'index'])
+    ->middleware('auth')
+    ->name('tag-types.index');

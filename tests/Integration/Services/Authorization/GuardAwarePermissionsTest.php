@@ -29,7 +29,7 @@ function guardAwarePermissionPair(string $name): array
 }
 
 it('grants a role permission only on the guard of the role', function (string $role_guard, string $other_guard): void {
-    $name = 'default.cms_tags.select';
+    $name = 'default.core_tags.select';
     $permissions = guardAwarePermissionPair($name);
 
     $role = Role::factory()->create(['name' => 'guard_role_' . uniqid(), 'guard_name' => $role_guard]);
@@ -43,7 +43,7 @@ it('grants a role permission only on the guard of the role', function (string $r
 ]);
 
 it('grants a permission inherited from an ancestor role only on the guard of the ancestor', function (string $role_guard, string $other_guard): void {
-    $name = 'default.cms_tags.select';
+    $name = 'default.core_tags.select';
     $permissions = guardAwarePermissionPair($name);
 
     $parent = Role::factory()->create(['name' => 'guard_parent_' . uniqid(), 'guard_name' => $role_guard]);
@@ -60,7 +60,7 @@ it('grants a permission inherited from an ancestor role only on the guard of the
 ]);
 
 it('evaluates a user on the guard asked for, through a direct grant, a role and an ancestor role', function (string $route, string $guard, string $other_guard): void {
-    $name = 'default.cms_tags.select';
+    $name = 'default.core_tags.select';
     $permissions = guardAwarePermissionPair($name);
     $user = User::factory()->create();
 
@@ -94,7 +94,7 @@ it('evaluates a user on the guard asked for, through a direct grant, a role and 
 ]);
 
 it('uses the default guard of the application when none is given', function (): void {
-    $name = 'default.cms_tags.select';
+    $name = 'default.core_tags.select';
     $permissions = guardAwarePermissionPair($name);
     $role = Role::factory()->create(['name' => 'guard_default_' . uniqid(), 'guard_name' => 'api']);
     $role->givePermissionTo($permissions['api']);
@@ -111,7 +111,7 @@ it('uses the default guard of the application when none is given', function (): 
 });
 
 it('answers false for a permission that does not exist on the guard', function (): void {
-    $name = 'default.cms_tags.select';
+    $name = 'default.core_tags.select';
     Permission::query()->create(['name' => $name, 'guard_name' => 'web']);
 
     $role = Role::factory()->create(['name' => 'guard_missing_' . uniqid(), 'guard_name' => 'api']);

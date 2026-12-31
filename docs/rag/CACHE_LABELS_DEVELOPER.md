@@ -160,9 +160,9 @@ $invalidator = resolve(CacheLabelInvalidator::class);
 
 // $owner is any model of the connection that holds the transaction.
 $invalidator->flushTable('cms_contents', $owner);                // table:cms_contents and rows:cms_contents
-$invalidator->flushTables(['cms_contents', 'cms_tags'], $owner); // several whole tables in one flush call
+$invalidator->flushTables(['cms_contents', 'core_tags'], $owner); // several whole tables in one flush call
 $invalidator->flushRecord($model);                                // table and row of one model
-$invalidator->flushLabels($owner, CacheLabel::table('cms_tags'), CacheLabel::user(5));
+$invalidator->flushLabels($owner, CacheLabel::table('core_tags'), CacheLabel::user(5));
 ```
 
 Rules:

@@ -7,10 +7,11 @@ namespace Laraplate\Core\Services;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Laraplate\Core\Exceptions\EntityNotFoundException;
 use Laraplate\Core\Inspector\Entities\Table;
 use Laraplate\Core\Inspector\SchemaInspector;
 use Laraplate\Core\Models\DynamicEntity;
-use UnexpectedValueException;
+use Laraplate\Core\Models\Tag;
 
 /**
  * Request-scoped service that caches DynamicEntity instances for the current request/command.
@@ -64,7 +65,12 @@ final class DynamicEntityService
         $model = DynamicEntity::tryResolveModel($tableName, $connection, $module);
 
         if (! in_array($model, [null, '', '0'], true)) {
-            return new $model($attributes);
+            $instance = new $model($attributes);
+
+            // At the address of another module the Tag of Core shows only the tags of that module.
+            return $instance instanceof Tag && $module !== null && $module !== '' && strcasecmp(class_module(Tag::class), $module) !== 0
+                ? $instance->limitedToModule($module)
+                : $instance;
         }
 
         // Cache config value to avoid repeated calls
@@ -72,7 +78,7 @@ final class DynamicEntityService
             $this->dynamic_entities_enabled = config('core.crud.dynamic_entities', false);
         }
 
-        throw_unless($this->dynamic_entities_enabled, UnexpectedValueException::class, 'Dynamic tables mapping is not enabled');
+        throw_unless($this->dynamic_entities_enabled, EntityNotFoundException::class, 'Dynamic tables mapping is not enabled');
 
         $resolved = Cache::remember($cache_key, null, function () use ($tableName, $connection, $attributes, $request): DynamicEntity {
             $model = new DynamicEntity($attributes);
