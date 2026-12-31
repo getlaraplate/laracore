@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Laraplate\Core\Auth\Concerns\ValidatesUserAccount;
 use Laraplate\Core\Auth\Contracts\IAuthenticationProvider;
+use Laraplate\Core\Auth\LoginIdentifier;
 use Override;
 
 final class FortifyCredentialsProvider implements IAuthenticationProvider
@@ -28,21 +29,14 @@ final class FortifyCredentialsProvider implements IAuthenticationProvider
     #[Override]
     public function authenticate(Request $request): array
     {
-        $username = $request->get('username');
-        $email = $request->get('email');
-        $password = $request->get('password');
+        $identifier = LoginIdentifier::fromRequest($request);
+        $password = $request->input('password');
 
-        $query = User::query()->has('roles');
+        $user = $identifier->value === null
+            ? null
+            : User::query()->has('roles')->where($identifier->column, $identifier->value)->first();
 
-        if ($username) {
-            $query->where('username', $username);
-        } else {
-            $query->where('email', $email);
-        }
-
-        $user = $query->first();
-
-        if (! $user || ! Hash::check($password, $user->password)) {
+        if (! $user || ! is_string($password) || ! Hash::check($password, $user->password)) {
             return [
                 'success' => false,
                 'user' => null,
