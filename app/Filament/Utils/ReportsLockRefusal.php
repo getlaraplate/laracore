@@ -1,0 +1,132 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Laraplate\Core\Filament\Utils;
+
+use Carbon\CarbonInterface;
+use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\RestoreAction;
+use Filament\Notifications\Notification;
+use Illuminate\Database\Eloquent\Model;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Contracts\ILockableModel;
+use Laraplate\Core\Locking\Exceptions\LockedModelException;
+use Laraplate\Core\Locking\Locked;
+use Laraplate\Core\Models\User;
+use Throwable;
+
+/**
+ * Asks who holds a record before the page restores it, deletes it or deletes it for good, and tells the user when the
+ * lock refuses, instead of answering with a server error.
+ *
+ * A save is not covered.
+ *
+ * It comes with {@see HasRecords} for the lists and with {@see KeepsDeletedRecordsReadOnly} for the create and edit
+ * pages. The bulk actions of {@see HasTable} ask in {@see ReportsBulkOutcome}, record by record.
+ *
+ * @phpstan-require-extends \Filament\Pages\Page
+ */
+trait ReportsLockRefusal
+{
+    /**
+     * Every confirmed action of the page runs from here. One the user may not run is no longer mounted here.
+     * It overrides the method of the page, without the attribute: a class that is not a page may use {@see HasRecords}.
+     *
+     * @param  array<string, mixed>  $arguments
+     */
+    public function callMountedAction(array $arguments = []): mixed
+    {
+        $action = $this->getMountedAction();
+        $operation = self::operationTheLockMayRefuse($action);
+        $record = $action?->getRecord();
+
+        if ($operation instanceof Operation && $record instanceof Model && HeldRecord::refuses($record, $operation)) {
+            $this->tellLockRefusal($record);
+
+            return null;
+        }
+
+        return parent::callMountedAction($arguments);
+    }
+
+    /**
+     * The lock met once the operation has started, as that of another record it reaches. What was written before it
+     * stays, so the exception is reported. Called by Livewire, with these argument names, for whatever a method of the
+     * page throws.
+     */
+    public function exceptionReportsLockRefusal(Throwable $e, callable $stopPropagation): void
+    {
+        $action = $this->getMountedAction();
+
+        if (! $e instanceof LockedModelException || ! self::operationTheLockMayRefuse($action) instanceof Operation) {
+            return;
+        }
+
+        report($e);
+        $record = $action?->getRecord();
+
+        // The write that was refused left its values on the record: a refused restore would look restored.
+        if ($record instanceof Model && $record->exists) {
+            $record->refresh();
+        }
+
+        $this->tellLockRefusal($record instanceof Model ? $record : null);
+        $stopPropagation();
+    }
+
+    private static function operationTheLockMayRefuse(?Action $action): ?Operation
+    {
+        return match (true) {
+            $action instanceof RestoreAction => Operation::Restore,
+            $action instanceof ForceDeleteAction => Operation::ForceDelete,
+            $action instanceof DeleteAction => Operation::Delete,
+            default => null,
+        };
+    }
+
+    /**
+     * Who holds the record and until when, or null when it is not locked: a write can also be refused by the lock of
+     * another record it reaches.
+     */
+    private static function describeLockOf(Model $record): ?string
+    {
+        if (! $record instanceof ILockableModel || ! $record->isLocked()) {
+            return null;
+        }
+
+        $locked = new Locked();
+        $owner_id = $record->getAttribute($locked->lockedByColumn());
+        $until = $record->getAttribute($locked->lockedUntilColumn());
+        $deadline = $until instanceof CarbonInterface ? $until->toDateTimeString() : null;
+
+        if (! is_int($owner_id) && ! is_string($owner_id)) {
+            return $deadline === null
+                ? __('app.locking.held.frozen')
+                : __('app.locking.held.frozen_until', ['until' => $deadline]);
+        }
+
+        $name = User::query()->whereKey($owner_id)->value('name');
+        $owner = is_string($name) ? $name : (string) $owner_id;
+
+        return $deadline === null
+            ? __('app.locking.held.by', ['user' => $owner])
+            : __('app.locking.held.by_until', ['user' => $owner, 'until' => $deadline]);
+    }
+
+    private function tellLockRefusal(?Model $record): void
+    {
+        $description = $record instanceof Model && $record->exists ? self::describeLockOf($record) : null;
+
+        $this->unmountAction();
+
+        Notification::make()
+            ->danger()
+            ->persistent()
+            ->title(__('app.locking.held.heading'))
+            ->body($description === null ? null : e($description))
+            ->send();
+    }
+}

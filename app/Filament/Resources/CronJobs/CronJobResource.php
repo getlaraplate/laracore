@@ -16,6 +16,7 @@ use Laraplate\Core\Filament\Resources\CronJobs\Pages\ListCronJobs;
 use Laraplate\Core\Filament\Resources\CronJobs\Schemas\CronJobForm;
 use Laraplate\Core\Filament\Resources\CronJobs\Tables\CronJobsTable;
 use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Filament\Utils\OpensDeletedRecords;
 use Laraplate\Core\Models\CronJob;
 use Override;
 use UnitEnum;
@@ -23,6 +24,7 @@ use UnitEnum;
 final class CronJobResource extends Resource
 {
     use HasTranslatedResourceLabels;
+    use OpensDeletedRecords;
 
     #[Override]
     protected static ?string $model = CronJob::class;

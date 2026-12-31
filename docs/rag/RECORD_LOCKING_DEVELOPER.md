@@ -210,8 +210,21 @@ on queues and in the console where no such request exists.
 
 `Modules/Core/app/Filament/Utils/HasRecordLease` takes the lease on `afterFill`, the hook
 `EditRecord::fillFormWithDataAndCallHooks()` calls once the record is resolved. Opening the edit page
-is a statement of intent, since viewing has its own page. Nothing releases the lease: the deadline
-does, and reopening takes a fresh one.
+is a statement of intent, since viewing has its own page. Leaving the page does not release the lease:
+the deadline does, and reopening takes a fresh one. Deleting the record from the page does release it, and
+a deleted record takes none. An own lock with no deadline, or with one later than a new lease would have,
+was put there on purpose: opening the page does not shorten it and deleting the record does not take it off.
+An own lock with less than a lease left cannot be told from a lease and is treated as one.
+
+`Filament/Utils/ReportsLockRefusal` comes with `HasRecords` on a list and with `HasCloseOrCancelFormAction` on
+a create or edit page. Before a restore, a delete or a delete for good it asks `blocksWritesByCurrentUser()`, and
+a refusal is a notification that names the holder and the deadline. The bulk actions of `HasTable` ask the same
+for each record. It comes first because the model guard is the last listener of its event: others, such as the
+one that detaches the permissions of a role deleted for good, have already written when it refuses. The guard
+stays as it is, and code that deletes a record outside these actions meets only the guard. When it refuses after
+the start, for the lock of another record the operation reaches, the page says so too and the exception is
+reported. An operation that only sends a request for approval is not refused. A list without `HasRecords` and
+the actions of a relation manager do not ask first. A save is not covered.
 
 When the record is held the page asks rather than deciding: a modal that cannot be dismissed by
 clicking away offers "back to the list" or "open read-only", and read-only disables the whole schema.

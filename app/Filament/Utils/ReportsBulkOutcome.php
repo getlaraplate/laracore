@@ -10,6 +10,7 @@ use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Locking\Exceptions\LockedModelException;
 use Laraplate\Core\Services\Crud\BulkRefusal;
 use Laraplate\Core\Services\Crud\DTOs\BulkOutcome;
 use Laraplate\Core\Services\Crud\DTOs\BulkOutcomeStatus;
@@ -27,6 +28,8 @@ trait ReportsBulkOutcome
      * Run $apply on each record, so that a refusal of one never stops the others. A true result is applied; a false
      * one is captured when the operation waits for approval, and refused otherwise. The exceptions a single write
      * answers with a `4xx` are a refusal with their message; any other exception is a fault and stops the loop.
+     *
+     * The operations, all of them deletions or restores, ask the lock of the record first: {@see HeldRecord}.
      *
      * @param  iterable<int|string, Model>  $records
      * @param  Closure(Model): ?bool  $apply
@@ -132,6 +135,8 @@ trait ReportsBulkOutcome
         $id = $record->getKey();
 
         try {
+            throw_if($operation instanceof Operation && HeldRecord::refuses($record, $operation), LockedModelException::class, 'This model is locked');
+
             if ($apply($record)) {
                 return new BulkOutcome($id, BulkOutcomeStatus::Applied);
             }

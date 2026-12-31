@@ -17,6 +17,7 @@ use Laraplate\Core\Filament\Resources\Roles\Pages\ListRoles;
 use Laraplate\Core\Filament\Resources\Roles\Schemas\RoleForm;
 use Laraplate\Core\Filament\Resources\Roles\Tables\RolesTable;
 use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Filament\Utils\OpensDeletedRecords;
 use Laraplate\Core\Models\Role;
 use Override;
 use UnitEnum;
@@ -24,6 +25,7 @@ use UnitEnum;
 final class RoleResource extends Resource
 {
     use HasTranslatedResourceLabels;
+    use OpensDeletedRecords;
 
     #[Override]
     protected static ?string $model = Role::class;

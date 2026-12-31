@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Laraplate\Core\Filament\Resources\ACLS\Pages;
 
 use Filament\Actions\DeleteAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\EditRecord;
 use Laraplate\Core\Filament\Resources\ACLS\ACLResource;
 use Laraplate\Core\Filament\Utils\HasCloseOrCancelFormAction;
@@ -21,6 +23,8 @@ final class EditACL extends EditRecord
     {
         return [
             DeleteAction::make(),
+            ForceDeleteAction::make(),
+            RestoreAction::make(),
         ];
     }
 }
