@@ -17,6 +17,7 @@ use Laraplate\Core\Filament\Resources\ACLS\Pages\ListACLs;
 use Laraplate\Core\Filament\Resources\ACLS\Schemas\ACLForm;
 use Laraplate\Core\Filament\Resources\ACLS\Tables\ACLsTable;
 use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Filament\Utils\OpensDeletedRecords;
 use Laraplate\Core\Models\ACL;
 use Override;
 use UnitEnum;
@@ -24,6 +25,7 @@ use UnitEnum;
 final class ACLResource extends Resource
 {
     use HasTranslatedResourceLabels;
+    use OpensDeletedRecords;
 
     #[Override]
     protected static ?string $model = ACL::class;

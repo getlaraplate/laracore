@@ -57,6 +57,16 @@ final class EditSetting extends EditRecord
             });
     }
 
+    /**
+     * Settings are owned by seeders: a deleted one can be restored, never deleted for good.
+     */
+    protected function getHeaderActions(): array
+    {
+        return [
+            self::approvalAwareRestoreAction(),
+        ];
+    }
+
     protected function beforeSave(): void
     {
         /** @var Setting $record */

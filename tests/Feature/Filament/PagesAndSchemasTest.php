@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Filament\Actions\DeleteAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\RestoreAction;
 use Laraplate\Core\Filament\Resources\Roles\Pages\EditRole;
 use Laraplate\Core\Filament\Resources\Roles\RoleResource;
 use Laraplate\Core\Filament\Resources\Settings\Pages\EditSetting;
@@ -39,7 +41,7 @@ it('wires edit pages to their resources', function (): void {
         ->and($user_resource->getValue())->toBe(UserResource::class);
 });
 
-it('returns delete header action for edit pages', function (): void {
+it('returns the delete, delete for good and restore header actions for edit pages', function (): void {
     $method = new ReflectionMethod(EditRole::class, 'getHeaderActions');
     $method->setAccessible(true);
     $role_actions = $method->invoke(new EditRole);
@@ -48,10 +50,10 @@ it('returns delete header action for edit pages', function (): void {
     $method->setAccessible(true);
     $user_actions = $method->invoke(new EditUser());
 
-    expect($role_actions)->toHaveCount(1)
-        ->and($user_actions)->toHaveCount(1)
-        ->and($role_actions[0])->toBeInstanceOf(DeleteAction::class)
-        ->and($user_actions[0])->toBeInstanceOf(DeleteAction::class);
+    $classes = [DeleteAction::class, ForceDeleteAction::class, RestoreAction::class];
+
+    expect(array_map(get_class(...), $role_actions))->toBe($classes)
+        ->and(array_map(get_class(...), $user_actions))->toBe($classes);
 });
 
 it('returns no tabs for settings list when only one group exists', function (): void {

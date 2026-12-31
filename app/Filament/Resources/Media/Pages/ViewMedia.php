@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Filament\Resources\Media\Pages;
 
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\ViewRecord;
 use Laraplate\Core\Filament\Resources\Media\MediaResource;
 use Laraplate\Core\Filament\ResourceSchemaContributorRegistry;
@@ -23,6 +25,10 @@ final class ViewMedia extends ViewRecord
     #[Override]
     protected function getHeaderActions(): array
     {
-        return app(ResourceSchemaContributorRegistry::class)->recordActionsFor($this->getRecord());
+        return [
+            ...app(ResourceSchemaContributorRegistry::class)->recordActionsFor($this->getRecord()),
+            ForceDeleteAction::make(),
+            RestoreAction::make(),
+        ];
     }
 }

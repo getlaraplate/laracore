@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\ValidationException;
 use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Filament\Utils\IsReadOnlyForDeletedOwner;
 use Laraplate\Core\Models\User;
 use Laraplate\Core\Rules\NetworkAddress;
 use Laraplate\Core\Services\ApiTokenService;
@@ -42,6 +43,8 @@ use Override;
  */
 final class ApiTokensRelationManager extends RelationManager
 {
+    use IsReadOnlyForDeletedOwner;
+
     #[Override]
     protected static string $relationship = 'tokens';
 
@@ -96,6 +99,7 @@ final class ApiTokensRelationManager extends RelationManager
                     ->label(__('app.actions.revoke'))
                     ->icon(Heroicon::OutlinedNoSymbol)
                     ->color('danger')
+                    ->visible(fn (): bool => ! $this->isReadOnly())
                     ->requiresConfirmation()
                     ->modalDescription(__('app.messages.tokenRevokeWarning'))
                     ->action(static function (PersonalAccessToken $record): void {
@@ -155,7 +159,8 @@ final class ApiTokensRelationManager extends RelationManager
         return Action::make('issue')
             ->label(__('app.actions.issueToken'))
             ->icon(Heroicon::OutlinedPlus)
-            ->visible(fn (): bool => $this->getOwnerRecord() instanceof User
+            ->visible(fn (): bool => ! $this->isReadOnly()
+                && $this->getOwnerRecord() instanceof User
                 && $this->getOwnerRecord()->isServiceAccount()
                 && ! $this->getOwnerRecord()->isSuperAdmin())
             ->authorize(fn (): bool => self::mayManageTokensOf($this->getOwnerRecord()))

@@ -16,6 +16,7 @@ use Laraplate\Core\Filament\Resources\Media\Pages\ViewMedia;
 use Laraplate\Core\Filament\Resources\Media\Schemas\MediaInfolist;
 use Laraplate\Core\Filament\Resources\Media\Tables\MediaTable;
 use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Filament\Utils\OpensDeletedRecords;
 use Laraplate\Core\Models\Media;
 use Laraplate\Core\Models\MediaDraft;
 use Override;
@@ -34,6 +35,7 @@ use UnitEnum;
 final class MediaResource extends Resource
 {
     use HasTranslatedResourceLabels;
+    use OpensDeletedRecords;
 
     protected static ?string $model = Media::class;
 

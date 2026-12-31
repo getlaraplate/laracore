@@ -18,6 +18,7 @@ use Laraplate\Core\Filament\Resources\Settings\Pages\ListSettings;
 use Laraplate\Core\Filament\Resources\Settings\Schemas\SettingForm;
 use Laraplate\Core\Filament\Resources\Settings\Tables\SettingsTable;
 use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Filament\Utils\OpensDeletedRecords;
 use Laraplate\Core\Models\Setting;
 use Laraplate\Core\Services\ForcedVersionStrategySettings;
 use Override;
@@ -26,6 +27,7 @@ use UnitEnum;
 final class SettingResource extends Resource
 {
     use HasTranslatedResourceLabels;
+    use OpensDeletedRecords;
 
     #[Override]
     protected static ?string $model = Setting::class;

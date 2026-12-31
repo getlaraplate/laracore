@@ -52,6 +52,7 @@ stop changing: a confirmed order, a published document under legal review. It al
 | Somebody else holds it | You are asked to choose: go back to the list, or open read-only |
 | It is frozen | Same choice, and the message says it is frozen rather than naming a person |
 | You try to save a record somebody else holds | The save is refused and nothing is written |
+| You try to restore or delete a record somebody else holds, or a frozen one | Refused, nothing is written, and the page says who holds it |
 | You try to bring back an earlier version of a record somebody else holds, or a frozen one | Refused, nothing is written; it needs the lock released, or forcibly removed by someone allowed to |
 
 Read-only really is read-only: the fields are disabled. That is deliberate. Letting you type into a
@@ -73,6 +74,9 @@ fifteen minutes because you reopened the form.
 ## Releasing
 
 Releasing a lock you hold is always yours to do and needs no permission.
+
+Deleting a record from its page releases the lease you took by opening it, so a colleague can restore the record at
+once. A lock you put on purpose, without a deadline or for longer than a lease, stays on the deleted record.
 
 Releasing **somebody else's** lock, or lifting a freeze, needs the `unlock` permission. That is
 deliberately a different permission from `lock`: being trusted to close a record and being trusted
