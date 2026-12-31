@@ -76,6 +76,9 @@ final class CronJobsTable
             actions: static function (Collection $default_actions): void {
                 $default_actions->unshift(Action::make('run')
                     ->icon('heroicon-o-play')
+                    ->authorize(self::canUpdateRecord(...))
+                    // A command opens the transactions it needs, and may run for long.
+                    ->databaseTransaction(false)
                     ->action(static fn (CronJob $record) => $record->run())
                     ->requiresConfirmation());
             },

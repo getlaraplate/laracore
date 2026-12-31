@@ -71,6 +71,46 @@ final class BackofficeBrowser
         return $user;
     }
 
+    /**
+     * Gives the signed-in user one more role, on the guard where the permissions of the tables are.
+     */
+    public static function grant(User $user, string ...$permissions): Role
+    {
+        $role = Role::findOrCreate('extra_' . uniqid(), 'web');
+
+        foreach ($permissions as $permission) {
+            $role->givePermissionTo(Permission::findOrCreate($permission, 'web'));
+        }
+
+        $user->assignRole($role);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        Once::flush();
+
+        return $role;
+    }
+
+    /**
+     * Presses a button of a row of the list and confirms it, with the values of its form.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function pressOnRow(string $snapshot, string $action, int|string $record, array $data = []): TestResponse
+    {
+        $asked = self::call($snapshot, 'mountAction', [], $action, [], ['table' => true, 'recordKey' => (string) $record]);
+
+        if ($asked->getStatusCode() !== 200) {
+            return $asked;
+        }
+
+        $values = [];
+
+        foreach ($data as $field => $value) {
+            $values['mountedActions.0.data.' . $field] = $value;
+        }
+
+        return self::call(self::snapshot($asked), 'callMountedAction', $values);
+    }
+
     public static function open(string $url): TestResponse
     {
         self::startRequest();
@@ -79,9 +119,10 @@ final class BackofficeBrowser
     }
 
     /**
-     * The state of the page of a record, as the opened page or the last answer of the endpoint carries it.
+     * The state of the page of a record, as the opened page or the last answer of the endpoint carries it. Another
+     * component of the opened page is told by a property only it has.
      */
-    public static function snapshot(TestResponse $response): string
+    public static function snapshot(TestResponse $response, string $marker = '"activeRelationManager"'): string
     {
         $content = (string) $response->getContent();
 
@@ -93,7 +134,7 @@ final class BackofficeBrowser
 
         return collect($matches[1])
             ->map(static fn (string $encoded): string => html_entity_decode($encoded, ENT_QUOTES))
-            ->sole(static fn (string $snapshot): bool => str_contains($snapshot, '"activeRelationManager"'));
+            ->sole(static fn (string $snapshot): bool => str_contains($snapshot, $marker));
     }
 
     /**

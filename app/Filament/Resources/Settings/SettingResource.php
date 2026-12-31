@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Laraplate\Core\Filament\Resources\Settings;
 
 use BackedEnum;
-use Coolsam\Modules\Resource;
 use Filament\Panel;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -13,6 +12,7 @@ use Filament\Tables\Table;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Laraplate\Core\Filament\Resource;
 use Laraplate\Core\Filament\Resources\Settings\Pages\EditSetting;
 use Laraplate\Core\Filament\Resources\Settings\Pages\ListSettings;
 use Laraplate\Core\Filament\Resources\Settings\Schemas\SettingForm;

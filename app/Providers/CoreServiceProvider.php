@@ -87,6 +87,8 @@ use Laraplate\Core\Filament\Generators\LaraplateResourceListRecordsPageClassGene
 use Laraplate\Core\Filament\Generators\LaraplateResourceTableClassGenerator;
 use Laraplate\Core\Filament\LaraplatePanelProvider;
 use Laraplate\Core\Filament\ResourceSchemaContributorRegistry;
+use Laraplate\Core\Filament\Support\CoolsamResourceStandIn;
+use Laraplate\Core\Filament\Support\PanelAbilities;
 use Laraplate\Core\Filament\Utils\AttributeLabelResolver;
 use Laraplate\Core\Filament\Utils\HiddenToggleHydrator;
 use Laraplate\Core\Graph\Contracts\GraphProviderRegistryInterface;
@@ -329,6 +331,9 @@ final class CoreServiceProvider extends ModuleServiceProvider
         // A command queued before the rename keys its private state by old class names: forward them before unserialize.
         $this->app->bind(LaravelCallQueuedHandler::class, CallQueuedHandler::class);
 
+        // Before the panel discovers the resources of the modules, which extend the class it stands in for.
+        CoolsamResourceStandIn::register();
+
         throw_unless(is_subclass_of(user_class(), CoreUser::class), ConfigurationException::class, 'User class is not ' . CoreUser::class);
 
         parent::register();
@@ -452,6 +457,9 @@ final class CoreServiceProvider extends ModuleServiceProvider
     {
         // bypass all other checks if the user is super admin
         Gate::before(static fn (?CoreUser $user): ?true => $user instanceof CoreUser && $user->isSuperAdmin() ? true : null);
+
+        // The pages of the backoffice ask the permission of the record: a rule of its own, after the one above.
+        Gate::before(PanelAbilities::answer(...));
 
         Auth::provider('eloquent', static fn (Application $app, array $config): LockAwareUserProvider => new LockAwareUserProvider($app['hash'], $config['model']));
     }

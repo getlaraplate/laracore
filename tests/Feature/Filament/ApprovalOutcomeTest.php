@@ -45,7 +45,8 @@ it('hides the withdraw action from anybody but the author', function (): void {
     $this->setting->delete();
     $modification = $this->setting->pendingModification();
 
-    HttpContext::panelActorWithoutApproval(new Setting);
+    // Who may decide on the entity reads its requests too.
+    HttpContext::panelActorWithoutApproval(new Setting, ['select', 'approve']);
 
     Livewire::test(ListModifications::class)->assertTableActionHidden('withdraw', $modification);
 });

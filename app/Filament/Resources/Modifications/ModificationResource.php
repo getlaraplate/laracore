@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Laraplate\Core\Filament\Resources\Modifications;
 
 use BackedEnum;
-use Coolsam\Modules\Resource;
 use Filament\Panel;
 use Filament\Schemas\Schema;
 // use Filament\Resources\Resource;
@@ -14,12 +13,17 @@ use Filament\Tables\Table;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
+use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Filament\Resource;
 use Laraplate\Core\Filament\Resources\Modifications\Pages\ListModifications;
 use Laraplate\Core\Filament\Resources\Modifications\Schemas\ModificationForm;
 use Laraplate\Core\Filament\Resources\Modifications\Tables\ModificationsTable;
 use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
 use Laraplate\Core\Models\Concerns\HasApprovals;
 use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\User;
+use Laraplate\Core\Support\PermissionName;
 use Override;
 use UnitEnum;
 
@@ -46,6 +50,50 @@ final class ModificationResource extends Resource
     public static function canAccess(): bool
     {
         return self::hasApprovableModels() && parent::canAccess();
+    }
+
+    /**
+     * Requests have no permission of their own: who may decide on an entity, or has sent a request, reads them here.
+     */
+    #[Override]
+    public static function getViewAnyAuthorizationResponse(): Response
+    {
+        $user = Auth::user();
+
+        return $user instanceof User && ($user->isSuperAdmin() || self::decidableTypes() !== [] || self::hasSentRequests($user))
+            ? Response::allow()
+            : Response::deny();
+    }
+
+    #[Override]
+    public static function getViewAuthorizationResponse(Model $record): Response
+    {
+        return self::getEloquentQuery()->whereKey($record->getKey())->exists() ? Response::allow() : Response::deny();
+    }
+
+    /**
+     * The requests on the entities the user may decide on, and their own, as the inbox of the application lists them.
+     *
+     * @return Builder<Modification>
+     */
+    #[Override]
+    public static function getEloquentQuery(): Builder
+    {
+        /** @var Builder<Modification> $query */
+        $query = parent::getEloquentQuery();
+        $user = Auth::user();
+
+        if (! $user instanceof User) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        if ($user->isSuperAdmin()) {
+            return $query;
+        }
+
+        return $query->where(static fn (Builder $visible): Builder => $visible
+            ->whereIn('modifiable_type', self::decidableTypes())
+            ->orWhere(static fn (Builder $own): Builder => $own->where('modifier_type', $user::class)->where('modifier_id', $user->getKey())));
     }
 
     public static function getSlug(?Panel $panel = null): string
@@ -119,8 +167,40 @@ final class ModificationResource extends Resource
 
     private static function hasApprovableModels(): bool
     {
-        return once(static fn (): bool => models(
+        return self::approvableModels() !== [];
+    }
+
+    /**
+     * @return list<class-string<Model>>
+     */
+    private static function approvableModels(): array
+    {
+        return once(static fn (): array => models(
             filter: static fn (string $model): bool => class_uses_trait($model, HasApprovals::class),
-        ) !== []);
+        ));
+    }
+
+    /**
+     * The entities whose requests the signed-in user may vote on.
+     *
+     * @return list<class-string<Model>>
+     */
+    private static function decidableTypes(): array
+    {
+        $user = Auth::user();
+
+        if (! $user instanceof User) {
+            return [];
+        }
+
+        return once(static fn (): array => array_values(array_filter(
+            self::approvableModels(),
+            static fn (string $model): bool => $user->can(PermissionName::forClass($model, ActionEnum::Approve->value)),
+        )));
+    }
+
+    private static function hasSentRequests(User $user): bool
+    {
+        return once(static fn (): bool => Modification::query()->where('modifier_type', $user::class)->where('modifier_id', $user->getKey())->exists());
     }
 }

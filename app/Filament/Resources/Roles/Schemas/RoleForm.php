@@ -37,6 +37,9 @@ final class RoleForm
                 // to the role, and changes nothing until somebody switches it back on.
                 Select::make('permissions')
                     ->multiple()
+                    // What a role may do is for the superadmin to say, as the CRUD and the API write it for nobody.
+                    // Filament does not save the relationship of a disabled field, whatever the browser sends.
+                    ->disabled(static fn (): bool => ! self::currentUserIsSuperAdmin())
                     ->relationship('permissions', 'name')
                     ->getOptionLabelFromRecordUsing(static function (Permission $record): string {
                         $name = (string) $record->name;

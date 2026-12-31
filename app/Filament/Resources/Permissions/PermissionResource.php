@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Laraplate\Core\Filament\Resources\Permissions;
 
 use BackedEnum;
-use Coolsam\Modules\Resource;
 use Filament\Panel;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Laraplate\Core\Filament\Resource;
 use Laraplate\Core\Filament\Resources\Permissions\Pages\CreatePermission;
 use Laraplate\Core\Filament\Resources\Permissions\Pages\EditPermission;
 use Laraplate\Core\Filament\Resources\Permissions\Pages\ListPermissions;

@@ -58,7 +58,7 @@ final class UsersTable
                     Action::make('resend_verification_email')
                         ->label(__('app.actions.resendVerificationEmail'))
                         ->icon('heroicon-o-envelope')
-                        ->authorize(static fn (User $record): bool => ! $record->isServiceAccount() && ! $record->hasVerifiedEmail())
+                        ->authorize(static fn (User $record): bool => self::canUpdateRecord($record) && ! $record->isServiceAccount() && ! $record->hasVerifiedEmail())
                         ->action(static function (User $record): void {
                             $notification = new VerifyEmail();
                             $notification->url = filament()->getVerifyEmailUrl($record);
@@ -74,7 +74,7 @@ final class UsersTable
                     Action::make('reset_password')
                         ->label(__('app.actions.resetPassword'))
                         ->icon('heroicon-o-key')
-                        ->authorize(static fn (User $record): bool => ! $record->isServiceAccount())
+                        ->authorize(static fn (User $record): bool => self::canUpdateRecord($record) && ! $record->isServiceAccount())
                         ->action(static function (User $record): void {
                             $status = Password::broker()->sendResetLink(['email' => $record->email]);
 

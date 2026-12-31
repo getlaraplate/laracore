@@ -490,7 +490,7 @@ trait HasTable
         /** @var Collection<int, BulkAction> $default_bulk_actions */
         $default_bulk_actions = collect([]);
 
-        if ($hasActivation) {
+        if ($hasActivation && self::checkPermissionCached($user, $permissionsPrefix . '.update')) {
             $default_actions->push(
                 Action::make('activate')
                     ->hiddenLabel()
@@ -540,7 +540,8 @@ trait HasTable
             );
         }
 
-        if ($hasTranslations) {
+        // The job behind it writes the translations of the record.
+        if ($hasTranslations && self::checkPermissionCached($user, $permissionsPrefix . '.update')) {
             $default_actions->push(
                 Action::make('translate')
                     ->hiddenLabel()

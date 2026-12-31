@@ -255,7 +255,8 @@ it('gives a deleted account no role from its page, through the panel', function 
 
 it('edits a restored role from the page that restored it, through the panel', function (): void {
     $role = binned(Role::factory()->create());
-    BackofficeBrowser::signIn($role, 'select', 'update', 'restore');
+    // The permissions of a role are written by the superadmin.
+    BackofficeBrowser::signIn($role)->assignRole(Role::findOrCreate((string) config('permission.roles.superadmin'), 'web'));
 
     $opened = BackofficeBrowser::open(RoleResource::getUrl('edit', ['record' => $role->getKey()], panel: 'admin'))->assertOk();
     $restored = BackofficeBrowser::press(BackofficeBrowser::snapshot($opened), 'restore')->assertOk();
@@ -270,7 +271,7 @@ it('edits a restored role from the page that restored it, through the panel', fu
 
 it('deletes a deleted role for good through the panel', function (): void {
     $role = binned(Role::factory()->create());
-    BackofficeBrowser::signIn($role, 'forceDelete');
+    BackofficeBrowser::signIn($role, 'select', 'forceDelete');
 
     $opened = BackofficeBrowser::open(RoleResource::getUrl('edit', ['record' => $role->getKey()], panel: 'admin'))->assertOk();
     BackofficeBrowser::press(BackofficeBrowser::snapshot($opened), 'forceDelete')->assertOk();
@@ -308,7 +309,7 @@ it('refuses the save of a deleted record from its page and shows its form disabl
 
 it('gives the form back after a restore, with the lease of an opened page', function (): void {
     $role = binned(Role::factory()->create());
-    BackofficeBrowser::signIn($role, 'select', 'update', 'restore');
+    BackofficeBrowser::signIn($role, 'select', 'update', 'delete', 'restore');
 
     $component = Livewire::test(EditRole::class, ['record' => $role->getKey()])
         ->callAction('restore')
@@ -349,7 +350,7 @@ it('shows the tokens of a deleted service account and neither issues nor revokes
 
 it('leaves out of the page of a deleted record the relation managers that are not read-only there, until the restore', function (): void {
     $user = binned(User::factory()->create());
-    BackofficeBrowser::signIn($user, 'select', 'update', 'restore');
+    BackofficeBrowser::grant(BackofficeBrowser::signIn($user, 'select', 'update', 'restore'), PermissionName::forModel(new Role(), 'select'));
 
     $component = Livewire::test(EditUserWithPlainRelations::class, ['record' => $user->getKey()])->assertSuccessful();
     expect(array_keys($component->instance()->getCachedRelationManagers()))->toBe(['tokens']);
@@ -368,8 +369,8 @@ it('says who may be on the page of a deleted record, and leaves a live one as it
         return [RoleResource::canEdit($record), RoleResource::canView($record), RoleResource::canEdit($live), RoleResource::canView($live)];
     };
 
-    expect($answers('restore'))->toBe([true, true, true, true])
-        ->and($answers('forceDelete'))->toBe([true, true, true, true])
+    expect($answers('restore'))->toBe([true, true, false, false])
+        ->and($answers('forceDelete'))->toBe([true, true, false, false])
         ->and($answers('select', 'insert', 'update', 'delete'))->toBe([false, false, true, true]);
 });
 
@@ -459,7 +460,7 @@ it('lets a colleague restore a record right after it was deleted from its page, 
         ->and(array_filter(lockOf($role)))->toBe([]);
 
     test()->flushSession();
-    BackofficeBrowser::signIn($role, 'restore');
+    BackofficeBrowser::signIn($role, 'select', 'restore');
     BackofficeBrowser::press(BackofficeBrowser::snapshot(BackofficeBrowser::open($address())->assertOk()), 'restore')->assertOk();
 
     expect(isInTheBin($role))->toBeFalse();
@@ -515,7 +516,7 @@ it('says who holds a deleted record when its lock refuses the restore or the del
 
 it('answers a restore refused by a lock with the page and not with an error, through the panel', function (): void {
     $role = binned(Role::factory()->create());
-    BackofficeBrowser::signIn($role, 'restore');
+    BackofficeBrowser::signIn($role, 'select', 'restore');
     lockRow($role, User::factory()->create(), now()->addHour());
 
     $opened = BackofficeBrowser::open(RoleResource::getUrl('edit', ['record' => $role->getKey()], panel: 'admin'))->assertOk();
@@ -603,7 +604,7 @@ it('takes nothing from a held record it refuses to restore or delete', function 
 
 it('takes nothing from a held role it refuses to delete for good, through the panel', function (): void {
     $role = binned(withRelations(Role::factory()->create()));
-    BackofficeBrowser::signIn($role, 'forceDelete');
+    BackofficeBrowser::signIn($role, 'select', 'forceDelete');
     lockRow($role, User::factory()->create(), now()->addHour());
 
     $opened = BackofficeBrowser::open(RoleResource::getUrl('edit', ['record' => $role->getKey()], panel: 'admin'))->assertOk();
@@ -615,7 +616,7 @@ it('takes nothing from a held role it refuses to delete for good, through the pa
 
 it('does not say who holds a record to who may no longer delete it for good', function (): void {
     $role = binned(Role::factory()->create());
-    $user = BackofficeBrowser::signIn($role, 'restore', 'forceDelete');
+    $user = BackofficeBrowser::signIn($role, 'select', 'restore', 'forceDelete');
     lockRow($role, User::factory()->create(), now()->addHour());
     $page = Livewire::test(EditRole::class, ['record' => $role->getKey()])->mountAction('forceDelete')->assertActionMounted('forceDelete');
 
@@ -633,7 +634,7 @@ it('does not say who holds a record to who may no longer delete it for good', fu
 it('reports a lock met once the operation has started, and says it in the page', function (): void {
     Exceptions::fake();
     $role = binned(Role::factory()->create());
-    BackofficeBrowser::signIn($role, 'restore');
+    BackofficeBrowser::signIn($role, 'select', 'restore');
     $page = Livewire::test(EditRole::class, ['record' => $role->getKey()]);
     Role::restoring(static fn (): never => throw new LockedModelException('The lock of another record'));
 

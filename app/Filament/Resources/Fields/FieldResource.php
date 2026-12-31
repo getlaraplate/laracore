@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Laraplate\Core\Filament\Resources\Fields;
 
 use BackedEnum;
-use Coolsam\Modules\Resource;
 // use Filament\Resources\Resource;
 use Filament\Panel;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Laraplate\Core\Filament\Resource;
 use Laraplate\Core\Filament\Resources\Fields\Pages\CreateField;
 use Laraplate\Core\Filament\Resources\Fields\Pages\EditField;
 use Laraplate\Core\Filament\Resources\Fields\Pages\ListFields;

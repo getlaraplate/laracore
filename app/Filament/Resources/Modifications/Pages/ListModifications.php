@@ -9,11 +9,13 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Tables\Grouping\Group;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Laraplate\Core\Filament\Resources\Modifications\ModificationResource;
 use Laraplate\Core\Filament\Utils\HasRecords;
 use Laraplate\Core\Models\Concerns\HasApprovals;
+use Laraplate\Core\Models\User;
 use Override;
 
 final class ListModifications extends ListRecords
@@ -32,13 +34,15 @@ final class ListModifications extends ListRecords
         /** @var class-string<Model> $model */
         $model = self::getResource()::getModel();
 
-        $cache_key = 'filament_core_modifications_tabs_' . $model;
+        $user = Auth::user();
+        // The superadmin counts every request, the others only the ones listed to them.
+        $cache_key = 'filament_core_modifications_tabs_' . $model . ($user instanceof User && ! $user->isSuperAdmin() ? '_' . $user->id : '');
 
         /** @var array<string, int> $counts */
-        $counts = Cache::remember($cache_key, $this->tabsCountsTtl(), static function () use ($model): array {
+        $counts = Cache::remember($cache_key, $this->tabsCountsTtl(), static function (): array {
             $counts_by_type = [];
 
-            foreach ($model::query()
+            foreach (self::getResource()::getEloquentQuery()
                 ->selectRaw('modifiable_type, count(*) as aggregate_count')
                 ->groupBy('modifiable_type')
                 ->pluck('aggregate_count', 'modifiable_type') as $type => $count) {

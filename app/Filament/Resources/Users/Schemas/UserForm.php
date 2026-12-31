@@ -61,6 +61,9 @@ final class UserForm
                     ->nullable(),
                 Select::make('roles')
                     ->multiple()
+                    // Which roles a user has is for the superadmin to say, as the CRUD and the API write them for nobody.
+                    // Filament does not save the relationship of a disabled field, whatever the browser sends.
+                    ->disabled(static fn (): bool => ! self::currentUserIsSuperAdmin())
                     ->relationship('roles', 'name')
                     ->getOptionLabelFromRecordUsing(static fn (Role $record): string => $record->name . ' · ' . $record->guard_name)
                     ->preload(),

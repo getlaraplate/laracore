@@ -6,12 +6,12 @@ namespace Laraplate\Core\Filament\Resources\Users;
 
 use App\Models\User;
 use BackedEnum;
-use Coolsam\Modules\Resource;
 use Filament\Panel;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Laraplate\Core\Filament\Resource;
 use Laraplate\Core\Filament\Resources\Users\Pages\CreateUser;
 use Laraplate\Core\Filament\Resources\Users\Pages\EditUser;
 use Laraplate\Core\Filament\Resources\Users\Pages\ListUsers;
