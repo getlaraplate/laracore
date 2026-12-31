@@ -148,10 +148,13 @@ String columns, rewritten value by value:
 | `vend_model_has_permissions` | `model_type` | Core |
 | `notifications` | `notifiable_type`, `type` (skipped when the table does not exist) | Core |
 | `personal_access_tokens` | `tokenable_type` (skipped when the table does not exist) | Core |
-| `cms_taggables` | `taggable_type` | CMS |
+| `core_taggables` | `taggable_type` | CMS |
 | `erp_journal_entries` | `reference_type` | ERP |
 | `erp_stock_movements` | `source_type` | ERP |
 | `erp_stock_reservations` | `source_type` | ERP |
+
+An installation that still has a `cms_taggables` table keeps the old names in it. Nothing reads that table: see
+`UPGRADING_TAGS_TO_CORE.md`.
 
 JSON columns, rewritten document by document, by `id`, in chunks of 200 rows:
 
@@ -218,7 +221,7 @@ column:
 |---|---|---|
 | `vend_model_has_roles` | primary | role, `model_id`, `model_type` (and the team key with teams) |
 | `vend_model_has_permissions` | primary | permission, `model_id`, `model_type` (and the team key with teams) |
-| `cms_taggables` | primary | `tag_id`, `taggable_id`, `taggable_type` |
+| `core_taggables` | primary | `tag_id`, `taggable_id`, `taggable_type` |
 | `core_seed_runs` | unique | `run_id`, `node` |
 | `core_versions_epochs` | unique | `root_type`, `root_table`, `fingerprint` |
 | `core_record_origins` | unique | `referable_type`, `source_key`, `external_id` |
@@ -274,6 +277,11 @@ the `sessions` table; otherwise clear the session store. Users then log in again
 
 The rewrite's `down()` restores the old names, but it only works while the new code is installed: the old code has
 neither these migrations nor the classes they use. So roll the data back first, then the code.
+
+**Does the database have both `core_taggables` and `cms_taggables`?** Then the tags have moved to Core since, and the
+installed CMS no longer writes the old names back in `cms_taggables`. The older code would find no tags on any record,
+without an error. First go back to the last release that had the tags in the CMS, see *Going back* in
+`UPGRADING_TAGS_TO_CORE.md`, and do the steps below with that release.
 
 1. Turn maintenance mode on. Drain the queues as in step 2, then stop the workers and Horizon. Retry the failed
    jobs, or forget those that failed after the upgrade.

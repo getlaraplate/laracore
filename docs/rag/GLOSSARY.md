@@ -147,6 +147,18 @@ Canonical English names for Core platform entities. Use these terms in code, API
 | **HasPlace**          | Trait linking a model to a `Place` row.                    |
 
 
+## Tags
+
+
+| Term                  | Meaning                                                    |
+| --------------------- | ---------------------------------------------------------- |
+| **Tag**               | Label shared by every module, one per locale and slug, with an optional type (`core_tags`). |
+| **HasTags**           | Trait, with the `Taggable` contract, that puts tags on a model of any module. |
+| **Tag type**          | Free text that groups tags, stored as a slug and the same in every language. |
+| **TagTypeRegistry**   | The tag types that have a label and icons; each module registers its own at boot. |
+| **Tags of a module**  | What `{module}/tags` reads: the tags the records of the module carry. Read only, and not a permission. |
+
+
 ## Platform settings
 
 | **ForcedVersionStrategySettings** | Core resolver for `versioning.strategy.{table}` names made non-configurable by a concrete model's hardcoded DIFF property. |

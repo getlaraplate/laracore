@@ -13,6 +13,7 @@ enum CoreTables: string
     // core models
     case Entities = 'core_entities';
     case Taxonomies = 'core_taxonomies';
+    case Tags = 'core_tags';
     case Places = 'core_places';
     case Licenses = 'core_licenses';
     case Modules = 'core_modules';
@@ -58,10 +59,12 @@ enum CoreTables: string
 
     // translations
     case TaxonomiesTranslations = 'core_taxonomies_translations';
+    case TagsTranslations = 'core_tags_translations';
 
     // pivots
     case Presettables = 'core_presettables';
     case Fieldables = 'core_fieldables';
+    case Taggables = 'core_taggables';
     case ModelHasRoles = 'vend_model_has_roles';
     case ModelHasPermissions = 'vend_model_has_permissions';
     case RoleHasPermissions = 'vend_role_has_permissions';

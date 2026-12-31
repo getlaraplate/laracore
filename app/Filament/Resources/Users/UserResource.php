@@ -19,12 +19,14 @@ use Laraplate\Core\Filament\Resources\Users\RelationManagers\ApiTokensRelationMa
 use Laraplate\Core\Filament\Resources\Users\Schemas\UserForm;
 use Laraplate\Core\Filament\Resources\Users\Tables\UsersTable;
 use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Filament\Utils\OpensDeletedRecords;
 use Override;
 use UnitEnum;
 
 final class UserResource extends Resource
 {
     use HasTranslatedResourceLabels;
+    use OpensDeletedRecords;
 
     #[Override]
     protected static ?string $model = User::class;

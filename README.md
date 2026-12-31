@@ -47,6 +47,7 @@ The Core Module contains all the necessary functionalities to build a new Larave
 -   [Module namespaces](docs/rag/MODULE_NAMESPACES_DEVELOPER.md): the `Laraplate` and application roots, `IModuleNamespaceResolver`, the architecture gate, the vendor layout (names from `module.json`, the write guard, the Swagger paths), the legacy alias and the skip-file marker.
 -   Personal data export: `privacy:export` and the classification of personal data, see "Exporting the personal data of a subject" in Configuration.
 -   [Upgrading to the Laraplate namespace](docs/UPGRADING_TO_LARAPLATE_NAMESPACE.md): the upgrade order, the stored class names the migrations rewrite, and the rollback.
+-   [Upgrading: the tags move from the CMS to Core](docs/UPGRADING_TAGS_TO_CORE.md): the order, the ids, the permissions to give again and the old class names.
 
 ## Installation
 
@@ -661,6 +662,10 @@ If you need to override the Core Module or dependencies configs you can publish 
 
 ## Upgrade notes
 
+### Tags in Core
+
+-   **The tags of the CMS belong to Core** (`core_tags`, `core_tags_translations`, `core_taggables`). The existing tags are not copied and the permissions on them must be given again. Clients write on `core/tags`; `cms/tags` only reads. Update Core and the CMS together and follow [docs/UPGRADING_TAGS_TO_CORE.md](docs/UPGRADING_TAGS_TO_CORE.md).
+
 ### Laraplate namespace
 
 -   **The modules moved from the `Modules` root to `Laraplate`** (`Laraplate\Core`, `Laraplate\CMS` and the others). Only the root changed; `config('modules.namespace')` stays `Modules` for the application's own modules. Stored class names are rewritten by migrations, and old names in queued jobs and caches load through a legacy alias until a later major version. Follow [docs/UPGRADING_TO_LARAPLATE_NAMESPACE.md](docs/UPGRADING_TO_LARAPLATE_NAMESPACE.md): it gives the order, and a user model or `config/modules.php` that still names an old class stops the application from booting.
@@ -1026,7 +1031,7 @@ The Core Module utilizes several packages to enhance its functionality. Below is
 
 ### Environment (principali variabili)
 
--   Feature toggles: `FORCE_HTTPS`. User and CRUD toggles are runtime settings (Filament > Settings), not env vars: `auth.email_verification.enabled`, `auth.registration.enabled`, `auth.two_factor.enabled`, `auth.licenses.enabled`, `auth.social_login.enabled`, `auth.passkeys.enabled`, `auth.login.max_attempts` (sign in attempts a minute for one account from one address, default 5, 0 = no limit; the backoffice counts the whole address; two-factor codes keep their own fixed limit), `crud.dynamic_entities`, `expose_api` (gates every `/api` route, Core and modules), `soft_deletes.expiration_days` (0 = never purge). Search ranking is tuned from the `search` settings group too: `search.reranker.enabled`, `search.reranker.top_k`, `search.reranker.weight` (rerank blend, seeded `0.6`) and `search.adaptive_tuning` (seeded off: applies the committed `config/search_tuning.php` profile per query class; see `docs/rag/SEARCH_RETRIEVAL_PIPELINE.md`). Settings are listed without the module prefix (the module is a column) and read from config as `core.<name>`.
+-   Feature toggles: `FORCE_HTTPS`. User and CRUD toggles are runtime settings (Filament > Settings), not env vars: `auth.email_verification.enabled`, `auth.registration.enabled`, `auth.two_factor.enabled`, `auth.licenses.enabled`, `auth.social_login.enabled`, `auth.passkeys.enabled`, `auth.login.max_attempts` (sign in attempts a minute for one account from one address, default 5, 0 = no limit; the backoffice counts the whole address; two-factor codes keep their own fixed limit), `crud.dynamic_entities` (off by default: it opens the raw tables, see `docs/CRUD_SYSTEM.md`, *Raw tables*), `expose_api` (gates every `/api` route, Core and modules), `soft_deletes.expiration_days` (0 = never purge). Search ranking is tuned from the `search` settings group too: `search.reranker.enabled`, `search.reranker.top_k`, `search.reranker.weight` (rerank blend, seeded `0.6`) and `search.adaptive_tuning` (seeded off: applies the committed `config/search_tuning.php` profile per query class; see `docs/rag/SEARCH_RETRIEVAL_PIPELINE.md`). Settings are listed without the module prefix (the module is a column) and read from config as `core.<name>`.
 -   Timing settings (runtime, Filament > Settings, read as `core.<name>`; a stored `0` or negative value reads as `1`, except `media.draft_ttl_hours`, where it disables pruning): `media.draft_ttl_hours` (pending-media draft TTL, default 24), `validity.expiring_within_hours` (lead time for the `expiring` scope, default 48), `filament.tabs_counts_ttl_seconds` (seconds the backoffice caches tab counts and filter options on the Modifications, Permissions and Settings lists, default 60).
 -   CRUD aggregate route: `CORE_AGGREGATE_MAX_MEASURES` (default 3), `CORE_AGGREGATE_MAX_GROUPS` (50), `CORE_AGGREGATE_MAX_POINTS` (400), `CORE_AGGREGATE_MAX_PERIOD_DAYS` (1096) and `CORE_AGGREGATE_RATE_PER_MINUTE` (60), plus `CORE_AGGREGATE_MAX_OBJECTS_PER_MESSAGE` (6, the objects the assistant may put in one message, read by the AI module's `show_widget` tool and ignored by the route); see [Aggregate route configuration](#aggregate-route-configuration).
 -   Standard stack: `DB_*`, `REDIS_*`, `SESSION_*`, `CACHE_STORE=redis`, `CACHE_PREFIX`, `QUEUE_CONNECTION=redis`, `HORIZON_MEMORY_LIMIT`, `FILESYSTEM_DISK`, `LOG_*`.

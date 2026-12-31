@@ -20,6 +20,8 @@ use ReflectionClass;
 
 trait HasRecords
 {
+    use ReportsLockRefusal;
+
     /**
      * @var list<\Filament\Tables\Grouping\Group|string>
      */

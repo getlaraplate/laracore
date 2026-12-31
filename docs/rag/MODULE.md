@@ -387,6 +387,8 @@ A model can be extended by models of other modules, each in its own table keyed 
 
 `SchemaInspector` reads columns/indexes/foreign keys from the live DB and keeps a shared in-memory cache (plus persistent cache via Laravel cache for cross-request reuse). `DynamicEntityService` is a singleton that resolves a table name to either a concrete model (`User` for `users`) or to a `Core\Models\DynamicEntity` instance whose `inspect()` method populates `fillable`, `casts`, validation rules (`type`, `min:0`, `required`, `exists:`, `unique:`), primary key info, and HasMany / BelongsToMany dynamic relations from foreign keys + indexes. The CRUD layer reuses this metadata so adding a column to a table is reflected in routes/forms without re-deploying code. Cache invalidation is exposed via `clearAllCaches()` and the `inspector:warm` command.
 
+The fallback to a raw table works only with the `crud.dynamic_entities` setting on, which is off by default; without it, or when no table has that name, the request is a `404`. What the option opens is in [CRUD_SYSTEM.md](../CRUD_SYSTEM.md#raw-tables). `{module}/tags` resolves to Core's `Tag`, limited to the module: see *Tags* below.
+
 ```mermaid
 flowchart LR
   Req[Crud request entity = table]
@@ -423,7 +425,7 @@ Write-path integrity: a save is guarded on dirty attributes, so the CRUD stages 
 
 **Aggregate route.** `GET|POST /app/crud/aggregate/{module}/{entity}` (`core.crud.aggregate`) and `/api/v1/aggregate/{module}/{entity}` (`core.api.aggregate`) answer counts, sums, averages, minima and maxima over one entity, as one series per group (an own column, a single-hop `BelongsTo` column such as `customer.country`, a foreign key with a `label`) or per time bucket (`day`, `week`, `month`, `quarter`, `year`), with a `total`, an optional `other` (the groups past a `limit`), an optional `compare` with the previous period, and a `meta` (`row_count`, `group_count`, `truncated`, `generated_at`, `resolved_period`, `bucket`, `currency`, `currencies`, `warnings`). It needs the `select` permission on the entity like the list (`403`, `401` for the anonymous user), and the row-level ACL and the list `filters` bound every figure; a relation it names obeys the related entity's `select` and ACL, and every field must be a column the caller receives (`422` `UNREADABLE_FIELD`, not `400`). It is exposed on `/api/v1` under `expose_api` like the other CRUD routes and is never cached. `CrudService::aggregate()` builds an `AggregateScope` over the facets' helpers and hands an `AggregateQuery` (the validated request, built by `AggregateRequest` and `AggregateQuery::fromArray()`) to `AggregateEngine`. Days are days of the application time zone; SQL groups by day with one expression per driver (`Support\DayTruncation`) and PHP rolls the days up with decimal-safe arithmetic. A `sum`, `avg`, `min` or `max` over an amount whose rows hold more than one currency (`currency` or `currency_<suffix>` column beside it) is `null` with a `MIXED_CURRENCY` warning; nothing is converted. When the caller cannot read the currency column paired with an amount, a `sum`, `avg`, `min` or `max` over a numeric non-key column paired with it is refused with `UNREADABLE_FIELD` on `measures.N.field` (a `count` is not affected), and a `relation` filter node (`{ relation, filters }`, which the list would read as a group of the main record) with `INVALID_FIELD` on `filters`. Errors are `422` `{ error: { code, message, field? } }` (`INVALID_FIELD`, `UNREADABLE_FIELD`, `NOT_MEASURABLE`, `UNSUPPORTED_FUNCTION`, `TOO_MANY_GROUPS`, `PERIOD_TOO_LONG`), any other failure a generic `500` with no exception text, and the rate limiter `aggregate` answers `429`. The ceilings are `core.aggregate.*` (`CORE_AGGREGATE_MAX_MEASURES` 3, `CORE_AGGREGATE_MAX_GROUPS` 50, `CORE_AGGREGATE_MAX_POINTS` 400, `CORE_AGGREGATE_MAX_PERIOD_DAYS` 1096, `CORE_AGGREGATE_RATE_PER_MINUTE` 60). Only SQLite is exercised in CI; the other drivers' day expressions are covered as strings. Reference: [CRUD_SYSTEM.md](../CRUD_SYSTEM.md#aggregate-route).
 
-**Write-restricted models.** A model that implements `Laraplate\Core\Contracts\RestrictsCrudWrites` (usually through the `DeniesGenericCrudWrites` trait) lists in `deniedCrudWrites()` the generic write operations it refuses: `insert`, `update`, `delete`, `forceDelete`, `restore`, `approve`, `disapprove`, `lock`, `unlock`. `CrudService` checks it before the permission check and throws `CrudWriteNotAllowedException`, which `CrudController` answers with `403`. Services and domain actions that write the model directly are not subject to it. ERP uses it on posted accounting rows (journal entries and lines, VAT register entries) and stock rows (movements, levels, cost layers).
+**Write-restricted models.** A model that implements `Laraplate\Core\Contracts\RestrictsCrudWrites` (usually through the `DeniesGenericCrudWrites` trait) lists in `deniedCrudWrites()` the generic write operations it refuses: `insert`, `update`, `delete`, `forceDelete`, `restore`, `approve`, `disapprove`, `withdraw`, `lock`, `unlock`. The trait denies all of them except `withdraw`, which a model adds itself. `CrudService` checks it before the permission check and throws `CrudWriteNotAllowedException`, which `CrudController` answers with `403`. Services and domain actions that write the model directly are not subject to it. ERP uses it on posted accounting rows (journal entries and lines, VAT register entries) and stock rows (movements, levels, cost layers), Core on the tags read through `{module}/tags`. With the `crud.dynamic_entities` setting on, the name of the table reaches the same rows without this check: see [CRUD_SYSTEM.md](../CRUD_SYSTEM.md#raw-tables).
 
 **One permission for both votes.** Casting an approval or a disapproval needs the single `approve` permission on the table; `ActionEnum` declares no `disapprove` ability, so none is ever created. The author of a request never votes on it. AI moderation votes as the seeded system user (`permission.users.system`), which therefore needs `approve` on the moderated table.
 ```mermaid
@@ -574,7 +576,7 @@ Lang files are PHP and follow Pint like the rest of the code, `declare(strict_ty
 
 The language a user sees is `users.lang`, the single source of truth. `LocalizationMiddleware` applies it on every request of the Filament panel and the `/app` surface; a guest gets the browser's `Accept-Language`. In the backoffice the user changes it from the **Language** item of the user menu (`Laraplate\Core\Filament\Plugins\LanguageSwitchPlugin`, registered in `LaraplatePanelProvider`): a modal lists the available locales, each labelled with its own `app.language` string, writes `lang` and reloads the page. Available locales are `app.available_locales` when configured, otherwise every lang directory of the active modules (`translations()`); the item is hidden when only one is available. The switch keeps nothing in session or cookies, so the SPA, other devices and notifications follow the same value. `User` implements `HasLocalePreference`, so notifications and mailables addressed to a user are rendered in that user's `lang`.
 
-The backoffice has a content language of its own, apart from `users.lang`. `ApplyBackofficeContentLocale`, persistent panel middleware so Livewire updates and form saves get it too, reads it from the session key `backoffice.content_locale` (written by the **Content language** item of the user menu, `ContentLanguageSwitchPlugin`) and falls back to the default locale; a value outside the available locales is ignored. It sets `LocaleContext::setContentLocale()`, held by the scoped `ContentLocale` binding: it lives as long as the request or job, a long-running worker carries nothing over, and unlike Laravel's `Context` it does not travel into dispatched jobs. While it is set, `LocaleContext::get()` returns it, so translated fields are read and written in that locale while labels keep `app.locale`; `LocaleContext::set()` moves only the content locale, so code that switches locale to read a translation and restores it never changes the interface language; and `LocaleScope` stops filtering records by translation, so the backoffice lists every record and a missing translation can be opened and created. For display the `translation` relation then falls back to the default locale whatever the model's fallback setting, so a list never shows an empty cell; `HasTable` marks a translated text column whose row shows another locale (`app.tables.shownInLocale`) and adds the **Without a translation in this language** filter (`missing_translation`). Forms never write from that relation: `AssignsAttributesOwnedByTheForm` fills them from `getTranslation($locale, false)`, so a missing translation opens empty. API and SPA requests set no content locale and keep following the language of the request.
+The backoffice has a content language of its own, apart from `users.lang`. `ApplyBackofficeContentLocale`, persistent panel middleware so Livewire updates and form saves get it too, reads it from the session key `backoffice.content_locale` (written by the **Content language** item of the user menu, `ContentLanguageSwitchPlugin`) and falls back to the default locale; a value outside the available locales is ignored. It sets `LocaleContext::setContentLocale()`, held by the scoped `ContentLocale` binding: it lives as long as the request or job, a long-running worker carries nothing over, and unlike Laravel's `Context` it does not travel into dispatched jobs. While it is set, `LocaleContext::get()` returns it, so translated fields are read and written in that locale while labels keep `app.locale`; `LocaleContext::set()` moves only the content locale, so code that switches locale to read a translation and restores it never changes the interface language; and `LocaleScope` stops filtering records by translation, so the backoffice lists every record and a missing translation can be opened and created. For display the `translation` relation then falls back to the default locale whatever the model's fallback setting, so a list never shows an empty cell; `HasTable` marks a translated text column whose row shows another locale (`app.tables.shownInLocale`) and adds the **Without a translation in this language** filter (`missing_translation`). Its filter by language (`translations.locale`) lists the records that have a translation, not in the bin, in any of the chosen locales; the options are keyed by locale, and a filter kept in session from before, which held positions in the list, is read as the languages at those positions. Forms never write from that relation: `AssignsAttributesOwnedByTheForm` fills them from `getTranslation($locale, false)`, so a missing translation opens empty. API and SPA requests set no content locale and keep following the language of the request.
 
 ### Search abstractions and engines
 
@@ -652,6 +654,60 @@ flowchart LR
   PlaceM --> SearchDoc
   PlaceM --> Versioning
 ```
+
+### Tags
+
+Core owns the tags that every module shares: `Core\Models\Tag` (`core_tags`), its translations (`core_tags_translations`: `name` and `slug` per locale) and the polymorphic pivot `core_taggables` (`tag_id`, `taggable_id`, `taggable_type`). A module that wants tags on a model gets them with one trait; it adds no table, permission, page or route.
+
+```mermaid
+flowchart LR
+  Record["Record of any module<br/>HasTags"]
+  Pivot[core_taggables]
+  Tag[core_tags]
+  Tr["core_tags_translations<br/>name, slug per locale"]
+  All["core/tags<br/>every tag, reads and writes"]
+  One["{module}/tags<br/>tags the module uses, reads only"]
+  Registry["TagTypeRegistry<br/>label and icons of a type"]
+
+  Record --> Pivot --> Tag --> Tr
+  Tag --> All
+  Pivot --> One
+  Tag -.->|type| Registry
+```
+
+**Making a model taggable.** Implement `Laraplate\Core\Contracts\Taggable` and use `Laraplate\Core\Helpers\HasTags`:
+
+```php
+use Laraplate\Core\Contracts\Taggable;
+use Laraplate\Core\Helpers\HasTags;
+
+final class Recipe extends Model implements Taggable
+{
+    use HasTags;
+}
+```
+
+The trait gives the `tags()` relation, `attachTag`, `attachTags`, `detachTag`, `detachTags`, `syncTags`, `syncTagsWithType`, `hasTag`, and the scopes `withAllTags`, `withAnyTags`, `withoutTags`, `withAllTagsOfAnyType` and `withAnyTagsOfAnyType`. `attachTags()` and `syncTags()` take names as well as tags, and create the ones that do not exist. A record in the bin keeps its tags for the restore; a hard delete detaches them. The relation goes from the record to its tags only, because Core does not know who uses a tag: for the records of a tag write `Recipe::query()->whereHas('tags', ...)`. To let the generic `update` set the tags of a record, name `tags` in its `syncableRelations()` (see [CRUD_SYSTEM.md](../CRUD_SYSTEM.md)).
+
+**Identity.** A tag is one per locale and slug, whatever its type and whoever uses it: a unique key on `(locale, slug)` covers the translations that are not soft-deleted. `Tag::findByIdentity($name, $locale)` is the lookup every writer goes through: the tag, trashed included, whose live translation in that locale (the default one when omitted) has the slug of the name. `findOrCreateFromString()` restores a trashed match instead of creating a second tag; `findFromString()` returns only live tags. The form and the rules of the CRUD refuse a slug another tag has in the same locale, also when it comes from the name.
+
+**Type.** A tag has an optional free-text `type` that groups it (genre, instrument, ...). It is one value for every locale and not part of the identity. It is stored as a slug (`Tag::normalizeType()`), and every lookup slugs its argument the same way, so "Musical Instrument" and "musical-instrument" name one type. A lookup that asks for a type gives it to a tag that has none; for a tag of another type `findOrCreateFromString()` throws `InvalidArgumentException` and `findFromString()` returns null.
+
+**Registering tag types.** `Laraplate\Core\Services\TagTypeRegistry` (singleton) gives a type a translated label, a Heroicon for the backoffice and a Lucide icon name for a frontend. Core registers none. A module adds its own while its service provider boots:
+
+```php
+app(TagTypeRegistry::class)->register(
+    new TagTypeDefinition('brands', 'mymodule.tag_types.brands', 'heroicon-o-star', 'Star'),
+);
+```
+
+Registering a type again replaces its definition in place. A type nobody registered stays valid: `heroiconFor()` is null for it and `letterFor()` gives its upper-case first letter instead. A tag with no type gets `heroicon-o-tag`. `GET /app/core/tag-types` (`core.tag-types.index`) lists the registered types as `{type, label, heroicon, lucide}`, with the label in the language of the request. Any signed-in user may call it, without a permission on the tags.
+
+**Addresses and permissions.** `core/tags` reads and writes every tag. `{module}/tags` reads the tags the records of that module carry and refuses every write with `403`. Both ask for the same `default.core_tags.select` with its ACLs: **the limit is not a permission**. Details and limits: [CRUD_SYSTEM.md](../CRUD_SYSTEM.md#the-tags-of-one-module).
+
+**Backoffice.** The tags have one page, `/admin/core/tags`, for the tags of every module. The list shows the icon of the type or its letter, finds a tag by name or slug in any language, and sorts by the slug each row shows. The type field suggests the types already in use.
+
+An installation that kept its tags in the CMS follows [UPGRADING_TAGS_TO_CORE.md](../UPGRADING_TAGS_TO_CORE.md).
 
 ### Settings and module activation
 
@@ -778,6 +834,7 @@ Core exposes reusable primitives for module authors:
 - Dynamic-entity primitives (`Entity`, `Preset`, `Presettable`, `Field`, `DynamicEntity`).
 - CRUD request DTOs and `CrudService`/`AuthorizationService`/`AclResolverService`.
 - Searchable trait + `SchemaDefinition` + `ISearchEngine`/`IReranker`/`ISearchPlanner`/`IQueryIntentParser`.
+- Tags (`Tag`, the `HasTags` trait with its `Taggable` contract, `TagTypeRegistry`): see *Tags* above.
 - Graph providers and traversal services (`GraphService`, `GraphTraversal`, `GraphProviderInterface`, `GraphProviderRulesInterface`).
 - Geocoding contracts and providers (`IGeocodingService`, `NominatimService`, `GoogleMapsService`).
 - Tabular exporters (`TabularCsvExporter`, `TabularPdfExporter`) — serialize an explicit `{key, label, format?}` column spec plus a row iterable to CSV or a minimal self-contained PDF, sharing one column contract. `TabularPdfExporter`'s PDF plumbing is `protected` so a module exporter with a custom row layout can extend it instead of duplicating the byte-offset bookkeeping (ERP's `ReportPdfExporter` does this).
@@ -871,7 +928,7 @@ When building new module features, reuse these primitives instead of re-implemen
 
 ### Filament scaffolding
 
-- `filament:make-resources {module?}` — scaffolds Filament resources for Eloquent models in `App` (default) or a **custom** module. Official Laraplate modules (`laraplate_owned` in `module.json`, or composer `getlaraplate/lara*` fallback) are rejected. Pivot / MorphPivot models are skipped. Existing resource files: interactive overwrite prompt; under `--no-interaction`, skip and continue the batch. Always passes Filament `--generate` so form schemas and table domain columns come from DB inspect; table stubs pass generated columns into `HasTable`’s `$columns` callback while stripping trait-owned grezzi (`created_at`/`updated_at`/`deleted_at`, `valid_from`/`valid_to`) at generate + runtime. Generated table / form / list-page classes inject Core (or module-local) `HasTable` / `HasForm` / `HasRecords`, and generated create / edit pages inject `HasCloseOrCancelFormAction`, via permanent ClassGenerator container rebinds. App resources are discovered by `LaraplatePanelProvider` under `app/Filament/{Resources,Pages}`.
+- `filament:make-resources {module?}` — scaffolds Filament resources for Eloquent models in `App` (default) or a **custom** module. Official Laraplate modules (`laraplate_owned` in `module.json`, or composer `getlaraplate/lara*` fallback) are rejected. Pivot / MorphPivot models are skipped. Existing resource files: interactive overwrite prompt; under `--no-interaction`, skip and continue the batch. Always passes Filament `--generate` so form schemas and table domain columns come from DB inspect; table stubs pass generated columns into `HasTable`’s `$columns` callback while stripping trait-owned grezzi (`created_at`/`updated_at`/`deleted_at`, `valid_from`/`valid_to`) at generate + runtime. Generated table / form / list-page classes inject Core (or module-local) `HasTable` / `HasForm` / `HasRecords`, and generated create / edit pages inject `HasCloseOrCancelFormAction`, and generated resources of a soft-deleted model inject `OpensDeletedRecords`, via permanent ClassGenerator container rebinds. App resources are discovered by `LaraplatePanelProvider` under `app/Filament/{Resources,Pages}`.
 - `HasForm::configureForm($schema)` — call as `return self::configureForm($schema->components([...]));`. For models implementing `IDynamicContentModel` (the ones that use `HasDynamicContents`), prepends Entity → Preset selects (`dehydrated(false)`) and a required hidden `presettable_id` resolved from `Preset::activePresettable()`. Domain forms must not submit `entity_id` as the save key; `entity_id` is synced when `presettable_id` is set.
 
 ## How to use Core capabilities correctly
@@ -879,7 +936,15 @@ When building new module features, reuse these primitives instead of re-implemen
 ### For product/admin teams
 
 - Every Filament list built on `HasTable::configureTable()` carries two toolbar buttons: **Reload** re-queries the rows keeping page, sort and filters; **Clear all filters** removes every removable filter plus the global and per-column searches, and overwrites the filters persisted in session. Relation managers that build their table without `configureTable()` do not get them.
+- The list of a sortable model can be reordered by drag or with the row buttons, by who holds the `update` permission of the table: without it the list does not offer it and the server does not accept it. The row filters of the user's ACLs are not applied, as in the lists and the edit pages of the backoffice. The positions are written with one query, so no model event runs: no version, no approval, no lock check, no reindexing. A table that calls `reorderable()` without `configureTable()` must add its own `authorizeReorder()`.
 - Create and edit pages stay on the record after saving (Filament's default). Their grey form button is the way out: it reads **Close** while the form matches what was last loaded or saved, and **Cancel** once something is unsaved, flipping back to **Close** after a save. The check is the one behind the panel's unsaved-changes alert, so it needs `unsavedChangesAlerts()` on the panel; without it the button keeps Filament's plain "Cancel". Every create/edit page carries `HasCloseOrCancelFormAction`; `tests/Feature/Filament/ResourceFormPagesCloseOrCancelTest.php` fails for a page that forgets it.
+- The page of a deleted record opens for who holds the `restore` or the `forceDelete` permission of its table, unless a policy refuses both on that record; for anybody else it is not found. It is there to look, to restore and to delete for good: **Restore** and **Delete for good** in its header each follow their own permission. Filament's own ways to write are closed: the form is disabled and has no save button, a save is refused before anything is written, the relation managers are read-only, and opening the page takes no lease. The server decides it from the record it loads, not from the state of the page. Once the record is restored, from the page or by somebody else, the same page goes on as for a live record: the form is filled again and the lease taken. The list shows deleted records only through its filter.
+  - A lock held by somebody else refuses the restore and the delete for good, and a freeze refuses them to everybody: the page, and a list with `HasRecords`, say who holds the record. Who deletes a record from its page leaves the lease with it, see `RECORD_LOCKING_USER.md`.
+  - Resource: the trait `Filament\Utils\OpensDeletedRecords`, on every Core resource whose model has a bin and that has a page per record (fields, ACL, cron jobs, roles, users, settings, media) and in what the resource generator writes. For a deleted record `canEdit()` and `canView()` answer whether the user may restore it or delete it for good; for a live one nothing changes. A deleted setting is restored only, never deleted for good from the panel.
+  - Page: create and edit pages have it from `HasCloseOrCancelFormAction` (`KeepsDeletedRecordsReadOnly`). An edit page without that trait must not use a resource with `OpensDeletedRecords`: it would open and save. A page must not declare its own `callHook()`, `getFormActions()` or `defaultForm()`, nor a `save()` that does not call the parent's, nor call `->disabled()` on the root schema: each of them replaces a part of the rule. To change the save button, override `getSaveFormAction()`.
+  - Relation manager: the trait `Filament\Utils\IsReadOnlyForDeletedOwner`. A manager without it is left out of the edit page of a deleted record; a view page shows it, read-only only as far as Filament makes it so.
+  - What a module writes by itself is not closed and must ask for the record: an `Action::make()` inside the form or in the header of the page, on an edit page as on a view page; in a relation manager with the trait, an `Action::make()`, a `BulkAction::make()` and an editable column. In a relation manager add `->visible(fn (): bool => ! $this->isReadOnly())` to an action, and `->disabled(fn (): bool => $this->isReadOnly())` to a column.
+  - `tests/Feature/Filament/DeletedRecordPagesTest.php` fails for a Core resource, page or relation manager that forgets its trait. Filament's `withoutGlobalScopes([SoftDeletingScope::class])` does nothing here, because Eloquent removes a scope by its class name and the models carry `CustomSoftDeletingScope`.
 - Manage users/roles/ACL/settings in Filament resources. The ACL form edits `filters` as JSON in a code editor (the nested `FiltersGroup` shape, validated by `Rules\QueryBuilder` before save) and `sort` as a repeater of property/direction rows; the list orders by `priority` descending.
 - Use approval queues and preview when moderation is enabled.
 - Keep module activation and runtime settings under change-control.
@@ -953,6 +1018,9 @@ Releases are cut by the maintainers with private tooling; do not bump versions o
 - Should login providers check `User::isValid()` for time-boxed accounts?
 - How do I convert an existing model to translation-table architecture?
 - How do I find the namespace of a module, and how do I upgrade an installation from the `Modules` root to `Laraplate`?
+- How do I put tags on a model of my module, and how do I register a tag type?
+- What is the difference between `core/tags` and `cms/tags`, and which permission do they need?
+- How do I upgrade an installation whose tags were in the CMS?
 - What should I clear when dynamic entity metadata looks outdated?
 - When is `Presettable.fields_snapshot` updated and how do related rows migrate?
 - How do `IReranker` / `ISearchPlanner` / `IQueryIntentParser` interact with the AI module?

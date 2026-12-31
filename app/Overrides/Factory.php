@@ -75,7 +75,6 @@ abstract class Factory extends BaseFactory
     public function definition(): array
     {
         $dynamic_definition = $this->usesDynamicContents() ? $this->dynamicContentDefinition() : [];
-        // $translations_definition = class_uses_trait(HasTranslations::class, $model_name) ? $this->translationsDefinition() : [];
 
         return $this->definitionsArray() + $dynamic_definition;
     }

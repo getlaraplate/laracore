@@ -86,7 +86,7 @@ function personal_data_not_classified(): array
     return [
         $configuration => [
             'core_cron_jobs.name', 'core_entities.name', 'core_fields.name', 'core_hierarchy_locks.name', 'core_modules.name',
-            'core_presets.name', 'core_settings.name', 'core_templates.name', 'core_taxonomies_translations.name', 'cms_tags_translations.name',
+            'core_presets.name', 'core_settings.name', 'core_templates.name', 'core_taxonomies_translations.name', 'core_tags_translations.name',
             'cms_locations.name', 'crm_opportunities.name', 'job_batches.name', 'vend_media.name', 'vend_permissions.name', 'vend_roles.name',
             'erp_accounts.name', 'erp_analytic_dimension_values.name', 'erp_analytic_dimensions.name', 'erp_bank_accounts.name', 'erp_items.name',
             'erp_partner_pools.name', 'erp_payment_terms.name', 'erp_price_lists.name', 'erp_projects.name', 'erp_sites.name', 'erp_warehouses.name',

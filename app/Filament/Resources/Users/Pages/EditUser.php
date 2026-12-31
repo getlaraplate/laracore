@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Laraplate\Core\Filament\Resources\Users\Pages;
 
 use Filament\Actions\DeleteAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Support\Str;
 use Laraplate\Core\Filament\Resources\Users\UserResource;
@@ -41,6 +43,8 @@ final class EditUser extends EditRecord
     {
         return [
             DeleteAction::make(),
+            ForceDeleteAction::make(),
+            RestoreAction::make(),
         ];
     }
 }

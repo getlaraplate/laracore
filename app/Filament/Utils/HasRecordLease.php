@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Filament\Utils;
 
+use Carbon\CarbonInterface;
 use Filament\Actions\Action;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Laraplate\Core\Contracts\ILockableModel;
 use Laraplate\Core\Locking\Locked;
@@ -16,8 +18,9 @@ use Laraplate\Core\Models\User;
  *
  * Opening the edit page is a statement of intent — Filament keeps viewing on its own page — so the
  * lease is taken here rather than on the first keystroke. There is no reliable "left the page" hook
- * in a SPA-ish panel, so nothing releases it explicitly: the deadline does. The client is the panel
- * itself, which reopens the page and takes a fresh lease if the old one lapsed.
+ * in a SPA-ish panel, so only deleting the record releases it explicitly: otherwise the deadline
+ * does. The client is the panel itself, which reopens the page and takes a fresh lease if the old
+ * one lapsed.
  *
  * When the record is already held, the page does not decide for the user. It asks: cancel and go
  * back to the list, or open read-only. Opening read-only is genuinely read-only — the whole schema
@@ -28,15 +31,44 @@ use Laraplate\Core\Models\User;
  */
 trait HasRecordLease
 {
+    use KeepsDeletedRecordsReadOnly;
+
     /**
      * Set when the record is held by somebody else, or frozen. Livewire-public so it survives the
      * round trip that closes the modal.
      */
     public bool $record_is_read_only = false;
 
+    private bool $record_was_live = false;
+
     public function form(Schema $schema): Schema
     {
-        return parent::form($schema)->disabled(fn (): bool => $this->record_is_read_only);
+        return parent::form($schema)->disabled(fn (): bool => $this->record_is_read_only || $this->showsDeletedRecord());
+    }
+
+    public function bootedHasRecordLease(): void
+    {
+        $this->record_was_live = ! $this->showsDeletedRecord();
+    }
+
+    /**
+     * Who deletes the record from its page is done with it: the lease goes too, or it would refuse the restore to a
+     * colleague until it lapses.
+     */
+    public function dehydrateHasRecordLease(): void
+    {
+        $record = $this->record;
+        $user = Auth::user();
+
+        if (! $this->record_was_live || ! $this->showsDeletedRecord() || ! $record instanceof ILockableModel || ! $user instanceof User) {
+            return;
+        }
+
+        $locked = new Locked();
+
+        if ($locked->usesHasLocks($record) && $locked->canBeUnlocked($record) && $record->isLockedBy($user) && ! $this->isHeldOnPurpose($record, $user)) {
+            $record->unlock();
+        }
     }
 
     /**
@@ -49,7 +81,7 @@ trait HasRecordLease
     {
         return Action::make('recordHeldWarning')
             ->modalHeading(__('app.locking.held.heading'))
-            ->modalDescription(fn (): string => $this->recordHeldDescription())
+            ->modalDescription(fn (): ?string => self::describeLockOf($this->getRecord()))
             ->modalSubmitActionLabel(__('app.locking.held.open_read_only'))
             ->modalCancelAction(fn (Action $action): Action => $action
                 ->label(__('app.locking.held.cancel'))
@@ -62,13 +94,15 @@ trait HasRecordLease
 
     /**
      * Called by {@see \Filament\Resources\Pages\EditRecord::fillFormWithDataAndCallHooks()} once the
-     * record is resolved and the form filled.
+     * record is resolved and the form filled. A deleted record is not opened for editing, so it takes no lease.
      */
     protected function afterFill(): void
     {
+        // Asked again at every fill: the page may have been opened while somebody else held the record.
+        $this->record_is_read_only = false;
         $record = $this->getRecord();
 
-        if (! $record instanceof ILockableModel || new Locked()->doesNotUseHasLocks($record)) {
+        if ($this->showsDeletedRecord() || ! $record instanceof ILockableModel || new Locked()->doesNotUseHasLocks($record)) {
             return;
         }
 
@@ -87,27 +121,28 @@ trait HasRecordLease
             return;
         }
 
-        $record->lockBy($user, now()->addSeconds(new Locked()->leaseTtl()));
+        if (! $this->isHeldOnPurpose($record, $user)) {
+            $record->lockBy($user, $this->leaseDeadline());
+        }
     }
 
-    private function recordHeldDescription(): string
+    /**
+     * An own lock that lasts longer than a lease was put there on purpose: it is neither shortened when the page is
+     * opened nor taken off when the record is deleted.
+     */
+    private function isHeldOnPurpose(ILockableModel&Model $record, User $user): bool
     {
-        $record = $this->getRecord();
-        $locked = new Locked();
-
-        $owner_id = $record->getAttribute($locked->lockedByColumn());
-        $until = $record->getAttribute($locked->lockedUntilColumn());
-
-        if ($owner_id === null) {
-            return $until === null
-                ? __('app.locking.held.frozen')
-                : __('app.locking.held.frozen_until', ['until' => (string) $until]);
+        if (! $record->isLockedBy($user)) {
+            return false;
         }
 
-        $owner = User::query()->whereKey($owner_id)->first()?->name ?? (string) $owner_id;
+        $until = $record->getAttribute(new Locked()->lockedUntilColumn());
 
-        return $until === null
-            ? __('app.locking.held.by', ['user' => $owner])
-            : __('app.locking.held.by_until', ['user' => $owner, 'until' => (string) $until]);
+        return ! $until instanceof CarbonInterface || $until->isAfter($this->leaseDeadline());
+    }
+
+    private function leaseDeadline(): CarbonInterface
+    {
+        return now()->addSeconds(new Locked()->leaseTtl());
     }
 }

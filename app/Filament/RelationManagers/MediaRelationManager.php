@@ -14,6 +14,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Laraplate\Core\Filament\Utils\IsReadOnlyForDeletedOwner;
 use Laraplate\Core\Models\Media;
 
 /**
@@ -31,6 +32,8 @@ use Laraplate\Core\Models\Media;
  */
 final class MediaRelationManager extends RelationManager
 {
+    use IsReadOnlyForDeletedOwner;
+
     protected static string $relationship = 'media';
 
     protected static string|BackedEnum|null $icon = Heroicon::OutlinedPhoto;

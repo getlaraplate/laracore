@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Laraplate\Core\Exceptions\EntityNotFoundException;
 use Laraplate\Core\Services\DynamicEntityService;
 
 beforeEach(function (): void {
@@ -53,7 +54,8 @@ it('resolve throws when dynamic entities are disabled and no concrete model is f
     $service = DynamicEntityService::getInstance();
 
     expect(fn () => $service->resolve('table_that_does_not_exist_' . bin2hex(random_bytes(4))))
-        ->toThrow(UnexpectedValueException::class);
+        ->toThrow(EntityNotFoundException::class)
+        ->and(new EntityNotFoundException())->toBeInstanceOf(UnexpectedValueException::class);
 });
 
 it('resolve returns concrete model when table maps to existing model', function (): void {

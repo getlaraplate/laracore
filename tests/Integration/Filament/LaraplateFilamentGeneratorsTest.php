@@ -18,6 +18,7 @@ use Laraplate\Core\Filament\Utils\HasForm;
 use Laraplate\Core\Filament\Utils\HasRecords;
 use Laraplate\Core\Filament\Utils\HasTable;
 use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Filament\Utils\OpensDeletedRecords;
 use Laraplate\Core\Models\Setting;
 
 it('binds laraplate filament generators in the container', function (): void {
@@ -58,6 +59,31 @@ it('binds laraplate filament generators in the container', function (): void {
         'fqn' => 'App\\Filament\\Resources\\Settings\\Pages\\ListSettings',
         'resourceFqn' => 'App\\Filament\\Resources\\Settings\\SettingResource',
     ]))->toBeInstanceOf(LaraplateResourceListRecordsPageClassGenerator::class);
+});
+
+it('opens deleted records in the generated resource of a soft-deleted model only', function (): void {
+    $source = static fn (bool $is_soft_deletable): string => app(ResourceClassGenerator::class, [
+        'fqn' => 'App\\Filament\\Resources\\Settings\\SettingResource',
+        'modelFqn' => Setting::class,
+        'pageRoutes' => [],
+        'formSchemaFqn' => null,
+        'infolistSchemaFqn' => null,
+        'tableFqn' => null,
+        'clusterFqn' => null,
+        'parentResourceFqn' => null,
+        'recordTitleAttribute' => null,
+        'hasViewOperation' => false,
+        'isGenerated' => false,
+        'isSoftDeletable' => $is_soft_deletable,
+        'isSimple' => false,
+    ])->generate();
+
+    expect($source(true))
+        ->toContain('use ' . OpensDeletedRecords::class . ';')
+        ->toContain('    use OpensDeletedRecords;')
+        ->not->toContain('SoftDeletingScope')
+        ->not->toContain('getRecordRouteBindingEloquentQuery')
+        ->and($source(false))->not->toContain('OpensDeletedRecords');
 });
 
 it('emits HasTable and configureTable in generated table source', function (): void {

@@ -323,13 +323,13 @@ it('flushes the table label and every row of the model table on invalidateCache'
 });
 
 it('flushes several whole tables in one flush call', function (): void {
-    app(CacheLabelInvalidator::class)->flushTables(['cms_contents', 'cms_tags', 'cms_contents']);
+    app(CacheLabelInvalidator::class)->flushTables(['cms_contents', 'core_tags', 'cms_contents']);
 
     expect($this->index->flushes)->toBe([[
         CacheLabel::table('cms_contents'),
         CacheLabel::rows('cms_contents'),
-        CacheLabel::table('cms_tags'),
-        CacheLabel::rows('cms_tags'),
+        CacheLabel::table('core_tags'),
+        CacheLabel::rows('core_tags'),
     ]]);
 });
 

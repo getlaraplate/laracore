@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use Laraplate\Core\Exceptions\AmbiguousModelException;
+use Laraplate\Core\Exceptions\EntityNotFoundException;
 use Laraplate\Core\Inspector\Entities\Column;
 use Laraplate\Core\Inspector\Entities\ForeignKey;
 use Laraplate\Core\Inspector\Entities\Index;
@@ -21,7 +22,6 @@ use Laraplate\Core\Overrides\Model;
 use Laraplate\Core\Services\DynamicEntityService;
 use Override;
 use Symfony\Component\Finder\Exception\DirectoryNotFoundException;
-use UnexpectedValueException;
 
 final class DynamicEntity extends Model
 {
@@ -86,6 +86,7 @@ final class DynamicEntity extends Model
 
         $found = self::findModel($models, $requestEntity, $module);
         $found ??= self::findModel($models, Str::singular($requestEntity), $module);
+        $found ??= self::sharedTagModel($requestEntity, $module);
 
         if (in_array($found, [null, '', '0'], true)) {
             return null;
@@ -275,6 +276,21 @@ final class DynamicEntity extends Model
     }
 
     /**
+     * The Tag of Core, for the tags of a module that has no Tag of its own and has records that carry tags. The
+     * caller limits it to that module: {@see DynamicEntityService::resolve()}.
+     *
+     * @return class-string<Tag>|null
+     */
+    private static function sharedTagModel(string $requestEntity, ?string $module): ?string
+    {
+        if ($module === null || $module === '' || Str::studly(Str::singular($requestEntity)) !== class_basename(Tag::class)) {
+            return null;
+        }
+
+        return Tag::taggableClassesOf($module) === [] ? null : Tag::class;
+    }
+
+    /**
      * Map Inspector/Doctrine column type to a Laravel validation rule (Laravel has no "unknown", "blob", etc.).
      */
     private function columnTypeToValidationRule(string $typeValue): string
@@ -291,7 +307,7 @@ final class DynamicEntity extends Model
 
         throw_unless(
             SchemaInspector::getInstance()->hasTable($table, $connection),
-            UnexpectedValueException::class,
+            EntityNotFoundException::class,
             sprintf("Table '%s' doesn't exists on '%s' connection", $table, $connection ?? 'default'),
         );
     }

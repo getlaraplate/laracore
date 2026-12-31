@@ -11,10 +11,12 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Laraplate\Core\Casts\CrudRequestData;
 use Laraplate\Core\Casts\IParsableRequest;
+use Laraplate\Core\Exceptions\EntityNotFoundException;
 use Laraplate\Core\Models\DynamicEntity;
 use Laraplate\Core\Services\Crud\CrudEntityGuard;
 use Nwidart\Modules\Facades\Module;
 use Override;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * @property ?string $connection
@@ -59,10 +61,13 @@ abstract class CrudRequest extends FormRequest implements IParsableRequest
         return new CrudRequestData($this, $this->resolveMainEntity(), $this->validated(), $this->primaryKey ?? 'id', $this->input('module'));
     }
 
+    /**
+     * The entity of the address; the input names it only when the address does not.
+     */
     protected function resolveMainEntity(): string
     {
         /** @var string|null $entity */
-        $entity = $this->input('entity') ?? $this->route('entity');
+        $entity = $this->route('entity') ?? $this->input('entity');
 
         return (string) ($entity ?? '');
     }
@@ -101,14 +106,20 @@ abstract class CrudRequest extends FormRequest implements IParsableRequest
         $entity = $this->resolveMainEntity();
         $module = $this->resolveModule();
 
-        /** @phpstan-ignore method.notFound */
-        $this->model = DynamicEntity::resolve($entity, $connection, [], null, $module);
+        try {
+            /** @phpstan-ignore method.notFound */
+            $this->model = DynamicEntity::resolve($entity, $connection, [], null, $module);
+        } catch (EntityNotFoundException $exception) {
+            // The answer of {@see CrudEntityGuard} for an entity that is not served. Any other fault stays an error.
+            throw new NotFoundHttpException('Entity not found.', $exception);
+        }
+
         CrudEntityGuard::assertServed($this->model);
         $this->primaryKey = $this->model->getKeyName();
 
         /** @phpstan-ignore method.notFound */
         $this->merge([
-            'entity' => $this->route('entity') ?? $entity,
+            'entity' => $entity,
             'module' => $module,
         ]);
     }
