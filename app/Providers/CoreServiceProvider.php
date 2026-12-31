@@ -152,6 +152,7 @@ use Laraplate\Core\Services\PerModelSettingResolver;
 use Laraplate\Core\Services\SettingChangeConfirmations;
 use Laraplate\Core\Services\SettingsCacheCoordinator;
 use Laraplate\Core\Services\StubOutboxPublisher;
+use Laraplate\Core\Services\TagTypeRegistry;
 use Laraplate\Core\SoftDeletes\SoftDeletes;
 use Laraplate\Core\SoftDeletes\SoftDeletesSettingConfirmation;
 use Laraplate\Core\Support\Db2Drivers;
@@ -397,6 +398,9 @@ final class CoreServiceProvider extends ModuleServiceProvider
 
         // Singleton so every module registering what is personal data at boot writes into the registry the export reads.
         $this->app->singleton(PersonalDataRegistry::class);
+
+        // Singleton so every module registering its tag types at boot writes into the registry the tags page reads.
+        $this->app->singleton(TagTypeRegistry::class);
 
         // Singleton so every module registering a setting-change confirmation at boot
         // writes into the registry the settings edit page reads.

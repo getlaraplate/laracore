@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Laraplate\CMS\Helpers\HasTags;
+use Laraplate\Core\Helpers\HasTags;
 use Laraplate\Core\Listeners\RemoveOriginOfDeletedRecord;
 use Laraplate\Core\Observers\UserObserver;
 use Laraplate\Core\Search\Traits\RemovesEmbeddingsWithRecord;
