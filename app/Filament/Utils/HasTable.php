@@ -217,7 +217,7 @@ trait HasTable
         );
 
         if ($has_sorts) {
-            $table->reorderable('order_column');
+            self::configureReordering($table, $permissions_prefix);
         }
 
         return $table
@@ -751,6 +751,26 @@ trait HasTable
                 BulkActionGroup::make($default_bulk_actions->all()),
             ]);
         }
+    }
+
+    /**
+     * Reordering asks for the `update` permission of the table, in what the page offers and in the Livewire methods
+     * behind it: Filament asks the same question in both. It writes `order_column` with one query, with no policy and
+     * no model event, so nothing else would ask. The row filters of the user's ACLs are not applied, as in the lists
+     * and the edit pages of the backoffice.
+     */
+    private static function configureReordering(Table $table, string $permissionsPrefix): void
+    {
+        $table
+            ->reorderable('order_column')
+            ->authorizeReorder(static fn (): bool => self::currentUserCan($permissionsPrefix . '.update'));
+    }
+
+    private static function currentUserCan(string $permission): bool
+    {
+        $user = Auth::user();
+
+        return $user instanceof User && self::checkPermissionCached($user, $permission);
     }
 
     /**
