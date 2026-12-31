@@ -14,9 +14,9 @@ it('orders by the shown slug through two locale joins instead of a per-row subqu
     $sql = (new ReflectionMethod(TagsTable::class, 'orderByShownSlug'))->invoke(null, Tag::query())->toSql();
 
     expect($sql)
-        ->toContain('left join "core_tags_translations" as "tt_pref"')
-        ->toContain('left join "core_tags_translations" as "tt_def"')
-        ->toContain('order by COALESCE("tt_pref"."slug", "tt_def"."slug"), "core_tags"."id" asc')
+        ->toContain('left join (select "tag_id" as "shown_tag_id", "slug" as "shown_slug" from "core_tags_translations" where "locale" = ? and "core_tags_translations"."is_deleted" = ?) as "tt_pref" on "tt_pref"."shown_tag_id" = "core_tags"."id"')
+        ->toContain(') as "tt_def" on "tt_def"."shown_tag_id" = "core_tags"."id"')
+        ->toContain('order by COALESCE("tt_pref"."shown_slug", "tt_def"."shown_slug"), "core_tags"."id" asc')
         ->not->toContain('limit 1');
 });
 
@@ -78,7 +78,7 @@ it('quotes the reserved locale column of the shown slug joins on Db2', function 
         $sql = (new ReflectionMethod(TagsTable::class, 'orderByShownSlug'))->invoke(null, Tag::query())->toSql();
     });
 
-    expect($sql)->toContain('tt_pref."LOCALE" = ?')->toContain('tt_def."LOCALE" = ?');
+    expect(mb_substr_count($sql, 'slug as shown_slug from core_tags_translations where "LOCALE" = ?'))->toBe(2);
 });
 
 it('applies the created_at filter after the shown slug sort without an ambiguous column', function (): void {
