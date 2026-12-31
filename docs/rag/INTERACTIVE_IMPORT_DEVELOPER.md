@@ -11,10 +11,12 @@ Entity-agnostic, upload-driven bulk import: upload → map → preview → queue
 ```text
 upload  -> ImportSession (core_import_sessions, status=draft) + SourceReaderFactory column detection
 map     -> ImportPreviewService (columns, sample rows, target fields, suggested mapping)
-launch  -> ImportLauncher (every required field mapped) -> ProcessImportSessionJob (queued)
-run     -> ImportRunner: stream source, per-chunk commit, per-row savepoint
+launch  -> ImportAuthorization (person and author) + ImportLauncher (every required field mapped) -> ProcessImportSessionJob (queued)
+run     -> ImportRunner::processAsAuthor: author asked again per chunk, per-chunk commit, per-row savepoint
+             each row written as the author (ActingAs, guard web) under ImportWriteGuard
              success -> EntityImporterInterface::import(row, ctx) -> Created|Updated|Skipped
-             failure -> RowImportException -> core_import_row_errors (report)
+             failure -> RowImportException, validation, refused record -> core_import_row_errors (report)
+             author may not import any more -> session failed, no retry
 done    -> ImportSessionCompleted | ImportSessionFailed
 notify  -> SendImportFinishedNotification -> ImportFinishedNotification (database channel)
 ```
@@ -28,8 +30,24 @@ notify  -> SendImportFinishedNotification -> ImportFinishedNotification (databas
 | `SourceReaderInterface` + `SourceReaderFactory` | Streaming readers per format: CSV (`league/csv`), XLSX/ODS (`openspout`), JSON. |
 | `ImportPreviewService` | Detected columns, sample rows, target fields, header auto-match. |
 | `ImportRunner` + `ProcessImportSessionJob` | Per-chunk commit (durable progress), each row in its own savepoint; fires the terminal events. |
+| `ImportAuthorization` | `insert` + `update` on the table of the target model, on guard `web`; a session is for its author and for a superadmin. |
+| `ImportTargetResolver` | The model of an importer: `ModelAwareEntityImporterInterface::targetModel()`, or the names of importer, key and model when they agree; no usable model (missing, abstract, no Eloquent model) means superadmin only. |
+| `ActingAs` | Signs a person in for the length of a callback and restores the previous guard and person, also on failure. |
+| `ImportWriteGuard` | Per record, what the CRUD asks around the save: ACL rows, `restore`, `publish`, readable related records, no request for approval. For a translation or a pivot row it asks the owner: `update` and its ACL, lock, waiting deletion, approval rule. |
 | `RelationValueResolver` | Splits a multi-value cell, de-duplicates tokens, applies the missing-token policy; importer supplies find (and, for `create`, create) callbacks. |
 | `RecordOriginRegistry` | Idempotent dedupe by external identity `(referable_type, source_key, external_id)`. |
+
+## Permissions
+
+- Listing, upload, preview, mapping and run ask `insert` and `update` on the target table, as the CRUD does (`AuthorizationService::userHolds`). Refused: 403. The session of another person: 404.
+- The job runs with the permissions of the **author**, read again at the start and before each chunk, whoever launched it. Refused: the session is failed and the author notified. No author: it does not run.
+- What the CRUD refuses to the author for one record is a failed row with one neutral message; the import goes on.
+- Approval, lock and waiting deletion hold for the columns, the translations and the relations (through a pivot model) of a record. Writes that fire no model event (query builder, a relation without `using()`) are asked nothing: the importer asks.
+- `raw` of a failed row, and its CSV, leave out the columns the target model hides. An unexpected error of a row and the reason of a failed session come from `ImportFailureClassifier::messageForReport()`: no SQL, values or URLs, and a fixed sentence plus a warning in the log when the message seems to name a path. The console imports use `message()`.
+- Other models written along the way are asked by their own model events: `cms.content` creates tags (`insert` on tags), `erp.party` writes the counterparty.
+- The author needs `select` on the target table to change existing records and on the tables the importer reads (entities and presets for the CMS importers with a preset, companies for ERP, projects and ticket configuration for SAO).
+- `ImportRunner::process()` runs a session as the system, with nobody signed in; the console imports ask nothing.
+- `ImportSession` and `ImportRowError` refuse the writes of the generic CRUD.
 
 ## Relations by natural key
 
@@ -55,4 +73,4 @@ Foreign keys never appear as internal ids in the source. To-one relations resolv
 
 ## Adding an importable entity
 
-Implement `EntityImporterInterface`, declare its `fields()` (add `ImportRelationField::toField()` for relation columns), upsert idempotently in `import(row, ctx)` returning an `ImportRowOutcome` or raising `RowImportException`, and register it from the module provider's `boot`. Registered today: `core.user`, `sao.ticket`, `cms.tag`, `cms.contributor`, `cms.category`, `cms.content`, `erp.item`, `erp.party`.
+Implement `ModelAwareEntityImporterInterface` (an `EntityImporterInterface` that names its model with `targetModel()`), declare its `fields()` (add `ImportRelationField::toField()` for relation columns), upsert idempotently in `import(row, ctx)` returning an `ImportRowOutcome` or raising `RowImportException`, and register it from the module provider's `boot`. Registered today: `core.user`, `sao.ticket`, `cms.tag`, `cms.contributor`, `cms.category`, `cms.content`, `erp.item`, `erp.party`.

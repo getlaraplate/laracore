@@ -119,6 +119,8 @@ Distinct from the CLI framework above, Core also provides an **interactive**, en
 | `ImportLauncher` | The shared "every required field must be mapped before running, then queue" rule, used by both the API controller and the Filament run action. |
 | `SendImportFinishedNotification` → `ImportFinishedNotification` | The listener on the two terminal events sends an in-app database notification to the user who launched the import (skipped when the session has no owner). |
 | `ImportRelationField` + `RelationValueResolver` | Declares a mapped column that resolves to one or more **related** records by their natural key (slug/name/code), and the reusable engine that turns a possibly multi-value cell into a list of ids. The importer supplies only two domain callbacks — how to find a token, and (for `onMissing: create`) how to create it — while the framework owns splitting, trimming, de-duplication and the missing-token policy. |
+| `ImportAuthorization` + `ImportTargetResolver` | Who may import an entity and who may open a session; finds the model an importer writes. |
+| `ActingAs` + `ImportWriteGuard` | Sign the author in while a row is written, and hold the row to what the CRUD asks for that record. |
 
 An entity importer validates the mapped row, upserts idempotently (typically via `RecordOriginRegistry`), and returns `Created`/`Updated`/`Skipped` or raises `RowImportException` for a per-row failure. Registered importers today:
 
@@ -134,6 +136,58 @@ An entity importer validates the mapped row, upserts idempotently (typically via
 | `erp.party` | ERP | `(company, vat)` or `(company, name)` | Customers/suppliers via the `is_customer`/`is_supplier` flags. |
 
 A module adds an importable entity by implementing `EntityImporterInterface` and registering it from its provider's `boot`; the framework never touches an arbitrary table.
+
+### Permissions
+
+Importing an entity asks **`insert` and `update` on the table of the model it writes**, the same permissions the CRUD asks (`{connection}.{table}.{operation}`), always on the guard `web`: also from the backoffice, whose people sign in on `admin`. A superadmin passes.
+
+| Address | Who |
+|---|---|
+| `GET /imports/entities` | Lists the entities the person may import |
+| `POST /imports` | Who may import the entity; otherwise 403, also for a key that is not registered (a superadmin gets the 422 of the validation) |
+| `GET /imports/{id}`, `GET /imports/{id}/errors` | The author of the session and a superadmin; anybody else gets the 404 of a session that does not exist |
+| `GET /imports/{id}/preview`, `PUT /imports/{id}/mapping`, `POST /imports/{id}/run` | The same people, who must also be allowed to import the entity (403) |
+
+The `run` and the failure report buttons of the backoffice follow the same rule for the person who presses them. `ImportSession` and `ImportRowError` refuse the writes of the generic CRUD: only the import writes them.
+
+**The job runs as the author of the session**, whoever launched it, with what the author holds at that moment. It asks again before each chunk of 200 rows. When the author may not import the entity any more, or can no longer sign in, the session is marked failed at once, the rows already committed stay, and the author is notified. A session without an author does not run: the file has to be uploaded again. Code of the system that wants to run a session with nobody signed in calls `ImportRunner::process()` itself; the console commands above ask nothing either.
+
+While a row is written the author is signed in on `web`, and signed out right after. Whatever the CRUD refuses to that person for a record is a failed row, and the import goes on:
+
+- the events of the models: `insert`, `update`, `select` for every record that is read, `delete`, `restore`, on the target and on any other model written along the way (`cms.content` needs `insert` on tags to create one, `erp.party` needs it on counterparties);
+- the rows the ACL of `update` leaves out, and `restore` for a record that leaves the bin with a plain save;
+- `publish` for a change of the validity dates;
+- a related record attached or detached through a pivot model, when the author cannot read it;
+- a record locked by somebody else, or whose deletion waits for approval;
+- a change that needs an approval: an import does not send requests for approval.
+
+The last two hold for the columns of a record, for its translations and for its relations through a pivot model. A translation and a pivot row live in tables of their own, so `ImportWriteGuard` asks the record they belong to before either is written: `update` and its ACL, the lock, the waiting deletion, and the approval rule of the model (`HasApprovals::partsWouldRequireApproval()`). A content that is live therefore needs `approve` for its title, its tags, its categories and its contributors alike; a draft does not, and a category asks an approval only for its validity dates, as in the CRUD. A row that changes nothing is imported, and the parts of a record the row creates belong to its insert.
+
+What fires no model event is asked nothing: a write through the query builder, whether to the table of the importer or to another one, and a many-to-many relation without a pivot model (`using()`). The same goes for a translation saved on its own when its model names no parent (`IsPartOfParent`), such as the one of a taxonomy: write it with `setTranslation()`. An importer that needs one of these asks the permission itself.
+
+The report says the same words for all of them, and nothing of the record. A broken validation rule is reported by field; an unexpected error is reported without SQL and without values, and so is the reason of an import that fails as a whole. When its message names a path, or something that looks like one, both say `Unexpected error: the details are in the log of the application.` and the message is a warning in the log. The report keeps the values of the failed row except the ones of the columns the model hides (`$hidden`), such as the password of a user: a field of an importer carries the name of its column for this to work.
+
+An author therefore also needs `select` on the table to change existing records, and on the tables the importer reads: `cms.contributor`, `cms.category` and `cms.content` read entities and presets, as the CRUD does for the same records; `erp.item` and `erp.party` read companies; `sao.ticket` reads projects, ticket types, workflow schemes and ticket statuses.
+
+#### The table of an importer
+
+An importer names its model by implementing `ModelAwareEntityImporterInterface`:
+
+```php
+final readonly class WidgetImporter implements ModelAwareEntityImporterInterface
+{
+    public function targetModel(): string
+    {
+        return Widget::class;
+    }
+
+    // key(), label(), fields(), import()
+}
+```
+
+One that does not is matched by name, when all three agree: the class `{Root}\Import\{Entity}Importer`, the key `{module}.{entity}` and the model `{Root}\Models\{Entity}`. When neither gives a model that exists and is not abstract, only a superadmin may use the importer and a warning in the log says how to open it; the other entities are not affected.
+
+A module that writes a password, or any value its model transforms when it is set, validates it in the importer: the rules of the model see the transformed value.
 
 ### Relations by natural key
 
