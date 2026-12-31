@@ -16,7 +16,7 @@ use Laraplate\Core\Models\Tag;
 use Override;
 
 /**
- * The assignment of a tag to any taggable model (content, …). Modelled
+ * The assignment of a tag to a record of any taggable model. Modelled
  * explicitly so the moment a tag was attached (or last touched) is recorded and
  * observable, rather than living in an anonymous polymorphic pivot row.
  *

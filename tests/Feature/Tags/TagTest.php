@@ -43,6 +43,19 @@ it('can be created with factory', function (): void {
     expect($tag->id)->not->toBeNull();
 });
 
+it('checks in the factory that a name is free where the names are', function (): void {
+    DB::enableQueryLog();
+    Tag::factory()->create();
+    $queries = collect(DB::getQueryLog())->pluck('query');
+    DB::disableQueryLog();
+
+    $name_checks = $queries->filter(static fn (string $sql): bool => preg_match('/^select .*\bname\b.* from \W?core_tags_translations\b.*\bname\W? in \(/i', $sql) === 1);
+    $names_asked_of_tags = $queries->filter(static fn (string $sql): bool => preg_match('/ from \W?core_tags\b.*\bname\b/i', $sql) === 1);
+
+    expect($name_checks)->toHaveCount(1)
+        ->and($names_asked_of_tags->all())->toBe([]);
+});
+
 it('has translatable attributes', function (): void {
     $tag = Tag::factory()->create();
 
@@ -88,14 +101,6 @@ it('has hidden attributes', function (): void {
     expect($tagArray)->toHaveKey('updated_at');
 });
 
-it('has slug trait', function (): void {
-    expect(method_exists(TagTranslation::class, 'generateSlug'))->toBeTrue();
-});
-
-it('has sortable trait', function (): void {
-    expect(method_exists(Tag::class, 'moveToEnd'))->toBeTrue();
-});
-
 it('has soft deletes trait', function (): void {
     $tag = Tag::factory()->create();
     $tag->delete();
@@ -104,19 +109,16 @@ it('has soft deletes trait', function (): void {
     expect(Tag::withTrashed()->find($tag->id))->not->toBeNull();
 });
 
-it('has validations trait', function (): void {
-    expect(method_exists(Tag::class, 'getRules'))->toBeTrue();
-});
+it('reads its translation in the locale asked for, and the default one when there is none', function (): void {
+    $tag = Tag::findOrCreateFromString('Books');
+    $tag->setTranslation('de', ['name' => 'Bücher', 'slug' => 'buecher']);
 
-it('has translations trait', function (): void {
-    $tag = Tag::factory()->create();
-
-    expect(method_exists($tag, 'translations'))->toBeTrue();
-    expect(method_exists($tag, 'translation'))->toBeTrue();
-    expect(method_exists($tag, 'getTranslation'))->toBeTrue();
-    expect(method_exists($tag, 'setTranslation'))->toBeTrue();
-    expect(method_exists($tag, 'hasTranslation'))->toBeTrue();
-    expect(method_exists($tag, 'getTranslatableFields'))->toBeTrue();
+    expect(Tag::getTranslatableFields())->toEqualCanonicalizing(['name', 'slug'])
+        ->and($tag->hasTranslation('de'))->toBeTrue()
+        ->and($tag->hasTranslation('it'))->toBeFalse()
+        ->and($tag->getTranslation('de')?->name)->toBe('Bücher')
+        ->and($tag->getTranslation('it')?->name)->toBe('Books')
+        ->and($tag->getTranslation(LocaleContext::getDefault())?->name)->toBe('Books');
 });
 
 it('tag translation resolves inverse tag relation', function (): void {

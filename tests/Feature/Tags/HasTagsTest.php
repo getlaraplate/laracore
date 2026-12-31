@@ -75,6 +75,27 @@ it('replaces only the tags of the type on a sync with type', function (): void {
     expect(($this->tagNames)($this->note))->toBe(['Blues', 'Fifties', 'Modal']);
 });
 
+it('changes nothing when it attaches or detaches no tag', function (): void {
+    $this->note->attachTags(['Jazz', 'Blues']);
+
+    $this->note->attachTags([]);
+    $after_attach = ($this->tagNames)($this->note);
+    $this->note->detachTags([]);
+
+    expect($after_attach)->toBe(['Blues', 'Jazz'])
+        ->and(($this->tagNames)($this->note))->toBe(['Blues', 'Jazz'])
+        ->and(Tag::query()->count())->toBe(2);
+});
+
+it('takes every tag away on a sync with none', function (): void {
+    $this->note->attachTags(['Jazz', 'Blues']);
+
+    $this->note->syncTags([]);
+
+    expect(($this->tagNames)($this->note))->toBe([])
+        ->and(Tag::query()->count())->toBe(2);
+});
+
 it('keeps the tags given to a new record until it is saved', function (): void {
     $note = new TaggedNote(['title' => 'Blue Train']);
     $note->tags = ['Jazz', 'Blues'];

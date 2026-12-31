@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Laraplate\Core\Database\Factories\Concerns\HasUniqueFactoryValues;
 use Laraplate\Core\Models\Tag;
+use Laraplate\Core\Models\Translations\TagTranslation;
 use Laraplate\Core\Overrides\Factory;
 use Override;
 
@@ -64,7 +65,7 @@ final class TagFactory extends Factory
                 $words = fake()->words(fake()->numberBetween(1, 3), true);
 
                 return is_array($words) ? implode(' ', $words) : $words;
-            }, $this->model, 'name', 50);
+            }, TagTranslation::class, 'name', 50);
         } catch (Exception) {
             $name = fake()->words(fake()->numberBetween(1, 3), true) . '_' . uniqid();
         }
