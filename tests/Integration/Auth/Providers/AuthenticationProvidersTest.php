@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User as AppUser;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Laraplate\Core\Auth\Providers\FortifyCredentialsProvider;
 use Laraplate\Core\Auth\Providers\SocialiteProvider;
@@ -70,6 +71,33 @@ it('authenticates credentials and covers invalid and license branches', function
     ]));
     expect($license_error['success'])->toBeFalse()
         ->and($license_error['error'])->toBe('No free licenses available');
+});
+
+it('refuses credentials that are not text', function (array $credentials): void {
+    $user = AppUser::factory()->create(['username' => 'john', 'email' => 'john@example.test', 'password' => Hash::make('secret')]);
+    $user->assignRole(Role::findOrCreate('member', 'web'));
+
+    $result = (new FortifyCredentialsProvider())->authenticate(Request::create('/', 'POST', $credentials));
+
+    expect($result['success'])->toBeFalse()
+        ->and($result['error'])->toBe('Invalid credentials or user not allowed to login');
+})->with([
+    'email as a list' => [['email' => ['john@example.test'], 'password' => 'secret']],
+    'username as a list' => [['username' => ['john'], 'email' => 'john@example.test', 'password' => 'secret']],
+    'username as a flag' => [['username' => true, 'email' => 'john@example.test', 'password' => 'secret']],
+    'password as a list' => [['email' => 'john@example.test', 'password' => ['secret']]],
+    'no password' => [['email' => 'john@example.test', 'password' => null]],
+    'nobody' => [['email' => null, 'password' => 'secret']],
+]);
+
+it('takes a numeric username a JSON client sends as a number', function (): void {
+    $user = AppUser::factory()->create(['username' => '20417', 'password' => Hash::make('secret'), 'email_verified_at' => now()]);
+    $user->assignRole(Role::findOrCreate('member', 'web'));
+
+    $result = (new FortifyCredentialsProvider())->authenticate(Request::create('/', 'POST', ['username' => 20417, 'password' => 'secret']));
+
+    expect($result['success'])->toBeTrue()
+        ->and($result['user']->is($user))->toBeTrue();
 });
 
 it('lets a super admin in when no license is free', function (): void {

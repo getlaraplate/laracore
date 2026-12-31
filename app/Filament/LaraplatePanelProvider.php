@@ -27,6 +27,7 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Laraplate\Core\Filament\Pages\EditProfile;
+use Laraplate\Core\Filament\Pages\Login;
 use Laraplate\Core\Filament\Pages\PhpInfo;
 use Laraplate\Core\Filament\Pages\Swagger;
 use Laraplate\Core\Filament\Pages\Welcome;
@@ -154,7 +155,7 @@ class LaraplatePanelProvider extends PanelProvider
                 ContentLanguageSwitchPlugin::make(),
             ])
             // AUTHENTICATION
-            ->login()
+            ->login(Login::class)
             ->profile(EditProfile::class)
             ->passwordReset()
             ->emailVerification()

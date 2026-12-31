@@ -10,12 +10,13 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laraplate\Core\Actions\Fortify\CreateNewUser;
 use Laraplate\Core\Actions\Fortify\ResetUserPassword;
 use Laraplate\Core\Actions\Fortify\UpdateUserPassword;
 use Laraplate\Core\Actions\Fortify\UpdateUserProfileInformation;
+use Laraplate\Core\Auth\LoginAttemptLimit;
+use Laraplate\Core\Auth\LoginIdentifier;
 use Laraplate\Core\Auth\PasskeyLoginAuthorizer;
 use Laraplate\Core\Auth\Providers\FortifyCredentialsProvider;
 use Laraplate\Core\Auth\Providers\SocialiteProvider;
@@ -105,12 +106,15 @@ final class FortifyServiceProvider extends ServiceProvider
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::redirectUserForTwoFactorAuthenticationUsing(RedirectIfSecondFactorRequired::class);
 
-        RateLimiter::for('login', static function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())) . '|' . $request->ip());
+        RateLimiter::for('login', static function (Request $request): Limit {
+            $attempts = app(LoginAttemptLimit::class)->perMinute();
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return $attempts === null
+                ? Limit::none()
+                : Limit::perMinute($attempts)->by(LoginIdentifier::fromRequest($request)->throttleKey($request->ip()));
         });
 
+        // Fixed, whatever `auth.login.max_attempts` says: a code of six digits without a limit can be guessed.
         RateLimiter::for('two-factor', static fn (Request $request) => Limit::perMinute(5)->by($request->session()->get('login.id')));
 
         RateLimiter::for('im-still-here', static fn (Request $request) => Limit::perMinute(6)->by($request->session()->get('login.id')));
