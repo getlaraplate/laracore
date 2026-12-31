@@ -18,6 +18,7 @@ use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Select;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Columns\IconColumn;
@@ -943,8 +944,21 @@ trait HasTable
             $default_filters->add(
                 SelectFilter::make('translations.locale')
                     ->multiple()
-                    ->options(LocaleContext::getAvailable())
-                    ->query(static fn (Builder $query, array $data): Builder => $query->when($data['values'], static fn (Builder $query, $value): Builder => $query->whereIn('translations.locale', $value))),
+                    ->options(static fn (): array => array_combine(LocaleContext::getAvailable(), LocaleContext::getAvailable()))
+                    // What the session holds is read again when the page opens, so the field, the indicator and
+                    // the query agree on it.
+                    ->modifyFormFieldUsing(static fn (Select $field): Select => $field->afterStateHydrated(
+                        static function (Select $component, mixed $state): void {
+                            $component->state(self::localesOfFilterState($state));
+                        },
+                    ))
+                    ->query(static fn (Builder $query, array $data): Builder => $query->when(
+                        self::localesOfFilterState($data['values'] ?? null),
+                        static fn (Builder $query, array $locales): Builder => $query->whereHas(
+                            'translations',
+                            static fn (Builder $translations): Builder => $translations->whereIn($translations->qualifyColumn('locale'), $locales),
+                        ),
+                    )),
             );
         }
 
@@ -999,6 +1013,29 @@ trait HasTable
         }
 
         $table->pushFilters($default_filters->all()/* , layout: FiltersLayout::Modal */);
+    }
+
+    /**
+     * The available locales a state of the language filter stands for. Up to v3.2.0 the options had no keys of their
+     * own, so a filter kept in session holds the position of each language in the list: it is read as that language.
+     * What names no available locale is dropped.
+     *
+     * @return list<string>
+     */
+    private static function localesOfFilterState(mixed $state): array
+    {
+        $available = LocaleContext::getAvailable();
+        $locales = [];
+
+        foreach (is_array($state) ? $state : [] as $value) {
+            $locale = is_int($value) || (is_string($value) && ctype_digit($value)) ? ($available[(int) $value] ?? null) : $value;
+
+            if (in_array($locale, $available, true)) {
+                $locales[] = $locale;
+            }
+        }
+
+        return array_values(array_unique($locales));
     }
 
     private static function formatTableDateTimeValue(mixed $value): string
