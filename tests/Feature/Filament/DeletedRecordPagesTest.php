@@ -25,6 +25,7 @@ use Laraplate\Core\Filament\Resources\Roles\Pages\EditRole;
 use Laraplate\Core\Filament\Resources\Roles\Pages\ListRoles;
 use Laraplate\Core\Filament\Resources\Roles\RoleResource;
 use Laraplate\Core\Filament\Resources\Settings\Pages\EditSetting;
+use Laraplate\Core\Filament\Resources\Tags\Pages\EditTag;
 use Laraplate\Core\Filament\Resources\Users\Pages\EditUser;
 use Laraplate\Core\Filament\Resources\Users\Pages\ListUsers;
 use Laraplate\Core\Filament\Resources\Users\RelationManagers\ApiTokensRelationManager;
@@ -37,6 +38,7 @@ use Laraplate\Core\Models\Media;
 use Laraplate\Core\Models\Permission;
 use Laraplate\Core\Models\Role;
 use Laraplate\Core\Models\Setting;
+use Laraplate\Core\Models\Tag;
 use Laraplate\Core\Models\User;
 use Laraplate\Core\Support\PermissionName;
 use Laraplate\Core\Tests\Stubs\Filament\EditRoleWithHiddenSave;
@@ -108,6 +110,7 @@ dataset('record pages', [
     'user' => [EditUser::class, fn (): Model => binned(User::factory()->create())],
     'setting' => [EditSetting::class, fn (): Model => binned(Setting::factory()->create())],
     'media' => [ViewMedia::class, fn (): Model => deletedMedia()],
+    'tag' => [EditTag::class, fn (): Model => binned(Tag::factory()->create())],
 ]);
 
 it('opens the page of a deleted record to who may restore it', function (string $page, Model $record): void {
@@ -152,6 +155,7 @@ it('offers and runs the delete for good for who may do it, and not the restore',
     'role' => [EditRole::class, fn (): Model => binned(Role::factory()->create())],
     'user' => [EditUser::class, fn (): Model => binned(User::factory()->create())],
     'media' => [ViewMedia::class, fn (): Model => deletedMedia()],
+    'tag' => [EditTag::class, fn (): Model => binned(Tag::factory()->create())],
 ]);
 
 it('restores a deleted setting, which nobody deletes for good from the panel', function (): void {
@@ -299,6 +303,7 @@ it('refuses the save of a deleted record from its page and shows its form disabl
     'role' => [EditRole::class, fn (): Model => binned(Role::factory()->create())],
     'user' => [EditUser::class, fn (): Model => binned(User::factory()->create())],
     'setting' => [EditSetting::class, fn (): Model => binned(Setting::factory()->create())],
+    'tag' => [EditTag::class, fn (): Model => binned(Tag::factory()->create())],
 ]);
 
 it('gives the form back after a restore, with the lease of an opened page', function (): void {

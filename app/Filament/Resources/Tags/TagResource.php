@@ -10,14 +10,13 @@ use Filament\Panel;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Laraplate\Core\Filament\Resources\Tags\Pages\CreateTag;
 use Laraplate\Core\Filament\Resources\Tags\Pages\EditTag;
 use Laraplate\Core\Filament\Resources\Tags\Pages\ListTags;
 use Laraplate\Core\Filament\Resources\Tags\Schemas\TagForm;
 use Laraplate\Core\Filament\Resources\Tags\Tables\TagsTable;
 use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
+use Laraplate\Core\Filament\Utils\OpensDeletedRecords;
 use Laraplate\Core\Models\Tag;
 use Override;
 use UnitEnum;
@@ -25,6 +24,7 @@ use UnitEnum;
 final class TagResource extends Resource
 {
     use HasTranslatedResourceLabels;
+    use OpensDeletedRecords;
 
     #[Override]
     protected static ?string $model = Tag::class;
@@ -67,13 +67,5 @@ final class TagResource extends Resource
             'create' => CreateTag::route('/create'),
             'edit' => EditTag::route('/{record}/edit'),
         ];
-    }
-
-    public static function getRecordRouteBindingEloquentQuery(): Builder
-    {
-        return parent::getRecordRouteBindingEloquentQuery()
-            ->withoutGlobalScopes([
-                SoftDeletingScope::class,
-            ]);
     }
 }
