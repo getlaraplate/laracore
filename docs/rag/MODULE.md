@@ -378,6 +378,8 @@ A model can be extended by models of other modules, each in its own table keyed 
 
 `SchemaInspector` reads columns/indexes/foreign keys from the live DB and keeps a shared in-memory cache (plus persistent cache via Laravel cache for cross-request reuse). `DynamicEntityService` is a singleton that resolves a table name to either a concrete model (`User` for `users`) or to a `Core\Models\DynamicEntity` instance whose `inspect()` method populates `fillable`, `casts`, validation rules (`type`, `min:0`, `required`, `exists:`, `unique:`), primary key info, and HasMany / BelongsToMany dynamic relations from foreign keys + indexes. The CRUD layer reuses this metadata so adding a column to a table is reflected in routes/forms without re-deploying code. Cache invalidation is exposed via `clearAllCaches()` and the `inspector:warm` command.
 
+The fallback to a raw table works only with the `crud.dynamic_entities` setting on, which is off by default; without it, or when no table has that name, the request is a `404`. What the option opens is in [CRUD_SYSTEM.md](../CRUD_SYSTEM.md#raw-tables). `{module}/tags` resolves to Core's `Tag`, limited to the module: see *Tags* below.
+
 ```mermaid
 flowchart LR
   Req[Crud request entity = table]
@@ -414,7 +416,7 @@ Write-path integrity: a save is guarded on dirty attributes, so the CRUD stages 
 
 **Aggregate route.** `GET|POST /app/crud/aggregate/{module}/{entity}` (`core.crud.aggregate`) and `/api/v1/aggregate/{module}/{entity}` (`core.api.aggregate`) answer counts, sums, averages, minima and maxima over one entity, as one series per group (an own column, a single-hop `BelongsTo` column such as `customer.country`, a foreign key with a `label`) or per time bucket (`day`, `week`, `month`, `quarter`, `year`), with a `total`, an optional `other` (the groups past a `limit`), an optional `compare` with the previous period, and a `meta` (`row_count`, `group_count`, `truncated`, `generated_at`, `resolved_period`, `bucket`, `currency`, `currencies`, `warnings`). It needs the `select` permission on the entity like the list (`403`, `401` for the anonymous user), and the row-level ACL and the list `filters` bound every figure; a relation it names obeys the related entity's `select` and ACL, and every field must be a column the caller receives (`422` `UNREADABLE_FIELD`, not `400`). It is exposed on `/api/v1` under `expose_api` like the other CRUD routes and is never cached. `CrudService::aggregate()` builds an `AggregateScope` over the facets' helpers and hands an `AggregateQuery` (the validated request, built by `AggregateRequest` and `AggregateQuery::fromArray()`) to `AggregateEngine`. Days are days of the application time zone; SQL groups by day with one expression per driver (`Support\DayTruncation`) and PHP rolls the days up with decimal-safe arithmetic. A `sum`, `avg`, `min` or `max` over an amount whose rows hold more than one currency (`currency` or `currency_<suffix>` column beside it) is `null` with a `MIXED_CURRENCY` warning; nothing is converted. When the caller cannot read the currency column paired with an amount, a `sum`, `avg`, `min` or `max` over a numeric non-key column paired with it is refused with `UNREADABLE_FIELD` on `measures.N.field` (a `count` is not affected), and a `relation` filter node (`{ relation, filters }`, which the list would read as a group of the main record) with `INVALID_FIELD` on `filters`. Errors are `422` `{ error: { code, message, field? } }` (`INVALID_FIELD`, `UNREADABLE_FIELD`, `NOT_MEASURABLE`, `UNSUPPORTED_FUNCTION`, `TOO_MANY_GROUPS`, `PERIOD_TOO_LONG`), any other failure a generic `500` with no exception text, and the rate limiter `aggregate` answers `429`. The ceilings are `core.aggregate.*` (`CORE_AGGREGATE_MAX_MEASURES` 3, `CORE_AGGREGATE_MAX_GROUPS` 50, `CORE_AGGREGATE_MAX_POINTS` 400, `CORE_AGGREGATE_MAX_PERIOD_DAYS` 1096, `CORE_AGGREGATE_RATE_PER_MINUTE` 60). Only SQLite is exercised in CI; the other drivers' day expressions are covered as strings. Reference: [CRUD_SYSTEM.md](../CRUD_SYSTEM.md#aggregate-route).
 
-**Write-restricted models.** A model that implements `Laraplate\Core\Contracts\RestrictsCrudWrites` (usually through the `DeniesGenericCrudWrites` trait) lists in `deniedCrudWrites()` the generic write operations it refuses: `insert`, `update`, `delete`, `forceDelete`, `restore`, `approve`, `disapprove`, `lock`, `unlock`. `CrudService` checks it before the permission check and throws `CrudWriteNotAllowedException`, which `CrudController` answers with `403`. Services and domain actions that write the model directly are not subject to it. ERP uses it on posted accounting rows (journal entries and lines, VAT register entries) and stock rows (movements, levels, cost layers).
+**Write-restricted models.** A model that implements `Laraplate\Core\Contracts\RestrictsCrudWrites` (usually through the `DeniesGenericCrudWrites` trait) lists in `deniedCrudWrites()` the generic write operations it refuses: `insert`, `update`, `delete`, `forceDelete`, `restore`, `approve`, `disapprove`, `withdraw`, `lock`, `unlock`. The trait denies all of them except `withdraw`, which a model adds itself. `CrudService` checks it before the permission check and throws `CrudWriteNotAllowedException`, which `CrudController` answers with `403`. Services and domain actions that write the model directly are not subject to it. ERP uses it on posted accounting rows (journal entries and lines, VAT register entries) and stock rows (movements, levels, cost layers), Core on the tags read through `{module}/tags`. With the `crud.dynamic_entities` setting on, the name of the table reaches the same rows without this check: see [CRUD_SYSTEM.md](../CRUD_SYSTEM.md#raw-tables).
 
 **One permission for both votes.** Casting an approval or a disapproval needs the single `approve` permission on the table; `ActionEnum` declares no `disapprove` ability, so none is ever created. The author of a request never votes on it. AI moderation votes as the seeded system user (`permission.users.system`), which therefore needs `approve` on the moderated table.
 ```mermaid
@@ -644,6 +646,60 @@ flowchart LR
   PlaceM --> Versioning
 ```
 
+### Tags
+
+Core owns the tags that every module shares: `Core\Models\Tag` (`core_tags`), its translations (`core_tags_translations`: `name` and `slug` per locale) and the polymorphic pivot `core_taggables` (`tag_id`, `taggable_id`, `taggable_type`). A module that wants tags on a model gets them with one trait; it adds no table, permission, page or route.
+
+```mermaid
+flowchart LR
+  Record["Record of any module<br/>HasTags"]
+  Pivot[core_taggables]
+  Tag[core_tags]
+  Tr["core_tags_translations<br/>name, slug per locale"]
+  All["core/tags<br/>every tag, reads and writes"]
+  One["{module}/tags<br/>tags the module uses, reads only"]
+  Registry["TagTypeRegistry<br/>label and icons of a type"]
+
+  Record --> Pivot --> Tag --> Tr
+  Tag --> All
+  Pivot --> One
+  Tag -.->|type| Registry
+```
+
+**Making a model taggable.** Implement `Laraplate\Core\Contracts\Taggable` and use `Laraplate\Core\Helpers\HasTags`:
+
+```php
+use Laraplate\Core\Contracts\Taggable;
+use Laraplate\Core\Helpers\HasTags;
+
+final class Recipe extends Model implements Taggable
+{
+    use HasTags;
+}
+```
+
+The trait gives the `tags()` relation, `attachTag`, `attachTags`, `detachTag`, `detachTags`, `syncTags`, `syncTagsWithType`, `hasTag`, and the scopes `withAllTags`, `withAnyTags`, `withoutTags`, `withAllTagsOfAnyType` and `withAnyTagsOfAnyType`. `attachTags()` and `syncTags()` take names as well as tags, and create the ones that do not exist. A record in the bin keeps its tags for the restore; a hard delete detaches them. The relation goes from the record to its tags only, because Core does not know who uses a tag: for the records of a tag write `Recipe::query()->whereHas('tags', ...)`. To let the generic `update` set the tags of a record, name `tags` in its `syncableRelations()` (see [CRUD_SYSTEM.md](../CRUD_SYSTEM.md)).
+
+**Identity.** A tag is one per locale and slug, whatever its type and whoever uses it: a unique key on `(locale, slug)` covers the translations that are not soft-deleted. `Tag::findByIdentity($name, $locale)` is the lookup every writer goes through: the tag, trashed included, whose live translation in that locale (the default one when omitted) has the slug of the name. `findOrCreateFromString()` restores a trashed match instead of creating a second tag; `findFromString()` returns only live tags. The form and the rules of the CRUD refuse a slug another tag has in the same locale, also when it comes from the name.
+
+**Type.** A tag has an optional free-text `type` that groups it (genre, instrument, ...). It is one value for every locale and not part of the identity. It is stored as a slug (`Tag::normalizeType()`), and every lookup slugs its argument the same way, so "Musical Instrument" and "musical-instrument" name one type. A lookup that asks for a type gives it to a tag that has none; for a tag of another type `findOrCreateFromString()` throws `InvalidArgumentException` and `findFromString()` returns null.
+
+**Registering tag types.** `Laraplate\Core\Services\TagTypeRegistry` (singleton) gives a type a translated label, a Heroicon for the backoffice and a Lucide icon name for a frontend. Core registers none. A module adds its own while its service provider boots:
+
+```php
+app(TagTypeRegistry::class)->register(
+    new TagTypeDefinition('brands', 'mymodule.tag_types.brands', 'heroicon-o-star', 'Star'),
+);
+```
+
+Registering a type again replaces its definition in place. A type nobody registered stays valid: `heroiconFor()` is null for it and `letterFor()` gives its upper-case first letter instead. A tag with no type gets `heroicon-o-tag`. `GET /app/core/tag-types` (`core.tag-types.index`) lists the registered types as `{type, label, heroicon, lucide}`, with the label in the language of the request. Any signed-in user may call it, without a permission on the tags.
+
+**Addresses and permissions.** `core/tags` reads and writes every tag. `{module}/tags` reads the tags the records of that module carry and refuses every write with `403`. Both ask for the same `default.core_tags.select` with its ACLs: **the limit is not a permission**. Details and limits: [CRUD_SYSTEM.md](../CRUD_SYSTEM.md#the-tags-of-one-module).
+
+**Backoffice.** The tags have one page, `/admin/core/tags`, for the tags of every module. The list shows the icon of the type or its letter, finds a tag by name or slug in any language, and sorts by the slug each row shows. The type field suggests the types already in use.
+
+An installation that kept its tags in the CMS follows [UPGRADING_TAGS_TO_CORE.md](../UPGRADING_TAGS_TO_CORE.md).
+
 ### Settings and module activation
 
 Runtime configuration lives in `Setting` (`Core\Models\Setting` with `HasApprovals` + `HasCache`). A setting name never carries its module: the declaring module is stored in the `module` column (filterable in the panel), and `DatabaseConfigOverlay` copies each row into the runtime config as `{module}.{name}`, so module `Core` + `auth.two_factor.enabled` is read with `config('core.auth.two_factor.enabled')`. Names start with their domain so related rows sort together, and the group is usually that first segment (`auth`, `locking`, `notifications`, `search`, `soft_deletes`, `translations`, `versioning`, `modules`); the `crud.*` settings sit in the `core` group. Per-model settings are `{domain}.{capability}.{table}` (`soft_deletes.enabled.cms_contents`, `versioning.strategy.users`, `locking.optimistic.sao_tickets`, `translations.auto.cms_contents`, `notifications.threshold.cms_comments`) through `PerModelSettingResolver::nameFor()` and the seeder prefix constants. Keys backed by a setting have no config or env default: seeders declare the conservative default. Two setting groups drive behaviour: `soft_deletes` (toggles `SoftDeletes` per table via `soft_deletes.enabled.{table}`), and `versioning` (`versioning.strategy.{table}`). Module activation is not a setting: `ModuleDatabaseActivator` implements the Nwidart `ActivatorInterface` over `core_modules` (`Module` model, one row per module on disk with `name`, `is_active`, nullable frontend `url`), reading/writing via the query builder (so it works during boot when Eloquent isn't ready), with optional cache flushed by the model on save. A row the table lacks is created on first read, with its status in `modules_statuses.json` when that file exists, active otherwise (`syncModules()`); `Core` can never be disabled or deleted (model hooks and activator). `ModuleResource` edits `is_active` and `url` in the panel, never creates or deletes. Editing `Setting` triggers `SettingObserver` and Approval flows on any field other than `description` and `group_name`. In the Filament panel settings cannot be created or deleted (seeders own them; `SettingResource` denies create, delete and force delete): the edit form keeps `name`, `type` and `encrypted` read-only, lets `group_name` pick an existing group or take a new one, and renders `value` with an input matching `type` and `choices`. A `json` setting whose choices hold booleans lists them as `true` and `false` and saves them as booleans, so `false` among the versioning strategies is a choice like the others. The model validates `value` against the same two on every save and in the CRUD API (rule `Rules\SettingValue`): boolean, integer, numeric (`float`), date, string, and for `json` any shape; with `choices`, a string must be one of them and a json value one of them or a list of them, except the value already saved: a refresh that rewrites the choices keeps it, and `Setting::isValueOutsideChoices()` flags it. A partial API update that sends neither `type` nor `choices` is checked against the stored setting. `null` is always accepted. The `encrypted` flag does not encrypt the stored value: besides the panel column and filter, its only effect is that `SettingActionRunner` refuses to pass the value to a setting action command. The `is_internal` flag marks settings shipped by a first-party module seeder: it defaults to `false`, and `Seeder::internalSettingsDefinition()` stamps it as a structural column from the declaring module's ownership, `is_laraplate_owned_module($module)` (`module.json` `laraplate_owned`, or a `getlaraplate/lara*` composer name) — `true` for the native modules, `false` for a third-party module shipping settings through the same definition. Being structural, every reseed realigns it, ownership changes included. `group_name` is written only when the row is created: operators regroup settings freely and reseeds keep their choice. The panel shows it read-only in the form, as a hidden-by-default check column and as a filter. The `is_public` flag (default `false`) is operator-editable in the form, shown as a visible check column and a filter, and is not touched by seeders. `CoreDatabaseSeeder` seeds a `guest`-scoped ACL on `settings.select` filtering `is_public = true`, so guests read only public settings while staff roles stay unrestricted.
@@ -769,6 +825,7 @@ Core exposes reusable primitives for module authors:
 - Dynamic-entity primitives (`Entity`, `Preset`, `Presettable`, `Field`, `DynamicEntity`).
 - CRUD request DTOs and `CrudService`/`AuthorizationService`/`AclResolverService`.
 - Searchable trait + `SchemaDefinition` + `ISearchEngine`/`IReranker`/`ISearchPlanner`/`IQueryIntentParser`.
+- Tags (`Tag`, the `HasTags` trait with its `Taggable` contract, `TagTypeRegistry`): see *Tags* above.
 - Graph providers and traversal services (`GraphService`, `GraphTraversal`, `GraphProviderInterface`, `GraphProviderRulesInterface`).
 - Geocoding contracts and providers (`IGeocodingService`, `NominatimService`, `GoogleMapsService`).
 - Tabular exporters (`TabularCsvExporter`, `TabularPdfExporter`) — serialize an explicit `{key, label, format?}` column spec plus a row iterable to CSV or a minimal self-contained PDF, sharing one column contract. `TabularPdfExporter`'s PDF plumbing is `protected` so a module exporter with a custom row layout can extend it instead of duplicating the byte-offset bookkeeping (ERP's `ReportPdfExporter` does this).
@@ -944,6 +1001,9 @@ Releases are cut by the maintainers with private tooling; do not bump versions o
 - Should login providers check `User::isValid()` for time-boxed accounts?
 - How do I convert an existing model to translation-table architecture?
 - How do I find the namespace of a module, and how do I upgrade an installation from the `Modules` root to `Laraplate`?
+- How do I put tags on a model of my module, and how do I register a tag type?
+- What is the difference between `core/tags` and `cms/tags`, and which permission do they need?
+- How do I upgrade an installation whose tags were in the CMS?
 - What should I clear when dynamic entity metadata looks outdated?
 - When is `Presettable.fields_snapshot` updated and how do related rows migrate?
 - How do `IReranker` / `ISearchPlanner` / `IQueryIntentParser` interact with the AI module?

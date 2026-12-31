@@ -148,10 +148,13 @@ String columns, rewritten value by value:
 | `vend_model_has_permissions` | `model_type` | Core |
 | `notifications` | `notifiable_type`, `type` (skipped when the table does not exist) | Core |
 | `personal_access_tokens` | `tokenable_type` (skipped when the table does not exist) | Core |
-| `cms_taggables` | `taggable_type` | CMS |
+| `core_taggables` | `taggable_type` | CMS |
 | `erp_journal_entries` | `reference_type` | ERP |
 | `erp_stock_movements` | `source_type` | ERP |
 | `erp_stock_reservations` | `source_type` | ERP |
+
+An installation that still has a `cms_taggables` table keeps the old names in it. Nothing reads that table: see
+`UPGRADING_TAGS_TO_CORE.md`.
 
 JSON columns, rewritten document by document, by `id`, in chunks of 200 rows:
 
@@ -218,7 +221,7 @@ column:
 |---|---|---|
 | `vend_model_has_roles` | primary | role, `model_id`, `model_type` (and the team key with teams) |
 | `vend_model_has_permissions` | primary | permission, `model_id`, `model_type` (and the team key with teams) |
-| `cms_taggables` | primary | `tag_id`, `taggable_id`, `taggable_type` |
+| `core_taggables` | primary | `tag_id`, `taggable_id`, `taggable_type` |
 | `core_seed_runs` | unique | `run_id`, `node` |
 | `core_versions_epochs` | unique | `root_type`, `root_table`, `fingerprint` |
 | `core_record_origins` | unique | `referable_type`, `source_key`, `external_id` |
