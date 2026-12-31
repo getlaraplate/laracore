@@ -278,6 +278,11 @@ the `sessions` table; otherwise clear the session store. Users then log in again
 The rewrite's `down()` restores the old names, but it only works while the new code is installed: the old code has
 neither these migrations nor the classes they use. So roll the data back first, then the code.
 
+**Does the database have both `core_taggables` and `cms_taggables`?** Then the tags have moved to Core since, and the
+installed CMS no longer writes the old names back in `cms_taggables`. The older code would find no tags on any record,
+without an error. First go back to the last release that had the tags in the CMS, see *Going back* in
+`UPGRADING_TAGS_TO_CORE.md`, and do the steps below with that release.
+
 1. Turn maintenance mode on. Drain the queues as in step 2, then stop the workers and Horizon. Retry the failed
    jobs, or forget those that failed after the upgrade.
 2. With the new code still deployed, run the `down()` of the three migrations:
