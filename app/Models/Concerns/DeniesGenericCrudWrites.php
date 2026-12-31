@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Laraplate\Core\Models\Concerns;
 
 /**
- * Denies every generic CRUD write operation. Use on models that may only be mutated
+ * Denies the generic CRUD write operations, except "withdraw": taking back a pending request writes nothing on the
+ * record, and a model that must refuse it too adds it to the list. Use on models that may only be mutated
  * through their owning service. Implement {@see \Laraplate\Core\Contracts\RestrictsCrudWrites}.
  */
 trait DeniesGenericCrudWrites

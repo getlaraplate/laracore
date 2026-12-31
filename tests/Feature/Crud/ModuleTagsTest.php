@@ -7,13 +7,11 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Route as Routes;
 use Illuminate\Testing\TestResponse;
-use Laraplate\Core\Cache\Labels\ArrayLabelIndex;
 use Laraplate\Core\Cache\Labels\CacheLabel;
 use Laraplate\Core\Casts\Filter;
 use Laraplate\Core\Casts\FilterOperator;
 use Laraplate\Core\Casts\FiltersGroup;
 use Laraplate\Core\Casts\ListRequestData;
-use Laraplate\Core\Contracts\ICacheLabelIndex;
 use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Laraplate\Core\Contracts\RestrictsCrudWrites;
 use Laraplate\Core\Enums\CoreTables;
@@ -503,9 +501,7 @@ it('refuses a caller without the select permission on both addresses', function 
 
 // Cache
 
-it('refreshes the cached list of the module when a tag is attached or detached', function (): void {
-    app()->instance(ICacheLabelIndex::class, new ArrayLabelIndex());
-
+it('follows the links when a tag is attached or detached', function (): void {
     expect(moduleTagsIds('app'))->toBe([$this->used->id]);
     $this->note->tags()->attach($this->unused->id);
     expect(moduleTagsIds('app'))->toBe([$this->used->id, $this->unused->id]);

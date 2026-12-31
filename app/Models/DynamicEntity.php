@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use Laraplate\Core\Exceptions\AmbiguousModelException;
+use Laraplate\Core\Exceptions\EntityNotFoundException;
 use Laraplate\Core\Inspector\Entities\Column;
 use Laraplate\Core\Inspector\Entities\ForeignKey;
 use Laraplate\Core\Inspector\Entities\Index;
@@ -21,7 +22,6 @@ use Laraplate\Core\Overrides\Model;
 use Laraplate\Core\Services\DynamicEntityService;
 use Override;
 use Symfony\Component\Finder\Exception\DirectoryNotFoundException;
-use UnexpectedValueException;
 
 final class DynamicEntity extends Model
 {
@@ -307,7 +307,7 @@ final class DynamicEntity extends Model
 
         throw_unless(
             SchemaInspector::getInstance()->hasTable($table, $connection),
-            UnexpectedValueException::class,
+            EntityNotFoundException::class,
             sprintf("Table '%s' doesn't exists on '%s' connection", $table, $connection ?? 'default'),
         );
     }

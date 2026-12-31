@@ -7,6 +7,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Laraplate\Core\Contracts\IModuleNamespaceResolver;
+use Laraplate\Core\Exceptions\EntityNotFoundException;
 use Laraplate\Core\Helpers\HelpersCache;
 use Laraplate\Core\Inspector\Entities\Column;
 use Laraplate\Core\Inspector\Entities\ForeignKey;
@@ -209,7 +210,7 @@ it('verifyTableExistence throws when table is missing', function (): void {
     $entity = new DynamicEntity();
     $entity->setTable('missing_table_' . bin2hex(random_bytes(4)));
 
-    expect(fn () => $method->invoke($entity))->toThrow(UnexpectedValueException::class);
+    expect(fn () => $method->invoke($entity))->toThrow(EntityNotFoundException::class);
 });
 
 it('setPrimaryKeyInfo handles composite primary keys', function (): void {

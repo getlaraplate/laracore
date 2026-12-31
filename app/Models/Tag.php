@@ -273,7 +273,8 @@ final class Tag extends Model implements IDeclaresCacheDependencies, ITranslatab
     /**
      * A copy of this instance that reads only the tags attached to at least one record of the module, in the bin
      * included, and refuses the generic CRUD writes: a tag is shared, so a change there would reach the other modules.
-     * It is not a permission. The tags it reads are plain ones, without the limit.
+     * It is not a permission. The tags it reads are plain ones, without the limit. The limit is a plain condition of the
+     * query, so a bare `orWhere()` escapes it: nest the alternatives in a `where()` closure.
      */
     public function limitedToModule(string $module): static
     {
