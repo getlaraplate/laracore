@@ -53,6 +53,9 @@ it('opens every page in the browser with no type registered', function (): void 
     $this->get(TagResource::getUrl('edit', ['record' => $tag]))->assertOk();
 });
 
+/**
+ * It proves the permissions of guard `web`.
+ */
 it('shows no tag to a user without the permission on tags', function (): void {
     Tag::factory()->create();
     HttpContext::panelActorWithoutApproval(new User, ['select']);

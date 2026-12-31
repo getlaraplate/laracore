@@ -32,7 +32,7 @@ beforeEach(function (): void {
     $this->apple->translations()->where('locale', 'it')->sole()->delete();
 
     LocaleContext::setContentLocale('de');
-    HttpContext::panelActorWithoutApproval(new Tag, ['select']);
+    HttpContext::panelActorWithoutApproval(new Tag, ['select', 'update']);
 });
 
 it('finds a tag from the search of the page', function (string $search, array $found): void {

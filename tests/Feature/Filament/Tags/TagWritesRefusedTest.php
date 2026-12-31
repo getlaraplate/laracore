@@ -13,6 +13,7 @@ use Spatie\Permission\Models\Permission;
 /**
  * Each write is asked for twice in the same way, by a user who may only read and by one who also has the permission,
  * so a request that does nothing for a reason of its own cannot pass for a refusal. A restore is also an update.
+ * It proves the permissions of guard `web`.
  */
 it('refuses a write to a user who may only read the tags', function (array $permissions, Closure $write, Closure $is_written): void {
     foreach (['insert', 'update', 'delete', 'restore', 'forceDelete'] as $action) {

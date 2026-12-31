@@ -75,7 +75,7 @@ If you changed one of the three settings named above for `cms_tags`, write down 
 **2. Search your own code and configuration.**
 
 ```bash
-grep -rnE 'cms_tag(s|gables)|cms[/:.]tag|CMSTables::Tag|CMS\\+(Models\\+(Tag|Pivot\\+Taggable|Translations\\+TagTranslation)|Contracts\\+Taggable|Helpers\\+HasTags|Services\\+TagType|Database\\+Factories\\+TagFactory|Filament\\+Resources\\+Tags|Http\\+Controllers\\+TagTypes)|cms\.(fields\.no_type|help\.tagPosition)' app config database routes resources
+grep -rnE 'cms_tag(s|gables)|cms[/:.]tag|CMSTables::Tag|CMS\\+(Models\\+(Tag|Pivot\\+Taggable|Translations\\+TagTranslation)|Contracts\\+Taggable|Helpers\\+HasTags|Services\\+TagType|Database\\+Factories\\+TagFactory|Filament\\+Resources\\+Tags|Http\\+Controllers\\+TagTypes)|cms\.(fields\.no_type|help\.tagPosition|entities\.tags)' app config database routes resources
 ```
 
 Add the directories of your own modules, and search the clients of your API too. What to write instead:
@@ -86,8 +86,11 @@ Add the directories of your own modules, and search the clients of your API too.
 | `CMSTables::Tags`, `CMSTables::TagsTranslations`, `CMSTables::Taggables` | the same cases of `Laraplate\Core\Enums\CoreTables`. The old ones are gone |
 | `Laraplate\CMS\Database\Factories\TagFactory`, the `Tags` resource of the CMS, `TagTypesController` | the ones under `Laraplate\Core`. The old names are gone |
 | `Tag::contents()`, or any use of `contents` starting from a tag | start from the content: `Content::query()->whereHas('tags', ...)` |
-| the language keys `cms.fields.no_type` and `cms.help.tagPosition` | `app.fields.no_type` and `app.help.tagPosition` |
+| the language keys `cms.fields.no_type`, `cms.help.tagPosition` and `cms.entities.tags` | the same keys with `app.` in place of `cms.` |
 | a policy or an event listener bound to the old class name as a string | the class of Core: Eloquent and the gate use the real name |
+
+If your application has a model called `Tag` of its own, a lookup of `tags` that names no module finds two models and
+is refused as ambiguous. Name the module: `app/tags` is yours, `core/tags` is Core's.
 
 **3. Look for `contents` in what asks for tags.** A tag no longer knows the contents that carry it. The search above
 does not find these, because `contents` is a common word. Search for it apart, and read the lines it finds:
@@ -359,6 +362,9 @@ These names of the CMS load the classes of Core for one major version. They are 
 
 `::class` on an old name gives the old string, while `get_class()` and `getMorphClass()` give the new one, so do not
 compare them as text. The names go away in the next major version of the CMS, with the old address of the tag types.
+
+The old names exist only while the application runs: static analysis and IDEs do not know them, and report them as
+missing classes. Write the names of Core there.
 
 ## Dropping the old tables (optional)
 
