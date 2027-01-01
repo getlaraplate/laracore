@@ -32,7 +32,7 @@ Relation paths are never auto-discovered. If `relations[]` is present, only thos
 
 ## Authorization And Filtering
 
-Graph uses the same `AuthorizationService` model as CRUD. If the user cannot view the center record of an expand or stats request, the request fails like CRUD detail. During traversal, unauthorized neighbor nodes are omitted and `graphMeta.filteredByAcl` is set. Cross-module traversal uses the target node's real module/entity identity and that entity's CRUD permission rules.
+Graph uses the same `AuthorizationService` model as CRUD. If the user cannot view the center record of an expand or stats request, the request fails like CRUD detail. During traversal, unauthorized neighbor nodes are omitted and `graphMeta.filteredByAcl` is set. The relations a node loads on its own follow the rule of a CRUD read: left out when the caller may not select their entity, narrowed by its ACL otherwise, so a caller whose ACL hides the entity of a content gets the node with `type: null`. Cross-module traversal uses the target node's real module/entity identity and that entity's CRUD permission rules.
 
 Invalid relation paths, excluded relations, provider rule violations, and depth violations return validation-style errors. Truncated graph responses remain successful but set `graphMeta.truncated` and `graphMeta.truncatedBy` so callers do not treat partial graphs as complete.
 

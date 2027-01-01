@@ -15,6 +15,8 @@ use Laraplate\Core\Graph\DTOs\GraphEdge;
 use Laraplate\Core\Graph\DTOs\GraphMeta;
 use Laraplate\Core\Graph\DTOs\GraphNode;
 use Laraplate\Core\Services\Authorization\AuthorizationService;
+use Laraplate\Core\Services\Crud\QueryBuilder;
+use Laraplate\Core\Services\Crud\RelationAuthorizer;
 
 final class GraphTraversal
 {
@@ -50,6 +52,7 @@ final class GraphTraversal
         private readonly GraphProviderRegistryInterface $providers,
         private readonly AuthorizationService $auth,
         ?GraphProviderRuleEnforcer $rules = null,
+        private readonly QueryBuilder $query_builder = new QueryBuilder(),
     ) {
         $this->rules = $rules ?? new GraphProviderRuleEnforcer($this->entities, $this->providers);
     }
@@ -107,6 +110,7 @@ final class GraphTraversal
         $relation = $this->relations->inspect($source, $relationName);
 
         if ($relation->isMorphTo) {
+            $this->guardOwnRelations($relation->relation->getQuery(), $request);
             $result = $relation->relation->getResults();
 
             if (! $result instanceof Model) {
@@ -219,7 +223,20 @@ final class GraphTraversal
             $this->filteredByAcl = true;
         }
 
+        $this->guardOwnRelations($query, $request);
+
         return $query;
+    }
+
+    /**
+     * The relations a node loads on its own follow the rule of a CRUD read: left out when the caller may not select
+     * their entity, narrowed by its ACL otherwise. A node the caller may read is not refused for them.
+     *
+     * @param  Builder<Model>  $query
+     */
+    private function guardOwnRelations(Builder $query, Request $request): void
+    {
+        $this->query_builder->guardEngineQuery($query, new RelationAuthorizer($this->auth), $request);
     }
 
     private function markTruncated(string $reason): void

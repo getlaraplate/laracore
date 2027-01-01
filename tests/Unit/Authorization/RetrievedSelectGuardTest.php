@@ -58,3 +58,23 @@ it('suppresses every class within a system read, and nothing after it, even when
 
     expect(RetrievedSelectGuard::isSuppressed('Acme\\Main'))->toBeFalse();
 });
+
+it('suppresses every class but the searched one while a search runs, and nothing after it, even when it throws', function (): void {
+    $suppressed = static fn (): array => [
+        RetrievedSelectGuard::isSuppressed('Acme\\Main'),
+        RetrievedSelectGuard::isSuppressed('Acme\\Relation'),
+    ];
+
+    expect(RetrievedSelectGuard::forSearchedRows('Acme\\Main', $suppressed))->toBe([false, true])
+        ->and($suppressed())->toBe([false, false]);
+
+    // A search inside a search keeps the check on both classes, and a class whose check was lifted stays lifted.
+    expect(RetrievedSelectGuard::forSearchedRows('Acme\\Relation', static fn (): array => RetrievedSelectGuard::forSearchedRows('Acme\\Main', $suppressed)))->toBe([false, false])
+        ->and(RetrievedSelectGuard::without('Acme\\Main', static fn (): array => RetrievedSelectGuard::forSearchedRows('Acme\\Main', $suppressed)))->toBe([true, true]);
+
+    expect(static fn (): mixed => RetrievedSelectGuard::forSearchedRows('Acme\\Main', static function (): never {
+        throw new RuntimeException('boom');
+    }))->toThrow(RuntimeException::class, 'boom');
+
+    expect($suppressed())->toBe([false, false]);
+});

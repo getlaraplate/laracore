@@ -127,16 +127,40 @@ response cache. A row that stops being valid stays visible for at most the confi
 
 Select, detail, search, tree, history, facets and aggregate apply one visibility rule: a relation to an independent entity is
 loaded only if the caller holds that entity's `select` permission on the request's guard, and the related ACL narrows it,
-exactly as it narrows a root query. The rule holds for `relations`, dotted `columns`, relation filters, sorts, group-by
-keys and aggregates.
+exactly as it narrows a root query. The rule holds wherever a request names a relation: `relations`, `columns`, filters
+(also the conditions inside a relation node), sorts, group-by keys, facets and aggregates.
 
+- **A bare name is a name.** `tags`, `tags.name` and `author.tags` all name the tags, so each takes their `select`:
+  `group_by[]=tags`, `columns[]=tags`, `sort[0][property]=tags`, `facets?columns[]=tags`
+  (`QueryBuilder::namedRelationPaths()`, checked by `RelationAuthorizer::authorizePaths()`). A column of the table with
+  the same name is the column. A group-by key that names a relation loads it with its ACL; one that names a relation of
+  the black list (`history`, `embeddings`, tree walks) answers `400`, as does a facet on a relation the caller may
+  read: a facet counts values, not records. The attributes `entity` and `preset` of a content stand for
+  `presettable.entity` and `presettable.preset`. The `sort` and `group_by` of a search are ignored, whatever they name.
 - A relation the caller **explicitly requested** and may not read: `403`/`401` (see the table above). A relation the
   model loads on its own (default eager loads, the dependency of a computed column, an appended attribute such as
-  `cover`) and the caller may not read is left out, or `null`.
+  `cover`) and the caller may not read is left out, or `null`. The nodes of a graph follow the same rule.
+- **The `type` of a content** (any model with `HasDynamicContents`) is the name of its entity, and whoever may read the
+  content reads it, with no grant on entities or presets. Only the name is given: it is read as a column, once per
+  request for all the entities of a class (`DynamicContentsService::entityName()`), so no entity and no preset is loaded
+  on the record or serialized with it. An entity that is not active gives `null`. Naming the link itself
+  (`presettable`, anywhere in a request) takes the `select` of the entity, and `presettable.entity` and
+  `presettable.preset` the one of each. The content's own columns `entity_id` and `presettable_id` are ids and can be
+  filtered, sorted, grouped and counted on.
+  - The exception is a caller who **may** select the entities under an ACL that hides this one: they read `type: null`,
+    because the entity is loaded for them under that ACL. A caller with no grant on the entities, a token of contents
+    only included, reads the name.
+  - The response cache labels every answer that holds a content with the table of the entities, so a renamed entity
+    does not leave its old name behind.
+- **The text of a search is not narrowed by these grants.** `qs` is matched against the whole search document of the
+  record, and that document may hold names of related records: the one of a CMS content has its contributors,
+  categories, tags, locations and preset. A caller who may select the content but not its contributors finds it by the
+  name of a contributor. The answer carries nothing of them, but that the content is found tells the name is there.
+  What must not be found this way must not be in `toSearchableArray()`.
 - An entity with no registered `select` permission and outside `PermissionsRefreshCommand`'s deliberate blacklist
   fails closed. Of the blacklisted classes only two are read as relations: a pivot record reached through a plain
-  relation (the `presettable` link a model loads for its dynamic fields) and a translation loaded from the model it
-  translates. Versions, licenses and dynamic entities are read as a relation by a superadmin only; model embeddings
+  relation (the `presettable` link a model loads for its dynamic fields; see `type` above for who may name it) and a
+  translation loaded from the model it translates. Versions, licenses and dynamic entities are read as a relation by a superadmin only; model embeddings
   (vectors, model keys, content hashes) and personal access tokens never, whoever asks; modifications follow the
   pending-changes rule below.
 - **Parts of a parent** implement `Laraplate\Core\Contracts\IsPartOfParent::parentRelation()`: records that only exist
@@ -156,7 +180,9 @@ keys and aggregates.
   themselves, they are hydrated by whoever may read the translated model. A side-effect read the application takes on
   its own behalf (CMS re-indexing a content after a reference changed) runs as a system read
   (`RetrievedSelectGuard::forSystemRead()`), so a caller holding only a reference's permissions can update or delete it
-  end to end. Writes to a part keep the part's own
+  end to end. The rows a search engine hydrates to answer with keys are read the same way, except the searched entity,
+  which keeps its check (`RetrievedSelectGuard::forSearchedRows()`): the hits are read again under the caller's
+  permissions. Writes to a part keep the part's own
   permission. A model qualifies when it has a non-nullable foreign key to its parent with cascade delete and no
   Filament resource of its own.
 - **Names are checked before anything is called.** `Support\RelationGuard::relationOf()` accepts a name only when it is a

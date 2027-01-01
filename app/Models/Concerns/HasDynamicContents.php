@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Arr;
 use Laraplate\Core\Casts\FieldType;
 use Laraplate\Core\Contracts\IDynamicEntityTypable;
@@ -405,27 +406,35 @@ trait HasDynamicContents
         return strip_tags($accumulator);
     }
 
+    /**
+     * The name of the entity of the content, appended to its serialization.
+     *
+     * Reading it loads neither the entity nor the preset: a caller may read a content without the `select` of either,
+     * and what is loaded here would be serialized with the record. An entity already loaded is used as it is, so who
+     * may read the entities gets what the read loaded for them; otherwise the name alone is read
+     * ({@see DynamicContentsService::entityName()}).
+     *
+     * @return Attribute<?string, never>
+     */
     protected function type(): Attribute
     {
         return new Attribute(
-            get: function () {
-                // If the presettable relation is already loaded (the most common case, since it
-                // is always eager-loaded via $this->with), use it directly to avoid unnecessary
-                // service/cache lookups. The previous path through fetchAvailablePresets() was
-                // unreliable in forked processes where the memoized cache can be contaminated.
-                if ($this->relationLoaded('presettable')) {
-                    return $this->getRelationValue('presettable')?->getRelationValue('entity')?->name;
+            get: function (): ?string {
+                if (! $this->relationLoaded('presettable')) {
+                    if ($this->presettable_id) {
+                        $this->load(['presettable' => static fn (Relation $query) => $query->without(['preset', 'entity'])]);
+                    } else {
+                        $this->setDefaultPresettable();
+                    }
                 }
 
-                if ($this->presettable_id) {
-                    $this->load('presettable');
+                $presettable = $this->getRelationValue('presettable');
 
-                    return $this->getRelationValue('presettable')?->getRelationValue('entity')?->name;
+                if ($presettable instanceof Presettable && ! $presettable->relationLoaded('entity')) {
+                    return DynamicContentsService::getInstance()->entityName($presettable);
                 }
 
-                $this->setDefaultPresettable();
-
-                return $this->getRelationValue('presettable')?->getRelationValue('entity')?->name;
+                return $presettable?->getRelationValue('entity')?->name;
             },
         );
     }

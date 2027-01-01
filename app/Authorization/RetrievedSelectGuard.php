@@ -16,6 +16,8 @@ namespace Laraplate\Core\Authorization;
  *
  * {@see self::forSystemRead()} suppresses the check for every class, for reads the
  * application takes on its own behalf and never hands to the acting user.
+ * {@see self::forSearchedRows()} is the same for the rows a search engine reads to answer with keys, and
+ * keeps the check on the searched class.
  */
 final class RetrievedSelectGuard
 {
@@ -25,6 +27,13 @@ final class RetrievedSelectGuard
     private static array $suppressed = [];
 
     private static int $systemReads = 0;
+
+    /**
+     * The searched classes of the running {@see self::forSearchedRows()} calls, innermost last.
+     *
+     * @var list<class-string>
+     */
+    private static array $searched = [];
 
     /**
      * Run a callback with the per-row select check suppressed for the given class.
@@ -74,10 +83,42 @@ final class RetrievedSelectGuard
     }
 
     /**
+     * Run a search with the per-row select check suppressed for every class but the searched one.
+     *
+     * An engine answers with keys, and takes them from models it hydrates: Scout reads the hits back from the
+     * database, and the collection engine builds the search document of every candidate. Those models load the
+     * relations they load on their own (the preset and the entity of a content) and the ones their document reads,
+     * whatever the caller may read of them. The callback must return keys, scores and totals only: the records the
+     * caller gets are read again, under their own permissions. The searched class keeps its check, so nobody searches
+     * an entity they may not select.
+     *
+     * What the engine matches is the whole search document, so a hit can tell a caller that a related name they may not
+     * read is in it: a content is found by the name of its contributor. The names themselves are never in the answer.
+     *
+     * @template TReturn
+     *
+     * @param  class-string  $modelClass
+     * @param  callable(): TReturn  $callback
+     * @return TReturn
+     */
+    public static function forSearchedRows(string $modelClass, callable $callback): mixed
+    {
+        self::$searched[] = $modelClass;
+
+        try {
+            return $callback();
+        } finally {
+            array_pop(self::$searched);
+        }
+    }
+
+    /**
      * @param  class-string  $modelClass
      */
     public static function isSuppressed(string $modelClass): bool
     {
-        return self::$systemReads > 0 || isset(self::$suppressed[$modelClass]);
+        return self::$systemReads > 0
+            || isset(self::$suppressed[$modelClass])
+            || (self::$searched !== [] && ! in_array($modelClass, self::$searched, true));
     }
 }

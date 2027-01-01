@@ -66,6 +66,27 @@ it('sets status based on exception error and includes error message when debug i
         ->and($payload['meta']['status'])->toBe(SymfonyResponse::HTTP_INTERNAL_SERVER_ERROR);
 });
 
+it('answers an exception with its trace when debug is on, without the arguments of the calls', function (): void {
+    config(['app.debug' => true]);
+    $ignore_args = ini_set('zend.exception_ignore_args', '0');
+
+    try {
+        // An uploaded file is an open stream in the arguments of the calls, and no JSON encoder takes a resource.
+        $exception = (static fn (mixed $stream, string $secret): Exception => new Exception('Not found', SymfonyResponse::HTTP_NOT_FOUND))(fopen('php://memory', 'rb'), 'secret argument');
+    } finally {
+        ini_set('zend.exception_ignore_args', (string) $ignore_args);
+    }
+
+    expect($exception->getTrace()[0]['args'] ?? [])->toHaveCount(2);
+
+    $response = new ResponseBuilder(Request::create('/test', 'GET'), Carbon::now())->setData($exception)->json();
+    $trace = $response->getData(true)['exception']['trace'];
+
+    expect($response->getStatusCode())->toBe(SymfonyResponse::HTTP_NOT_FOUND)
+        ->and($trace[0])->toHaveKeys(['file', 'line', 'function'])->not->toHaveKey('args')
+        ->and($response->getContent())->not->toContain('secret argument');
+});
+
 it('replaces the message of a server error with the status text when debug is off', function (string|Exception $error): void {
     config(['app.debug' => false]);
 

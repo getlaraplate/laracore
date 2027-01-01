@@ -553,7 +553,9 @@ class ResponseBuilder
                         'code' => $this->error->getCode(),
                         'file' => $this->error->getFile(),
                         'line' => $this->error->getLine(),
-                        'trace' => $this->error->getTrace(),
+                        // Without the arguments, as Laravel does: an uploaded file is an open stream, which no JSON
+                        // encoder takes, and the others may hold what nobody should read back.
+                        'trace' => array_map(static fn (array $call): array => Arr::except($call, ['args']), $this->error->getTrace()),
                     ];
                 }
             } else {
