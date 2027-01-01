@@ -6,12 +6,14 @@ namespace Laraplate\Core\Filament\Resources\Users;
 
 use App\Models\User;
 use BackedEnum;
-use Coolsam\Modules\Resource;
 use Filament\Panel;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Laraplate\Core\Authorization\PrivilegeGuard;
+use Laraplate\Core\Filament\Resource;
 use Laraplate\Core\Filament\Resources\Users\Pages\CreateUser;
 use Laraplate\Core\Filament\Resources\Users\Pages\EditUser;
 use Laraplate\Core\Filament\Resources\Users\Pages\ListUsers;
@@ -53,7 +55,7 @@ final class UserResource extends Resource
     public static function table(Table $table): Table
     {
         return UsersTable::configure($table)
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('roles'))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('roles')->afterQuery(static fn (Collection $users) => resolve(PrivilegeGuard::class)->prepareFor($users)))
             ->defaultSort('name');
     }
 

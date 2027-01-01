@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
+use Laraplate\Core\Filament\Support\PanelAbilities;
 use Laraplate\Core\Models\License;
 use LogicException;
 use Override;
@@ -28,7 +29,7 @@ final class CoreStatsWidget extends BaseWidget
 
     public static function canView(): bool
     {
-        return (bool) config('core.auth.licenses.enabled');
+        return (bool) config('core.auth.licenses.enabled') && PanelAbilities::isSuperAdmin();
     }
 
     public function getColumns(): array

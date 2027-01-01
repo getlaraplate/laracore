@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Laraplate\Core\Filament\Resources\ACLS;
 
 use BackedEnum;
-use Coolsam\Modules\Resource;
 use Filament\Panel;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Laraplate\Core\Filament\Resource;
 use Laraplate\Core\Filament\Resources\ACLS\Pages\CreateACL;
 use Laraplate\Core\Filament\Resources\ACLS\Pages\EditACL;
 use Laraplate\Core\Filament\Resources\ACLS\Pages\ListACLs;

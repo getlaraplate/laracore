@@ -63,11 +63,15 @@ it('sees a newly granted permission on the next hydration in the same process', 
 
     expect(($this->canRead)())->toBeFalse();
 
+    // Nobody gives themselves a permission: the change is made by somebody else.
+    Auth::logout();
     $this->user->givePermissionTo($this->selectName);
     ($this->login)();
 
     expect(($this->canRead)())->toBeTrue();
 
+    // Nobody gives themselves a permission: the change is made by somebody else.
+    Auth::logout();
     $this->user->revokePermissionTo($this->selectName);
     ($this->login)();
 
@@ -81,6 +85,8 @@ it('sees a permission given to a role the user holds', function (): void {
 
     expect(($this->canRead)())->toBeFalse();
 
+    // Nobody gives themselves a permission: the change is made by somebody else.
+    Auth::logout();
     $role->givePermissionTo($this->selectName);
     ($this->login)();
 

@@ -18,6 +18,7 @@ use Laraplate\Core\Models\User;
 use Laraplate\Core\Support\PermissionName;
 use Laraplate\Core\Tests\Stubs\Approvals\HiddenWhilePendingDeletionModel;
 use Laraplate\Core\Tests\Stubs\HasApprovalsStubModel;
+use Laraplate\Core\Tests\Support\Unattended;
 
 /*
  * The model events and scopes that ask whether the acting user holds a permission ask it as the CRUD does: on the
@@ -55,22 +56,25 @@ afterEach(function (): void {
  */
 function tokenaware_act_with_token(Model $model, array $operations, array $token_operations): User
 {
-    $user = User::factory()->create();
+    [$user, $token] = Unattended::run(static function () use ($model, $operations, $token_operations): array {
+        $user = User::factory()->create();
 
-    foreach (['web', 'api'] as $guard) {
-        $role = Role::factory()->create(['name' => 'tokenaware_' . $guard . '_' . uniqid(), 'guard_name' => $guard]);
+        foreach (['web', 'api'] as $guard) {
+            $role = Role::factory()->create(['name' => 'tokenaware_' . $guard . '_' . uniqid(), 'guard_name' => $guard]);
 
-        foreach ($operations as $operation) {
-            $role->givePermissionTo(Permission::findOrCreate(PermissionName::forModel($model, $operation), $guard));
+            foreach ($operations as $operation) {
+                $role->givePermissionTo(Permission::findOrCreate(PermissionName::forModel($model, $operation), $guard));
+            }
+
+            $user->assignRole($role);
         }
 
-        $user->assignRole($role);
-    }
+        app(Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        $user = $user->fresh();
+        $abilities = array_map(static fn (string $operation): string => PermissionName::forModel($model, $operation), $token_operations);
 
-    app(Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
-    $user = $user->fresh();
-    $abilities = array_map(static fn (string $operation): string => PermissionName::forModel($model, $operation), $token_operations);
-    $token = $user->createToken('tokenaware', $abilities)->accessToken;
+        return [$user, $user->createToken('tokenaware', $abilities)->accessToken];
+    });
 
     Auth::shouldUse('api');
     Auth::guard('api')->setUser($user->withAccessToken($token));

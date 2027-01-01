@@ -2,13 +2,17 @@
 
 declare(strict_types=1);
 
+use Filament\Actions\Testing\TestAction;
 use Filament\Schemas\Schema;
 use Laraplate\Core\Filament\Resources\CronJobs\CronJobResource;
 use Laraplate\Core\Filament\Resources\CronJobs\Pages\CreateCronJob;
+use Laraplate\Core\Filament\Resources\CronJobs\Pages\EditCronJob;
+use Laraplate\Core\Filament\Resources\CronJobs\Pages\ListCronJobs;
 use Laraplate\Core\Models\CronJob;
 use Laraplate\Core\Models\Role;
 use Laraplate\Core\Models\User;
 use Laraplate\Core\Tests\Support\HttpContext;
+use Laraplate\Core\Tests\Support\Unattended;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -60,8 +64,14 @@ it('cron job resource has no field for a column that the table does not have', f
     expect($names->intersect(['timeout', 'tries', 'retry_after'])->all())->toBe([]);
 });
 
+function signInForTheScheduler(): void
+{
+    $user = HttpContext::panelActorWithoutApproval(new CronJob, ['select', 'insert']);
+    Unattended::run(static fn () => $user->assignRole(Role::findOrCreate((string) config('permission.roles.superadmin'), 'web')));
+}
+
 it('creates a cron job from the panel with its parameters as a list and the flags it was given', function (): void {
-    HttpContext::panelActorWithoutApproval(new CronJob, ['select', 'insert']);
+    signInForTheScheduler();
 
     Livewire::test(CreateCronJob::class)
         ->fillForm([
@@ -83,7 +93,7 @@ it('creates a cron job from the panel with its parameters as a list and the flag
 });
 
 it('refuses a command that carries arguments in the panel', function (): void {
-    HttpContext::panelActorWithoutApproval(new CronJob, ['select', 'insert']);
+    signInForTheScheduler();
 
     Livewire::test(CreateCronJob::class)
         ->fillForm(['name' => 'prune-probe', 'command' => 'model:prune --force', 'schedule' => '0 3 * * *'])
@@ -92,7 +102,7 @@ it('refuses a command that carries arguments in the panel', function (): void {
 });
 
 it('refuses a parameter that would be run by the shell in the panel', function (): void {
-    HttpContext::panelActorWithoutApproval(new CronJob, ['select', 'insert']);
+    signInForTheScheduler();
 
     Livewire::test(CreateCronJob::class)
         ->fillForm(['name' => 'prune-probe', 'command' => 'model:prune', 'parameters' => ['--force; rm -rf /'], 'schedule' => '0 3 * * *'])
@@ -107,3 +117,28 @@ it('cron job resource has required table columns', function (): void {
 it('cron job resource has required actions', function (): void {
     test()->markTestSkipped('Table actions configuration is exercised at app level with full Filament panel wiring.');
 });
+
+it('opens a cron job for a change and saves it', function (): void {
+    signInForTheScheduler();
+    $job = CronJob::factory()->create(['schedule' => '0 3 * * *']);
+
+    Livewire::test(EditCronJob::class, ['record' => $job->getKey()])
+        ->assertFormSet(['schedule' => '0 3 * * *'])
+        ->fillForm(['schedule' => '0 4 * * *'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($job->fresh()->schedule->getExpression())->toBe('0 4 * * *');
+});
+
+it('runs a cron job from the list and says how it ended', function (string $command, string $message): void {
+    signInForTheScheduler();
+    $job = CronJob::factory()->create(['command' => $command, 'parameters' => ['--raw']]);
+
+    Livewire::test(ListCronJobs::class)->loadTable()
+        ->callAction(TestAction::make('run')->table($job))
+        ->assertNotified(__($message));
+})->with([
+    'well' => ['list', 'app.messages.cronJobRan'],
+    'with an error' => ['no:such-command', 'app.messages.cronJobFailed'],
+]);

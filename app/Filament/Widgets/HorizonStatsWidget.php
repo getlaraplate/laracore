@@ -7,6 +7,7 @@ namespace Laraplate\Core\Filament\Widgets;
 use Exception;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Laraplate\Core\Filament\Support\PanelAbilities;
 use Laravel\Horizon\Contracts\JobRepository;
 use Laravel\Horizon\Contracts\MetricsRepository;
 use Override;
@@ -21,7 +22,7 @@ final class HorizonStatsWidget extends BaseWidget
 
     public static function canView(): bool
     {
-        return class_exists(\Laravel\Horizon\HorizonServiceProvider::class);
+        return class_exists(\Laravel\Horizon\HorizonServiceProvider::class) && PanelAbilities::isSuperAdmin();
     }
 
     protected function getStats(): array

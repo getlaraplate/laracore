@@ -11,6 +11,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use Laraplate\Core\Contracts\IDynamicContentModel;
 use Laraplate\Core\Contracts\IDynamicEntityTypable;
 use Laraplate\Core\Contracts\IOptimisticLockableModel;
@@ -18,6 +19,7 @@ use Laraplate\Core\Filament\FilamentTraitResolver;
 use Laraplate\Core\Locking\Traits\HasOptimisticLocking;
 use Laraplate\Core\Models\Concerns\HasDynamicContents;
 use Laraplate\Core\Models\Preset;
+use Laraplate\Core\Models\User;
 
 trait HasForm
 {
@@ -78,6 +80,16 @@ trait HasForm
             ...self::dynamicEntityPresetComponents($model_class, $entity_type),
             ...$existing,
         ]);
+    }
+
+    /**
+     * For what only the superadmin may write, whatever permissions the others hold.
+     */
+    protected static function currentUserIsSuperAdmin(): bool
+    {
+        $user = Auth::user();
+
+        return $user instanceof User && $user->isSuperAdmin();
     }
 
     /**

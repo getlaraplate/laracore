@@ -37,4 +37,17 @@ final class ModelHasRole extends MorphPivot
             $this->attributes['team_id'] = 1;
         }
     }
+
+    /**
+     * Some drivers return integers as strings, and the key of a role is an integer.
+     *
+     * @return array<string, string>
+     */
+    #[Override]
+    protected function casts(): array
+    {
+        return [
+            'role_id' => 'integer',
+        ];
+    }
 }

@@ -27,6 +27,7 @@ use Laraplate\Core\Tests\Stubs\Search\DefaultFilteredSearchStub;
 use Laraplate\Core\Tests\Support\DefaultFilteredSearchFixture;
 use Laraplate\Core\Tests\Support\ExtensionFixture;
 use Laraplate\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Tests\Support\Unattended;
 
 /*
  * An extender is searched through the index of its host, never through one of its own, and read with its own
@@ -54,31 +55,33 @@ afterEach(function (): void {
  */
 function extender_search_user(?FiltersGroup $acl_filters = null, bool $host_select = true): User
 {
-    $role = Role::factory()->create(['name' => 'extender_search_' . uniqid(), 'guard_name' => 'web']);
-    $permission = Permission::findOrCreate('default.' . FirstExtenderStub::TABLE . '.select', 'web');
-    $role->givePermissionTo($permission);
+    return Unattended::run(static function () use ($acl_filters, $host_select): User {
+        $role = Role::factory()->create(['name' => 'extender_search_' . uniqid(), 'guard_name' => 'web']);
+        $permission = Permission::findOrCreate('default.' . FirstExtenderStub::TABLE . '.select', 'web');
+        $role->givePermissionTo($permission);
 
-    if ($host_select) {
-        $role->givePermissionTo(Permission::findOrCreate('default.' . ExtensionHostStub::TABLE . '.select', 'web'));
-    }
+        if ($host_select) {
+            $role->givePermissionTo(Permission::findOrCreate('default.' . ExtensionHostStub::TABLE . '.select', 'web'));
+        }
 
-    if ($acl_filters instanceof FiltersGroup) {
-        $acl = new ACL;
-        $acl->setSkipValidation(true);
-        $acl->forceFill([
-            'permission_id' => $permission->id,
-            'filters' => $acl_filters,
-            'unrestricted' => false,
-            'priority' => 10,
-            'is_active' => true,
-        ]);
-        $acl->save();
-    }
+        if ($acl_filters instanceof FiltersGroup) {
+            $acl = new ACL;
+            $acl->setSkipValidation(true);
+            $acl->forceFill([
+                'permission_id' => $permission->id,
+                'filters' => $acl_filters,
+                'unrestricted' => false,
+                'priority' => 10,
+                'is_active' => true,
+            ]);
+            $acl->save();
+        }
 
-    $user = User::factory()->create();
-    $user->assignRole($role);
+        $user = User::factory()->create();
+        $user->assignRole($role);
 
-    return $user;
+        return $user;
+    });
 }
 
 /**
@@ -215,10 +218,14 @@ it('reads an extender with its own permission, not its host\'s', function (): vo
 
     expect(extender_search_hosts(extender_search(SearchMode::Basic, 10, null, extender_search_user(host_select: false))))->toBe([$row->id]);
 
-    $host_role = Role::factory()->create(['name' => 'extender_search_host_' . uniqid(), 'guard_name' => 'web']);
-    $host_role->givePermissionTo(Permission::findOrCreate('default.' . ExtensionHostStub::TABLE . '.select', 'web'));
-    $host_only = User::factory()->create();
-    $host_only->assignRole($host_role);
+    $host_only = Unattended::run(static function (): User {
+        $host_role = Role::factory()->create(['name' => 'extender_search_host_' . uniqid(), 'guard_name' => 'web']);
+        $host_role->givePermissionTo(Permission::findOrCreate('default.' . ExtensionHostStub::TABLE . '.select', 'web'));
+        $host_only = User::factory()->create();
+        $host_only->assignRole($host_role);
+
+        return $host_only;
+    });
 
     expect(fn (): CrudResult => extender_search(SearchMode::Basic, 10, null, $host_only))->toThrow(AuthorizationException::class);
 });

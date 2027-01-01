@@ -18,6 +18,7 @@ use Laraplate\Core\Models\User;
 use Laraplate\Core\Support\PermissionName;
 use Laraplate\Core\Tests\Stubs\Filament\HasFormHarness;
 use Laraplate\Core\Tests\Stubs\Filament\HasRecordsHarness;
+use Laraplate\Core\Tests\Support\Unattended;
 
 beforeEach(function (): void {
     $this->admin = User::factory()->create([
@@ -107,7 +108,7 @@ it('returns create action when user can create records', function (): void {
         'name' => $permission_name,
         'guard_name' => 'web',
     ]);
-    $this->admin_role->givePermissionTo($permission);
+    Unattended::run(fn () => $this->admin_role->givePermissionTo($permission));
 
     $livewire = $this->createStub(HasTableContract::class);
     $table = Table::make($livewire);

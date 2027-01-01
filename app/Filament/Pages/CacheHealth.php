@@ -7,6 +7,7 @@ namespace Laraplate\Core\Filament\Pages;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Laraplate\Core\Filament\Support\PanelAbilities;
 use Laraplate\Core\Filament\Widgets\CacheStoreHealthWidget;
 use Laraplate\Core\Filament\Widgets\SearchEngineHealthTableWidget;
 use Override;
@@ -24,6 +25,12 @@ final class CacheHealth extends Page
 
     #[Override]
     protected static ?string $slug = 'health/cache';
+
+    #[Override]
+    public static function canAccess(): bool
+    {
+        return PanelAbilities::isSuperAdmin();
+    }
 
     #[Override]
     public static function getNavigationLabel(): string

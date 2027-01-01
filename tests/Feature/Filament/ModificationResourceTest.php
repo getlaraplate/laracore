@@ -138,7 +138,7 @@ it('shows the pending change read-only', function (): void {
 });
 
 it('hides modifications when no active model goes through approvals', function (): void {
-    modificationPanelUser();
+    $this->actingAs(modificationPanelUser());
     HelpersCache::setModels('active', [License::class]);
 
     try {
@@ -151,7 +151,7 @@ it('hides modifications when no active model goes through approvals', function (
 });
 
 it('shows modifications when an active model goes through approvals', function (): void {
-    modificationPanelUser();
+    $this->actingAs(modificationPanelUser());
 
     expect(ModificationResource::canAccess())->toBeTrue();
 

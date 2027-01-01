@@ -9,6 +9,7 @@ use Illuminate\Cache\MemcachedStore;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
+use Laraplate\Core\Filament\Support\PanelAbilities;
 use Override;
 use Throwable;
 
@@ -29,6 +30,11 @@ final class CacheStoreHealthWidget extends Widget
      */
     #[Override]
     protected static bool $isDiscovered = false;
+
+    public static function canView(): bool
+    {
+        return PanelAbilities::isSuperAdmin();
+    }
 
     /**
      * Read live on every render: caching the state of the cache would hide the outage it reports.

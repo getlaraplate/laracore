@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Auth;
+use Laraplate\Core\Filament\Support\PanelAbilities;
 use Laraplate\Core\Models\User;
 use Laraplate\Core\Overrides\CustomSoftDeletingScope;
 use Laraplate\Core\Support\PermissionName;
@@ -98,6 +99,6 @@ trait OpensDeletedRecords
     {
         $user = Auth::user();
 
-        return $user instanceof User && $user->can(PermissionName::forClass(static::getModel(), $operation));
+        return $user instanceof User && PanelAbilities::holds($user, PermissionName::forClass(static::getModel(), $operation));
     }
 }

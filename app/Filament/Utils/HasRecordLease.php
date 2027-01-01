@@ -9,6 +9,7 @@ use Filament\Actions\Action;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Laraplate\Core\Authorization\PrivilegeGuard;
 use Laraplate\Core\Contracts\ILockableModel;
 use Laraplate\Core\Locking\Locked;
 use Laraplate\Core\Models\User;
@@ -121,7 +122,8 @@ trait HasRecordLease
             return;
         }
 
-        if (! $this->isHeldOnPurpose($record, $user)) {
+        // Without the right to lock the record, as for an account that holds more, the page writes what it may without.
+        if (! $this->isHeldOnPurpose($record, $user) && resolve(PrivilegeGuard::class)->allows($record, 'lock')) {
             $record->lockBy($user, $this->leaseDeadline());
         }
     }

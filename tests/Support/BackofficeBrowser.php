@@ -7,27 +7,34 @@ namespace Laraplate\Core\Tests\Support;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
 use Illuminate\Testing\TestResponse;
 use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Models\ACL;
 use Laraplate\Core\Models\Permission;
 use Laraplate\Core\Models\Role;
 use Laraplate\Core\Models\User;
 use Laraplate\Core\Support\PermissionName;
 use Livewire\Livewire;
 use Livewire\Mechanisms\HandleRequests\HandleRequests;
-use Spatie\Permission\PermissionRegistrar;
 
 /**
  * The backoffice as a browser meets it: the address of a page, then the endpoint of Livewire, both through the
  * middleware of the panel.
  *
- * The user is the one of an installation: signed in on the guard of the panel, `admin`, where the permission `*` lets
- * them in, with the permissions of the tables on `web`, where `permission:refresh` creates them (and on `api`).
+ * The user is the one of an installation: signed in on the guard of the panel, `admin`, with the permission of the
+ * entry and those of the tables on `web`, where `permission:refresh` creates them (and on `api`).
  */
 final class BackofficeBrowser
 {
+    /**
+     * The permission that opens the backoffice.
+     */
+    public const string ENTRY = 'default.users.backoffice';
+
     /**
      * Signs in a user who may enter the panel and holds these operations on the table of the model.
      */
@@ -37,38 +44,92 @@ final class BackofficeBrowser
             class_alias(User::class, \App\Models\User::class);
         }
 
-        foreach ([ActionEnum::Select, ActionEnum::Insert, ActionEnum::Update, ActionEnum::Delete, ActionEnum::Restore, ActionEnum::ForceDelete] as $operation) {
-            foreach (['web', 'api'] as $guard) {
-                Permission::findOrCreate(PermissionName::forModel($model, $operation->value), $guard);
+        $user = Unattended::run(static function () use ($model, $operations): User {
+            foreach ([ActionEnum::Select, ActionEnum::Insert, ActionEnum::Update, ActionEnum::Delete, ActionEnum::Restore, ActionEnum::ForceDelete] as $operation) {
+                foreach (['web', 'api'] as $guard) {
+                    Permission::findOrCreate(PermissionName::forModel($model, $operation->value), $guard);
+                }
             }
-        }
 
-        $entry = ['name' => '*', 'guard_name' => 'admin'];
-        $permissions = DB::table(new Permission()->getTable());
+            $door = Role::findOrCreate('backoffice', 'web');
+            $door->givePermissionTo(Permission::findOrCreate(self::ENTRY, 'web'));
+            $role = Role::findOrCreate('operator_' . uniqid(), 'web');
 
-        if ($permissions->clone()->where($entry)->doesntExist()) {
-            // Written as a row: the rules of the model do not take the name.
-            $permissions->insert([...$entry, 'created_at' => now(), 'updated_at' => now()]);
-        }
+            foreach ($operations as $operation) {
+                $role->givePermissionTo(PermissionName::forModel($model, $operation));
+            }
 
-        $door = Role::findOrCreate('backoffice', 'admin');
-        $door->givePermissionTo(Permission::query()->where($entry)->sole());
-        $role = Role::findOrCreate('operator_' . uniqid(), 'web');
+            /** @var User $user */
+            $user = \App\Models\User::query()->create([...User::factory()->raw(), 'email_verified_at' => now()]);
+            $user->assignRole($door, $role);
 
-        foreach ($operations as $operation) {
-            $role->givePermissionTo(PermissionName::forModel($model, $operation));
-        }
-
-        /** @var User $user */
-        $user = \App\Models\User::query()->create([...User::factory()->raw(), 'email_verified_at' => now()]);
-        $user->assignRole($door, $role);
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
+            return $user;
+        });
 
         test()->actingAs($user, 'admin');
         Filament::setCurrentPanel('admin');
         Once::flush();
 
         return $user;
+    }
+
+    /**
+     * Gives the signed-in user one more role, on the guard where the permissions of the tables are.
+     */
+    public static function grant(User $user, string ...$permissions): Role
+    {
+        return Unattended::run(static function () use ($user, $permissions): Role {
+            $role = Role::findOrCreate('extra_' . uniqid(), 'web');
+
+            foreach ($permissions as $permission) {
+                $role->givePermissionTo(Permission::findOrCreate($permission, 'web'));
+            }
+
+            $user->assignRole($role);
+
+            return $role;
+        });
+    }
+
+    /**
+     * Gives the role an ACL on the permission: of the table it leaves the rows with this value.
+     */
+    public static function leaveOnly(Role $role, string $permission, string $column, int|string $value): void
+    {
+        Unattended::run(static function () use ($role, $permission, $column, $value): void {
+            $acl = new ACL;
+            $acl->setSkipValidation(true);
+            $acl->forceFill([
+                'permission_id' => Permission::findByName($permission, 'web')->getKey(),
+                'role_id' => $role->getKey(),
+                'filters' => new FiltersGroup([new Filter($column, $value, FilterOperator::Equals)]),
+                'unrestricted' => false,
+                'priority' => 10,
+                'is_active' => true,
+            ])->save();
+        });
+    }
+
+    /**
+     * Presses a button of a row of the list and confirms it, with the values of its form.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function pressOnRow(string $snapshot, string $action, int|string $record, array $data = []): TestResponse
+    {
+        $asked = self::call($snapshot, 'mountAction', [], $action, [], ['table' => true, 'recordKey' => (string) $record]);
+
+        if ($asked->getStatusCode() !== 200) {
+            return $asked;
+        }
+
+        $values = [];
+
+        foreach ($data as $field => $value) {
+            $values['mountedActions.0.data.' . $field] = $value;
+        }
+
+        return self::call(self::snapshot($asked), 'callMountedAction', $values);
     }
 
     public static function open(string $url): TestResponse
@@ -79,9 +140,10 @@ final class BackofficeBrowser
     }
 
     /**
-     * The state of the page of a record, as the opened page or the last answer of the endpoint carries it.
+     * The state of the page of a record, as the opened page or the last answer of the endpoint carries it. Another
+     * component of the opened page is told by a property only it has.
      */
-    public static function snapshot(TestResponse $response): string
+    public static function snapshot(TestResponse $response, string $marker = '"activeRelationManager"'): string
     {
         $content = (string) $response->getContent();
 
@@ -93,7 +155,7 @@ final class BackofficeBrowser
 
         return collect($matches[1])
             ->map(static fn (string $encoded): string => html_entity_decode($encoded, ENT_QUOTES))
-            ->sole(static fn (string $snapshot): bool => str_contains($snapshot, '"activeRelationManager"'));
+            ->sole(static fn (string $snapshot): bool => str_contains($snapshot, $marker));
     }
 
     /**

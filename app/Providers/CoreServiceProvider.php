@@ -58,6 +58,7 @@ use Laraplate\Core\Actions\Cron\LoadActiveCronJobsAction;
 use Laraplate\Core\ApplicationContent\ApplicationContentRetrievalProviderRegistry;
 use Laraplate\Core\ApplicationContent\Contracts\ApplicationContentRetrievalProviderRegistryInterface;
 use Laraplate\Core\Authorization\PermissionManifest;
+use Laraplate\Core\Authorization\PrivilegeGuard;
 use Laraplate\Core\Cache\CacheManager as CoreCacheManager;
 use Laraplate\Core\Cache\Labels\CacheLabel;
 use Laraplate\Core\Cache\Labels\CacheLabelIndexFactory;
@@ -87,6 +88,7 @@ use Laraplate\Core\Filament\Generators\LaraplateResourceListRecordsPageClassGene
 use Laraplate\Core\Filament\Generators\LaraplateResourceTableClassGenerator;
 use Laraplate\Core\Filament\LaraplatePanelProvider;
 use Laraplate\Core\Filament\ResourceSchemaContributorRegistry;
+use Laraplate\Core\Filament\Support\PanelAbilities;
 use Laraplate\Core\Filament\Utils\AttributeLabelResolver;
 use Laraplate\Core\Filament\Utils\HiddenToggleHydrator;
 use Laraplate\Core\Graph\Contracts\GraphProviderRegistryInterface;
@@ -453,6 +455,9 @@ final class CoreServiceProvider extends ModuleServiceProvider
         // bypass all other checks if the user is super admin
         Gate::before(static fn (?CoreUser $user): ?true => $user instanceof CoreUser && $user->isSuperAdmin() ? true : null);
 
+        // The pages of the backoffice ask the permission of the record: a rule of its own, after the one above.
+        Gate::before(PanelAbilities::answer(...));
+
         Auth::provider('eloquent', static fn (Application $app, array $config): LockAwareUserProvider => new LockAwareUserProvider($app['hash'], $config['model']));
     }
 
@@ -792,6 +797,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         // Scoped so that one request shares one instance: once() binds its memo to $this,
         // and a dozen collaborators resolve this service during a single CRUD request.
         $this->app->scoped(AuthorizationService::class);
+        $this->app->scoped(PrivilegeGuard::class);
 
         $this->app->singleton(ModerationAdapterRegistry::class);
 

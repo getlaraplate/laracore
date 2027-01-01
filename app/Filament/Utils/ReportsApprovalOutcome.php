@@ -92,7 +92,7 @@ trait ReportsApprovalOutcome
             $this->sentForApproval = ! $record->save();
         } catch (PendingDeletionLock) {
             Notification::make()->danger()->title(__('app.messages.deletionAwaitingApproval'))->send();
-            $this->halt();
+            $this->halt(shouldRollbackDatabaseTransaction: true);
         }
 
         if ($this->sentForApproval) {

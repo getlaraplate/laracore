@@ -8,6 +8,7 @@ use Filament\Tables\Contracts\HasTable as HasTableContract;
 use Filament\Tables\Table;
 use Laraplate\Core\Models\Permission;
 use Laraplate\Core\Models\Role;
+use Laraplate\Core\Tests\Support\Unattended;
 use Laraplate\Core\Tests\Unit\Filament\Utils\CoreHasTableTraitHarness;
 
 /**
@@ -51,18 +52,20 @@ function publishTableActionNames(User $actor): array
 
 function publishTableOperator(string ...$operations): User
 {
-    $role = Role::findOrCreate('table_publish_' . uniqid(), 'web');
+    return Unattended::run(static function () use ($operations): User {
+        $role = Role::findOrCreate('table_publish_' . uniqid(), 'web');
 
-    foreach ($operations as $operation) {
-        $name = 'default.users.' . $operation;
-        Permission::findOrCreate($name, 'web');
-        $role->givePermissionTo($name);
-    }
+        foreach ($operations as $operation) {
+            $name = 'default.users.' . $operation;
+            Permission::findOrCreate($name, 'web');
+            $role->givePermissionTo($name);
+        }
 
-    $operator = User::factory()->create();
-    $operator->assignRole($role);
+        $operator = User::factory()->create();
+        $operator->assignRole($role);
 
-    return $operator;
+        return $operator;
+    });
 }
 
 it('offers publish and unpublish only to a holder of the publish permission', function (): void {

@@ -16,13 +16,13 @@ use Laraplate\Core\Models\Role;
 use Laraplate\Core\Models\User;
 use Laraplate\Core\Tests\Support\BackofficeBrowser;
 use Laraplate\Core\Tests\Support\Import\ImportTestKit;
+use Laraplate\Core\Tests\Support\Unattended;
 use Livewire\Livewire;
-use Spatie\Permission\PermissionRegistrar;
 
 /*
  * The buttons of the import sessions follow the rule of the SPA: they are for the author of the session and for a
  * superadmin, and the run asks `insert` and `update` on the table of the entity. The person is signed in on the guard
- * of the panel, `admin`, where `*` lets them in; the permissions of the tables are the ones of `web`.
+ * of the panel, `admin`; the permissions of the tables are the ones of `web`.
  */
 
 beforeEach(function (): void {
@@ -37,12 +37,8 @@ function backofficeImporter(string ...$operations): User
 {
     $user = BackofficeBrowser::signIn(new ImportSession, 'select');
 
-    foreach (['insert', 'update'] as $operation) {
-        ImportTestKit::permission('default.users.' . $operation);
-    }
-
-    $user->roles()->where('guard_name', 'web')->sole()->givePermissionTo(array_map(static fn (string $operation): string => 'default.users.' . $operation, $operations));
-    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    Unattended::run(static fn () => array_map(static fn (string $operation) => ImportTestKit::permission('default.users.' . $operation), ['insert', 'update']));
+    BackofficeBrowser::grant($user, ...array_map(static fn (string $operation): string => 'default.users.' . $operation, $operations));
 
     return $user;
 }
@@ -99,7 +95,7 @@ it('does not run the import of another from the panel', function (): void {
 
 it('shows the buttons to who may press them', function (): void {
     $own = importOf($me = backofficeImporter('insert', 'update'));
-    $other = importOf(ImportTestKit::userOperator('insert', 'update'));
+    $other = Unattended::run(static fn (): ImportSession => importOf(ImportTestKit::userOperator('insert', 'update')));
     $table = fn () => Livewire::test(ListImportSessions::class)->loadTable();
 
     $table()
@@ -108,7 +104,7 @@ it('shows the buttons to who may press them', function (): void {
         ->assertActionHidden(TestAction::make('run')->table($other))
         ->assertActionHidden(TestAction::make('downloadErrors')->table($other));
 
-    $me->roles()->where('guard_name', 'web')->sole()->revokePermissionTo('default.users.update');
+    Unattended::run(static fn () => $me->roles()->where('name', 'like', 'extra_%')->sole()->revokePermissionTo('default.users.update'));
     Auth::guard('admin')->setUser($me->fresh());
     $table()
         ->assertActionHidden(TestAction::make('run')->table($own))
@@ -118,7 +114,7 @@ it('shows the buttons to who may press them', function (): void {
 it('runs for a superadmin the import of an author who may still import, and says why it does not run the others', function (Closure $author, bool $runs): void {
     $session = importOf($author());
     $me = backofficeImporter();
-    $me->assignRole(Role::findOrCreate(config('permission.roles.superadmin'), 'web'));
+    Unattended::run(static fn () => $me->assignRole(Role::findOrCreate(config('permission.roles.superadmin'), 'web')));
     Auth::guard('admin')->setUser($me->fresh());
 
     $page = Livewire::test(ListImportSessions::class)->loadTable()->callAction(TestAction::make('run')->table($session));

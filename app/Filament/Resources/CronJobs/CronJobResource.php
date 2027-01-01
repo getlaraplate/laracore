@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Laraplate\Core\Filament\Resources\CronJobs;
 
 use BackedEnum;
-use Coolsam\Modules\Resource;
 use Filament\Panel;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Laraplate\Core\Filament\Resource;
 use Laraplate\Core\Filament\Resources\CronJobs\Pages\CreateCronJob;
 use Laraplate\Core\Filament\Resources\CronJobs\Pages\EditCronJob;
 use Laraplate\Core\Filament\Resources\CronJobs\Pages\ListCronJobs;

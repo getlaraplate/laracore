@@ -381,6 +381,8 @@ nullable).
   service-account token may be non-expiring.
 - **Networks.** `allowed_cidrs` is a list of addresses or CIDR networks; empty or null means any address; a list that
   cannot be read refuses every address.
+- Who issues or revokes the tokens of a service account in the backoffice holds `update` on the users and every permission
+  the account holds, each on its own guard. The seeded `admin` role holds none on `api`: there it is the superadmin.
 - A superadmin cannot create tokens, and a superadmin token that exists is refused at use. The anonymous account cannot
   have tokens.
 

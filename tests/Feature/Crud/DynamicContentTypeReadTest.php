@@ -35,6 +35,7 @@ use Laraplate\Core\Support\CrudApiExposure;
 use Laraplate\Core\Support\PermissionName;
 use Laraplate\Core\Tests\Stubs\DynamicEntities\CachedPageStubModel;
 use Laraplate\Core\Tests\Stubs\DynamicEntities\SearchablePageStubModel;
+use Laraplate\Core\Tests\Support\Unattended;
 
 /*
  * The type of a content is the name of its entity, and whoever may read the content reads it: neither the `select`
@@ -95,18 +96,20 @@ function typeread_page(string $type = 'typeread-article', string $name = 'typere
  */
 function typeread_reader(array $model_classes, array $operations = ['select']): User
 {
-    $role = Role::factory()->create(['name' => 'typeread_' . uniqid(), 'guard_name' => 'api']);
+    return Unattended::run(static function () use ($model_classes, $operations): User {
+        $role = Role::factory()->create(['name' => 'typeread_' . uniqid(), 'guard_name' => 'api']);
 
-    foreach ($model_classes as $model_class) {
-        foreach ($operations as $operation) {
-            $role->givePermissionTo(Permission::query()->where(['name' => PermissionName::forClass($model_class, $operation), 'guard_name' => 'api'])->sole());
+        foreach ($model_classes as $model_class) {
+            foreach ($operations as $operation) {
+                $role->givePermissionTo(Permission::query()->where(['name' => PermissionName::forClass($model_class, $operation), 'guard_name' => 'api'])->sole());
+            }
         }
-    }
 
-    $user = User::query()->findOrFail(CoreUser::factory()->create()->getKey());
-    $user->assignRole($role);
+        $user = User::query()->findOrFail(CoreUser::factory()->create()->getKey());
+        $user->assignRole($role);
 
-    return $user->fresh();
+        return $user->fresh();
+    });
 }
 
 /**

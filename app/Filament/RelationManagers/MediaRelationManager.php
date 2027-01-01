@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Filament\RelationManagers;
 
+use function Filament\get_authorization_response;
+
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TagsInput;
@@ -13,16 +15,18 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
 use Laraplate\Core\Filament\Utils\IsReadOnlyForDeletedOwner;
 use Laraplate\Core\Models\Media;
+use Override;
 
 /**
  * Curate the Core display metadata (description / alt text / keywords) of the media
  * attached to an owning record (M22). Reusable: any owner resource whose model uses
- * {@see \Laraplate\Core\Helpers\HasMedia} adds this to `getRelations()`. Editing is
- * gated by the owner resource's own edit access (this lives on the owner's page), so
- * no separate media permission is introduced.
+ * {@see \Laraplate\Core\Helpers\HasMedia} adds this to `getRelations()`. Reading and
+ * editing ask the permissions of the owner, `select` and `update`: no separate media
+ * permission is introduced.
  *
  * Only the display fields are editable, and they live inside the Spatie
  * `custom_properties` JSON: {@see applyDisplayEdit()} merges them back without
@@ -41,6 +45,15 @@ final class MediaRelationManager extends RelationManager
     public static function getTitle(Model $ownerRecord, string $pageClass): string
     {
         return (string) __('app.entities.media.plural');
+    }
+
+    /**
+     * Who may read the owner sees its media.
+     */
+    #[Override]
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        return get_authorization_response('view', $ownerRecord)->allowed();
     }
 
     /**
@@ -115,6 +128,15 @@ final class MediaRelationManager extends RelationManager
                     ])
                     ->action(static fn (array $data, Media $record): true => self::applyDisplayEdit($record, $data)),
             ]);
+    }
+
+    /**
+     * Who may update the owner curates its media.
+     */
+    #[Override]
+    protected function getEditAuthorizationResponse(Model $record): Response
+    {
+        return get_authorization_response('update', $this->getOwnerRecord());
     }
 
     /**

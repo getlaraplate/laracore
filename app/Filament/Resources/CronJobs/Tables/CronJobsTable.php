@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Laraplate\Core\Filament\Resources\CronJobs\Tables;
 
 use Filament\Actions\Action;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -76,7 +77,14 @@ final class CronJobsTable
             actions: static function (Collection $default_actions): void {
                 $default_actions->unshift(Action::make('run')
                     ->icon('heroicon-o-play')
-                    ->action(static fn (CronJob $record) => $record->run())
+                    ->authorize(self::canUpdateRecord(...))
+                    // A command opens the transactions it needs, and may run for long.
+                    ->databaseTransaction(false)
+                    ->action(static function (CronJob $record): void {
+                        $record->run()
+                            ? Notification::make()->success()->title(__('app.messages.cronJobRan'))->send()
+                            : Notification::make()->danger()->title(__('app.messages.cronJobFailed'))->send();
+                    })
                     ->requiresConfirmation());
             },
         );

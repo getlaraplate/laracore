@@ -370,6 +370,38 @@ Core ships the Filament backoffice panel (`Laraplate\Core\Filament\LaraplatePane
 
 The panel carries the plugins of every enabled module and discovers the application's own `app/Filament/Resources` and `app/Filament/Pages`. Its stylesheet and scripts live in `resources/dist/` and are published by `php artisan filament:assets` under the package name `getlaraplate/laracore` (`public/css/getlaraplate/laracore/admin-css.css`, `public/js/getlaraplate/laracore/sidebar-*.js`); the host commits them, as it does Filament's own.
 
+**Who may do what.** Two permissions are needed, both on the guard `web` and through a role, as for the rest of the application. The entry: `default.users.backoffice`. The work: the permission of each table, `{connection}.{table}.{operation}`. `permission:refresh` creates both; the seeder gives the entry to the `admin` role of a new installation. A service account, the anonymous account and a token never enter.
+
+| In the backoffice | Operation |
+|---|---|
+| see the menu entry, the list, the page of a record, the results of the global search | `select` |
+| create, replicate | `insert` |
+| edit, reorder, activate, translate, index again, send the link to choose a password | `update` |
+| publish, freeze, unfreeze | `publish`, `lock`, `unlock` |
+| delete, restore, delete for good | `delete`, `restore`, `forceDelete` |
+
+The rows of a list, of the pages of a record and of the global search are those the ACLs of `select` leave, as in the CRUD. A table without a bin has no `delete`: its delete button asks `forceDelete`. A model with a policy that answers for an operation keeps the answer of the policy. The superadmin passes everywhere. A model without permissions, such as the licenses, is open to the superadmin only. Requests for approval are listed to who may `approve` the entity they are about, and to who sent them. A save is whole or nothing: what the lock or the rules of the model refuse leaves nothing written, and the page says why.
+
+**What a permission on the table is not enough for.** These rules are of the models, so the backoffice, the CRUD, the API and an import answer the same. They do not bind the superadmin, nor the console and the jobs that run for nobody.
+
+| To | One must |
+|---|---|
+| change of an account the name, the language, the timezone, the preferences | nothing more: `update` on the users is enough |
+| change anything else of an account (e-mail, username, password, second factor, validity), its tokens, its passkeys; lock, unlock, delete, restore or revert it | be that person, or hold every permission the account holds, roles above its own included, each on the same guard. For a superadmin: be a superadmin |
+| change the roles of an account | not be that person; for a superadmin, be a superadmin |
+| give a role to a user, or take it | hold every permission of the role, those of the roles above it included; not one's own roles, never the role of the superadmin |
+| give a permission to a role, or take it | hold that permission and all those of the role; not on a role one has |
+| delete or restore a role | hold all its permissions; not a role one has |
+| change the name, the guard or the parent of a role, the name or the guard of a permission, or delete a permission | be a superadmin |
+| write an ACL that narrows one's own rows | be a superadmin |
+| create, change, run or delete a cron job | be a superadmin |
+
+The comparison is guard by guard: the same name on `web` and on `api` is two permissions. The `admin` role of a new installation holds none on `api`, so an account with a role on `api`, such as a service account, is managed by the superadmin until somebody is given that role too. Row filters are not compared. The link to choose a password goes to the address of the account, so it asks `update` alone.
+
+**Pages and widgets.** `PhpInfo`, the health pages (cache, Horizon) and their widgets are for the superadmin; `PhpInfo` shows how PHP is built and configured, not the environment, the variables or the headers of the request. A page without `canAccess()`, a widget without `canView()` and a resource that extends `Coolsam\Modules\Resource`, or takes `canAccess()` from its trait, do not say who may open them: only the superadmin does, and the log names them once a day.
+
+Details: [docs/rag/MODULE.md](docs/rag/MODULE.md) (Permissions of the backoffice).
+
 ### Elasticsearch client against a server of another major (hack, testing only)
 
 The Elasticsearch client of the stack (`elasticsearch/elasticsearch` 9) writes `compatible-with=9` into the `Accept` and `Content-Type` headers of every request, and a server of major 8 refuses it with a `400 media_type_header_exception` ("Accept version must be either version 8 or 7, but found 9"). The supported setup is a server and a client of the same major.
@@ -661,6 +693,25 @@ Seeded system users (`superadmin`, `admin`, `guest`, `system`) use `valid_from =
 If you need to override the Core Module or dependencies configs you can publish them by running the following command:
 
 ## Upgrade notes
+
+### Permissions of the backoffice
+
+-   **Every page of the backoffice asks the permission of the record.** Entering needs `default.users.backoffice`; each list, page and button needs the permission of its table (tables above, "The backoffice panel"); all of them are on the guard `web`. Who enters and finds a menu without entries holds the first and not the second. In this order:
+    0. Release and update Core and the modules together, never Core alone: the resources of a module that is not updated are open to the superadmin only.
+    1. Before updating, check that somebody can sign in as superadmin: until step 5 nobody else enters.
+    2. Update. When Core is updated by hand, run `composer dump-autoload`.
+    3. Run `php artisan permission:refresh`, which creates the permission of the entry and the missing ones of every table. It gives them to nobody.
+    4. Clear the caches (`php artisan optimize:clear`) and restart the workers. Do not skip it: it also clears the compiled views, and one compiled before the update can be served in place of the new one.
+    5. As superadmin open **Roles** in the backoffice and create, or open, a role with guard `web`. Give it `default.users.backoffice` and the permissions of its work. To read a list: `default.<table>.select`. To work on it add `insert`, `update`, `delete`, `restore`, `forceDelete` as needed. For example, who manages the tags needs `default.core_tags.select`, `.insert`, `.update` and `.delete`.
+    6. Open the users in **Users** and give them the role. Who assigns the working roles must hold their permissions, or be the superadmin.
+    7. Look in the log for "Components of the backoffice that do not say who may open them" and give each one its rule (next point).
+-   **The entry has a name of its own.** A permission named `*`, on any guard, does not open the backoffice: a row with that name can be deleted.
+-   **The pages of the application say who may open them.** A resource that extends `Coolsam\Modules\Resource` extends `Laraplate\Core\Filament\Resource` instead; a page declares `canAccess()`, a widget `canView()`, for example with `PanelAbilities::may(ActionEnum::Select, Order::class)`. Until then only the superadmin opens them.
+-   **Accounts, roles, permissions, ACLs and cron jobs ask more than the permission of their table**, in the CRUD and the API too: see "What a permission on the table is not enough for" above. Who changes the e-mail of accounts, locks or deletes them holds what these accounts hold. An integration that creates roles with a parent, renames them or writes cron jobs signs in as a superadmin, or runs in the console.
+-   **A restore asks `restore` alone and a deletion for good `forceDelete` alone**, also in the CRUD and the API.
+-   **A lock met by who changes or resets a password answers 423**, no longer a server error; the profile page says it in the form.
+-   **`module` of a setting is the name of an installed module**, or empty.
+-   The panel opens a database transaction around every save and action. An action that must commit on its own calls `->databaseTransaction(false)`.
 
 ### Tags in Core
 

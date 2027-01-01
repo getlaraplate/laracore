@@ -14,6 +14,7 @@ use Illuminate\Validation\Rules\Unique;
 use Laraplate\Core\Authorization\PartOwnerResolver;
 use Laraplate\Core\Authorization\PermissionDecisionMemo;
 use Laraplate\Core\Authorization\PermissionExistenceMemo;
+use Laraplate\Core\Authorization\PrivilegeGuard;
 use Laraplate\Core\Authorization\ResolvingAuthorization;
 use Laraplate\Core\Authorization\RetrievedSelectGuard;
 use Laraplate\Core\Casts\CrudExecutor;
@@ -219,7 +220,12 @@ trait HasValidations
             /** @var self $model */
             // The save of a revert of this record is governed by `revert`, which a writer may hold without `update`
             // (D26): a revert overwrites with old data, a permission of its own.
-            $operation = resolve(VersionSetManagerInterface::class)->current()?->isRevertOf($model) === true ? 'revert' : 'update';
+            $operation = match (true) {
+                resolve(VersionSetManagerInterface::class)->current()?->isRevertOf($model) === true => 'revert',
+                // Coming back from the bin and nothing else: what `restoring` has asked.
+                ['deleted_at'] === array_keys($model->getDirty()) && $model->getAttribute('deleted_at') === null => 'restore',
+                default => 'update',
+            };
 
             throw_unless(static::checkUserCanDo($model, $operation), AuthorizationException::class, 'User cannot ' . $operation . ' ' . $model->getTable());
 
@@ -228,9 +234,12 @@ trait HasValidations
             }
         });
         static::deleting(function (Model $model): void {
-            throw_if((! method_exists($model, 'isForceDeleting') || $model->isForceDeleting()) && ! static::checkUserCanDo($model, 'forceDelete'), AuthorizationException::class, 'User cannot delete ' . $model->getTable());
+            // A record that leaves for good asks the one permission, one that goes to the bin the other.
+            [$operation, $refusal] = ! method_exists($model, 'isForceDeleting') || $model->isForceDeleting()
+                ? ['forceDelete', 'User cannot delete ']
+                : ['delete', 'User cannot soft delete '];
 
-            throw_unless(static::checkUserCanDo($model, 'delete'), AuthorizationException::class, 'User cannot soft delete ' . $model->getTable());
+            throw_unless(static::checkUserCanDo($model, $operation), AuthorizationException::class, $refusal . $model->getTable());
         });
 
         if (method_exists(static::class, 'forceDeleting')) {
@@ -254,6 +263,11 @@ trait HasValidations
         // authorize itself, so a read taken inside an answer is part of that answer.
         if (ResolvingAuthorization::inProgress()) {
             return true;
+        }
+
+        // Some records ask more than the permission of their table, registered or not.
+        if ($operation !== 'select' && ! resolve(PrivilegeGuard::class)->allows($model, $operation)) {
+            return false;
         }
 
         $permissions = static::governingPermissions($model, $operation);

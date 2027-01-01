@@ -15,6 +15,7 @@ use Laraplate\Core\Models\Permission;
 use Laraplate\Core\Models\Role;
 use Laraplate\Core\Models\User;
 use Laraplate\Core\Support\CrudApiExposure;
+use Laraplate\Core\Tests\Support\Unattended;
 
 const API_ACCESS_ENTITY_PERMISSION = 'default.users.select';
 
@@ -296,8 +297,8 @@ describe('token abilities and role permissions', function (): void {
 
         $this->getJson(apiAccessUrl(), apiAccessBearer($token->plainTextToken))->assertOk();
 
-        Role::query()->where(['name' => 'api_revocable', 'guard_name' => 'api'])->firstOrFail()
-            ->revokePermissionTo(Permission::query()->where(['name' => API_ACCESS_ENTITY_PERMISSION, 'guard_name' => 'api'])->firstOrFail());
+        Unattended::run(static fn () => Role::query()->where(['name' => 'api_revocable', 'guard_name' => 'api'])->firstOrFail()
+            ->revokePermissionTo(Permission::query()->where(['name' => API_ACCESS_ENTITY_PERMISSION, 'guard_name' => 'api'])->firstOrFail()));
 
         $this->getJson(apiAccessUrl(), apiAccessBearer($token->plainTextToken))->assertForbidden()->assertJson(apiAccessDenied());
     });

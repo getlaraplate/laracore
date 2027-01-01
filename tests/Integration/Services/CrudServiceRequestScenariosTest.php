@@ -45,6 +45,7 @@ use Laraplate\Core\Tests\Stubs\ActivationStubModel;
 use Laraplate\Core\Tests\Stubs\Crud\AncestorTreeStubModel;
 use Laraplate\Core\Tests\Stubs\Crud\TreeStubModel;
 use Laraplate\Core\Tests\Stubs\Search\FixedSearchStrategyResolver;
+use Laraplate\Core\Tests\Support\Unattended;
 use Laravel\Scout\Engines\Engine as ScoutEngine;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -1398,7 +1399,7 @@ it('keeps one owner-scoped vote per actor while its reason and direction change'
         'name' => 'crud_approval_denied_secondary.crud_cov_approval_affinity_denied.disapprove',
         'guard_name' => 'web',
     ]);
-    $user->givePermissionTo($disapprove_permission);
+    Unattended::run(static fn () => $user->givePermissionTo($disapprove_permission));
     $disapprove_request = Request::create('/disapprove', 'POST');
     $disapprove_request->setUserResolver(fn () => $user);
     $disapprove_data = crud_cov_make_modify_data($row, $disapprove_request, [

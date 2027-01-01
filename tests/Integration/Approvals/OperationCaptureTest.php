@@ -10,6 +10,7 @@ use Laraplate\Core\Models\Role;
 use Laraplate\Core\Models\User;
 use Laraplate\Core\Tests\Stubs\Approvals\SoftDeletableApprovalModel;
 use Laraplate\Core\Tests\Support\HttpContext;
+use Laraplate\Core\Tests\Support\Unattended;
 
 beforeEach(function (): void {
     Schema::create('approvals_soft_stub', function (Blueprint $table): void {
@@ -42,8 +43,7 @@ it('captures a force delete as force_delete', function (): void {
 });
 
 it('captures a restore of a trashed record', function (): void {
-    $superadmin = User::factory()->create();
-    $superadmin->assignRole(Role::findOrCreate(config('permission.roles.superadmin'), 'web'));
+    $superadmin = Unattended::run(static fn (): User => User::factory()->create()->assignRole(Role::findOrCreate(config('permission.roles.superadmin'), 'web')));
     Auth::login($superadmin);
     $this->record->delete();
     Auth::login(User::factory()->create());

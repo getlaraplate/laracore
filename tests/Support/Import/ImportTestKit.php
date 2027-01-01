@@ -17,6 +17,7 @@ use Laraplate\Core\Models\ImportSession;
 use Laraplate\Core\Models\Permission;
 use Laraplate\Core\Models\Role;
 use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Support\Unattended;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
@@ -30,13 +31,15 @@ final class ImportTestKit
      */
     public static function person(string ...$permissions): User
     {
-        $role = Role::findOrCreate('import_' . uniqid(), 'web');
+        return Unattended::run(static function () use ($permissions): User {
+            $role = Role::findOrCreate('import_' . uniqid(), 'web');
 
-        foreach ($permissions as $permission) {
-            $role->givePermissionTo(self::permission($permission));
-        }
+            foreach ($permissions as $permission) {
+                $role->givePermissionTo(self::permission($permission));
+            }
 
-        return self::member($role);
+            return self::member($role);
+        });
     }
 
     /**
@@ -49,7 +52,7 @@ final class ImportTestKit
 
     public static function superAdmin(): User
     {
-        return self::member(Role::findOrCreate((string) config('permission.roles.superadmin'), 'web'));
+        return Unattended::run(static fn (): User => self::member(Role::findOrCreate((string) config('permission.roles.superadmin'), 'web')));
     }
 
     /**
@@ -68,10 +71,12 @@ final class ImportTestKit
      */
     public static function permission(string $name): Permission
     {
-        Permission::findOrCreate($name, 'api');
+        return Unattended::run(static function () use ($name): Permission {
+            Permission::findOrCreate($name, 'api');
 
-        /** @var Permission $permission */
-        return Permission::findOrCreate($name, 'web');
+            /** @var Permission $permission */
+            return Permission::findOrCreate($name, 'web');
+        });
     }
 
     /**
@@ -89,7 +94,7 @@ final class ImportTestKit
             'priority' => 10,
             'is_active' => true,
         ]);
-        $acl->save();
+        Unattended::run(static fn (): bool => $acl->save());
     }
 
     /**

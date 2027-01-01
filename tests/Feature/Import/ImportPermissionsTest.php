@@ -23,6 +23,7 @@ use Laraplate\Core\Tests\Support\Import\DeclaredWidgetImporter;
 use Laraplate\Core\Tests\Support\Import\ImportTestKit;
 use Laraplate\Core\Tests\Support\Import\StubWidget;
 use Laraplate\Core\Tests\Support\Import\StubWidgetImporter;
+use Laraplate\Core\Tests\Support\Unattended;
 use Laraplate\Core\Versioning\VersionStrategyCache;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -147,7 +148,7 @@ it('stops when the author has lost a permission while the import waited', functi
     ImportTestKit::signIn($author);
     $this->postJson(IMPORTS . "/{$session->id}/run")->assertOk();
 
-    $withdraw($author);
+    Unattended::run(static fn () => $withdraw($author));
     ImportTestKit::work();
 
     $session->refresh();
@@ -183,7 +184,7 @@ it('stops between two chunks when the author loses a permission meanwhile', func
     $author = ImportTestKit::person('default.stub_widgets.insert', 'default.stub_widgets.update');
     app(EntityImporterRegistry::class)->register(new DeclaredWidgetImporter(import: function (array $row, $context) use ($author) {
         if ($row['code'] === 'c200') {
-            $author->roles()->sole()->revokePermissionTo('default.stub_widgets.update');
+            Unattended::run(static fn () => $author->roles()->sole()->revokePermissionTo('default.stub_widgets.update'));
         }
 
         return new StubWidgetImporter()->import($row, $context);

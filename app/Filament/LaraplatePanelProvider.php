@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Laraplate\Core\Filament;
 
 use Coolsam\Modules\ModulesPlugin;
+use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -36,11 +37,13 @@ use Laraplate\Core\Filament\Plugins\ContentLanguageSwitchPlugin;
 use Laraplate\Core\Filament\Plugins\EnvironmentIndicatorPlugin;
 use Laraplate\Core\Filament\Plugins\LanguageSwitchPlugin;
 use Laraplate\Core\Filament\Support\ModuleFilamentPlugins;
+use Laraplate\Core\Filament\Support\PanelAbilities;
 use Laraplate\Core\Http\Middleware\AddContext;
 use Laraplate\Core\Http\Middleware\ApplyBackofficeContentLocale;
 use Laraplate\Core\Http\Middleware\ApplyDatabaseSettingsOverlay;
 use Laraplate\Core\Http\Middleware\LocalizationMiddleware;
 use Laraplate\Core\Http\Middleware\PreviewMiddleware;
+use Laraplate\Core\Http\Middleware\RefuseUndeclaredPages;
 use Override;
 
 /**
@@ -81,6 +84,15 @@ class LaraplatePanelProvider extends PanelProvider
             Js::make('sidebar-scroll', $dist . '/sidebar-scroll.js'),
             Js::make('sidebar-accordion', $dist . '/sidebar-accordion.js'),
         ], 'getlaraplate/laracore');
+    }
+
+    /**
+     * The panel is one of Core's, by which the rules of the backoffice know it.
+     */
+    #[Override]
+    public function register(): void
+    {
+        Filament::registerPanel(fn (): Panel => $this->panel(LaraplatePanel::make()));
     }
 
     #[Override]
@@ -154,6 +166,17 @@ class LaraplatePanelProvider extends PanelProvider
                 LanguageSwitchPlugin::make(),
                 ContentLanguageSwitchPlugin::make(),
             ])
+            // PERMISSIONS
+            // The abilities of the models are answered by a rule of the gate, see CoreServiceProvider::registerAuths().
+            ->bootUsing(static function (Panel $panel): void {
+                PanelAbilities::governRelationActions();
+
+                if ($panel instanceof LaraplatePanel) {
+                    $panel->warnAboutUndeclaredComponents();
+                }
+            })
+            // A save is whole or nothing: Filament writes the relationships of a form before its record.
+            ->databaseTransactions()
             // AUTHENTICATION
             ->login(Login::class)
             ->profile(EditProfile::class)
@@ -201,7 +224,10 @@ class LaraplatePanelProvider extends PanelProvider
             ], isPersistent: true)
             ->authMiddleware([
                 Authenticate::class,
-            ]);
+            ])
+            ->authMiddleware([
+                RefuseUndeclaredPages::class,
+            ], isPersistent: true);
 
         return $panel;
     }

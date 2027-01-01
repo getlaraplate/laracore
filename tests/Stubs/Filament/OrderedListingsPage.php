@@ -27,6 +27,12 @@ final class OrderedListingsPage extends Page implements HasTableContract
     #[Override]
     protected static ?string $slug = 'ordered-listings';
 
+    #[Override]
+    public static function canAccess(): bool
+    {
+        return true;
+    }
+
     public function table(Table $table): Table
     {
         return self::configureTable(

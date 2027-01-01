@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Laraplate\Core\Locking\Traits;
 
 use DateTimeInterface;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\Auth;
+use Laraplate\Core\Authorization\PrivilegeGuard;
 use Laraplate\Core\Cache\Labels\CacheLabelInvalidator;
 use Laraplate\Core\Contracts\ILockableModel;
 use Laraplate\Core\Database\Seeders\CoreDatabaseSeeder;
@@ -414,13 +416,17 @@ trait HasLocks
      *
      * A model that does not exist yet has nothing to update, so the values are only staged on the
      * instance and the caller's own insert persists them. One that exists has its table and row labels
-     * flushed, since the query writes without a model event.
+     * flushed, since the query writes without a model event, and for the same reason {@see PrivilegeGuard} is asked here.
      *
      * @param  array<string,mixed>  $values
      */
     protected function writeLockColumns(array $values): void
     {
         if ($this->exists) {
+            $locked_at = $this->getLockedAtColumn();
+            $operation = array_key_exists($locked_at, $values) && $values[$locked_at] === null ? 'unlock' : 'lock';
+            throw_unless(resolve(PrivilegeGuard::class)->allows($this, $operation), AuthorizationException::class, 'User cannot ' . $operation . ' ' . $this->getTable());
+
             $this->newQueryWithoutScopes()
                 ->whereKey($this->getKey())
                 ->toBase()
