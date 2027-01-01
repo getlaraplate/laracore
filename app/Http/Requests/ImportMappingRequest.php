@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Http\Requests;
 
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Http\FormRequest;
+use Laraplate\Core\Import\Support\ImportAuthorization;
+use Laraplate\Core\Models\ImportSession;
+use Laraplate\Core\Models\User;
 
 /**
  * Saves the column mapping for an import session: an object of target field name →
@@ -13,9 +17,21 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 final class ImportMappingRequest extends FormRequest
 {
-    public function authorize(): bool
+    /**
+     * @throws AuthorizationException
+     */
+    public function authorize(ImportAuthorization $authorization): bool
     {
-        return $this->user() !== null;
+        $person = $this->user();
+        $session = $this->route('import');
+
+        if (! $person instanceof User || ! $session instanceof ImportSession) {
+            return false;
+        }
+
+        $authorization->ensureMayImport($person, $session->entity_key);
+
+        return true;
     }
 
     /**

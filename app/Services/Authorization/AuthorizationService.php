@@ -442,8 +442,11 @@ final class AuthorizationService
      * abilities of the token that authenticated the request. For the code that asks about the acting user outside
      * a request object (model events and scopes), so that it answers as the CRUD does instead of through the Gate,
      * which reads neither the request's guard nor the token.
+     *
+     * @param  string|null  $guard_name  The guard to ask on, where it is not the one of the request: the backoffice
+     *                                   signs in on `admin`, and the permissions of the tables are on `web`.
      */
-    public function userHolds(User $user, string $permission_name): bool
+    public function userHolds(User $user, string $permission_name, ?string $guard_name = null): bool
     {
         if ($user->isSuperAdmin()) {
             return true;
@@ -453,7 +456,7 @@ final class AuthorizationService
         // ancestor role, so the gate denied what the role model itself reports as granted.
         // The guard is the request's: `web` for the session routes, `api` once the API
         // middleware has switched the default guard.
-        return $user->hasPermission($permission_name, Auth::getDefaultDriver())
+        return $user->hasPermission($permission_name, $guard_name ?? Auth::getDefaultDriver())
             && $this->tokenAllows($user, $permission_name);
     }
 

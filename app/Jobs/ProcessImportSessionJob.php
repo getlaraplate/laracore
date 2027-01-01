@@ -11,6 +11,8 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Laraplate\Core\Import\Enums\ImportSessionStatus;
 use Laraplate\Core\Import\Events\ImportSessionFailed;
+use Laraplate\Core\Import\Exceptions\ImportNotAllowedException;
+use Laraplate\Core\Import\Support\ImportFailureClassifier;
 use Laraplate\Core\Import\Support\ImportRunner;
 use Laraplate\Core\Models\ImportSession;
 use Throwable;
@@ -21,6 +23,9 @@ use Throwable;
  * only marks the session failed and fires {@see ImportSessionFailed} if the run
  * aborts before finishing. Supervised on the `imports` queue; a retry resumes
  * from the session's persisted `processed_rows`.
+ *
+ * The import runs as the author of the session, with what they hold when it runs, whoever launched it. When they may
+ * not import the entity any more the session is failed at once: a retry would get the same answer.
  */
 final class ProcessImportSessionJob implements ShouldQueue
 {
@@ -49,7 +54,11 @@ final class ProcessImportSessionJob implements ShouldQueue
             return;
         }
 
-        $runner->process($session);
+        try {
+            $runner->processAsAuthor($session);
+        } catch (ImportNotAllowedException $exception) {
+            $this->markFailed($session, $exception->getMessage());
+        }
     }
 
     public function failed(Throwable $exception): void
@@ -60,11 +69,16 @@ final class ProcessImportSessionJob implements ShouldQueue
             return;
         }
 
+        $this->markFailed($session, resolve(ImportFailureClassifier::class)->messageForReport($exception));
+    }
+
+    private function markFailed(ImportSession $session, string $reason): void
+    {
         $session->forceFill([
             'status' => ImportSessionStatus::Failed,
             'finished_at' => now(),
         ])->save();
 
-        ImportSessionFailed::dispatch($session, mb_substr($exception->getMessage(), 0, 1000));
+        ImportSessionFailed::dispatch($session, mb_substr($reason, 0, 1000));
     }
 }

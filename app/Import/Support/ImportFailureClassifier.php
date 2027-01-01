@@ -11,6 +11,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use Laraplate\Core\Import\Enums\ImportFailureKind;
 use Laraplate\Core\Import\Enums\ImportFailureStage;
@@ -48,6 +49,13 @@ final class ImportFailureClassifier
      * A quoted value kept in a readable message: a name of up to 64 characters, such as a key or a column.
      */
     private const string QUOTED_NAME = '/^[A-Za-z_][\w.]{0,63}$/';
+
+    /**
+     * The start of an absolute path: a slash that follows no word, a drive letter or a network folder.
+     */
+    private const string PATH = '#(?<!\w)/[^\s/]|\b[A-Za-z]:\\\\|\\\\\\\\\w#u';
+
+    private const string UNEXPECTED = 'Unexpected error: the details are in the log of the application.';
 
     public function failure(string $resource, string $external_id, ImportFailureStage $stage, Throwable $exception): ImportFailure
     {
@@ -133,6 +141,27 @@ final class ImportFailureClassifier
         }
 
         return $this->cut($this->dropUrls($this->dropQuotedPayload($this->firstLine($exception->getMessage()))));
+    }
+
+    /**
+     * The message for the report and the notification of an interactive import, which a person without access to the
+     * server reads. Where a path ends cannot be told, since a folder may hold a space: a message that seems to name
+     * one is replaced as a whole and goes to the log.
+     */
+    public function messageForReport(Throwable $exception): string
+    {
+        $message = $this->message($exception);
+
+        if (preg_match(self::PATH, $message) === 0) {
+            return $message;
+        }
+
+        Log::warning('An error of an interactive import was left out of its report because it names a path.', [
+            'exception' => $exception::class,
+            'error' => $message,
+        ]);
+
+        return self::UNEXPECTED;
     }
 
     private function queryKind(QueryException $exception): ImportFailureKind

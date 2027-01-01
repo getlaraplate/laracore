@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Laraplate\Core\Database\UsernameBackfill;
 use Laraplate\Core\Import\Contracts\EntityImporterInterface;
+use Laraplate\Core\Import\Contracts\ModelAwareEntityImporterInterface;
 use Laraplate\Core\Import\Enums\ImportRowOutcome;
 use Laraplate\Core\Import\Exceptions\RowImportException;
 use Laraplate\Core\Import\Support\ImportRowContext;
@@ -32,7 +33,7 @@ use Override;
  * gives it the one the name makes, as {@see UsernameBackfill} does: the slug of
  * the name, suffixed with the id on a clash.
  */
-final readonly class UserImporter implements EntityImporterInterface
+final readonly class UserImporter implements ModelAwareEntityImporterInterface
 {
     public function __construct(private RecordOriginRegistry $origins) {}
 
@@ -46,6 +47,15 @@ final readonly class UserImporter implements EntityImporterInterface
     public function label(): string
     {
         return 'Users';
+    }
+
+    /**
+     * @return class-string<User>
+     */
+    #[Override]
+    public function targetModel(): string
+    {
+        return User::class;
     }
 
     /**
@@ -93,6 +103,7 @@ final readonly class UserImporter implements EntityImporterInterface
         $password = $row['password'] ?? '';
 
         if ($password !== '') {
+            $this->assertPasswordFollowsTheRules($user, $password);
             $user->password = $password;
         } elseif (! $user->exists) {
             $user->password = Str::password(24);
@@ -107,6 +118,24 @@ final readonly class UserImporter implements EntityImporterInterface
         );
 
         return $outcome;
+    }
+
+    /**
+     * The model hashes the password when it is set, so its rules are asked here, on what the row holds.
+     *
+     * @throws RowImportException
+     */
+    private function assertPasswordFollowsTheRules(User $user, string $password): void
+    {
+        $rules = $user->getOperationRules($user->exists ? 'update' : 'create');
+        $validator = Validator::make(['password' => $password], ['password' => $rules['password'] ?? []]);
+
+        if ($validator->fails()) {
+            /** @var list<string> $messages */
+            $messages = $validator->errors()->get('password');
+
+            throw RowImportException::withErrors(['password' => $messages]);
+        }
     }
 
     /**

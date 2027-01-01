@@ -17,10 +17,12 @@ use InvalidArgumentException;
 use Laraplate\Core\Approvals\Operation;
 use Laraplate\Core\Approvals\PendingDeletionLock;
 use Laraplate\Core\Approvals\PendingDeletionStrategy;
+use Laraplate\Core\Authorization\ActingAs;
 use Laraplate\Core\Cache\Labels\CacheLabelInvalidator;
 use Laraplate\Core\Casts\CrudExecutor;
 use Laraplate\Core\Contracts\ITranslatableModel;
 use Laraplate\Core\Enums\RevertMode;
+use Laraplate\Core\Helpers\LocaleContext;
 use Laraplate\Core\Helpers\ModelKey;
 use Laraplate\Core\Models\Approval;
 use Laraplate\Core\Models\Modification;
@@ -592,6 +594,33 @@ trait HasApprovals
     }
 
     /**
+     * Whether the record would send for approval a change of its text or of its relations that is about to be written
+     * to their own tables, where no save of the record sees it. The change is staged on a copy, so the rule finds it
+     * where a save would have it; of a relation it finds that it changes, not its new members. A locale the application
+     * does not have cannot be staged, and the rule finds it all the same: refusing it is up to who writes it.
+     *
+     * @param  array<string, array<string, mixed>>  $translations  `{locale: {field: value}}`
+     * @param  list<string>  $relations  what names the relations that change
+     */
+    public function partsWouldRequireApproval(array $translations = [], array $relations = []): bool
+    {
+        $staged = clone $this;
+        $staged->stageRelationSync(array_fill_keys($relations, []));
+
+        if ($staged instanceof ITranslatableModel) {
+            $staged->fillTranslations(array_intersect_key($translations, array_flip(LocaleContext::getAvailable())));
+        }
+
+        $changes = $staged->getDirtyForApproval();
+
+        if ($translations !== []) {
+            $changes[self::TRANSLATIONS_KEY] ??= $translations;
+        }
+
+        return $staged->shouldCapture(Operation::Update) && $staged->requiresApprovalWhen($changes);
+    }
+
+    /**
      * The change set a capture decides on. `getDirty()` for most models; a model whose write
      * goes through a staging area (translations, pending scores) folds it in here, as
      * {@see \Laraplate\CMS\Models\Comment::getDirtyForApproval()} does.
@@ -686,14 +715,15 @@ trait HasApprovals
     }
 
     /**
-     * The shared write rule, with no change set in it: console never needs approval, a
+     * The shared write rule, with no change set in it: console never needs approval (unless it
+     * writes on behalf of a person, {@see ActingAs}, who is held to the rule of a request), a
      * superadmin never does, and a writer holding `approve` does not when one approval is
      * enough. Extracted so requiresApprovalWhen() and requiresApprovalForOperation() share
      * it without either having to fake the other's argument.
      */
     protected function approvalGate(): bool
     {
-        if (App::runningInConsole()) {
+        if (App::runningInConsole() && ! ActingAs::inProgress()) {
             return false;
         }
 

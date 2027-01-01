@@ -103,7 +103,9 @@ enforces nothing is decoration.
 The guard has no acting user outside a request, so **on a queue or in the console nobody holds the
 lock and every leased record is closed to writing**. That is the intended default: a lease protects
 work in progress, and a background task overwriting it is the damage the mechanism exists to
-prevent. System work that genuinely must go through says so out loud:
+prevent. The interactive import is the exception: its job writes as the author of the import
+(`Authorization\ActingAs`), who holds their own locks and nobody else's. System work that genuinely
+must go through says so out loud:
 
 ```php
 Locked::withoutGuard(fn () => $invoice->recalculateTotals());

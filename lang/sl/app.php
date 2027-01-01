@@ -401,6 +401,7 @@ return [
         'creationSentForApprovalBody' => 'Zapis se ustvari, ko je zahteva odobrena v Spremembah.',
         'deleteFailed' => 'Brisanje ni uspelo.',
         'deletionAwaitingApproval' => 'Izbris tega zapisa čaka na odobritev',
+        'importNotAllowed' => 'Uvoz ni dovoljen',
         'importQueued' => 'Uvoz v čakalni vrsti',
         'importingInBackground' => 'Uvažanje datoteke :file v ozadju.',
         'loadFailed' => 'Nalaganje ni uspelo.',
