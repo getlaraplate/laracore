@@ -9,6 +9,7 @@ use Laraplate\Core\Models\CronJob;
 use Laraplate\Core\Models\Role;
 use Laraplate\Core\Models\User;
 use Laraplate\Core\Tests\Support\HttpContext;
+use Laraplate\Core\Tests\Support\Unattended;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -60,8 +61,14 @@ it('cron job resource has no field for a column that the table does not have', f
     expect($names->intersect(['timeout', 'tries', 'retry_after'])->all())->toBe([]);
 });
 
+function signInForTheScheduler(): void
+{
+    $user = HttpContext::panelActorWithoutApproval(new CronJob, ['select', 'insert']);
+    Unattended::run(static fn () => $user->assignRole(Role::findOrCreate((string) config('permission.roles.superadmin'), 'web')));
+}
+
 it('creates a cron job from the panel with its parameters as a list and the flags it was given', function (): void {
-    HttpContext::panelActorWithoutApproval(new CronJob, ['select', 'insert']);
+    signInForTheScheduler();
 
     Livewire::test(CreateCronJob::class)
         ->fillForm([
@@ -83,7 +90,7 @@ it('creates a cron job from the panel with its parameters as a list and the flag
 });
 
 it('refuses a command that carries arguments in the panel', function (): void {
-    HttpContext::panelActorWithoutApproval(new CronJob, ['select', 'insert']);
+    signInForTheScheduler();
 
     Livewire::test(CreateCronJob::class)
         ->fillForm(['name' => 'prune-probe', 'command' => 'model:prune --force', 'schedule' => '0 3 * * *'])
@@ -92,7 +99,7 @@ it('refuses a command that carries arguments in the panel', function (): void {
 });
 
 it('refuses a parameter that would be run by the shell in the panel', function (): void {
-    HttpContext::panelActorWithoutApproval(new CronJob, ['select', 'insert']);
+    signInForTheScheduler();
 
     Livewire::test(CreateCronJob::class)
         ->fillForm(['name' => 'prune-probe', 'command' => 'model:prune', 'parameters' => ['--force; rm -rf /'], 'schedule' => '0 3 * * *'])

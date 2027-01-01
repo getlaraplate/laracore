@@ -298,6 +298,8 @@ return [
         'never' => 'Nunca',
         'neverExpires' => 'No caduca nunca',
         'permissionName' => 'Formato: módulo.modelo.acción',
+        'permissionsWithinReach' => 'Puedes dar y quitar los permisos que tienes tú mismo, en un rol que no sea tuyo.',
+        'rolesWithinReach' => 'Puedes dar y quitar los roles cuyos permisos tienes tú mismo.',
         'serviceAccount' => 'Cuenta no interactiva: sin contraseña, sin inicio de sesión, sin backoffice. Se autentica con tokens de API emitidos aquí, dentro de los permisos api de sus roles.',
         'settingEncrypted' => 'Si está activo, el valor se cifra en la base de datos',
         'settingGroupName' => 'Elige un grupo existente o escribe uno nuevo',

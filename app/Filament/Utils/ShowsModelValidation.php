@@ -8,6 +8,7 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Schema;
 use Illuminate\Support\MessageBag;
 use Illuminate\Validation\ValidationException;
+use ReflectionProperty;
 use Throwable;
 
 /**
@@ -40,7 +41,7 @@ trait ShowsModelValidation
 
         foreach ($errors->messages() as $attribute => $messages) {
             // The rules of the form, and those of a property of the page, already say where they belong.
-            if (property_exists($this, str($attribute)->before('.')->value())) {
+            if (self::isStateOfThePage(str($attribute)->before('.')->value())) {
                 continue;
             }
 
@@ -74,6 +75,20 @@ trait ShowsModelValidation
                 ->body(implode('<br>', array_map(e(...), $told)))
                 ->send();
         }
+    }
+
+    /**
+     * What the browser holds of the page: its public properties, and not what the class says of itself (`$title`, `$slug`).
+     */
+    private static function isStateOfThePage(string $name): bool
+    {
+        if (! property_exists(static::class, $name)) {
+            return false;
+        }
+
+        $property = new ReflectionProperty(static::class, $name);
+
+        return $property->isPublic() && ! $property->isStatic();
     }
 
     private static function formShows(?Schema $form, string $attribute): bool

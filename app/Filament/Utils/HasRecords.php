@@ -11,10 +11,9 @@ use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\View;
 use Laraplate\Core\Casts\ActionEnum;
-use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Filament\Support\PanelAbilities;
 use Override;
 use ReflectionClass;
 
@@ -48,18 +47,9 @@ trait HasRecords
     {
         $model = self::getResource()::getModel();
         $model_instance = new ReflectionClass($model)->newInstanceWithoutConstructor();
-        $user = Auth::user();
 
-        // The page is behind the panel's auth middleware, so a null user here means
-        // the request never should have reached it: offering no create action is the
-        // safe reading, and newInstanceWithoutConstructor() gives back a bare object.
-        if ($user === null || ! $model_instance instanceof Model) {
-            return [];
-        }
-
-        // `insert` is the registered action name; `create` was never seeded, so the
-        // check always failed for anyone but a super admin (Gate::before).
-        $can_create = $user->can(PermissionName::forModel($model_instance, ActionEnum::Insert->value));
+        // newInstanceWithoutConstructor() gives back a bare object.
+        $can_create = $model_instance instanceof Model && PanelAbilities::may(ActionEnum::Insert, $model_instance);
 
         return $can_create ? [
             CreateAction::make()->icon(Heroicon::OutlinedPlus),

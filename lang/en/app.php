@@ -298,6 +298,8 @@ return [
         'never' => 'Never',
         'neverExpires' => 'Never expires',
         'permissionName' => 'Format: module.model.action',
+        'permissionsWithinReach' => 'You may give and take the permissions you hold yourself, on a role that is not yours.',
+        'rolesWithinReach' => 'You may give and take the roles whose permissions you hold yourself.',
         'serviceAccount' => 'Non-interactive account: no password, no sign-in, no backoffice. It authenticates with API tokens issued here, within the api permissions of its roles.',
         'settingEncrypted' => 'If true, this setting value is encrypted in database',
         'settingGroupName' => 'Pick an existing group or type a new one',

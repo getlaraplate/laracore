@@ -36,6 +36,7 @@ use Laraplate\Core\Services\ModerationAdapterRegistry;
 use Laraplate\Core\Tests\Stubs\Approvals\StubModerationAdapter;
 use Laraplate\Core\Tests\Stubs\HasApprovalsStubModel;
 use Laraplate\Core\Tests\Stubs\ValidityStubModel;
+use Laraplate\Core\Tests\Support\Unattended;
 
 beforeEach(function (): void {
     if (! class_exists(App\Models\User::class)) {
@@ -534,8 +535,12 @@ it('renders deleted timestamp row only when deleted_at is set', function (): voi
 });
 
 it('adds reload and clear filters buttons to the toolbar next to the bulk actions', function (): void {
-    $superadmin = App\Models\User::query()->create(User::factory()->raw());
-    $superadmin->assignRole(Role::findOrCreate(config('permission.roles.superadmin'), 'web'));
+    $superadmin = Unattended::run(static function (): App\Models\User {
+        $superadmin = App\Models\User::query()->create(User::factory()->raw());
+        $superadmin->assignRole(Role::findOrCreate(config('permission.roles.superadmin'), 'web'));
+
+        return $superadmin;
+    });
     Auth::login($superadmin);
 
     $livewire = $this->createStub(HasTable::class);

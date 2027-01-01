@@ -39,6 +39,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
 use InvalidArgumentException as GlobalInvalidArgumentException;
 use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Authorization\PrivilegeGuard;
+use Laraplate\Core\Casts\ActionEnum;
 use Laraplate\Core\Contracts\IActivatableModel;
 use Laraplate\Core\Contracts\ILockableModel;
 use Laraplate\Core\Contracts\ISearchableModel;
@@ -46,6 +48,7 @@ use Laraplate\Core\Contracts\ISoftDeletableModel;
 use Laraplate\Core\Contracts\IValidatableModel;
 use Laraplate\Core\Events\TranslatedModelSaved;
 use Laraplate\Core\Filament\FilamentTraitResolver;
+use Laraplate\Core\Filament\Support\PanelAbilities;
 use Laraplate\Core\Helpers\LocaleContext;
 use Laraplate\Core\Inspector\ModelMetadataRegistry;
 use Laraplate\Core\Models\User;
@@ -234,22 +237,11 @@ trait HasTable
     }
 
     /**
-     * Whether the signed-in user holds the `update` permission of the record's table.
+     * Whether the signed-in user may update the record: the permission of its table, and what the record asks beyond it.
      */
     protected static function canUpdateRecord(Model $record): bool
     {
-        $user = Auth::user();
-
-        if (! $user instanceof User) {
-            return false;
-        }
-
-        $meta = ModelMetadataRegistry::getInstance()->get($record::class);
-
-        return self::checkPermissionCached(
-            $user,
-            sprintf('%s.%s.update', PermissionName::normalizeConnection($meta->connection), $meta->table),
-        );
+        return PanelAbilities::may(ActionEnum::Update, $record);
     }
 
     /**
@@ -278,13 +270,7 @@ trait HasTable
 
     private static function checkPermissionCached(?User $user, string $permission): bool
     {
-        if (! $user instanceof User) {
-            return false;
-        }
-
-        // Memoized for the current request only. Capturing $user is safe because
-        // User implements HasOnceHash, so the memo key is the user identity.
-        return once(fn (): bool => $user->can($permission));
+        return $user instanceof User && PanelAbilities::holds($user, $permission);
     }
 
     private static function configureColumns(
@@ -513,6 +499,7 @@ trait HasTable
             $default_actions->push(
                 Action::make('publish')
                     ->hiddenLabel()
+                    ->authorize(static fn (Model $record): bool => resolve(PrivilegeGuard::class)->allows($record, 'publish'))
                     ->icon(Heroicon::OutlinedPlay)
                     ->action(static function (IValidatableModel&Model $record): void {
                         // setAttribute rather than update([...]): the column names come
@@ -528,6 +515,7 @@ trait HasTable
                     ->requiresConfirmation(),
                 Action::make('unpublish')
                     ->hiddenLabel()
+                    ->authorize(static fn (Model $record): bool => resolve(PrivilegeGuard::class)->allows($record, 'publish'))
                     ->icon(Heroicon::OutlinedStop)
                     ->color(static fn (IValidatableModel&Model $record): string => $record->isDraft() ? 'gray' : 'warning')
                     ->disabled(static fn (IValidatableModel&Model $record) => $record->isDraft())
@@ -563,6 +551,7 @@ trait HasTable
                 $default_actions->push(
                     Action::make('freeze')
                         ->hiddenLabel()
+                        ->authorize(static fn (Model $record): bool => resolve(PrivilegeGuard::class)->allows($record, 'lock'))
                         ->icon(Heroicon::OutlinedNoSymbol)
                         ->color('warning')
                         ->visible(static fn (ILockableModel&Model $record): bool => ! $record->isLocked())
@@ -600,6 +589,7 @@ trait HasTable
                 $default_actions->push(
                     Action::make('unfreeze')
                         ->hiddenLabel()
+                        ->authorize(static fn (Model $record): bool => resolve(PrivilegeGuard::class)->allows($record, 'unlock'))
                         ->icon(Heroicon::OutlinedLockOpen)
                         ->visible(static fn (ILockableModel&Model $record): bool => $record->isLocked())
                         ->requiresConfirmation()
@@ -633,7 +623,7 @@ trait HasTable
             }
         }
 
-        if ($hasSearchable) {
+        if ($hasSearchable && self::checkPermissionCached($user, $permissionsPrefix . '.update')) {
             $default_actions->add(
                 Action::make('reindex')
                     ->hiddenLabel()

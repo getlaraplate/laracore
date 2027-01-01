@@ -17,18 +17,17 @@ use Filament\Support\Enums\FontFamily;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\ValidationException;
+use Laraplate\Core\Authorization\PrivilegeGuard;
 use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Filament\Support\PanelAbilities;
 use Laraplate\Core\Filament\Utils\IsReadOnlyForDeletedOwner;
 use Laraplate\Core\Models\User;
 use Laraplate\Core\Rules\NetworkAddress;
 use Laraplate\Core\Services\ApiTokenService;
-use Laraplate\Core\Support\PermissionName;
 use Laravel\Sanctum\PersonalAccessToken;
 use Override;
 
@@ -130,15 +129,11 @@ final class ApiTokensRelationManager extends RelationManager
     }
 
     /**
-     * Tokens are credentials: only somebody who may update the account may see or change them.
+     * Tokens are credentials: who may update the account and holds all it holds sees and changes them.
      */
     private static function mayManageTokensOf(Model $owner): bool
     {
-        $actor = Auth::user();
-
-        return $owner instanceof User
-            && $actor instanceof Authorizable
-            && $actor->can(PermissionName::forModel($owner, ActionEnum::Update->value));
+        return $owner instanceof User && PanelAbilities::may(ActionEnum::Update, $owner) && resolve(PrivilegeGuard::class)->mayManage($owner);
     }
 
     /**

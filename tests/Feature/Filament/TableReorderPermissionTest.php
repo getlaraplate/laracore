@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Filament\Facades\Filament;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Once;
@@ -15,9 +14,10 @@ use Laraplate\Core\Models\Role;
 use Laraplate\Core\Models\User;
 use Laraplate\Core\Tests\Stubs\Filament\OrderedListing;
 use Laraplate\Core\Tests\Stubs\Filament\OrderedListingsPage;
+use Laraplate\Core\Tests\Support\BackofficeBrowser;
+use Laraplate\Core\Tests\Support\Unattended;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
-use Spatie\Permission\PermissionRegistrar;
 
 /**
  * Reordering writes `order_column` through the query builder: no policy and no model event stands behind it, so the
@@ -98,10 +98,7 @@ function orderedListings(): Testable
  */
 function admitToThePanel(): void
 {
-    // Written as a row: the rules of the model do not take the name.
-    DB::table((new Permission)->getTable())->insert(['name' => '*', 'guard_name' => 'admin', 'created_at' => now(), 'updated_at' => now()]);
-    Auth::guard('admin')->user()->permissions()->attach(Permission::query()->where('name', '*')->sole()->getKey());
-    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    BackofficeBrowser::grant(Auth::guard('admin')->user(), BackofficeBrowser::ENTRY);
 }
 
 /**
@@ -214,7 +211,7 @@ it('refuses who loses the permission while the page is open', function (): void 
     $role = orderedListingUser('select', 'update');
     $page = orderedListings()->call('toggleTableReordering');
 
-    $role->revokePermissionTo(orderedListingPermission('update'));
+    Unattended::run(static fn () => $role->revokePermissionTo(orderedListingPermission('update')));
     // The next request: the user is read again and nothing is remembered of the previous one.
     $this->actingAs(User::query()->findOrFail(auth()->id()), 'admin');
     Once::flush();
@@ -254,7 +251,8 @@ it('does not open the page to who may not enter the panel', function (): void {
 
 it('reorders through the panel for the super admin', function (): void {
     orderedListingUser();
-    Auth::guard('admin')->user()->assignRole(Role::findOrCreate(config('permission.roles.superadmin'), 'web'));
+    $user = Auth::guard('admin')->user();
+    Unattended::run(static fn () => $user->assignRole(Role::findOrCreate(config('permission.roles.superadmin'), 'web')));
 
     $page = openOrderedListingsInThePanel()->assertOk();
     reorderInThePanel($page, $this->keys)->assertOk();

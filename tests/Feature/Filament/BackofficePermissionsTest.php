@@ -18,6 +18,7 @@ use Laraplate\Core\Filament\Resources\Modifications\ModificationResource;
 use Laraplate\Core\Filament\Resources\Roles\RoleResource;
 use Laraplate\Core\Filament\Resources\Settings\Tables\SettingsTable;
 use Laraplate\Core\Filament\Resources\Tags\TagResource;
+use Laraplate\Core\Models\CronJob;
 use Laraplate\Core\Models\Field;
 use Laraplate\Core\Models\License;
 use Laraplate\Core\Models\Modification;
@@ -30,7 +31,7 @@ use Laraplate\Core\Support\PermissionName;
 use Laraplate\Core\Tests\Stubs\Filament\OrderedListing;
 use Laraplate\Core\Tests\Stubs\Filament\RecordRefusingPolicy;
 use Laraplate\Core\Tests\Support\BackofficeBrowser;
-use Spatie\Permission\PermissionRegistrar;
+use Laraplate\Core\Tests\Support\Unattended;
 
 /**
  * Every page of the backoffice asks for the permission of the record: through the address of the page and the endpoint
@@ -118,10 +119,11 @@ it('gives every resource of every module the abilities of the permission held, a
     $wrong = [];
 
     foreach ([null, 'select', 'insert', 'update', 'delete', 'restore', 'forceDelete'] as $held) {
-        $role = Role::findOrCreate('holds_' . ($held ?? 'nothing'), 'web');
-        $role->givePermissionTo($held === null ? [] : $names->filter(static fn (string $name): bool => str_ends_with($name, '.' . $held))->all());
-        $user->syncRoles(Role::findByName('backoffice', 'admin'), $role);
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        Unattended::run(static function () use ($held, $names, $user): void {
+            $role = Role::findOrCreate('holds_' . ($held ?? 'nothing'), 'web');
+            $role->givePermissionTo($held === null ? [] : $names->filter(static fn (string $name): bool => str_ends_with($name, '.' . $held))->all());
+            $user->syncRoles(Role::findByName('backoffice', 'web'), $role);
+        });
         Auth::guard('admin')->setUser(AppUser::query()->findOrFail($user->getKey()));
         Once::flush();
 
@@ -133,7 +135,10 @@ it('gives every resource of every module the abilities of the permission held, a
                     continue;
                 }
 
-                if (($held !== null && $operation === $held) !== get_authorization_response($ability, $model)->allowed()) {
+                // The commands of the scheduler are the superadmin's, whatever one holds on their table.
+                $expected = $held !== null && $operation === $held && ($model !== CronJob::class || $held === 'select');
+
+                if ($expected !== get_authorization_response($ability, $model)->allowed()) {
                     $wrong[] = sprintf('%s %s with %s', $resource, $ability, $held ?? 'nothing');
                 }
             }
@@ -170,8 +175,7 @@ it('refuses a call of the open list once the permission is taken away', function
     $extra = BackofficeBrowser::grant($user, PermissionName::forModel(new Role(), 'select'));
     $list = BackofficeBrowser::open(RoleResource::getUrl())->assertOk();
 
-    $extra->syncPermissions([]);
-    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    Unattended::run(static fn () => $extra->syncPermissions([]));
 
     BackofficeBrowser::call(BackofficeBrowser::snapshot($list, '"isTableReordering"'), 'loadTable')->assertForbidden();
 });
@@ -200,9 +204,9 @@ it('saves for who may update', function (): void {
     BackofficeBrowser::signIn($role, 'select', 'update');
 
     $page = BackofficeBrowser::open(RoleResource::getUrl('edit', ['record' => $role]))->assertOk();
-    BackofficeBrowser::call(BackofficeBrowser::snapshot($page), 'save', ['data.name' => 'renamed'])->assertOk();
+    BackofficeBrowser::call(BackofficeBrowser::snapshot($page), 'save', ['data.description' => 'told'])->assertOk();
 
-    expect(roleNameInTheDatabase($role))->toBe('renamed');
+    expect(DB::table($role->getTable())->where('id', $role->getKey())->value('description'))->toBe('told');
 });
 
 it('refuses a call of the open edit page once the permission is taken away', function (string $method, array $parameters): void {
@@ -211,8 +215,7 @@ it('refuses a call of the open edit page once the permission is taken away', fun
     $extra = BackofficeBrowser::grant($user, PermissionName::forModel($role, 'update'), PermissionName::forModel($role, 'delete'));
     $page = BackofficeBrowser::open(RoleResource::getUrl('edit', ['record' => $role]))->assertOk();
 
-    $extra->syncPermissions([]);
-    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    Unattended::run(static fn () => $extra->syncPermissions([]));
 
     BackofficeBrowser::call(BackofficeBrowser::snapshot($page), $method, ['data.name' => 'renamed'], ...$parameters)->assertForbidden();
 
@@ -227,8 +230,7 @@ it('refuses a creation called on the open page once the permission is taken away
     $extra = BackofficeBrowser::grant($user, PermissionName::forModel(new Role(), 'insert'));
     $page = BackofficeBrowser::open(RoleResource::getUrl('create'))->assertOk();
 
-    $extra->syncPermissions([]);
-    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    Unattended::run(static fn () => $extra->syncPermissions([]));
 
     BackofficeBrowser::call(BackofficeBrowser::snapshot($page, '"savedDataHash"'), 'create', ['data.name' => 'made', 'data.guard_name' => 'web'])->assertForbidden();
 
@@ -253,10 +255,10 @@ it('writes from the list only with the permission of the button', function (stri
     BackofficeBrowser::signIn($role, 'select', ...$operations);
     $list = BackofficeBrowser::open(RoleResource::getUrl())->assertOk();
 
-    BackofficeBrowser::pressOnRow(BackofficeBrowser::snapshot($list, '"isTableReordering"'), $action, $role->getKey(), $action === 'edit' ? ['name' => 'renamed'] : []);
+    BackofficeBrowser::pressOnRow(BackofficeBrowser::snapshot($list, '"isTableReordering"'), $action, $role->getKey(), $action === 'edit' ? ['description' => 'told'] : []);
 
     $row = DB::table($role->getTable())->where('id', $role->getKey())->first();
-    expect($row?->name !== 'edited' || $row->deleted_at !== null)->toBe($written);
+    expect($row === null || $row->description === 'told' || $row->deleted_at !== null)->toBe($written);
 })->with([
     'edit without update' => ['edit', ['delete'], false],
     'edit' => ['edit', ['update'], true],
@@ -281,8 +283,11 @@ it('finds in the global search only what the user may read', function (): void {
 it('opens every page of a resource to the superadmin', function (): void {
     config(['core.auth.licenses.enabled' => true]);
     $user = BackofficeBrowser::signIn(new Role());
-    $user->syncRoles(Role::findOrCreate((string) config('permission.roles.superadmin'), 'web'));
-    $role = Role::factory()->create(['guard_name' => 'web']);
+    $role = Unattended::run(static function () use ($user): Role {
+        $user->syncRoles(Role::findOrCreate((string) config('permission.roles.superadmin'), 'web'));
+
+        return Role::factory()->create(['guard_name' => 'web']);
+    });
 
     BackofficeBrowser::open(RoleResource::getUrl())->assertOk();
     BackofficeBrowser::open(RoleResource::getUrl('create'))->assertOk();
@@ -293,8 +298,7 @@ it('opens every page of a resource to the superadmin', function (): void {
 
 it('does not enter the panel with the permissions of the tables alone', function (): void {
     $user = BackofficeBrowser::signIn(new Role(), 'select');
-    $user->removeRole(Role::findByName('backoffice', 'admin'));
-    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    Unattended::run(static fn () => $user->removeRole(Role::findByName('backoffice', 'web')));
 
     BackofficeBrowser::open(RoleResource::getUrl())->assertForbidden();
 });
@@ -303,16 +307,15 @@ it('keeps the licenses to the superadmin, since they have no permission', functi
     $this->artisan('permission:refresh', ['--quiet' => true]);
     config(['core.auth.licenses.enabled' => true]);
     $user = BackofficeBrowser::signIn(new Role());
-    $user->assignRole(Role::findOrCreate('everything', 'web')->givePermissionTo(Permission::query()->where('guard_name', 'web')->get()));
-    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    Unattended::run(static fn () => $user->assignRole(Role::findOrCreate('everything', 'web')->givePermissionTo(Permission::query()->where('guard_name', 'web')->get())));
 
     BackofficeBrowser::open(LicenseResource::getUrl())->assertForbidden();
     BackofficeBrowser::open(LicenseResource::getUrl('create'))->assertForbidden();
 });
 
 it('leaves a model with a policy to its policy', function (): void {
-    BackofficeBrowser::signIn(new Role(), 'select', 'update', 'restore', 'forceDelete');
     $role = Role::factory()->create(['guard_name' => 'web']);
+    BackofficeBrowser::signIn($role, 'select', 'update', 'restore', 'forceDelete');
     Gate::policy(Role::class, RecordRefusingPolicy::class);
 
     expect(get_authorization_response('update', $role)->allowed())->toBeFalse()
@@ -322,11 +325,16 @@ it('leaves a model with a policy to its policy', function (): void {
         ->and(get_authorization_response('create', Role::class)->allowed())->toBeFalse();
 });
 
-it('says nothing on a class that is not a model of the project, nor on another ability', function (): void {
-    BackofficeBrowser::signIn(new Role());
+it('keeps to the superadmin a model without permissions of its own, and says nothing on another ability', function (): void {
+    $user = BackofficeBrowser::signIn(new Role());
 
-    expect(get_authorization_response('update', OrderedListing::class)->allowed())->toBeTrue()
+    expect(get_authorization_response('update', OrderedListing::class)->allowed())->toBeFalse()
+        ->and(get_authorization_response('update', stdClass::class)->allowed())->toBeTrue()
         ->and(get_authorization_response('publish', Role::class)->allowed())->toBeTrue();
+
+    Unattended::run(static fn () => $user->syncRoles(Role::findOrCreate((string) config('permission.roles.superadmin'), 'web')));
+
+    expect(get_authorization_response('update', OrderedListing::class)->allowed())->toBeTrue();
 });
 
 it('answers inside the panel only', function (string $ability): void {
@@ -389,7 +397,7 @@ it('shows the pending requests to who may decide on them, and to their author', 
         BackofficeBrowser::grant($user, $permission);
     }
 
-    $writer = $author ? $user : User::factory()->create();
+    $writer = $author ? $user : Unattended::run(static fn (): User => User::factory()->create());
     $request = Modification::query()->create([
         'modifiable_type' => Setting::class, 'modifiable_id' => $setting->getKey(),
         'modifier_id' => $writer->getKey(), 'modifier_type' => AppUser::class,

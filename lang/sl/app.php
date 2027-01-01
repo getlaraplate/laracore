@@ -298,6 +298,8 @@ return [
         'never' => 'Nikoli',
         'neverExpires' => 'Nikoli ne poteče',
         'permissionName' => 'Oblika: modul.model.dejanje',
+        'permissionsWithinReach' => 'Dodeliš in odvzameš lahko dovoljenja, ki jih imaš tudi sam, na vlogi, ki ni tvoja.',
+        'rolesWithinReach' => 'Dodeliš in odvzameš lahko vloge, katerih dovoljenja imaš tudi sam.',
         'serviceAccount' => 'Neinteraktivni račun: brez gesla, brez prijave, brez zaledja. Overi se z žetoni API, izdanimi tukaj, v okviru dovoljenj api svojih vlog.',
         'settingEncrypted' => 'Če je vklopljeno, je vrednost v bazi šifrirana',
         'settingGroupName' => 'Izberite obstoječo skupino ali vpišite novo',

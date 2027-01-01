@@ -13,19 +13,25 @@ use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Laraplate\Core\Filament\RelationManagers\MediaRelationManager;
 use Laraplate\Core\Filament\Resources\CronJobs\Pages\ListCronJobs;
+use Laraplate\Core\Filament\Resources\Media\Pages\ListMedia;
 use Laraplate\Core\Filament\Resources\Roles\RoleResource;
+use Laraplate\Core\Filament\Resources\Settings\Pages\EditSetting;
 use Laraplate\Core\Filament\Resources\Users\Pages\EditUser;
 use Laraplate\Core\Filament\Resources\Users\Pages\ListUsers;
 use Laraplate\Core\Filament\Resources\Users\UserResource;
 use Laraplate\Core\Models\CronJob;
 use Laraplate\Core\Models\Media;
+use Laraplate\Core\Models\Modification;
 use Laraplate\Core\Models\Permission;
 use Laraplate\Core\Models\Pivot\ModelHasRole;
 use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\Setting;
 use Laraplate\Core\Models\User;
 use Laraplate\Core\Support\PermissionName;
 use Laraplate\Core\Tests\Stubs\Filament\AttachableRolesRelationManager;
 use Laraplate\Core\Tests\Support\BackofficeBrowser;
+use Laraplate\Core\Tests\Support\HttpContext;
+use Laraplate\Core\Tests\Support\Unattended;
 use Livewire\Livewire;
 
 /**
@@ -92,59 +98,8 @@ function editedRole(): Role
 
 function becomeSuperadmin(User $user): void
 {
-    $user->syncRoles(superadminRole());
+    Unattended::run(static fn () => $user->syncRoles(superadminRole()));
 }
-
-it('saves the data of a user and not the roles, for who is not the superadmin', function (): void {
-    $superadmin = superadminRole();
-    BackofficeBrowser::signIn(new User(), 'select', 'insert', 'update');
-    $user = editedUser();
-    $user->assignRole(Role::findOrCreate('kept', 'web'));
-
-    $page = BackofficeBrowser::open(UserResource::getUrl('edit', ['record' => $user]))->assertOk();
-    BackofficeBrowser::call(BackofficeBrowser::snapshot($page), 'save', ['data.name' => 'After', 'data.roles' => [$superadmin->getKey()]])->assertOk();
-
-    expect(DB::table('users')->where('id', $user->getKey())->value('name'))->toBe('After')
-        ->and(roleNamesOf($user->getKey()))->toBe(['kept']);
-});
-
-it('saves from the list the data of a user and not the roles, for who is not the superadmin', function (): void {
-    $superadmin = superadminRole();
-    BackofficeBrowser::signIn(new User(), 'select', 'update');
-    $user = editedUser();
-
-    $list = BackofficeBrowser::open(UserResource::getUrl())->assertOk();
-    BackofficeBrowser::pressOnRow(BackofficeBrowser::snapshot($list, '"isTableReordering"'), 'edit', $user->getKey(), ['name' => 'After', 'roles' => [$superadmin->getKey()]])->assertOk();
-
-    expect(DB::table('users')->where('id', $user->getKey())->value('name'))->toBe('After')
-        ->and(roleNamesOf($user->getKey()))->toBe([]);
-});
-
-it('creates a user without roles, for who is not the superadmin', function (): void {
-    $superadmin = superadminRole();
-    BackofficeBrowser::signIn(new User(), 'select', 'insert');
-
-    $page = BackofficeBrowser::open(UserResource::getUrl('create'))->assertOk();
-    BackofficeBrowser::call(BackofficeBrowser::snapshot($page, '"savedDataHash"'), 'create', [
-        'data.name' => 'Made', 'data.username' => 'made', 'data.email' => 'made@example.com', 'data.password' => 'Str0ng!Passw0rd', 'data.roles' => [$superadmin->getKey()],
-    ])->assertOk();
-
-    $id = DB::table('users')->where('username', 'made')->value('id');
-    expect($id)->not->toBeNull()
-        ->and(roleNamesOf($id))->toBe([]);
-});
-
-it('saves the data of a role and not its permissions, for who is not the superadmin', function (): void {
-    $role = editedRole();
-    BackofficeBrowser::signIn($role, 'select', 'update');
-    $other = Permission::findOrCreate('default.core_tags.update', 'web');
-
-    $page = BackofficeBrowser::open(RoleResource::getUrl('edit', ['record' => $role]))->assertOk();
-    BackofficeBrowser::call(BackofficeBrowser::snapshot($page), 'save', ['data.description' => 'told', 'data.permissions' => [$other->getKey()]])->assertOk();
-
-    expect(DB::table('vend_roles')->where('id', $role->getKey())->value('description'))->toBe('told')
-        ->and(permissionNamesOf($role))->toBe(['default.core_tags.select']);
-});
 
 it('saves the roles of a user and the permissions of a role for the superadmin', function (): void {
     $role = editedRole();
@@ -196,14 +151,14 @@ it('writes nothing of a save refused by the rules of the model, and shows the re
     becomeSuperadmin(BackofficeBrowser::signIn($role));
     $other = Permission::findOrCreate('default.core_tags.update', 'web');
     $page = BackofficeBrowser::open(RoleResource::getUrl('edit', ['record' => $role]))->assertOk();
-    Role::updating(static fn () => throw ValidationException::withMessages(['name' => 'Refused by the model', 'parent_id' => 'A column the form does not show']));
+    Role::updating(static fn () => throw ValidationException::withMessages(['name' => 'Refused by the model', 'parent_id' => 'A column the form does not show', 'slug' => 'A column named as something the page says of itself']));
 
     $answer = BackofficeBrowser::call(BackofficeBrowser::snapshot($page), 'save', ['data.name' => 'renamed', 'data.permissions' => [$other->getKey()]])->assertOk();
 
     expect(DB::table('vend_roles')->where('id', $role->getKey())->value('name'))->toBe('edited')
         ->and(permissionNamesOf($role))->toBe(['default.core_tags.select'])
         ->and(json_decode((string) $answer->json('components.0.snapshot'), true)['memo']['errors'])->toBe(['data.name' => ['Refused by the model']])
-        ->and(notificationsOf($answer))->toBe([['title' => __('app.messages.saveFailed'), 'body' => 'A column the form does not show']]);
+        ->and(notificationsOf($answer))->toBe([['title' => __('app.messages.saveFailed'), 'body' => 'A column the form does not show<br>A column named as something the page says of itself']]);
 });
 
 it('writes nothing of a creation refused by the rules of the model, and shows the reason at its field', function (): void {
@@ -257,9 +212,8 @@ it('curates the media of a record for who may update the record', function (arra
 
 it('ties a record to its owner for who may update the owner', function (array $operations, bool $tied): void {
     $user = editedUser();
-    BackofficeBrowser::signIn(new User(), 'select', ...$operations);
-    BackofficeBrowser::grant(auth()->user(), PermissionName::forModel(new Role(), 'select'), PermissionName::forModel(new Role(), 'update'));
     $role = Role::findOrCreate('tied', 'web');
+    BackofficeBrowser::grant(BackofficeBrowser::signIn(new User(), 'select', ...$operations), PermissionName::forModel($role, 'select'));
     Filament::bootCurrentPanel();
 
     Livewire::test(AttachableRolesRelationManager::class, ['ownerRecord' => $user, 'pageClass' => EditUser::class])
@@ -282,11 +236,23 @@ it('offers the actions that act on a record to who may update it', function (str
     $offered ? $list->assertActionVisible($button) : $list->assertActionHidden($button);
 })->with([
     'reset of the password' => [ListUsers::class, fn () => editedUser(), 'reset_password'],
-    'run of a cron job' => [ListCronJobs::class, fn () => CronJob::factory()->create(), 'run'],
 ])->with([
     'without update' => [['delete'], false],
     'with update' => [['update'], true],
 ]);
+
+it('offers the run of a cron job to the superadmin', function (bool $superadmin): void {
+    $job = CronJob::factory()->create();
+    $user = BackofficeBrowser::signIn($job, 'select', 'update');
+
+    if ($superadmin) {
+        becomeSuperadmin($user);
+    }
+
+    $list = Livewire::test(ListCronJobs::class)->loadTable();
+    $button = TestAction::make('run')->table($job);
+    $superadmin ? $list->assertActionVisible($button) : $list->assertActionHidden($button);
+})->with(['superadmin' => true, 'who may update the cron jobs' => false]);
 
 it('acts on the selected rows only with the permission of the button', function (array $operations, bool $deleted): void {
     $role = Role::factory()->create(['guard_name' => 'web']);
@@ -303,4 +269,31 @@ it('acts on the selected rows only with the permission of the button', function 
 })->with([
     'without delete' => [['update'], false],
     'with delete' => [['delete'], true],
+]);
+
+it('writes at once a change one may approve, and asks for approval otherwise', function (array $permissions, bool $written): void {
+    $setting = Setting::factory()->persistedWithoutApprovalCapture()->create(['type' => 'string', 'value' => 'x', 'choices' => null, 'is_public' => false]);
+    Permission::findOrCreate('default.core_settings.approve', 'web');
+    BackofficeBrowser::grant(BackofficeBrowser::signIn($setting, 'select', 'update'), ...$permissions);
+    HttpContext::pretendHttpRequest();
+
+    Livewire::test(EditSetting::class, ['record' => $setting->getKey()])->fillForm(['is_public' => true])->call('save')->assertHasNoFormErrors();
+
+    expect((bool) DB::table($setting->getTable())->where('id', $setting->getKey())->value('is_public'))->toBe($written)
+        ->and(Modification::query()->count())->toBe($written ? 0 : 1);
+})->with([
+    'with approve' => [['default.core_settings.approve'], true],
+    'without approve' => [[], false],
+]);
+
+it('offers to index a record again to who may update it', function (array $operations, bool $offered): void {
+    BackofficeBrowser::signIn(new Media(), 'select', ...$operations);
+
+    $table = Livewire::test(ListMedia::class)->instance()->getTable();
+
+    expect($table->getAction('reindex') !== null)->toBe($offered)
+        ->and($table->getBulkAction('reindex') !== null)->toBe($offered);
+})->with([
+    'without update' => [['delete'], false],
+    'with update' => [['update'], true],
 ]);

@@ -19,8 +19,8 @@ use Filament\Tables\Table;
 use Filament\Tables\View\Components\Columns\IconColumnComponent\IconComponent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Laraplate\Core\Casts\ActionEnum;
 use Laraplate\Core\Casts\SettingTypeEnum;
 use Laraplate\Core\Exceptions\InvalidSettingActionException;
 use Laraplate\Core\Filament\Resources\Settings\SettingResource;
@@ -29,7 +29,6 @@ use Laraplate\Core\Filament\Utils\HasTable;
 use Laraplate\Core\Models\Setting;
 use Laraplate\Core\Services\SettingActionResult;
 use Laraplate\Core\Services\SettingActionRunner;
-use Laraplate\Core\Support\PermissionName;
 use Throwable;
 
 final class SettingsTable
@@ -161,7 +160,7 @@ final class SettingsTable
             ->icon(Heroicon::OutlinedPlay)
             ->tooltip(static fn (Setting $record): string => (string) $record->action_command)
             ->visible(static fn (Setting $record): bool => $record->action_command !== null
-                && (Auth::user()?->can(PermissionName::forModel($record, 'update')) ?? false))
+                && PanelAbilities::may(ActionEnum::Update, $record))
             ->action(static function (Setting $record): void {
                 self::runAction($record);
             });

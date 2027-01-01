@@ -298,6 +298,8 @@ return [
         'never' => 'Nie',
         'neverExpires' => 'Läuft nie ab',
         'permissionName' => 'Format: modul.modell.aktion',
+        'permissionsWithinReach' => 'Du kannst die Berechtigungen vergeben und entziehen, die du selbst hast, an einer Rolle, die nicht deine ist.',
+        'rolesWithinReach' => 'Du kannst die Rollen vergeben und entziehen, deren Berechtigungen du selbst hast.',
         'serviceAccount' => 'Nicht interaktives Konto: kein Passwort, keine Anmeldung, kein Backoffice. Es authentifiziert sich mit hier ausgestellten API-Tokens, im Rahmen der API-Berechtigungen seiner Rollen.',
         'settingEncrypted' => 'Wenn aktiv, wird der Wert verschlüsselt in der Datenbank gespeichert',
         'settingGroupName' => 'Eine vorhandene Gruppe wählen oder eine neue eingeben',

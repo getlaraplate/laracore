@@ -19,6 +19,7 @@ use Laraplate\Core\Filament\Resource;
 use Laraplate\Core\Filament\Resources\Modifications\Pages\ListModifications;
 use Laraplate\Core\Filament\Resources\Modifications\Schemas\ModificationForm;
 use Laraplate\Core\Filament\Resources\Modifications\Tables\ModificationsTable;
+use Laraplate\Core\Filament\Support\PanelAbilities;
 use Laraplate\Core\Filament\Utils\HasTranslatedResourceLabels;
 use Laraplate\Core\Models\Concerns\HasApprovals;
 use Laraplate\Core\Models\Modification;
@@ -195,7 +196,7 @@ final class ModificationResource extends Resource
 
         return once(static fn (): array => array_values(array_filter(
             self::approvableModels(),
-            static fn (string $model): bool => $user->can(PermissionName::forClass($model, ActionEnum::Approve->value)),
+            static fn (string $model): bool => PanelAbilities::holds($user, PermissionName::forClass($model, ActionEnum::Approve->value)),
         )));
     }
 
