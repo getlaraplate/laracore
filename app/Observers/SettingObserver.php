@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Observers;
 
+use Illuminate\Validation\ValidationException;
 use Laraplate\Core\Jobs\PurgeTrashedRowsJob;
 use Laraplate\Core\Jobs\PurgeVersionHistoryJob;
 use Laraplate\Core\Jobs\ReleaseLocksJob;
@@ -20,6 +21,8 @@ final class SettingObserver
         if ($setting->value === '') {
             $setting->value = null;
         }
+
+        $this->assertModuleIsInstalled($setting);
     }
 
     public function saved(Setting $setting): void
@@ -34,6 +37,23 @@ final class SettingObserver
     public function deleted(Setting $setting): void
     {
         app(SettingsCacheCoordinator::class)->flushSetting($setting);
+    }
+
+    /**
+     * Asked here and not in the rules of the model: a request of the CRUD carries the module of its address under the
+     * same name, and a rule would write it on every setting. The setting of a module that is gone keeps its name.
+     *
+     * @throws ValidationException
+     */
+    private function assertModuleIsInstalled(Setting $setting): void
+    {
+        $module = $setting->module;
+
+        if ($module === null || ! $setting->isDirty('module') || $setting->shouldSkipValidation() || in_array($module, modules(true, false, false), true)) {
+            return;
+        }
+
+        throw ValidationException::withMessages(['module' => __('validation.in', ['attribute' => 'module'])]);
     }
 
     /**

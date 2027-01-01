@@ -75,3 +75,24 @@ it('validates an API update against the stored type when the request does not se
 
     expect($setting->fresh()->value)->toBe(42);
 });
+
+it('belongs to an installed module, or to none', function (?string $module, bool $accepted): void {
+    $make = static fn (): ?string => settingWithValue(['type' => 'string', 'value' => 'text', 'module' => $module])->fresh()->module;
+
+    $accepted ? expect($make())->toBe($module) : expect($make)->toThrow(ValidationException::class);
+})->with([
+    'none' => [null, true],
+    'an installed one' => ['Core', true],
+    'another name' => ['Elsewhere', false],
+]);
+
+it('keeps the module of a setting a request of the CRUD changes', function (?string $module): void {
+    $setting = settingWithValue(['type' => 'string', 'value' => 'text', 'module' => null]);
+    Setting::query()->whereKey($setting->getKey())->toBase()->update(['module' => $module]);
+    $superadmin = User::factory()->create();
+    $superadmin->assignRole(Role::findOrCreate((string) config('permission.roles.superadmin'), 'web'));
+
+    $this->actingAs($superadmin)->patchJson(route('core.crud.replace', ['module' => 'core', 'entity' => 'settings']), ['id' => $setting->id, 'value' => 'changed'])->assertOk();
+
+    expect($setting->fresh()->only('value', 'module'))->toBe(['value' => 'changed', 'module' => $module]);
+})->with(['none' => [null], 'another' => ['CMS'], 'one that is gone' => ['Elsewhere']]);
