@@ -144,10 +144,7 @@
 
         <div id="phpinfo">
             @php
-                ob_start();
-                phpinfo();
-                $pinfo = ob_get_contents();
-                ob_end_clean();
+                $pinfo = \Laraplate\Core\Filament\Pages\PhpInfo::report();
                 
                 // Extract only the body content
                 echo str_replace(

@@ -10,6 +10,10 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Once;
 use Illuminate\Testing\TestResponse;
 use Laraplate\Core\Casts\ActionEnum;
+use Laraplate\Core\Casts\Filter;
+use Laraplate\Core\Casts\FilterOperator;
+use Laraplate\Core\Casts\FiltersGroup;
+use Laraplate\Core\Models\ACL;
 use Laraplate\Core\Models\Permission;
 use Laraplate\Core\Models\Role;
 use Laraplate\Core\Models\User;
@@ -84,6 +88,25 @@ final class BackofficeBrowser
             $user->assignRole($role);
 
             return $role;
+        });
+    }
+
+    /**
+     * Gives the role an ACL on the permission: of the table it leaves the rows with this value.
+     */
+    public static function leaveOnly(Role $role, string $permission, string $column, int|string $value): void
+    {
+        Unattended::run(static function () use ($role, $permission, $column, $value): void {
+            $acl = new ACL;
+            $acl->setSkipValidation(true);
+            $acl->forceFill([
+                'permission_id' => Permission::findByName($permission, 'web')->getKey(),
+                'role_id' => $role->getKey(),
+                'filters' => new FiltersGroup([new Filter($column, $value, FilterOperator::Equals)]),
+                'unrestricted' => false,
+                'priority' => 10,
+                'is_active' => true,
+            ])->save();
         });
     }
 

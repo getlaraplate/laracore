@@ -96,8 +96,7 @@
       "Laraplate\\Core\\Database\\Seeders\\": "database/seeders/"
     },
     "files": [
-      "app/Helpers/helpers.php",
-      "app/Filament/autoload.php"
+      "app/Helpers/helpers.php"
     ]
   },
   "autoload-dev": {

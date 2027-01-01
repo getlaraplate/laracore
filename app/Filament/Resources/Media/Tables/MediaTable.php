@@ -12,6 +12,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Number;
 use Laraplate\Core\Cache\Labels\CacheLabel;
 use Laraplate\Core\Cache\Labels\LabelledCache;
+use Laraplate\Core\Filament\Resources\Media\MediaResource;
+use Laraplate\Core\Filament\Support\PanelAbilities;
 use Laraplate\Core\Filament\Utils\HasTable;
 use Laraplate\Core\Models\Media;
 
@@ -68,6 +70,7 @@ final class MediaTable
     /**
      * Distinct non-empty string values of a media column, as `value => value`. Cached for
      * `core.filament.tabs_counts_ttl_seconds` under the media table label, so a media write flushes it.
+     * They come from the rows the list shows to who reads it.
      *
      * @return array<string, string>
      */
@@ -76,7 +79,7 @@ final class MediaTable
         return self::rememberOptions("filament_media_distinct_{$column}", static function () use ($column): array {
             $options = [];
 
-            foreach (Media::query()->distinct()->orderBy($column)->pluck($column) as $value) {
+            foreach (MediaResource::getEloquentQuery()->distinct()->orderBy($column)->pluck($column) as $value) {
                 if (is_string($value) && $value !== '') {
                     $options[$value] = $value;
                 }
@@ -96,7 +99,7 @@ final class MediaTable
         return self::rememberOptions('filament_media_distinct_model_type', static function (): array {
             $options = [];
 
-            foreach (Media::query()->distinct()->whereNotNull('model_type')->pluck('model_type') as $type) {
+            foreach (MediaResource::getEloquentQuery()->distinct()->whereNotNull('model_type')->pluck('model_type') as $type) {
                 if (is_string($type) && $type !== '') {
                     $options[$type] = class_basename($type);
                 }
@@ -113,7 +116,7 @@ final class MediaTable
     private static function rememberOptions(string $key, Closure $compute): array
     {
         return resolve(LabelledCache::class)->remember(
-            $key,
+            $key . PanelAbilities::keyOfTheReader(),
             [CacheLabel::table(new Media()->getTable())],
             max(1, (int) config('core.filament.tabs_counts_ttl_seconds', 60)),
             $compute,

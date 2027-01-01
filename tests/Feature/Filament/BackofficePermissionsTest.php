@@ -16,6 +16,7 @@ use Laraplate\Core\Filament\Resources\Fields\FieldResource;
 use Laraplate\Core\Filament\Resources\Licenses\LicenseResource;
 use Laraplate\Core\Filament\Resources\Modifications\ModificationResource;
 use Laraplate\Core\Filament\Resources\Roles\RoleResource;
+use Laraplate\Core\Filament\Resources\Settings\Tables\SettingsTable;
 use Laraplate\Core\Filament\Resources\Tags\TagResource;
 use Laraplate\Core\Models\Field;
 use Laraplate\Core\Models\License;
@@ -411,3 +412,47 @@ it('shows the pending requests to who may decide on them, and to their author', 
     'who may approve another entity' => ['default.cms_contents.approve', false, 200, false],
     'the author' => [null, true, 200, true],
 ]);
+
+it('offers in the filters of the settings the groups and the modules of the rows one reads', function (bool $superadmin_first): void {
+    foreach (['one_group' => 'Core', 'another_group' => 'CMS'] as $group => $module) {
+        $setting = Setting::factory()->persistedWithoutApprovalCapture()->create(['group_name' => $group]);
+        Setting::query()->whereKey($setting->getKey())->toBase()->update(['module' => $module]);
+    }
+
+    $options = static fn (string $method): array => array_keys(new ReflectionMethod(SettingsTable::class, $method)->invoke(null));
+    $expect_of_the_superadmin = static function () use ($options): void {
+        $user = BackofficeBrowser::signIn(new Setting);
+        Unattended::run(static fn () => $user->syncRoles(Role::findOrCreate((string) config('permission.roles.superadmin'), 'web')));
+        expect($options('cachedGroupNameOptions'))->toContain('one_group', 'another_group')
+            ->and($options('cachedModuleOptions'))->toContain('Core', 'CMS');
+    };
+    $expect_of_the_person = static function () use ($options): void {
+        $user = BackofficeBrowser::signIn(new Setting, 'select');
+        BackofficeBrowser::leaveOnly(BackofficeBrowser::grant($user, 'default.core_settings.select'), 'default.core_settings.select', 'group_name', 'one_group');
+        expect($options('cachedGroupNameOptions'))->toBe(['one_group'])
+            ->and($options('cachedModuleOptions'))->toBe(['Core']);
+    };
+
+    foreach ($superadmin_first ? [$expect_of_the_superadmin, $expect_of_the_person] : [$expect_of_the_person, $expect_of_the_superadmin] as $expect) {
+        $expect();
+    }
+})->with(['the superadmin first' => [true], 'the superadmin after' => [false]]);
+
+it('shows the rows an ACL leaves, in the list, in the pages of a record and in the global search', function (): void {
+    $seen = tagRow('Seen here');
+    $other = tagRow('Other here');
+    DB::table($other->getTable())->where('id', $other->getKey())->update(['type' => 'another']);
+    $user = BackofficeBrowser::signIn(new Tag, 'select', 'update');
+    $role = BackofficeBrowser::grant($user, 'default.core_tags.select');
+    BackofficeBrowser::leaveOnly($role, 'default.core_tags.select', 'type', 'topic');
+
+    BackofficeBrowser::open(TagResource::getUrl('edit', ['record' => $seen]))->assertOk();
+    BackofficeBrowser::open(TagResource::getUrl('edit', ['record' => $other]))->assertNotFound();
+    $list = BackofficeBrowser::snapshot(BackofficeBrowser::open(TagResource::getUrl())->assertOk(), '"isTableReordering"');
+    BackofficeBrowser::call($list, 'loadTable')->assertOk()->assertSee('Seen here')->assertDontSee('Other here');
+
+    expect(TagResource::getGlobalSearchEloquentQuery()->pluck('id')->all())->toBe([$seen->getKey()]);
+
+    Unattended::run(static fn () => $user->syncRoles(Role::findOrCreate((string) config('permission.roles.superadmin'), 'web')));
+    BackofficeBrowser::open(TagResource::getUrl('edit', ['record' => $other]))->assertOk();
+});

@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Cache;
 use Laraplate\Core\Casts\SettingTypeEnum;
 use Laraplate\Core\Exceptions\InvalidSettingActionException;
 use Laraplate\Core\Filament\Resources\Settings\SettingResource;
+use Laraplate\Core\Filament\Support\PanelAbilities;
 use Laraplate\Core\Filament\Utils\HasTable;
 use Laraplate\Core\Models\Setting;
 use Laraplate\Core\Services\SettingActionResult;
@@ -230,7 +231,7 @@ final class SettingsTable
         $ttl = max(1, (int) config('core.filament.tabs_counts_ttl_seconds', 60));
 
         return Cache::remember(
-            'filament_settings_distinct_group_name',
+            'filament_settings_distinct_group_name' . PanelAbilities::keyOfTheReader(),
             $ttl,
             static fn (): array => SettingResource::getEloquentQuery()
                 ->select('group_name')
@@ -249,7 +250,7 @@ final class SettingsTable
         $ttl = max(1, (int) config('core.filament.tabs_counts_ttl_seconds', 60));
 
         return Cache::remember(
-            'filament_settings_distinct_module',
+            'filament_settings_distinct_module' . PanelAbilities::keyOfTheReader(),
             $ttl,
             static fn (): array => SettingResource::getEloquentQuery()
                 ->select('module')

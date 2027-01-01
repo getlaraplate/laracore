@@ -14,12 +14,17 @@ use Filament\Actions\DetachBulkAction;
 use Filament\Actions\DissociateAction;
 use Filament\Actions\DissociateBulkAction;
 use Filament\Facades\Filament;
+use Filament\Resources\Pages\ManageRelatedRecords;
 use Filament\Resources\RelationManagers\RelationManager;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Laraplate\Core\Authorization\PrivilegeGuard;
 use Laraplate\Core\Casts\ActionEnum;
 use Laraplate\Core\Console\PermissionsRefreshCommand;
+use Laraplate\Core\Filament\LaraplatePanel;
 use Laraplate\Core\Models\User;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
 use Laraplate\Core\Support\PermissionName;
 use Livewire\Component;
 
@@ -30,8 +35,9 @@ use Livewire\Component;
  * the answer is the permission the button of the list asks for the same operation, `{connection}.{table}.{operation}`.
  * A policy that has a method for the ability answers in its place.
  *
- * It speaks only while Laraplate's panel serves the request, and only for the models of the application and of its
- * modules: everywhere else, and for any other ability, the gate goes on as if it were not there.
+ * It speaks while Laraplate's panel ({@see LaraplatePanel}) serves the request, for every model: one without
+ * permissions of its own is the superadmin's. In another panel, and for any other ability, the gate goes on as if it
+ * were not there.
  */
 final class PanelAbilities
 {
@@ -64,7 +70,7 @@ final class PanelAbilities
         $subject = $arguments[0] ?? null;
         $model = $subject instanceof Model ? $subject::class : $subject;
 
-        if ($operation === null || ! $user instanceof User || ! is_string($model) || ! self::servesTheRequest() || ! self::isModelOfTheProject($model)) {
+        if ($operation === null || ! $user instanceof User || ! is_string($model) || ! is_subclass_of($model, Model::class) || ! self::servesTheRequest()) {
             return null;
         }
 
@@ -84,18 +90,64 @@ final class PanelAbilities
             ? PermissionName::forModel($subject, $operation->value)
             : PermissionName::forClass($model, $operation->value);
 
-        return self::holds($user, $permission);
+        return self::holds($user, $permission) && resolve(PrivilegeGuard::class)->allows($subject instanceof Model ? $subject : $model, $operation->value);
     }
 
     /**
-     * Makes the actions that tie a record to its owner ask for the record they write: Filament asks them nothing but
-     * whether the relation manager is read-only. Attaching writes the owner, associating writes the other record.
+     * What a page, a widget or a button that is not Filament's asks: whether who is signed in may do this to the record,
+     * or to the records of the class.
+     *
+     * @param  Model|class-string<Model>  $subject
+     */
+    public static function may(ActionEnum|string $operation, Model|string $subject): bool
+    {
+        $user = Auth::user();
+        $operation = $operation instanceof ActionEnum ? $operation->value : $operation;
+
+        return $user instanceof User
+            && self::holds($user, $subject instanceof Model ? PermissionName::forModel($subject, $operation) : PermissionName::forClass($subject, $operation))
+            && resolve(PrivilegeGuard::class)->allows($subject, $operation);
+    }
+
+    /**
+     * What the pages about the installation ask, which no permission of a table is about.
+     */
+    public static function isSuperAdmin(): bool
+    {
+        $user = Auth::user();
+
+        return $user instanceof User && $user->isSuperAdmin();
+    }
+
+    /**
+     * Whether the user holds the permission, also from a role above theirs. Asked once per request: a list asks the same
+     * for each of its rows. The user is part of the key.
+     */
+    public static function holds(User $user, string $permission): bool
+    {
+        return once(static fn (): bool => resolve(AuthorizationService::class)->userHolds($user, $permission));
+    }
+
+    /**
+     * What to add to the key of a cache filled from the query of a resource: the superadmin reads every row, the others
+     * those their ACLs leave.
+     */
+    public static function keyOfTheReader(): string
+    {
+        $user = Auth::user();
+
+        return $user instanceof User && ! $user->isSuperAdmin() ? '_' . $user->id : '';
+    }
+
+    /**
+     * Makes the actions that tie a record to its owner ask for the record they write: attaching writes the owner,
+     * associating writes the other record. In a relation manager and in a page of related records alike.
      */
     public static function governRelationActions(): void
     {
         foreach ([AttachAction::class, DetachAction::class, DetachBulkAction::class] as $action) {
             $action::configureUsing(static fn (Action $action): Action => $action->authorize(
-                static fn (Component $livewire): bool => $livewire instanceof RelationManager
+                static fn (Component $livewire): bool => ($livewire instanceof RelationManager || $livewire instanceof ManageRelatedRecords)
                     && self::mayTie($livewire, $action, $livewire->getOwnerRecord()),
             ));
         }
@@ -103,7 +155,7 @@ final class PanelAbilities
         foreach ([AssociateAction::class, DissociateAction::class, DissociateBulkAction::class] as $action) {
             $action::configureUsing(static fn (Action $action): Action => $action->authorize(
                 static function (Component $livewire) use ($action): bool {
-                    if (! $livewire instanceof RelationManager) {
+                    if (! $livewire instanceof RelationManager && ! $livewire instanceof ManageRelatedRecords) {
                         return false;
                     }
 
@@ -115,7 +167,7 @@ final class PanelAbilities
         }
     }
 
-    private static function mayTie(RelationManager $manager, Action $action, Model $written): bool
+    private static function mayTie(RelationManager|ManageRelatedRecords $manager, Action $action, Model $written): bool
     {
         // What Filament asks by itself comes first: a read-only manager, or the answer the manager gives in its place.
         return ($manager->getDefaultActionAuthorizationResponse($action)?->allowed() ?? true)
@@ -124,30 +176,6 @@ final class PanelAbilities
 
     private static function servesTheRequest(): bool
     {
-        $panel = Filament::getCurrentPanel();
-
-        return $panel !== null && $panel->getId() === config('laraplate.panel.id', 'admin');
-    }
-
-    /**
-     * A model `permission:refresh` knows, or one that extends it.
-     *
-     * @phpstan-assert-if-true class-string<Model> $class
-     */
-    private static function isModelOfTheProject(string $class): bool
-    {
-        if (! is_subclass_of($class, Model::class)) {
-            return false;
-        }
-
-        return once(static fn (): bool => array_intersect([$class, ...array_values(class_parents($class))], models()) !== []);
-    }
-
-    /**
-     * Asked once per request: a list asks the same for each of its rows. The user is part of the key.
-     */
-    private static function holds(User $user, string $permission): bool
-    {
-        return once(static fn (): bool => $user->can($permission));
+        return Filament::getCurrentPanel() instanceof LaraplatePanel;
     }
 }

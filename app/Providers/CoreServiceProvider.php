@@ -88,7 +88,6 @@ use Laraplate\Core\Filament\Generators\LaraplateResourceListRecordsPageClassGene
 use Laraplate\Core\Filament\Generators\LaraplateResourceTableClassGenerator;
 use Laraplate\Core\Filament\LaraplatePanelProvider;
 use Laraplate\Core\Filament\ResourceSchemaContributorRegistry;
-use Laraplate\Core\Filament\Support\CoolsamResourceStandIn;
 use Laraplate\Core\Filament\Support\PanelAbilities;
 use Laraplate\Core\Filament\Utils\AttributeLabelResolver;
 use Laraplate\Core\Filament\Utils\HiddenToggleHydrator;
@@ -331,9 +330,6 @@ final class CoreServiceProvider extends ModuleServiceProvider
         $this->app->make(LegacyClassAutoloader::class)->register();
         // A command queued before the rename keys its private state by old class names: forward them before unserialize.
         $this->app->bind(LaravelCallQueuedHandler::class, CallQueuedHandler::class);
-
-        // Before the panel discovers the resources of the modules, which extend the class it stands in for.
-        CoolsamResourceStandIn::register();
 
         throw_unless(is_subclass_of(user_class(), CoreUser::class), ConfigurationException::class, 'User class is not ' . CoreUser::class);
 

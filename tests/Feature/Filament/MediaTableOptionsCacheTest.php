@@ -8,7 +8,10 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Laraplate\Core\Filament\Resources\Media\Pages\ListMedia;
 use Laraplate\Core\Models\Media;
+use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Support\BackofficeBrowser;
 use Laraplate\Core\Tests\Support\FakeVectorProfile;
+use Laraplate\Core\Tests\Support\Unattended;
 use Livewire\Livewire;
 
 function mediaOptionsUser(): Laraplate\Core\Models\User
@@ -105,3 +108,29 @@ it('runs the distinct option queries once across two renders and refreshes after
     $options = Livewire::test(ListMedia::class)->loadTable()->instance()->getTable()->getFilter('mime_type')->getOptions();
     expect($options)->not->toHaveKey('image/jpeg');
 });
+
+it('offers in the filters the values of the rows one reads', function (bool $superadmin_first): void {
+    $select = PermissionName::forClass(Media::class, 'select');
+    newMediaRow('image/jpeg', 'photos')->save();
+    newMediaRow('application/pdf', 'papers')->save();
+    $options = static function (): array {
+        $table = Livewire::test(ListMedia::class)->loadTable()->instance()->getTable();
+
+        return array_map(static fn (string $name): array => array_keys($table->getFilter($name)->getOptions()), ['mime_type', 'collection_name']);
+    };
+    $readers = [
+        function () use ($options): void {
+            $this->actingAs(Unattended::run(mediaOptionsUser(...)));
+            expect($options())->toEqualCanonicalizing([['application/pdf', 'image/jpeg'], ['papers', 'photos']]);
+        },
+        function () use ($options, $select): void {
+            $user = BackofficeBrowser::signIn(new Media, 'select');
+            BackofficeBrowser::leaveOnly(BackofficeBrowser::grant($user, $select), $select, 'mime_type', 'image/jpeg');
+            expect($options())->toBe([['image/jpeg'], ['photos']]);
+        },
+    ];
+
+    foreach ($superadmin_first ? $readers : array_reverse($readers) as $read) {
+        $read();
+    }
+})->with(['the superadmin first' => [true], 'the superadmin after' => [false]]);

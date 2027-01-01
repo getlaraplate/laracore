@@ -7,6 +7,9 @@ namespace Laraplate\Core\Filament\Pages;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Laraplate\Core\Authorization\CorePermissions;
+use Laraplate\Core\Filament\Support\PanelAbilities;
+use Laraplate\Core\Models\User;
 use Override;
 use UnitEnum;
 
@@ -26,6 +29,15 @@ final class Swagger extends Page
 
     #[Override]
     protected string $view = 'core::filament.pages.swagger';
+
+    /**
+     * For everybody who enters the backoffice.
+     */
+    #[Override]
+    public static function canAccess(): bool
+    {
+        return PanelAbilities::may(CorePermissions::BACKOFFICE, User::class);
+    }
 
     #[Override]
     public static function getNavigationLabel(): string

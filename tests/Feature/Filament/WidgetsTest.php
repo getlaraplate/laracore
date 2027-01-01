@@ -24,8 +24,8 @@ use Laraplate\Core\Search\Contracts\ISearchEngine;
 use Laraplate\Core\Services\ElasticsearchService;
 use Laraplate\Core\Tests\Stubs\Search\CountingElasticsearchHttpClient;
 use Laraplate\Core\Tests\Stubs\Search\LocaleHiddenSearchStubModel;
+use Laraplate\Core\Tests\Support\Unattended;
 use Laravel\Horizon\Contracts\MasterSupervisorRepository;
-use Laravel\Horizon\HorizonServiceProvider;
 use Laravel\Scout\EngineManager;
 
 beforeEach(function (): void {
@@ -63,7 +63,25 @@ it('builds core stats widget data', function (): void {
         ->and($stats[1]->getValue())->toBe('1 / 1');
 });
 
+/**
+ * The widgets about the installation are the superadmin's.
+ */
+function becomeSuperadminOfTheWidgets(): void
+{
+    Unattended::run(fn () => test()->admin->roles()->attach(Role::findOrCreate((string) config('permission.roles.superadmin'), 'web')));
+    test()->admin->unsetRelations();
+}
+
+it('shows the widgets about the installation to the superadmin alone', function (string $widget): void {
+    config(['core.auth.licenses.enabled' => true]);
+    expect($widget::canView())->toBeFalse();
+
+    becomeSuperadminOfTheWidgets();
+    expect($widget::canView())->toBeTrue();
+})->with([CoreStatsWidget::class, HorizonStatsWidget::class, SystemHealthWidget::class, CacheStoreHealthWidget::class, SearchEngineHealthTableWidget::class]);
+
 it('shows the license widget only when user licenses are enabled', function (): void {
+    becomeSuperadminOfTheWidgets();
     config(['core.auth.licenses.enabled' => false]);
     expect(CoreStatsWidget::canView())->toBeFalse();
 
@@ -219,21 +237,6 @@ it('includes Oracle routing attributes in the core stats database identity', fun
     $second_identity = $method->invoke($widget, (new License())->setConnection($connection_name));
 
     expect($second_identity)->not->toBe($first_identity);
-});
-
-it('returns horizon canView based on service provider availability', function (): void {
-    expect(HorizonStatsWidget::canView())->toBe(class_exists(HorizonServiceProvider::class));
-});
-
-it('returns search engine health canView on cache-health route', function (): void {
-    $request = request()->create('/health/cache', 'GET');
-    app()->instance('request', $request);
-
-    try {
-        expect(SearchEngineHealthTableWidget::canView())->toBeTrue();
-    } catch (BindingResolutionException) {
-        expect(true)->toBeTrue();
-    }
 });
 
 it('returns search engine health view data structure', function (): void {

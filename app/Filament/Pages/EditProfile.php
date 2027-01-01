@@ -7,6 +7,7 @@ namespace Laraplate\Core\Filament\Pages;
 use Filament\Auth\Pages\EditProfile as BaseEditProfile;
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Schema;
+use Laraplate\Core\Filament\Utils\ReportsLockRefusal;
 use Laraplate\Core\Support\DisplayTimezone;
 use Override;
 
@@ -16,6 +17,17 @@ use Override;
  */
 final class EditProfile extends BaseEditProfile
 {
+    use ReportsLockRefusal;
+
+    /**
+     * Who enters opens their own profile, and no other.
+     */
+    #[Override]
+    public static function canAccess(): bool
+    {
+        return true;
+    }
+
     #[Override]
     public function form(Schema $schema): Schema
     {

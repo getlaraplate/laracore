@@ -9,6 +9,7 @@ use Filament\Widgets\Widget;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Laraplate\Core\Contracts\ISearchableModel;
+use Laraplate\Core\Filament\Support\PanelAbilities;
 use Laraplate\Core\Search\Contracts\ISearchEngine;
 use Laraplate\Core\Services\ElasticsearchService;
 use Laravel\Scout\EngineManager;
@@ -37,6 +38,11 @@ final class SearchEngineHealthTableWidget extends Widget
      */
     #[Override]
     protected static bool $isDiscovered = false;
+
+    public static function canView(): bool
+    {
+        return PanelAbilities::isSuperAdmin();
+    }
 
     protected function getViewData(): array
     {

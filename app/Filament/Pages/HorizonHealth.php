@@ -9,6 +9,7 @@ use Deprecated;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Laraplate\Core\Filament\Support\PanelAbilities;
 use Override;
 use UnitEnum;
 
@@ -29,7 +30,7 @@ final class HorizonHealth extends Page
     #[Override]
     public static function canAccess(): bool
     {
-        return class_exists(\Laravel\Horizon\HorizonServiceProvider::class);
+        return class_exists(\Laravel\Horizon\HorizonServiceProvider::class) && PanelAbilities::isSuperAdmin();
     }
 
     #[Override]

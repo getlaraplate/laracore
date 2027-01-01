@@ -8,6 +8,7 @@ use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Laraplate\Core\Filament\Support\PanelAbilities;
 use Laraplate\Core\Search\Contracts\ISearchEngine;
 use Laravel\Horizon\Contracts\MasterSupervisorRepository;
 use Laravel\Scout\EngineManager;
@@ -24,6 +25,11 @@ final class SystemHealthWidget extends BaseWidget
 
     #[Override]
     protected ?string $pollingInterval = '60s';
+
+    public static function canView(): bool
+    {
+        return PanelAbilities::isSuperAdmin();
+    }
 
     public function getColumns(): array
     {
