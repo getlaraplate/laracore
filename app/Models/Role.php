@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 use Illuminate\Validation\ValidationException;
@@ -26,6 +25,7 @@ use Laraplate\Core\Models\Concerns\HasVersions;
 use Laraplate\Core\Models\Concerns\ReturnsVersionedRelations;
 use Laraplate\Core\Models\Pivot\ModelHasRole;
 use Laraplate\Core\Observers\RoleObserver;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
 use Laraplate\Core\SoftDeletes\SoftDeletes;
 use Override;
 use Spatie\Permission\Exceptions\PermissionDoesNotExist;
@@ -129,11 +129,11 @@ final class Role extends BaseRole implements ILockableModel, ISoftDeletableModel
      * nothing, and so does an ancestor of another guard. A permission missing for the guard
      * is not held, it is not an error.
      *
-     * @param  string|null  $guard_name  `null` is the guard of the current request, {@see Auth::getDefaultDriver()}.
+     * @param  string|null  $guard_name  `null` is the one of the current request, {@see AuthorizationService::guardOfRecords()}.
      */
     public function hasPermission(string $permission, ?string $guard_name = null): bool
     {
-        $guard_name ??= Auth::getDefaultDriver();
+        $guard_name ??= AuthorizationService::guardOfRecords();
 
         if ($this->guard_name !== $guard_name) {
             return false;

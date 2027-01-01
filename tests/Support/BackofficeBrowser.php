@@ -7,7 +7,6 @@ namespace Laraplate\Core\Tests\Support;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
 use Illuminate\Testing\TestResponse;
 use Laraplate\Core\Casts\ActionEnum;
@@ -17,17 +16,21 @@ use Laraplate\Core\Models\User;
 use Laraplate\Core\Support\PermissionName;
 use Livewire\Livewire;
 use Livewire\Mechanisms\HandleRequests\HandleRequests;
-use Spatie\Permission\PermissionRegistrar;
 
 /**
  * The backoffice as a browser meets it: the address of a page, then the endpoint of Livewire, both through the
  * middleware of the panel.
  *
- * The user is the one of an installation: signed in on the guard of the panel, `admin`, where the permission `*` lets
- * them in, with the permissions of the tables on `web`, where `permission:refresh` creates them (and on `api`).
+ * The user is the one of an installation: signed in on the guard of the panel, `admin`, with the permission of the
+ * entry and those of the tables on `web`, where `permission:refresh` creates them (and on `api`).
  */
 final class BackofficeBrowser
 {
+    /**
+     * The permission that opens the backoffice.
+     */
+    public const string ENTRY = 'default.users.backoffice';
+
     /**
      * Signs in a user who may enter the panel and holds these operations on the table of the model.
      */
@@ -37,32 +40,27 @@ final class BackofficeBrowser
             class_alias(User::class, \App\Models\User::class);
         }
 
-        foreach ([ActionEnum::Select, ActionEnum::Insert, ActionEnum::Update, ActionEnum::Delete, ActionEnum::Restore, ActionEnum::ForceDelete] as $operation) {
-            foreach (['web', 'api'] as $guard) {
-                Permission::findOrCreate(PermissionName::forModel($model, $operation->value), $guard);
+        $user = Unattended::run(static function () use ($model, $operations): User {
+            foreach ([ActionEnum::Select, ActionEnum::Insert, ActionEnum::Update, ActionEnum::Delete, ActionEnum::Restore, ActionEnum::ForceDelete] as $operation) {
+                foreach (['web', 'api'] as $guard) {
+                    Permission::findOrCreate(PermissionName::forModel($model, $operation->value), $guard);
+                }
             }
-        }
 
-        $entry = ['name' => '*', 'guard_name' => 'admin'];
-        $permissions = DB::table(new Permission()->getTable());
+            $door = Role::findOrCreate('backoffice', 'web');
+            $door->givePermissionTo(Permission::findOrCreate(self::ENTRY, 'web'));
+            $role = Role::findOrCreate('operator_' . uniqid(), 'web');
 
-        if ($permissions->clone()->where($entry)->doesntExist()) {
-            // Written as a row: the rules of the model do not take the name.
-            $permissions->insert([...$entry, 'created_at' => now(), 'updated_at' => now()]);
-        }
+            foreach ($operations as $operation) {
+                $role->givePermissionTo(PermissionName::forModel($model, $operation));
+            }
 
-        $door = Role::findOrCreate('backoffice', 'admin');
-        $door->givePermissionTo(Permission::query()->where($entry)->sole());
-        $role = Role::findOrCreate('operator_' . uniqid(), 'web');
+            /** @var User $user */
+            $user = \App\Models\User::query()->create([...User::factory()->raw(), 'email_verified_at' => now()]);
+            $user->assignRole($door, $role);
 
-        foreach ($operations as $operation) {
-            $role->givePermissionTo(PermissionName::forModel($model, $operation));
-        }
-
-        /** @var User $user */
-        $user = \App\Models\User::query()->create([...User::factory()->raw(), 'email_verified_at' => now()]);
-        $user->assignRole($door, $role);
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
+            return $user;
+        });
 
         test()->actingAs($user, 'admin');
         Filament::setCurrentPanel('admin');
@@ -76,17 +74,17 @@ final class BackofficeBrowser
      */
     public static function grant(User $user, string ...$permissions): Role
     {
-        $role = Role::findOrCreate('extra_' . uniqid(), 'web');
+        return Unattended::run(static function () use ($user, $permissions): Role {
+            $role = Role::findOrCreate('extra_' . uniqid(), 'web');
 
-        foreach ($permissions as $permission) {
-            $role->givePermissionTo(Permission::findOrCreate($permission, 'web'));
-        }
+            foreach ($permissions as $permission) {
+                $role->givePermissionTo(Permission::findOrCreate($permission, 'web'));
+            }
 
-        $user->assignRole($role);
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
-        Once::flush();
+            $user->assignRole($role);
 
-        return $role;
+            return $role;
+        });
     }
 
     /**

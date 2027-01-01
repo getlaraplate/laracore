@@ -25,7 +25,6 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Auth\User as BaseUser;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -33,6 +32,7 @@ use Lab404\Impersonate\Exceptions\InvalidUserProvider;
 use Lab404\Impersonate\Exceptions\MissingUserProvider;
 use Lab404\Impersonate\Models\Impersonate;
 use Lab404\Impersonate\Services\ImpersonateManager;
+use Laraplate\Core\Authorization\CorePermissions;
 use Laraplate\Core\Authorization\ResolvingAuthorization;
 use Laraplate\Core\Casts\ActionEnum;
 use Laraplate\Core\Contracts\ILockableModel;
@@ -50,12 +50,14 @@ use Laraplate\Core\Models\Concerns\StoresDatesInApplicationTimezone;
 use Laraplate\Core\Models\Pivot\ModelHasRole;
 use Laraplate\Core\Observers\HierarchyOwnerObserver;
 use Laraplate\Core\Observers\UserObserver;
+use Laraplate\Core\Services\Authorization\AuthorizationService;
 use Laraplate\Core\Services\ModificationVoteService;
 use Laraplate\Core\SoftDeletes\SoftDeletes;
 use Laraplate\Core\Support\PermissionName;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Passkeys\PasskeyAuthenticatable;
+use Laravel\Sanctum\Contracts\HasAbilities;
 use Laravel\Sanctum\HasApiTokens;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
@@ -290,9 +292,16 @@ class User extends BaseUser implements FilamentUser, HasLocalePreference, HasOnc
         return is_string($lang) && $lang !== '' ? $lang : null;
     }
 
+    /**
+     * The backoffice is for people: the superadmin, and who holds its permission on `web`
+     * ({@see CorePermissions::BACKOFFICE}). It is the same for every panel of the application.
+     */
     public function canAccessPanel(Panel $panel): bool
     {
-        if ($this->isServiceAccount()) {
+        /** @var HasAbilities|null $token A session carries a transient token, a bearer request a personal one */
+        $token = $this->currentAccessToken();
+
+        if ($this->isServiceAccount() || $this->isGuest() || $token instanceof PersonalAccessToken) {
             return false;
         }
 
@@ -300,7 +309,13 @@ class User extends BaseUser implements FilamentUser, HasLocalePreference, HasOnc
             return true;
         }
 
-        return $this->hasPermissionTo('*', $panel->getAuthGuard());
+        $name = PermissionName::forModel($this, CorePermissions::BACKOFFICE);
+
+        // By its own name: a wildcard over other permissions does not stand for the entry.
+        return $this->resolvingAuthorization(fn (): bool => $this->roles
+            ->flatMap(static fn (Role $role): Collection => $role->getAllPermissions())
+            ->merge($this->getDirectPermissions())
+            ->contains(static fn (Permission $permission): bool => $permission->name === $name && $permission->guard_name === 'web'));
     }
 
     /**
@@ -489,7 +504,7 @@ class User extends BaseUser implements FilamentUser, HasLocalePreference, HasOnc
      * inheritance stopped one step short of the user, and this closes that step.
      *
      * Every route is evaluated on one guard: `null` is the guard of the current request
-     * ({@see Auth::getDefaultDriver()}), and a permission that does not exist on it is not held.
+     * ({@see AuthorizationService::guardOfRecords()}), and a permission that does not exist on it is not held.
      * A missing permission on the direct path means no role can hold it on that guard either,
      * so the role route is skipped.
      */
@@ -499,7 +514,7 @@ class User extends BaseUser implements FilamentUser, HasLocalePreference, HasOnc
             return true;
         }
 
-        $guard_name ??= Auth::getDefaultDriver();
+        $guard_name ??= AuthorizationService::guardOfRecords();
 
         return $this->resolvingAuthorization(function () use ($permission, $guard_name): bool {
             try {

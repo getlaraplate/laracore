@@ -329,20 +329,14 @@ it('canAccessPanel returns true for superadmin without calling panel guard', fun
     expect($user->canAccessPanel($panel))->toBeTrue();
 });
 
-it('canAccessPanel returns true when user has wildcard permission on panel guard', function (): void {
+it('canAccessPanel returns true when user holds the permission of the backoffice', function (): void {
     config(['permission.roles.superadmin' => 'superadmin']);
     $user = User::factory()->create();
-    $permissions_table = config('permission.table_names.permissions');
-    (new Permission)->getConnection()->table($permissions_table)->insert([
-        'name' => '*',
-        'guard_name' => 'web',
-        'created_at' => now(),
-        'updated_at' => now(),
-        'deleted_at' => null,
-    ]);
-    $user->givePermissionTo('*');
     $panel = Mockery::mock(Panel::class);
-    $panel->shouldReceive('getAuthGuard')->andReturn('web');
+
+    expect($user->canAccessPanel($panel))->toBeFalse();
+
+    $user->givePermissionTo(Permission::findOrCreate('default.users.backoffice', 'web'));
 
     expect($user->canAccessPanel($panel))->toBeTrue();
 });

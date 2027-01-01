@@ -55,6 +55,17 @@ final class AuthorizationService
     ) {}
 
     /**
+     * The guard whose permissions speak for the records in this request: the one of the request, but in the backoffice.
+     * There the guard only says who is signed in, and the permissions of the tables are those of `web`.
+     */
+    public static function guardOfRecords(): string
+    {
+        $guard_name = Auth::getDefaultDriver();
+
+        return $guard_name === config('laraplate.panel.guard', 'admin') ? 'web' : $guard_name;
+    }
+
+    /**
      * Check if user has permission for the requested operation.
      *
      * @param  Request  $request  The HTTP request (used to get user)
@@ -443,8 +454,7 @@ final class AuthorizationService
      * a request object (model events and scopes), so that it answers as the CRUD does instead of through the Gate,
      * which reads neither the request's guard nor the token.
      *
-     * @param  string|null  $guard_name  The guard to ask on, where it is not the one of the request: the backoffice
-     *                                   signs in on `admin`, and the permissions of the tables are on `web`.
+     * @param  string|null  $guard_name  The guard to ask on, {@see guardOfRecords()} when it is not said.
      */
     public function userHolds(User $user, string $permission_name, ?string $guard_name = null): bool
     {
@@ -454,9 +464,9 @@ final class AuthorizationService
 
         // Not Spatie's `hasPermissionTo`: that one does not see a permission inherited from an
         // ancestor role, so the gate denied what the role model itself reports as granted.
-        // The guard is the request's: `web` for the session routes, `api` once the API
-        // middleware has switched the default guard.
-        return $user->hasPermission($permission_name, $guard_name ?? Auth::getDefaultDriver())
+        // The guard is the request's: `web` for the session routes and the backoffice, `api` once
+        // the API middleware has switched the default guard.
+        return $user->hasPermission($permission_name, $guard_name ?? self::guardOfRecords())
             && $this->tokenAllows($user, $permission_name);
     }
 
@@ -704,7 +714,7 @@ final class AuthorizationService
      */
     private function resolvePermission(string $permission_name): Permission
     {
-        $guard_name = Auth::getDefaultDriver();
+        $guard_name = self::guardOfRecords();
 
         return once(fn (): Permission => Permission::query()
             ->where(['name' => $permission_name, 'guard_name' => $guard_name])

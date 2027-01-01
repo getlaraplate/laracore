@@ -14,22 +14,29 @@ use Laraplate\Core\Models\OutboxEvent;
 use Laraplate\Core\Models\PrivacyExport;
 use Laraplate\Core\Models\RecordOrigin;
 use Laraplate\Core\Models\SeedRun;
+use Laraplate\Core\Models\User;
 use Laraplate\Core\Models\Version;
 use Laraplate\Core\Models\VersionEpoch;
 use Laraplate\Core\Models\VersionSet;
 use Override;
 
 /**
- * Core declares no domain operations of its own: its verbs are the generic ones
- * `permission:refresh` already generates. What it does declare is the
- * bookkeeping nobody addresses as an entity.
+ * Core declares the entry to the backoffice, beyond the generic verbs
+ * `permission:refresh` already generates, and the bookkeeping nobody addresses
+ * as an entity.
  */
 final class CorePermissions implements DeclaresPermissions
 {
+    /**
+     * Entering the backoffice, on the table of the accounts. What a person does inside is asked again, record by
+     * record, with the permissions of the tables.
+     */
+    public const string BACKOFFICE = 'backoffice';
+
     #[Override]
     public static function operations(): array
     {
-        return [];
+        return [User::class => [self::BACKOFFICE]];
     }
 
     /**
