@@ -48,10 +48,11 @@ stop changing: a confirmed order, a published document under legal review. It al
 | Situation | What happens |
 |-----------|--------------|
 | You open a record nobody holds | It opens normally and the lease is yours |
+| You open an account that holds permissions you do not | It opens without a lease; you can change its name, language, timezone and preferences |
 | You reopen a record you already hold | It opens normally; nothing changes |
 | Somebody else holds it | You are asked to choose: go back to the list, or open read-only |
 | It is frozen | Same choice, and the message says it is frozen rather than naming a person |
-| You try to save a record somebody else holds | The save is refused and nothing is written |
+| You try to save a record somebody else holds | Refused, nothing is written, and the page says who holds it. What you typed is still in the form |
 | You try to restore or delete a record somebody else holds, or a frozen one | Refused, nothing is written, and the page says who holds it |
 | You try to bring back an earlier version of a record somebody else holds, or a frozen one | Refused, nothing is written; it needs the lock released, or forcibly removed by someone allowed to |
 
@@ -108,7 +109,7 @@ Answers:
 | 200, `data` empty | nothing was written: the lock is already exactly what you asked for |
 | 200, `data` with the record | the lock changed, and the record carries its current `lock_version` |
 | 423 | somebody else holds it, or it is frozen. The body names the holder and the deadline |
-| 403 | this class of record is configured so that nobody may unlock it, or you are signed in and do not hold the permission the act requires |
+| 403 | the account holds permissions you do not hold, which in bulk are left as they are, or this class of record is configured so that nobody may unlock it, or you are signed in and do not hold the permission the act requires |
 | 401 | you are not signed in (the anonymous user) and the act requires a permission |
 
 There is no heartbeat call. Call `lock` again periodically and read the answer: an empty `data`

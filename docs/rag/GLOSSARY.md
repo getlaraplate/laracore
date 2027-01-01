@@ -20,6 +20,8 @@ Canonical English names for Core platform entities. Use these terms in code, API
 | **SelfAuthenticatedApiRoute** | Marker for an `/api` route whose callers send their own secret as bearer; the route authenticates, Laraplate does not read the bearer as a token. |
 | **service account** | Non-interactive user (`is_service_account`): cannot sign in or open a panel, authenticates with tokens only. |
 | **token ability** | An `api` permission name carried by a token; a request needs the role permission and the ability. |
+| **entry permission** | `default.users.backoffice` on the guard `web`: lets a person into the backoffice. What they do there needs the permissions of the tables. |
+| **guard of the records** | The guard whose permissions speak for the records: `web` in the backoffice, the one of the request elsewhere (`AuthorizationService::guardOfRecords()`). |
 | **RelationFilter** | ACL node that conditions a record on a related record (`whereHas` or `whereHasMorph`). |
 | **IsPartOfParent** | Contract of a model that only exists inside its parent record and inherits the parent's visibility. |
 | **media projection** | Safe serialization of a media on the `api` guard: URLs, dimensions and alt text, no storage details. |

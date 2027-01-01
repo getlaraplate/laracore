@@ -205,7 +205,7 @@ on queues and in the console where no such request exists.
 |---|---|---|
 | `StaleModelLockingException` | 409 | somebody wrote between the client's read and its write |
 | `MissingLockVersionException` | 400 | the version was not sent, or a partial select omitted it |
-| `LockedModelException` | 423 | somebody else holds the record, or it is frozen |
+| `LockedModelException` | 423, outside the CRUD too: a form of the site, the reset of a password | somebody else holds the record, or it is frozen |
 | `CannotUnlockException` | 403 | this class is configured as unlockable by nobody |
 
 ## Filament
@@ -226,7 +226,8 @@ one that detaches the permissions of a role deleted for good, have already writt
 stays as it is, and code that deletes a record outside these actions meets only the guard. When it refuses after
 the start, for the lock of another record the operation reaches, the page says so too and the exception is
 reported. An operation that only sends a request for approval is not refused. A list without `HasRecords` and
-the actions of a relation manager do not ask first. A save is not covered.
+the actions of a relation manager do not ask first. A save is not asked before: the guard refuses it, the transaction
+of the panel undoes what the form had written, and the page says who holds the record and keeps what was typed.
 
 When the record is held the page asks rather than deciding: a modal that cannot be dismissed by
 clicking away offers "back to the list" or "open read-only", and read-only disables the whole schema.
