@@ -58,6 +58,7 @@ final class Permission extends ModelsPermission implements IVersionedModel
     protected $fillable = [
         'name',
         'guard_name',
+        'description',
     ];
 
     #[Override]

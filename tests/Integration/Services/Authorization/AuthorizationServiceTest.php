@@ -262,7 +262,6 @@ it('injectAclFilters does nothing when no ACL filters are returned', function ()
     $permission_name = 'default.' . $entity . '.select';
 
     $user = User::factory()->create();
-    Auth::login($user);
 
     $permission = Permission::create([
         'name' => $permission_name,
@@ -273,6 +272,7 @@ it('injectAclFilters does nothing when no ACL filters are returned', function ()
     $role = Role::factory()->create(['name' => 'role_' . uniqid(), 'guard_name' => 'web']);
     $role->givePermissionTo($permission);
     $user->assignRole($role);
+    Auth::login($user);
 
     $service = new AuthorizationService(new AclResolverService());
 

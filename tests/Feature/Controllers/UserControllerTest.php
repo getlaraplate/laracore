@@ -7,6 +7,7 @@ use Laraplate\Core\Models\Module;
 use Laraplate\Core\Models\Permission;
 use Laraplate\Core\Models\Role;
 use Laraplate\Core\Models\User;
+use Laraplate\Core\Tests\Support\Unattended;
 
 beforeEach(function (): void {
     $this->user = User::factory()->create([
@@ -334,7 +335,7 @@ function userInfoAppsModule(string $name, ?string $url, bool $active = true): vo
 function userInfoAppsGrant(User $user, string ...$modules): void
 {
     foreach ($modules as $module) {
-        $user->givePermissionTo(Permission::findOrCreate("default.{$module}_things.select", 'web'));
+        Unattended::run(static fn () => $user->givePermissionTo(Permission::findOrCreate("default.{$module}_things.select", 'web')));
     }
 }
 

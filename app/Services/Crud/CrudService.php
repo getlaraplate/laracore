@@ -37,6 +37,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Laraplate\Core\Approvals\PendingDeletionStrategy;
+use Laraplate\Core\Authorization\PrivilegeGuard;
 use Laraplate\Core\Authorization\RetrievedSelectGuard;
 use Laraplate\Core\Cache\Repository as CacheRepository;
 use Laraplate\Core\Casts\ActionEnum;
@@ -4382,9 +4383,16 @@ class CrudService
         $found_count = 0;
         $affected_records = new Collection();
 
-        $model->getConnection()->transaction(function () use ($found_records, $affected_records, $intent, $requestData, $is_single, &$found_count): void {
+        $model->getConnection()->transaction(function () use ($found_records, $affected_records, $intent, $operation, $requestData, $is_single, &$found_count): void {
             foreach ($found_records as $found_record) {
                 $found_count++;
+
+                // A record that asks more than the permission of its table: refused alone, left as it is among others.
+                if (! resolve(PrivilegeGuard::class)->allows($found_record, $operation)) {
+                    throw_if($is_single, AuthorizationException::class, 'User cannot ' . $operation . ' ' . $found_record->getTable());
+
+                    continue;
+                }
 
                 $changed = $intent instanceof LockIntent
                     ? $this->applyLock($found_record, $intent, $is_single)

@@ -10,6 +10,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Log;
 use Lab404\Impersonate\Models\Impersonate;
+use Laraplate\Core\Authorization\ResolvingAuthorization;
 use Laraplate\Core\Locking\Locked;
 use Laraplate\Core\Models\License;
 use Laraplate\Core\Models\User;
@@ -56,8 +57,10 @@ final class AfterLoginListener
         self::checkUserLicense($user);
 
         // Recording the login and handing out a seat are the system's writes, not an edit of the
-        // account: a lock on the user must not refuse them.
-        Locked::withoutGuard(fn (): bool => $user->forceFill(['last_login_at' => Date::now()])->save());
+        // account: a lock on the user must not refuse them, nor what somebody else signed in before may do.
+        ResolvingAuthorization::resolve(static fn (): bool => Locked::withoutGuard(
+            static fn (): bool => $user->forceFill(['last_login_at' => Date::now()])->save(),
+        ));
 
         Log::info('{username} logged in', ['username' => $user->username]);
     }

@@ -25,7 +25,8 @@ use WeakReference;
  *
  * The map is dropped by {@see self::flush()} whenever the answer may have changed: a role or a permission is
  * assigned, revoked, saved or deleted, or a user's role pivot row is ({@see \Laraplate\Core\Providers\EventServiceProvider}),
- * and before every queued job. Direct edits of the permission pivots that bypass Spatie's events are not covered.
+ * an account, a role or a permission is attached to another or detached ({@see PrivilegeGuard::forgetAfterTie()}),
+ * and before every queued job. A query that writes the pivot tables is not covered.
  * PHP-FPM resets static state per request; the application does not run under Octane. It is also dropped
  * whenever another application instance asks, so a test suite never reads the previous test's answers.
  */

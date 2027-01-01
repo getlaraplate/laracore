@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Overrides\Relations;
 
+use Laraplate\Core\Authorization\PrivilegeGuard;
 use Laraplate\Core\Cache\Labels\CacheLabelInvalidator;
 
 /**
  * Flushes the labels of the pivot, parent and related tables after a successful pivot mutation. Wraps the
- * mutators of {@see OpensRevisionOnMutation}, which the using class must alias as `*WithinRevision`.
+ * mutators of {@see OpensRevisionOnMutation}, which the using class must alias as `*WithinRevision`. Being the outermost
+ * of them, it asks {@see PrivilegeGuard} first: a pivot row has no model whose events could.
  *
  * @phpstan-require-extends \Illuminate\Database\Eloquent\Relations\BelongsToMany
  */
@@ -34,7 +36,9 @@ trait FlushesCacheLabelsOnMutation
     public function attach($ids, array $attributes = [], $touch = true): void
     {
         $keys = $this->touchedKeys($ids);
+        resolve(PrivilegeGuard::class)->assertMayTie($this, $keys);
         $this->flushingPivotLabelsOnce(fn (): null => $this->attachWithinRevision($ids, $attributes, $touch), static fn (): array => $keys);
+        resolve(PrivilegeGuard::class)->forgetAfterTie($this);
     }
 
     /**
@@ -43,8 +47,12 @@ trait FlushesCacheLabelsOnMutation
     public function detach($ids = null, $touch = true)
     {
         $keys = $ids === null ? null : $this->touchedKeys($ids);
+        resolve(PrivilegeGuard::class)->assertMayTie($this, $keys);
 
-        return $this->flushingPivotLabelsOnce(fn (): int => $this->detachWithinRevision($ids, $touch), static fn (): ?array => $keys);
+        $detached = $this->flushingPivotLabelsOnce(fn (): int => $this->detachWithinRevision($ids, $touch), static fn (): ?array => $keys);
+        resolve(PrivilegeGuard::class)->forgetAfterTie($this);
+
+        return $detached;
     }
 
     /**

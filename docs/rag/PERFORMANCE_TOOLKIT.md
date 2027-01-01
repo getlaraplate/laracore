@@ -175,6 +175,8 @@ Both are static arrays and are safe because they are flushed whenever an answer 
 - when a Permission or Role is saved or deleted, when a `ModelHasRole` row is saved or deleted,
   and on Spatie's role/permission attach and detach events (`permission.events_enabled`, on in
   Core);
+- for the decisions, when an account, a role or a permission is attached to another or detached by
+  the relation itself (`attach()`, `detach()`, `sync()`, `toggle()`);
 - when a different application instance asks (a test suite booting one per test).
 
 PHP-FPM resets statics at the end of every request and the application does not run under

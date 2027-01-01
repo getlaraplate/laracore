@@ -14,6 +14,7 @@ use Illuminate\Validation\Rules\Unique;
 use Laraplate\Core\Authorization\PartOwnerResolver;
 use Laraplate\Core\Authorization\PermissionDecisionMemo;
 use Laraplate\Core\Authorization\PermissionExistenceMemo;
+use Laraplate\Core\Authorization\PrivilegeGuard;
 use Laraplate\Core\Authorization\ResolvingAuthorization;
 use Laraplate\Core\Authorization\RetrievedSelectGuard;
 use Laraplate\Core\Casts\CrudExecutor;
@@ -262,6 +263,11 @@ trait HasValidations
         // authorize itself, so a read taken inside an answer is part of that answer.
         if (ResolvingAuthorization::inProgress()) {
             return true;
+        }
+
+        // Some records ask more than the permission of their table, registered or not.
+        if ($operation !== 'select' && ! resolve(PrivilegeGuard::class)->allows($model, $operation)) {
+            return false;
         }
 
         $permissions = static::governingPermissions($model, $operation);

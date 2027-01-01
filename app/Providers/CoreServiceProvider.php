@@ -58,6 +58,7 @@ use Laraplate\Core\Actions\Cron\LoadActiveCronJobsAction;
 use Laraplate\Core\ApplicationContent\ApplicationContentRetrievalProviderRegistry;
 use Laraplate\Core\ApplicationContent\Contracts\ApplicationContentRetrievalProviderRegistryInterface;
 use Laraplate\Core\Authorization\PermissionManifest;
+use Laraplate\Core\Authorization\PrivilegeGuard;
 use Laraplate\Core\Cache\CacheManager as CoreCacheManager;
 use Laraplate\Core\Cache\Labels\CacheLabel;
 use Laraplate\Core\Cache\Labels\CacheLabelIndexFactory;
@@ -800,6 +801,7 @@ final class CoreServiceProvider extends ModuleServiceProvider
         // Scoped so that one request shares one instance: once() binds its memo to $this,
         // and a dozen collaborators resolve this service during a single CRUD request.
         $this->app->scoped(AuthorizationService::class);
+        $this->app->scoped(PrivilegeGuard::class);
 
         $this->app->singleton(ModerationAdapterRegistry::class);
 

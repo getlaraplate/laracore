@@ -30,6 +30,7 @@ use Laraplate\Core\Services\Crud\DTOs\CrudResult;
 use Laraplate\Core\Support\PermissionName;
 use Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex;
 use Laraplate\Core\Tests\Stubs\Cache\ThrowingLabelIndex;
+use Laraplate\Core\Tests\Support\Unattended;
 use Spatie\Permission\PermissionRegistrar;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -192,8 +193,7 @@ it('answers 403 on a cached history once the history permission is revoked (D27)
 
     $this->actingAs($viewer)->getJson($url)->assertOk();
 
-    $role->revokePermissionTo($history);
-    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    Unattended::run(static fn () => $role->revokePermissionTo($history));
 
     $this->actingAs($viewer->fresh())->getJson($url)->assertForbidden();
 });
@@ -284,7 +284,7 @@ it('does not store a refused response', function (): void {
 
     $this->actingAs($viewer)->getJson($url)->assertForbidden();
 
-    $viewer->givePermissionTo(Permission::findOrCreate($permission, 'web'));
+    Unattended::run(static fn () => $viewer->givePermissionTo(Permission::findOrCreate($permission, 'web')));
 
     $this->actingAs($viewer->fresh())->getJson($url)->assertOk();
 

@@ -8,6 +8,7 @@ use Filament\Tables\Contracts\HasTable as HasTableContract;
 use Filament\Tables\Table;
 use Laraplate\Core\Models\Permission;
 use Laraplate\Core\Models\Role;
+use Laraplate\Core\Tests\Support\Unattended;
 use Laraplate\Core\Tests\Unit\Filament\Utils\CoreHasTableTraitHarness;
 
 /**
@@ -52,18 +53,20 @@ function lockTableActionNames(User $actor): array
 
 function lockTableOperator(string ...$operations): User
 {
-    $role = Role::findOrCreate('table_lock_' . uniqid(), 'web');
+    return Unattended::run(static function () use ($operations): User {
+        $role = Role::findOrCreate('table_lock_' . uniqid(), 'web');
 
-    foreach ($operations as $operation) {
-        $name = 'default.users.' . $operation;
-        Permission::findOrCreate($name, 'web');
-        $role->givePermissionTo($name);
-    }
+        foreach ($operations as $operation) {
+            $name = 'default.users.' . $operation;
+            Permission::findOrCreate($name, 'web');
+            $role->givePermissionTo($name);
+        }
 
-    $operator = User::factory()->create();
-    $operator->assignRole($role);
+        $operator = User::factory()->create();
+        $operator->assignRole($role);
 
-    return $operator;
+        return $operator;
+    });
 }
 
 it('offers freeze only to a holder of the lock permission', function (): void {

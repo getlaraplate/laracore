@@ -18,6 +18,7 @@ use Laraplate\Core\Models\User;
 use Laraplate\Core\Services\Authorization\AuthorizationService;
 use Laraplate\Core\Services\Crud\RowAbilities;
 use Laraplate\Core\Support\PermissionName;
+use Laraplate\Core\Tests\Support\Unattended;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
@@ -55,7 +56,7 @@ function rowAbilitiesAclAbove(Model $model, User $caller, string $operation, int
         'priority' => 10,
         'is_active' => true,
     ]);
-    $acl->save();
+    Unattended::run(static fn () => $acl->save());
 }
 
 function rowAbilitiesRequest(User $caller): Request

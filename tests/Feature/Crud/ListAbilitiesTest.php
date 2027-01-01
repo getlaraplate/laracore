@@ -16,6 +16,7 @@ use Laraplate\Core\Models\Setting;
 use Laraplate\Core\Models\User;
 use Laraplate\Core\Support\PermissionName;
 use Laraplate\Core\Tests\Stubs\Cache\SpyLabelIndex;
+use Laraplate\Core\Tests\Support\Unattended;
 use Spatie\Permission\PermissionRegistrar;
 
 beforeEach(function (): void {
@@ -213,7 +214,7 @@ it('shows a changed acl in the next list', function (): void {
     $update_acl = $acls[0];
     $update_acl->setSkipValidation(true);
     $update_acl->filters = new FiltersGroup([new Filter('id', $ids[0], FilterOperator::Great)]);
-    $update_acl->save();
+    Unattended::run(static fn () => $update_acl->save());
 
     $after = collect($this->getJson($url)->assertOk()->json('data'))->firstWhere('id', $ids[1]);
 

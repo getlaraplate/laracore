@@ -24,6 +24,7 @@ use Laraplate\Core\Models\User;
 use Laraplate\Core\Services\AclResolverService;
 use Laraplate\Core\Services\Authorization\AuthorizationService;
 use Laraplate\Core\Tests\Stubs\ApplicationContent\CapturingApplicationContentProvider;
+use Laraplate\Core\Tests\Support\Unattended;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
@@ -94,8 +95,7 @@ it('uses the descriptor snapshot instead of re-reading mutable provider metadata
 });
 
 it('passes server-resolved row ACL filters to the provider', function (): void {
-    $role = Role::factory()->create(['name' => 'limited_' . uniqid(), 'guard_name' => 'web']);
-    $role->givePermissionTo($this->permission);
+    $role = Unattended::run(fn (): Role => Role::factory()->create(['name' => 'limited_' . uniqid(), 'guard_name' => 'web'])->givePermissionTo($this->permission));
     $acl = new ACL;
     $acl->setSkipValidation(true);
     $acl->forceFill([
@@ -107,8 +107,10 @@ it('passes server-resolved row ACL filters to the provider', function (): void {
         'priority' => 10,
         'is_active' => true,
     ]);
-    $acl->save();
-    $this->user->assignRole($role);
+    Unattended::run(function () use ($acl, $role): void {
+        $acl->save();
+        $this->user->assignRole($role);
+    });
     Cache::flush();
 
     $this->service->retrieve(
@@ -120,8 +122,7 @@ it('passes server-resolved row ACL filters to the provider', function (): void {
 });
 
 it('passes the row ACL filters to the provider with their placeholders resolved', function (): void {
-    $role = Role::factory()->create(['name' => 'limited_' . uniqid(), 'guard_name' => 'web']);
-    $role->givePermissionTo($this->permission);
+    $role = Unattended::run(fn (): Role => Role::factory()->create(['name' => 'limited_' . uniqid(), 'guard_name' => 'web'])->givePermissionTo($this->permission));
     $acl = new ACL;
     $acl->setSkipValidation(true);
     $acl->forceFill([
@@ -134,8 +135,10 @@ it('passes the row ACL filters to the provider with their placeholders resolved'
         'priority' => 10,
         'is_active' => true,
     ]);
-    $acl->save();
-    $this->user->assignRole($role);
+    Unattended::run(function () use ($acl, $role): void {
+        $acl->save();
+        $this->user->assignRole($role);
+    });
     Cache::flush();
 
     $this->service->retrieve(
