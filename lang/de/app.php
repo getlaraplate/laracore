@@ -401,6 +401,8 @@ return [
         'commandQueued' => 'Befehl eingereiht',
         'creationSentForApproval' => 'Erstellung zur Freigabe gesendet',
         'creationSentForApprovalBody' => 'Der Datensatz wird erstellt, sobald die Anfrage unter Änderungen freigegeben ist.',
+        'cronJobFailed' => 'Der Befehl endete mit einem Fehler',
+        'cronJobRan' => 'Der Befehl wurde ausgeführt',
         'deleteFailed' => 'Löschen fehlgeschlagen.',
         'deletionAwaitingApproval' => 'Eine Löschung dieses Datensatzes wartet auf Freigabe',
         'importNotAllowed' => 'Import nicht erlaubt',

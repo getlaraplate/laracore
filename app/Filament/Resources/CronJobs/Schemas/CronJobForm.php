@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Laraplate\Core\Filament\Resources\CronJobs\Schemas;
 
+use Cron\CronExpression;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -39,6 +40,7 @@ final class CronJobForm
                     ->helperText(__('app.help.cronParameters'))
                     ->rule(new CronParametersList()),
                 TextInput::make('schedule')
+                    ->formatStateUsing(static fn (CronExpression|string|null $state): ?string => $state instanceof CronExpression ? $state->getExpression() : $state)
                     ->required()
                     ->maxLength(255)
                     ->helperText(__('app.help.cronSchedule')),

@@ -401,6 +401,8 @@ return [
         'commandQueued' => 'Ukaz v čakalni vrsti',
         'creationSentForApproval' => 'Ustvarjanje poslano v odobritev',
         'creationSentForApprovalBody' => 'Zapis se ustvari, ko je zahteva odobrena v Spremembah.',
+        'cronJobFailed' => 'Ukaz se je končal z napako',
+        'cronJobRan' => 'Ukaz je bil izveden',
         'deleteFailed' => 'Brisanje ni uspelo.',
         'deletionAwaitingApproval' => 'Izbris tega zapisa čaka na odobritev',
         'importNotAllowed' => 'Uvoz ni dovoljen',

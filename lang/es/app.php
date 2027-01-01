@@ -401,6 +401,8 @@ return [
         'commandQueued' => 'Comando en cola',
         'creationSentForApproval' => 'Creación enviada para aprobación',
         'creationSentForApprovalBody' => 'El registro se crea cuando la solicitud se aprueba en Modificaciones.',
+        'cronJobFailed' => 'El comando terminó con un error',
+        'cronJobRan' => 'El comando se ha ejecutado',
         'deleteFailed' => 'Error al eliminar.',
         'deletionAwaitingApproval' => 'Una eliminación de este registro está pendiente de aprobación',
         'importNotAllowed' => 'Importación no permitida',

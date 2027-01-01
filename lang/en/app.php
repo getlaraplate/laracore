@@ -401,6 +401,8 @@ return [
         'commandQueued' => 'Command queued',
         'creationSentForApproval' => 'Creation sent for approval',
         'creationSentForApprovalBody' => 'The record is created once the request is approved in Modifications.',
+        'cronJobFailed' => 'The command ended with an error',
+        'cronJobRan' => 'The command has run',
         'deleteFailed' => 'Delete failed.',
         'deletionAwaitingApproval' => 'A deletion of this record is waiting for approval',
         'importNotAllowed' => 'Import not allowed',

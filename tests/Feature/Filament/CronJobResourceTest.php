@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use Filament\Actions\Testing\TestAction;
 use Filament\Schemas\Schema;
 use Laraplate\Core\Filament\Resources\CronJobs\CronJobResource;
 use Laraplate\Core\Filament\Resources\CronJobs\Pages\CreateCronJob;
+use Laraplate\Core\Filament\Resources\CronJobs\Pages\EditCronJob;
+use Laraplate\Core\Filament\Resources\CronJobs\Pages\ListCronJobs;
 use Laraplate\Core\Models\CronJob;
 use Laraplate\Core\Models\Role;
 use Laraplate\Core\Models\User;
@@ -114,3 +117,28 @@ it('cron job resource has required table columns', function (): void {
 it('cron job resource has required actions', function (): void {
     test()->markTestSkipped('Table actions configuration is exercised at app level with full Filament panel wiring.');
 });
+
+it('opens a cron job for a change and saves it', function (): void {
+    signInForTheScheduler();
+    $job = CronJob::factory()->create(['schedule' => '0 3 * * *']);
+
+    Livewire::test(EditCronJob::class, ['record' => $job->getKey()])
+        ->assertFormSet(['schedule' => '0 3 * * *'])
+        ->fillForm(['schedule' => '0 4 * * *'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($job->fresh()->schedule->getExpression())->toBe('0 4 * * *');
+});
+
+it('runs a cron job from the list and says how it ended', function (string $command, string $message): void {
+    signInForTheScheduler();
+    $job = CronJob::factory()->create(['command' => $command, 'parameters' => ['--raw']]);
+
+    Livewire::test(ListCronJobs::class)->loadTable()
+        ->callAction(TestAction::make('run')->table($job))
+        ->assertNotified(__($message));
+})->with([
+    'well' => ['list', 'app.messages.cronJobRan'],
+    'with an error' => ['no:such-command', 'app.messages.cronJobFailed'],
+]);

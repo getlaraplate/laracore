@@ -401,6 +401,8 @@ return [
         'commandQueued' => 'Comando in coda',
         'creationSentForApproval' => 'Creazione inviata in approvazione',
         'creationSentForApprovalBody' => 'Il record viene creato quando la richiesta è approvata in Modifiche.',
+        'cronJobFailed' => 'Il comando è terminato con un errore',
+        'cronJobRan' => 'Il comando è stato eseguito',
         'deleteFailed' => 'Eliminazione non riuscita.',
         'deletionAwaitingApproval' => 'Un\'eliminazione di questo record è in attesa di approvazione',
         'importNotAllowed' => 'Importazione non consentita',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Laraplate\Core\Models;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Validation\Rule;
 use Laraplate\Core\Casts\CronExpression as CronExpressionCast;
 use Laraplate\Core\Contracts\IActivatableModel;
@@ -16,6 +17,7 @@ use Laraplate\Core\Models\Concerns\HasActivation;
 use Laraplate\Core\Overrides\Model;
 use Laraplate\Core\Rules\CronExpression as CronExpressionRule;
 use Laraplate\Core\Rules\CronParametersList;
+use Laraplate\Core\Services\CronParameters;
 use Override;
 
 /**
@@ -125,6 +127,19 @@ final class CronJob extends Model implements IActivatableModel, ILockableModel
     public function nextRunAt(): ?CarbonImmutable
     {
         return $this->is_active ? CarbonImmutable::instance($this->schedule->getNextRunDate(now())) : null;
+    }
+
+    /**
+     * Runs the command now, as the scheduler starts it, and waits for its end.
+     *
+     * @return bool Whether it ended well
+     */
+    public function run(): bool
+    {
+        $event = new Schedule()->command($this->command, CronParameters::toScheduleParameters($this->parameters));
+        $event->run(app());
+
+        return $event->exitCode === 0;
     }
 
     protected static function newFactory(): CronJobFactory
